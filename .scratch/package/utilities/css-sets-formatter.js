@@ -15,12 +15,7 @@ export const generateNameArray = (token, prefix) => {
 	return name;
 };
 
-/**
- * @description Formats the value of a token for CSS
- * @param {import('style-dictionary').Token} token
- * @param {import('style-dictionary').PlatformConfig} platform
- * @returns {string}
- */
+
 const valueFormatter = (token, platform) => {
 	if (!usesReferences(token.original.value)) return token.value;
 
@@ -33,10 +28,7 @@ const valueFormatter = (token, platform) => {
 	return `var(--${resultAr.join("-")})`;
 };
 
-/**
- * The format function to split out the token set data into distinct CSS variables
- * @type {import('style-dictionary/types').FormatFn} format
- */
+
 const format = ({ dictionary, platform, options }) => {
 	const resultAr = [];
 

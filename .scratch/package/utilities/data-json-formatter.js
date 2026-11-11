@@ -56,15 +56,13 @@ export const format = ({ dictionary, platform, file, options }) => {
 	Object.keys(jsonSets).forEach((tokenName) => {
 		const tokenValue = jsonSets[tokenName];
 
-		// Add the property to the results object
-		result[tokenName] = {
+				result[tokenName] = {
 			prop: (prefix)? `--${prefix}-${tokenName}` : `--${tokenName}`,
 			...(deconstructSets(tokenValue) ?? {}),
 		};
 	});
 
-	// Sort the result alphabetically by keys
-	result = Object.entries(result).sort().reduce((acc, [key, value]) => {
+		result = Object.entries(result).sort().reduce((acc, [key, value]) => {
 		acc[key] = value;
 		return acc;
 	}, {});

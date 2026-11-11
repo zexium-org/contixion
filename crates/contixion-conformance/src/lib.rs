@@ -9,10 +9,6 @@ use std::fmt;
 use std::fs;
 use std::path::Path;
 
-// ---------------------------------------------------------------------------
-// Spec 構造体
-// ---------------------------------------------------------------------------
-
 /// 1 コンポーネントの仕様表全体。
 #[derive(Debug, Deserialize)]
 pub struct Spec {
@@ -59,10 +55,6 @@ impl DimensionTest {
     }
 }
 
-// ---------------------------------------------------------------------------
-// テスト失敗の表現
-// ---------------------------------------------------------------------------
-
 /// 1 件の寸法テスト失敗。
 #[derive(Debug)]
 pub struct DimensionFailure {
@@ -92,10 +84,6 @@ impl fmt::Display for DimensionFailure {
         }
     }
 }
-
-// ---------------------------------------------------------------------------
-// パース補助
-// ---------------------------------------------------------------------------
 
 /// 期待値文字列（例: `"32px"`, `"rgb(255,128,0)"`）を `TokenValue` に変換する。
 fn parse_expected_value(s: &str) -> Option<TokenValue> {
@@ -142,8 +130,6 @@ fn parse_expected_value(s: &str) -> Option<TokenValue> {
     if let Ok(v) = s.parse::<f64>() {
         return Some(TokenValue::Number(v as f32));
     }
-    // テキスト値: 実体比較は避ける（build.rs が生成する &'static str と
-    // 等価にならないため）
     None
 }
 
@@ -152,10 +138,6 @@ fn parse_expected_value(s: &str) -> Option<TokenValue> {
 fn should_resolve(token: &str) -> bool {
     !token.is_empty() && !token.starts_with("calc:")
 }
-
-// ---------------------------------------------------------------------------
-// テスト実行
-// ---------------------------------------------------------------------------
 
 /// 指定された spec ファイルを読み込み、すべての寸法テストを実行する。
 pub fn run_dimension_tests(spec_path: &Path) -> Vec<DimensionFailure> {
@@ -169,7 +151,6 @@ pub fn run_dimension_tests(spec_path: &Path) -> Vec<DimensionFailure> {
     let mut failures = Vec::new();
 
     for dim in &spec.dimensions {
-        // トークンが解決不能なものはスキップ
         if !should_resolve(&dim.token) {
             continue;
         }
@@ -194,7 +175,7 @@ pub fn run_dimension_tests(spec_path: &Path) -> Vec<DimensionFailure> {
         for &scale in &[Scale::Desktop, Scale::Mobile] {
             let expected_str = match dim.value_for(scale) {
                 Some(s) => s,
-                None => continue, // 期待値がない → skip
+                None => continue,
             };
             let expected = parse_expected_value(expected_str);
             let actual = token_name.and_then(|tn| resolve(tn, Theme::Light, scale));
@@ -227,10 +208,6 @@ pub fn assert_dimensions(spec_path: impl AsRef<Path>) {
     }
     panic!("{msg}");
 }
-
-// ---------------------------------------------------------------------------
-// テスト
-// ---------------------------------------------------------------------------
 
 #[cfg(test)]
 mod tests {

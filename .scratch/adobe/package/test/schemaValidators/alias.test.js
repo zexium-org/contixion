@@ -1,14 +1,4 @@
-/*
-Copyright 2024 Adobe. All rights reserved.
-This file is licensed to you under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License. You may obtain a copy
-of the License at http://www.apache.org/licenses/LICENSE-2.0
 
-Unless required by applicable law or agreed to in writing, software distributed under
-the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
-OF ANY KIND, either express or implied. See the License for the specific language
-governing permissions and limitations under the License.
-*/
 
 import test from "ava";
 import Ajv from "ajv/dist/2020.js";
@@ -72,8 +62,7 @@ test("alias with both $ref and value is rejected by oneOf", (t) => {
 test("legacy value with illegal characters in braces is rejected", (t) => {
   const alias = {
     $schema: ALIAS_SCHEMA,
-    // Dots and slashes are not allowed inside {…} by the legacy pattern.
-    value: "{a.b}",
+        value: "{a.b}",
     uuid: "7da5157d-7f25-405b-8de0-f3669565fb48",
   };
   t.false(

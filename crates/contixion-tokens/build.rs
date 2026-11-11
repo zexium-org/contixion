@@ -26,7 +26,6 @@ fn main() {
 
     let names: Vec<&String> = tokens_raw.keys().collect();
 
-    // Resolve: [Option<String>; N*4] for (Ld, Lm, Dd, Dm)
     let mut resolved: Vec<Option<String>> = Vec::with_capacity(names.len() * 4);
     for name in &names {
         let tok = &tokens_raw[*name];
@@ -42,7 +41,6 @@ fn main() {
     w(&mut out, "// DO NOT EDIT");
     w(&mut out, "");
 
-    // TokenName enum
     w(
         &mut out,
         "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]",
@@ -54,7 +52,6 @@ fn main() {
     w(&mut out, "}");
     w(&mut out, "");
 
-    // Theme / Scale
     w(
         &mut out,
         "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]",
@@ -68,7 +65,6 @@ fn main() {
     w(&mut out, "pub enum Scale { Desktop, Mobile }");
     w(&mut out, "");
 
-    // TokenValue
     w(&mut out, "#[derive(Debug, Clone, Copy, PartialEq)]");
     w(&mut out, "pub enum TokenValue {");
     w(&mut out, "    Color(u8, u8, u8, u8),");
@@ -78,7 +74,6 @@ fn main() {
     w(&mut out, "}");
     w(&mut out, "");
 
-    // Static data table
     let n4 = names.len() * 4;
     w(
         &mut out,
@@ -101,7 +96,6 @@ fn main() {
     w(&mut out, "];");
     w(&mut out, "");
 
-    // token_data_index helper
     w(
         &mut out,
         "const fn token_data_index(token: TokenName) -> usize {",
@@ -117,7 +111,6 @@ fn main() {
     w(&mut out, "}");
     w(&mut out, "");
 
-    // token_by_name function
     w(
         &mut out,
         "pub fn token_by_name(name: &str) -> Option<TokenName> {",
@@ -138,7 +131,6 @@ fn main() {
     w(&mut out, "}");
     w(&mut out, "");
 
-    // resolve function
     w(&mut out, "#[inline]");
     w(
         &mut out,
@@ -163,7 +155,6 @@ fn w(out: &mut String, s: &str) {
 fn resolve_token(tok: &JsonToken) -> [Option<String>; 4] {
     let none4 = || [None, None, None, None];
 
-    // Case 1: direct value
     if let Some(val) = &tok.value {
         if !val.is_null() {
             if let Some(s) = value_to_simple_str(val) {
@@ -178,7 +169,6 @@ fn resolve_token(tok: &JsonToken) -> [Option<String>; 4] {
         }
     }
 
-    // Case 2: sets-based
     let sets = match &tok.sets {
         Some(Value::Object(obj)) => obj,
         _ => return none4(),
@@ -209,7 +199,6 @@ fn resolve_token(tok: &JsonToken) -> [Option<String>; 4] {
         return result;
     }
 
-    // Flat sets
     let has_theme = keys
         .iter()
         .any(|k| k.as_str() == "light" || k.as_str() == "dark");
@@ -241,7 +230,7 @@ fn value_to_simple_str(val: &Value) -> Option<String> {
         Value::String(s) => Some(s.clone()),
         Value::Number(n) => Some(n.to_string()),
         Value::Bool(b) => Some(b.to_string()),
-        _ => None, // Complex objects → skip
+        _ => None,
     }
 }
 
@@ -256,7 +245,6 @@ fn value_expr(opt_s: Option<&str>) -> String {
         return "None".to_string();
     }
 
-    // rgb(r, g, b)
     if s.starts_with("rgb(") && s.ends_with(')') && !s.contains("rgba") {
         let inner = &s[4..s.len() - 1];
         let parts: Vec<u8> = inner
@@ -271,7 +259,6 @@ fn value_expr(opt_s: Option<&str>) -> String {
         }
     }
 
-    // rgba(r, g, b, a)
     if s.starts_with("rgba(") && s.ends_with(')') {
         let rest = &s[5..s.len() - 1];
         let parts: Vec<&str> = rest.split(',').collect();
@@ -285,33 +272,28 @@ fn value_expr(opt_s: Option<&str>) -> String {
         }
     }
 
-    // px values
     if let Some(px_val) = s.strip_suffix("px") {
         if let Ok(v) = px_val.parse::<f32>() {
             return format!("Some(TokenValue::Length({}))", fmt_f(v));
         }
     }
 
-    // em values
     if let Some(em_val) = s.strip_suffix("em") {
         if let Ok(v) = em_val.parse::<f32>() {
             return format!("Some(TokenValue::Length({}))", fmt_f(v));
         }
     }
 
-    // percentage values
     if let Some(pct_val) = s.strip_suffix('%') {
         if let Ok(v) = pct_val.parse::<f32>() {
             return format!("Some(TokenValue::Number({}))", fmt_f(v));
         }
     }
 
-    // Plain numbers
     if let Ok(v) = s.parse::<f64>() {
         return format!("Some(TokenValue::Number({}))", fmt_f(v as f32));
     }
 
-    // Text values with double-quote escaping
     let escaped = s.replace('\\', "\\\\").replace('"', "\\\"");
     format!("Some(TokenValue::Text(\"{}\"))", escaped)
 }

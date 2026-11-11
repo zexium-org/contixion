@@ -7,3 +7,4 @@ description = "contixion レイアウト"
 
 [dependencies]
 bytemuck.workspace = true
+thiserror.workspace = true

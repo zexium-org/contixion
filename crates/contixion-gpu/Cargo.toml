@@ -9,3 +9,13 @@ description = "contixion GPU (wgpu)"
 contixion-layout.workspace = true
 wgpu.workspace = true
 bytemuck.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true
+proptest.workspace = true
+criterion.workspace = true
+
+[[bench]]
+name = "frame"
+harness = false

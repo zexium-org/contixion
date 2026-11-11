@@ -139,7 +139,7 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 
 ### 7.2 シェーピングとラスタライズ
 
-- シェーピング: rustybuzz または OS 標準。双方向テキストは UAX #9、行分割は UAX #14。
+- シェーピング: harfrust または OS 標準。双方向テキストは UAX #9、行分割は UAX #14。
 - グリフ: GPU ラスタライズ (Vello 方式) とグリフアトラスの 2 方式を P2 で測定し、遅い方式を削除する。
 - サブピクセル位置、可変フォント軸 (wght) に対応する。
 
@@ -180,7 +180,7 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 | フェーズ | 内容 | 完了条件 |
 |---|---|---|
 | P0 | `contixion-tokens` と `contixion-conformance`。トークン JSON の取り込み、仕様表の書式確定 | Button の仕様表 1 件を読み込み、寸法テストが実行できる |
-| P1 | `contixion-gpu` + `contixion-layout`。矩形, 角丸, 影, グラデーションを Compute Shader で描画。CPU 実装との差分テスト | 10,000 矩形のレイアウトと描画が 1 フレーム 4 ms 以下 (測定機を記録) |
+| P1 | `contixion-gpu` + `contixion-layout`。矩形, 角丸, 影, グラデーションを Compute Shader で描画。CPU 実装との差分テスト | 10,000 矩形のレイアウトと描画が 1 フレーム 4 ms 以下 (測定機を記録)。実装・差分テスト・実 GPU 測定 (§15) は完了 |
 | P2 | `contixion-text`。システムフォント, シェーピング, グリフ描画。2 方式を測定 | 日本語・英語・アラビア語の混在文字列 1,000 行が 1 フレーム 4 ms 以下。遅い方式を削除 |
 | P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Scope 合成, Effect キャンセル, debounce の単体テスト合格 |
 | P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 |
@@ -214,3 +214,19 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 
 1. 対象 SWC バージョンは常に最新に追従する。
 2. 非同期ランタイムはtokio。
+
+## 15. P1 測定記録
+
+条件: 10,000 矩形 (角丸, 影, グラデーション), 1920x1080, `cargo bench -p contixion-gpu`。フレームは layout + clip + emit + raster。
+
+| 測定機 | アダプタ | timeline 100x100 | flat 10,000 | 判定 (≤ 4 ms) |
+|---|---|---|---|---|
+| コンテナ 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | 106.6 ms | 32.3 ms | 対象外 (CPU 実装) |
+| 実 GPU (連結リスト版) | AMD Radeon 780M (RADV PHOENIX, Mesa 26.2.6) | 3.98 ms | 16.4 ms | 不合格 (flat) |
+| 実 GPU (子配列版) | 同上 | 4.02 ms | 17.9 ms | 不合格 (flat) |
+| 実 GPU (layout 並列版) | 同上 | 3.61 ms | 3.34 ms | 合格 (余裕 0.4 ms) |
+| 実 GPU (タイル振り分け並列版) | 同上 | 1.27 ms | 1.09 ms | 合格 (余裕 2.7 ms) |
+
+- 実 GPU の測定はローカルで `cargo bench -p contixion-gpu` を実行して追記する (§12)。`load_and_draw` (ツリー書き込みを含む) は最新版で timeline 1.76 ms, flat 1.34 ms。
+- P1 の layout 対応種別は Box, Stack, Clip。Grid, Layer は `TreeBuilder::build` が `UnsupportedKind` を返す。仕様表で必要になった時点で追加する (§6.2)。
+- 1 フレームのタイル別リスト容量は max(2^20, ノード数 × 128)。超過分は `Renderer::dropped_tile_entries` で報告する。

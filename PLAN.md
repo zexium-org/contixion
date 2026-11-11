@@ -225,8 +225,9 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 | 実 GPU (連結リスト版) | AMD Radeon 780M (RADV PHOENIX, Mesa 26.2.6) | 3.98 ms | 16.4 ms | 不合格 (flat) |
 | 実 GPU (子配列版) | 同上 | 4.02 ms | 17.9 ms | 不合格 (flat) |
 | 実 GPU (layout 並列版) | 同上 | 3.61 ms | 3.34 ms | 合格 (余裕 0.4 ms) |
-| 実 GPU (タイル振り分け並列版) | 同上 | 1.27 ms | 1.09 ms | 合格 (余裕 2.7 ms) |
+| 実 GPU (タイル振り分け並列版) | 同上 | 1.27 ms | 1.09 ms | 合格 |
+| 実 GPU (raster 範囲外スキップ版) | 同上 | 0.92 ms | 1.08 ms | 合格 (余裕 2.9 ms) |
 
-- 実 GPU の測定はローカルで `cargo bench -p contixion-gpu` を実行して追記する (§12)。`load_and_draw` (ツリー書き込みを含む) は最新版で timeline 1.76 ms, flat 1.34 ms。
+- 実 GPU の測定はローカルで `cargo bench -p contixion-gpu` を実行して追記する (§12)。`load_and_draw` (ツリー書き込みを含む) は最新版で timeline 1.39 ms, flat 1.24 ms。
 - P1 の layout 対応種別は Box, Stack, Clip。Grid, Layer は `TreeBuilder::build` が `UnsupportedKind` を返す。仕様表で必要になった時点で追加する (§6.2)。
 - 1 フレームのタイル別リスト容量は max(2^20, ノード数 × 128)。超過分は `Renderer::dropped_tile_entries` で報告する。

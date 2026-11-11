@@ -11,6 +11,7 @@ const JUSTIFY_END: u32 = 2u;
 const JUSTIFY_BETWEEN: u32 = 3u;
 const TILE: u32 = 16u;
 const SCAN_THREADS: u32 = 256u;
+const OPAQUE: f32 = 0.999;
 
 struct Frame {
     view_w: f32,
@@ -81,7 +82,7 @@ struct Cmd {
     border_color: array<f32, 4>,
     shadow_color: array<f32, 4>,
     shadow: array<f32, 4>,
-    angle: f32,
+    gradient: array<f32, 4>,
 }
 
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -402,6 +403,8 @@ fn emit(@builtin(global_invocation_id) gid: vec3<u32>) {
     let rad_clamped = max(min(rad, vec4<f32>(half_min)), vec4<f32>(0.0));
     let bw = nodes[i].border;
     let sh = paints[i].shadow_offset;
+    let dir = vec2<f32>(cos(paints[i].gradient_angle), sin(paints[i].gradient_angle));
+    let span = abs(r.w * dir.x) + abs(r.h * dir.y);
     cmds[i] = Cmd(
         array<f32, 4>(bounds.x, bounds.y, bounds.z, bounds.w),
         array<f32, 4>(r.x, r.y, r.x + r.w, r.y + r.h),
@@ -413,7 +416,7 @@ fn emit(@builtin(global_invocation_id) gid: vec3<u32>) {
         paints[i].border_color,
         paints[i].shadow_color,
         array<f32, 4>(sh[0], sh[1], paints[i].shadow_blur, paints[i].shadow_spread),
-        paints[i].gradient_angle,
+        array<f32, 4>(dir.x, dir.y, span, 0.0),
     );
 }
 
@@ -556,20 +559,54 @@ fn round_rect_distance(p: vec2<f32>, lo: vec2<f32>, hi: vec2<f32>, r: vec4<f32>)
     return length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - rad;
 }
 
-fn over(acc: vec4<f32>, rgb: vec3<f32>, a: f32) -> vec4<f32> {
-    return vec4<f32>(rgb * a, a) + acc * (1.0 - a);
+fn under(acc: vec4<f32>, rgb: vec3<f32>, a: f32) -> vec4<f32> {
+    return acc + vec4<f32>(rgb * a, a) * (1.0 - acc.w);
 }
 
 fn shade(ci: u32, p: vec2<f32>, acc_in: vec4<f32>) -> vec4<f32> {
     let c = cmds[ci];
+    let b = c.bounds;
+    if (p.x + 0.5 <= b[0] || p.x - 0.5 >= b[2] || p.y + 0.5 <= b[1] || p.y - 0.5 >= b[3]) {
+        return acc_in;
+    }
     var acc = acc_in;
     let clip_cov = box_coverage(p, v4(c.clip));
     let lo = vec2<f32>(c.rect[0], c.rect[1]);
     let hi = vec2<f32>(c.rect[2], c.rect[3]);
     let rad = v4(c.radius);
 
+        if (p.x > lo.x - 0.5 && p.x < hi.x + 0.5 && p.y > lo.y - 0.5 && p.y < hi.y + 0.5) {
+        let outer = coverage(round_rect_distance(p, lo, hi, rad)) * clip_cov;
+
+        let bw = c.border;
+        let border_color = v4(c.border_color);
+        if (bw[0] + bw[1] + bw[2] + bw[3] > 0.0 && border_color.w > 0.0) {
+            let ilo = lo + vec2<f32>(bw[0], bw[1]);
+            let ihi = hi - vec2<f32>(bw[2], bw[3]);
+            let irad = max(
+                rad - vec4<f32>(max(bw[0], bw[1]), max(bw[1], bw[2]), max(bw[2], bw[3]), max(bw[3], bw[0])),
+                vec4<f32>(0.0),
+            );
+            var inner = 0.0;
+            if (ihi.x > ilo.x && ihi.y > ilo.y) {
+                inner = coverage(round_rect_distance(p, ilo, ihi, irad));
+            }
+            acc = under(acc, border_color.rgb, border_color.w * outer * (1.0 - inner));
+        }
+
+        let center = (lo + hi) * 0.5;
+        let dir = vec2<f32>(c.gradient[0], c.gradient[1]);
+        let span = c.gradient[2];
+        var t = 0.5;
+        if (span > 0.0) {
+            t = clamp(dot(p - center, dir) / span + 0.5, 0.0, 1.0);
+        }
+        let fill = mix(v4(c.fill), v4(c.fill_end), t);
+        acc = under(acc, fill.rgb, fill.a * outer);
+    }
+
     let shadow_color = v4(c.shadow_color);
-    if (shadow_color.w > 0.0) {
+    if (shadow_color.w > 0.0 && acc.w < OPAQUE) {
         let spread = c.shadow[3];
         let blur = c.shadow[2];
         let offset = vec2<f32>(c.shadow[0], c.shadow[1]);
@@ -583,35 +620,7 @@ fn shade(ci: u32, p: vec2<f32>, acc_in: vec4<f32>) -> vec4<f32> {
         if (blur > 0.0) {
             a = 1.0 - smoothstep(-blur, blur, d);
         }
-        acc = over(acc, shadow_color.rgb, shadow_color.w * a * clip_cov);
-    }
-
-    let outer = coverage(round_rect_distance(p, lo, hi, rad)) * clip_cov;
-    let center = (lo + hi) * 0.5;
-    let extent = hi - lo;
-    let dir = vec2<f32>(cos(c.angle), sin(c.angle));
-    let span = abs(extent.x * dir.x) + abs(extent.y * dir.y);
-    var t = 0.5;
-    if (span > 0.0) {
-        t = clamp(dot(p - center, dir) / span + 0.5, 0.0, 1.0);
-    }
-    let fill = mix(v4(c.fill), v4(c.fill_end), t);
-    acc = over(acc, fill.rgb, fill.a * outer);
-
-    let bw = c.border;
-    let border_color = v4(c.border_color);
-    if (bw[0] + bw[1] + bw[2] + bw[3] > 0.0 && border_color.w > 0.0) {
-        let ilo = lo + vec2<f32>(bw[0], bw[1]);
-        let ihi = hi - vec2<f32>(bw[2], bw[3]);
-        let irad = max(
-            rad - vec4<f32>(max(bw[0], bw[1]), max(bw[1], bw[2]), max(bw[2], bw[3]), max(bw[3], bw[0])),
-            vec4<f32>(0.0),
-        );
-        var inner = 0.0;
-        if (ihi.x > ilo.x && ihi.y > ilo.y) {
-            inner = coverage(round_rect_distance(p, ilo, ihi, irad));
-        }
-        acc = over(acc, border_color.rgb, border_color.w * outer * (1.0 - inner));
+        acc = under(acc, shadow_color.rgb, shadow_color.w * a * clip_cov);
     }
     return acc;
 }
@@ -625,8 +634,11 @@ fn raster(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) li
     let start = tile_start[t];
     let len = tile_len(t);
     var acc = vec4<f32>(0.0);
-    for (var k = 0u; k < len; k++) {
-        acc = shade(tile_list[start + k], p, acc);
+    for (var k = len; k > 0u; k--) {
+        acc = shade(tile_list[start + k - 1u], p, acc);
+        if (acc.w >= OPAQUE) {
+            break;
+        }
     }
     if (f32(px) < frame.view_w && f32(py) < frame.view_h) {
         textureStore(output_image, vec2<i32>(i32(px), i32(py)), acc);

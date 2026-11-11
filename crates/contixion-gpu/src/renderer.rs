@@ -51,7 +51,7 @@ pub struct DrawCmd {
     pub border_color: [f32; 4],
     pub shadow_color: [f32; 4],
     pub shadow: [f32; 4],
-    pub angle: f32,
+    pub gradient: [f32; 4],
 }
 
 struct Pipelines {

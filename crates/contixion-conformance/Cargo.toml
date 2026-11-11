@@ -1,0 +1,11 @@
+[package]
+name = "contixion-conformance"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "contixion 準拠検証"
+
+[dependencies]
+contixion-tokens.workspace = true
+serde = { workspace = true, features = ["derive"] }
+toml.workspace = true

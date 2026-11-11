@@ -1,0 +1,27 @@
+[package]
+name = "contixion"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Rust 製 GUI クレート (Spectrum Web Components 仕様準拠)"
+
+[dependencies]
+contixion-core.workspace = true
+contixion-layout.workspace = true
+contixion-runtime.workspace = true
+contixion-text.workspace = true
+contixion-tokens.workspace = true
+contixion-widgets.workspace = true
+
+[features]
+default = []
+gpu = ["dep:contixion-gpu"]
+platform = ["dep:contixion-platform"]
+
+[dependencies.contixion-gpu]
+workspace = true
+optional = true
+
+[dependencies.contixion-platform]
+workspace = true
+optional = true

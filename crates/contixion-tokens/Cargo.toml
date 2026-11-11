@@ -1,0 +1,13 @@
+[package]
+name = "contixion-tokens"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Spectrum トークン (build.rs による生成コード)"
+
+[dependencies]
+thiserror.workspace = true
+
+[build-dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true

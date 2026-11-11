@@ -1,0 +1,8 @@
+[package]
+name = "contixion-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "contixion TCA コア (State / Action / Reducer / Effect / Store)"
+
+[dependencies]

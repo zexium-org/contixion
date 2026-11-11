@@ -1,0 +1,216 @@
+# contixion 計画書
+
+## 1. 目的
+
+- Rust 製 GUI クレート contixion を開発する。
+- 標準ウィジェットの仕様は Spectrum Web Components (以下 SWC) の公開仕様に準拠する。
+- 設計目標: 記述量の削減 / TCA / 非同期 Effect / Compute Shader による UI 計算。
+- 一次利用者: NeoUtl (動画編集ソフトウェア)。
+
+## 2. ウェブ技術の排除
+
+排除対象: HTML, CSS, DOM, JavaScript, ARIA, ブラウザエンジン, WebView, wasm ターゲット, CSS 実装ライブラリ (Taffy を含む)。
+
+| 項目 | 方針 |
+|---|---|
+| レイアウト | 独自モデル (§6.2) |
+| スタイル | Rust の型付き構造体。文字列のスタイル記述を持たない |
+| 準拠検証 | ブラウザを使用しない (§3) |
+| アクセシビリティ | AccessKit のロールを直接使用。ARIA を経由しない |
+| トークン | JSON データを `build.rs` で Rust 定数へ変換。データ形式のみを使用し、CSS 変数を持たない |
+| 開発環境 | ブラウザを必須としない |
+
+SWC は仕様の出典として読み取る。実行しない。
+
+## 3. 準拠の定義
+
+SWC の実行結果との差分比較を行わない。仕様表との一致を準拠とする。
+
+| 項目 | 基準 | 検証方法 |
+|---|---|---|
+| 寸法 | 高さ, 余白, 角丸, 線幅, フォントサイズが仕様表の値と一致 | 表駆動テスト (コンポーネント × サイズ × 状態) |
+| 色 | 各状態の色がトークン値と一致 (テーマ: light, dark, 2 種) | 表駆動テスト |
+| 挙動 | キー入力・ポインタ入力・フォーカス遷移が操作表と一致 | 表駆動テスト (入力列 → Action 列) |
+| 外観 | 描画画像がスナップショットと一致 | 差分率 ≤ 0.1%。スナップショットは contixion が生成し、レビューで承認 |
+| アクセシビリティ | ロール・名前・状態が対応表と一致 | AccessKit ツリーの検査 |
+
+- 仕様表は `spec/<component>.toml` に記録する。1 コンポーネント 1 ファイル。出典 (SWC のバージョン, ドキュメント URL) をファイル内に記録する。
+- 準拠対象バージョンを `CONFORMANCE.toml` に記録する。
+- スナップショットの承認はレビュー担当者が SWC の公開ドキュメント画像と目視で照合する。この工程が外観準拠の唯一の根拠になる。
+- トークンは `@spectrum-css/tokens` の JSON を取り込む。取り込み後は `contixion-tokens` が値を所有する。
+
+## 4. クレート構成
+
+```
+contixion/
+  spec/                   仕様表 (TOML)
+  crates/
+    contixion-core        TCA (State / Action / Reducer / Effect / Store)
+    contixion-macros      #[derive(Reducer)], view!, scope 生成
+    contixion-runtime     Executor, Effect の実行, キャンセル
+    contixion-layout      UI ツリー, レイアウト入力 (GPU バッファ形式), CPU 参照実装
+    contixion-gpu         wgpu, Compute Shader, 描画パイプライン
+    contixion-text        システムフォント解決, シェーピング, グリフ
+    contixion-platform    ウィンドウ, 入力, IME, AccessKit 接続
+    contixion-tokens      トークン (生成コード)
+    contixion-widgets     SWC 準拠ウィジェット
+    contixion-conformance 仕様表の読み込みと検証 (公開しない)
+    contixion             上記の再エクスポート
+```
+
+- 依存方向: `widgets → {core, layout, text, tokens}`、`gpu → layout`、`platform → core`。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
+
+## 5. 実行モデル
+
+### 5.1 TCA
+
+- `State`: `Clone + PartialEq`。
+- `Action`: enum。
+- `Reducer::reduce(&mut State, Action) -> Effect<Action>`。
+- 親は `Scope { state: lens, action: prism }` で子 Reducer を合成する。
+- ウィジェットの内部状態 (hover, focus, pressed, 開閉) は各ウィジェットの Reducer が所有する。
+
+### 5.2 Effect
+
+- `Effect<A>` は `Stream<Item = A>` のラッパー。
+- 演算: `none`, `run`, `merge`, `concat`, `cancellable(id)`, `debounce(id, dur)`, `cancel(id)`。
+- Executor は `contixion-runtime` が所有する。tokio への依存は feature で切り替える。
+- UI スレッドは Reducer の実行と描画命令の発行のみを行う。
+
+### 5.3 フレーム
+
+1. 入力イベントを Action に変換する。
+2. Reducer を実行する。
+3. State の差分から UI ツリーの変更ノードを求める。
+4. 変更ノードのみ GPU バッファへ書き込む。
+5. Compute Shader を dispatch する。
+6. 描画する。
+
+## 6. Compute Shader による UI 計算
+
+### 6.1 パス構成
+
+| パス | 入力 | 出力 |
+|---|---|---|
+| layout | ノード配列 (親インデックス, スタイル) | 矩形配列 |
+| clip | 矩形配列, クリップ階層 | 可視フラグ, クリップ矩形 |
+| emit | 矩形配列, 見た目 | 描画命令 (矩形, 角丸, グラデーション, 影, グリフ) |
+| raster | 描画命令 | カラーバッファ |
+
+- 親→子の依存を持つ処理は深さごとに dispatch し、同一深さのノードを並列計算する。
+- 内容サイズの算出 (子→親) と位置決定 (親→子) の 2 パスで解く。
+
+### 6.2 レイアウトモデル
+
+SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
+
+| 種別 | 属性 |
+|---|---|
+| Box | width, height, min, max, padding, margin, border |
+| Stack | axis (row / column), gap, wrap, align, justify, grow, shrink, basis |
+| Grid | tracks (固定 / 比率 / 内容), gap, 配置 (Table, Tabs, Sidenav で使用) |
+| Layer | 親基準の絶対配置 (Overlay, Popover, Tooltip で使用) |
+| Clip | overflow の切り取り, スクロール |
+
+- 属性値は `f32` の数値と列挙型。式 (calc 相当) を持たない。
+- 属性の追加は仕様表での必要性を根拠とする。
+
+### 6.3 参照実装
+
+- CPU 実装を `contixion-layout` に保持する。Compute Shader の出力と proptest で比較し、差 0.01 px 以内を CI で検証する。
+- CPU 実装は GPU 非搭載環境のフォールバックを兼ねる。
+
+### 6.4 フォールバック
+
+- Compute Shader 非対応アダプタでは CPU レイアウト + wgpu 描画に切り替える。実行時にアダプタ能力を検査して選択する。
+
+## 7. テキスト
+
+### 7.1 システムデフォルトフォント
+
+| OS | 解決方法 | 既定フォント取得元 |
+|---|---|---|
+| Windows | DirectWrite | `SystemParametersInfo(SPI_GETNONCLIENTMETRICS)` |
+| macOS | Core Text | `CTFontCreateUIFontForLanguage(kCTFontUIFontSystem)` |
+| Linux | fontconfig | `FcPattern` の `sans-serif` + ロケール |
+
+- フォールバックチェーン (CJK, 絵文字, 記号) は OS の API で取得する。独自の優先順位表を持たない。
+- SWC 指定の Adobe Clean を使用しない。テキスト寸法はフォントメトリクスから算出し、§3 の寸法検証は行高・余白・フォントサイズ (トークン値) を対象とする。
+
+### 7.2 シェーピングとラスタライズ
+
+- シェーピング: rustybuzz または OS 標準。双方向テキストは UAX #9、行分割は UAX #14。
+- グリフ: GPU ラスタライズ (Vello 方式) とグリフアトラスの 2 方式を P2 で測定し、遅い方式を削除する。
+- サブピクセル位置、可変フォント軸 (wght) に対応する。
+
+## 8. IME
+
+- 入力源: winit の `Ime::{Enabled, Preedit, Commit, Disabled}`。
+- 対象: Textfield, Search, Number Field, Combobox。共通の `TextInput` Reducer に実装する。
+- 実装項目:
+  - プリエディット文字列の描画 (下線、変換対象節の強調)
+  - 候補ウィンドウ位置: カーソル矩形を `set_ime_cursor_area` で毎フレーム通知
+  - 確定時の選択範囲置換
+  - `Ime::Disabled` 時のプリエディット破棄
+  - 書記素クラスタ単位のカーソル移動
+  - 変換中の Backspace / 矢印キーを IME に渡す
+- 検証対象 IME: Windows Microsoft IME, macOS 日本語入力, Linux fcitx5 / ibus (Mozc)。手順を `docs/IME_TEST.md` に記録する。
+
+## 9. アクセシビリティ
+
+- AccessKit を使用する。ウィジェットごとに `accesskit::Role` を `spec/<component>.toml` に記録する。
+
+## 10. ウィジェット
+
+- 対象: SWC 固定バージョンの全コンポーネント。一覧は固定バージョンの公開パッケージ一覧から作成し、`CONFORMANCE.toml` に記録する。
+- 実装順序は依存の少ない順とする:
+
+| 段階 | コンポーネント |
+|---|---|
+| W1 | Icon, Divider, Button, Action Button, Link, Status Light, Badge, Progress Bar, Progress Circle |
+| W2 | Textfield, Checkbox, Radio, Switch, Slider, Number Field, Search, Field Label, Help Text |
+| W3 | Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray |
+| W4 | Tabs, Accordion, Sidenav, Top Nav, Breadcrumbs, Split View, Table, Card, Avatar |
+| W5 | Color Area, Color Slider, Color Wheel, Color Field, Swatch, Swatch Group |
+
+- 各段階の完了条件: 当該コンポーネントの §3 の 5 項目が合格する。
+
+## 11. フェーズ
+
+| フェーズ | 内容 | 完了条件 |
+|---|---|---|
+| P0 | `contixion-tokens` と `contixion-conformance`。トークン JSON の取り込み、仕様表の書式確定 | Button の仕様表 1 件を読み込み、寸法テストが実行できる |
+| P1 | `contixion-gpu` + `contixion-layout`。矩形, 角丸, 影, グラデーションを Compute Shader で描画。CPU 実装との差分テスト | 10,000 矩形のレイアウトと描画が 1 フレーム 4 ms 以下 (測定機を記録) |
+| P2 | `contixion-text`。システムフォント, シェーピング, グリフ描画。2 方式を測定 | 日本語・英語・アラビア語の混在文字列 1,000 行が 1 フレーム 4 ms 以下。遅い方式を削除 |
+| P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Scope 合成, Effect キャンセル, debounce の単体テスト合格 |
+| P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 |
+| P5 | W1 → W5 のウィジェット | §10 のとおり |
+| P6 | NeoUtl への組み込み (タイムライン 1 画面) | NeoUtl のタイムラインを contixion で描画 |
+
+- P1 と P3 は並行できる。P4 は P1, P2, P3 に依存する。
+
+## 12. テスト
+
+- 単体: 各クレートの `cargo test`。
+- 差分: Compute Shader と CPU 実装の proptest。
+- 準拠: `contixion-conformance` が `spec/*.toml` を読み込み、§3 の 5 項目を全コンポーネント × 全状態で実行し、`CONFORMANCE.md` を生成する。
+- スナップショット: `insta` 相当の承認フロー。更新 PR に画像差分と SWC ドキュメント画像との照合結果を添付する。
+- 性能: criterion。`main` への PR で回帰 5% 超を失敗とする。
+- CI 実行環境: Windows, macOS, Linux。GPU 実行は lavapipe / WARP を使用し、実 GPU の測定はローカルで行う。
+
+## 13. リスクと対応
+
+| リスク | 影響 | 対応 |
+|---|---|---|
+| 仕様表の転記誤り | 準拠の誤判定 | 仕様表の値をトークン JSON から生成できる項目は生成し、手書きを減らす |
+| 外観の根拠が目視照合に限定される | 微細な差分の見逃し | 寸法・色の表駆動テストを併用し、照合対象を画像全体から構造 (配置・比率) に限定 |
+| レイアウト属性の不足 | 実装の停止 | 仕様表から不足属性を特定し、§6.2 に追加 |
+| Compute Shader の深さ別 dispatch の遅延 | ツリー深さに比例して増加 | P1 で測定。基準超過時は CPU とのハイブリッドに変更 |
+| IME の OS 差異 | 入力不具合 | P4 で 3 OS を実機検証 |
+| SWC のバージョン更新 | 準拠基準の移動 | 固定バージョンの更新 PR 単位で仕様表を再作成 |
+| 準拠範囲の拡大 | 工数増加 | W 段階ごとに準拠合格を完了条件とし、未合格のコンポーネントを公開しない |
+
+## 14. 決定事項
+
+1. 対象 SWC バージョンは常に最新に追従する。
+2. 非同期ランタイムはtokio。

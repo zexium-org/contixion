@@ -1,0 +1,77 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/contixion",
+  "crates/contixion-core",
+  "crates/contixion-macros",
+  "crates/contixion-runtime",
+  "crates/contixion-layout",
+  "crates/contixion-gpu",
+  "crates/contixion-text",
+  "crates/contixion-platform",
+  "crates/contixion-tokens",
+  "crates/contixion-widgets",
+  "crates/contixion-conformance",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "LGPL-3.0-or-later"
+repository = "https://example.invalid/contixion"
+
+[workspace.dependencies]
+contixion-core = { path = "crates/contixion-core" }
+contixion-macros = { path = "crates/contixion-macros" }
+contixion-runtime = { path = "crates/contixion-runtime" }
+contixion-layout = { path = "crates/contixion-layout" }
+contixion-gpu = { path = "crates/contixion-gpu" }
+contixion-text = { path = "crates/contixion-text" }
+contixion-platform = { path = "crates/contixion-platform" }
+contixion-tokens = { path = "crates/contixion-tokens" }
+contixion-widgets = { path = "crates/contixion-widgets" }
+contixion-conformance = { path = "crates/contixion-conformance" }
+
+accesskit = "0.25"
+accesskit_winit = "0.34"
+bytemuck = { version = "1.25", features = ["derive"] }
+cargo_metadata = "0.23"
+criterion = "0.8"
+fontdb = "0.24"
+futures = "0.3"
+insta = "1.49"
+pollster = "1.0"
+proc-macro2 = "1.0"
+proptest = "1.12"
+quote = "1.0"
+raw-window-handle = "0.6"
+rustybuzz = "0.20"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+swash = "0.2"
+syn = { version = "2.0", features = ["full"] }
+thiserror = "2.0"
+tokio = { version = "1.54", default-features = false, features = [
+  "rt",
+  "macros",
+  "time",
+  "sync",
+] }
+toml = "1.2"
+unicode-bidi = "0.3"
+unicode-linebreak = "0.1"
+unicode-segmentation = "1.13"
+wgpu = "30.0"
+winit = { version = "0.30", default-features = false, features = [
+  "rwh_06",
+  "x11",
+  "wayland",
+  "wayland-dlopen",
+  "wayland-csd-adwaita",
+] }
+
+[profile.release]
+debug = 1
+
+[profile.bench]
+debug = 1

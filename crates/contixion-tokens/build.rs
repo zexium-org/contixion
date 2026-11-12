@@ -155,18 +155,18 @@ fn w(out: &mut String, s: &str) {
 fn resolve_token(tok: &JsonToken) -> [Option<String>; 4] {
     let none4 = || [None, None, None, None];
 
-    if let Some(val) = &tok.value {
-        if !val.is_null() {
-            if let Some(s) = value_to_simple_str(val) {
-                return [
-                    Some(s.clone()),
-                    Some(s.clone()),
-                    Some(s.clone()),
-                    Some(s.clone()),
-                ];
-            }
-            return none4();
+    if let Some(val) = &tok.value
+        && !val.is_null()
+    {
+        if let Some(s) = value_to_simple_str(val) {
+            return [
+                Some(s.clone()),
+                Some(s.clone()),
+                Some(s.clone()),
+                Some(s.clone()),
+            ];
         }
+        return none4();
     }
 
     let sets = match &tok.sets {
@@ -188,10 +188,10 @@ fn resolve_token(tok: &JsonToken) -> [Option<String>; 4] {
             if let Some(Value::Object(theme_obj)) = sets.get(*tk) {
                 let inner = theme_obj.get("sets").and_then(|s| s.as_object());
                 for (si, sk) in ["desktop", "mobile"].iter().enumerate() {
-                    if let Some(sval) = inner.and_then(|is| is.get(*sk)) {
-                        if let Some(vs) = sval.get("value").and_then(value_to_simple_str) {
-                            result[ti * 2 + si] = Some(vs);
-                        }
+                    if let Some(sval) = inner.and_then(|is| is.get(*sk))
+                        && let Some(vs) = sval.get("value").and_then(value_to_simple_str)
+                    {
+                        result[ti * 2 + si] = Some(vs);
                     }
                 }
             }
@@ -272,22 +272,22 @@ fn value_expr(opt_s: Option<&str>) -> String {
         }
     }
 
-    if let Some(px_val) = s.strip_suffix("px") {
-        if let Ok(v) = px_val.parse::<f32>() {
-            return format!("Some(TokenValue::Length({}))", fmt_f(v));
-        }
+    if let Some(px_val) = s.strip_suffix("px")
+        && let Ok(v) = px_val.parse::<f32>()
+    {
+        return format!("Some(TokenValue::Length({}))", fmt_f(v));
     }
 
-    if let Some(em_val) = s.strip_suffix("em") {
-        if let Ok(v) = em_val.parse::<f32>() {
-            return format!("Some(TokenValue::Length({}))", fmt_f(v));
-        }
+    if let Some(em_val) = s.strip_suffix("em")
+        && let Ok(v) = em_val.parse::<f32>()
+    {
+        return format!("Some(TokenValue::Length({}))", fmt_f(v));
     }
 
-    if let Some(pct_val) = s.strip_suffix('%') {
-        if let Ok(v) = pct_val.parse::<f32>() {
-            return format!("Some(TokenValue::Number({}))", fmt_f(v));
-        }
+    if let Some(pct_val) = s.strip_suffix('%')
+        && let Ok(v) = pct_val.parse::<f32>()
+    {
+        return format!("Some(TokenValue::Number({}))", fmt_f(v));
     }
 
     if let Ok(v) = s.parse::<f64>() {

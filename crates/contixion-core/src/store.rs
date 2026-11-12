@@ -19,6 +19,17 @@ pub struct Store<R: Reducer> {
 
 impl<R: Reducer> Store<R> {
     pub fn new(reducer: R, state: R::State, runner: Arc<dyn EffectRunner<R::Action>>) -> Self {
+        Self::with_waker(reducer, state, runner, Arc::new(|| {}))
+    }
+
+    /// `wake` は Effect が Action を送り返すたびに、送信直後に任意のスレッドから呼ばれる。
+    /// UI スレッドの起床に使い、起床後に `drain` を呼ぶ。
+    pub fn with_waker(
+        reducer: R,
+        state: R::State,
+        runner: Arc<dyn EffectRunner<R::Action>>,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    ) -> Self {
         let (tx, inbox): (Sender<R::Action>, _) = channel();
         Self {
             reducer,
@@ -26,6 +37,7 @@ impl<R: Reducer> Store<R> {
             runner,
             send: Arc::new(move |action| {
                 let _ = tx.send(action);
+                wake();
             }),
             inbox,
         }
@@ -56,6 +68,8 @@ impl<R: Reducer> Store<R> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use futures::StreamExt;
     use futures::executor::block_on;
 
@@ -94,6 +108,24 @@ mod tests {
                 Effect::none()
             }
         }
+    }
+
+    #[test]
+    fn waker_runs_once_per_action_sent_by_an_effect() {
+        let wakes = Arc::new(AtomicUsize::new(0));
+        let counter = wakes.clone();
+        let mut store = Store::with_waker(
+            Echo,
+            State::default(),
+            Arc::new(Inline),
+            Arc::new(move || {
+                counter.fetch_add(1, Ordering::SeqCst);
+            }),
+        );
+        store.send(0);
+        assert_eq!(wakes.load(Ordering::SeqCst), 1);
+        store.drain();
+        assert_eq!(wakes.load(Ordering::SeqCst), 3);
     }
 
     #[test]

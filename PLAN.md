@@ -182,7 +182,7 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 | P1 | `contixion-gpu` + `contixion-layout`。矩形, 角丸, 影, グラデーションを Compute Shader で描画。CPU 実装との差分テスト | 10,000 矩形のレイアウトと描画が 1 フレーム 4 ms 以下 (測定機を記録)。実装・差分テスト・実 GPU 測定 (§15) は完了 |
 | P2 | `contixion-text`。システムフォント, シェーピング, グリフ描画。2 方式を測定 | 日本語・英語・アラビア語の混在文字列 1,000 行が 1 フレーム 4 ms 以下。遅い方式を削除。実装・単体テスト・実 GPU 測定 (§16) は完了 |
 | P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Scope 合成, Effect キャンセル, debounce の単体テスト合格。実装・単体テスト (§17) は完了 |
-| P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 |
+| P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立。実装・単体テスト・Linux (X11, lavapipe) の表示とキー入力 (§18) は完了。Linux (fcitx5 + Mozc) の IME 実機検証は全項目合格 (2026-11-13)。Windows, macOS, Linux (ibus + Mozc) の実機検証 (`docs/IME_TEST.md`) は未実施 |
 | P5 | W1 → W5 のウィジェット | §10 のとおり |
 | P6 | NeoUtl への組み込み (タイムライン 1 画面) | NeoUtl のタイムラインを contixion で描画 |
 
@@ -277,4 +277,29 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 - `Reducer::reduce` が返す `Effect` は値であり、実行は `Store::send` が `EffectRunner` へ渡す。Effect の組み立ては UI スレッドで同期に行う。取り消しと `debounce` の先行 `id` の取り消しは、組み立て時点で確定する。
 - `Tokio::sleep` は作成時に現在のランタイムへ登録されるため、`Handle::enter` の後で作成する。UI スレッドから呼んでもパニックしない。
 - 生成コードは `::contixion_core` を参照する。`contixion` 経由の利用者も `contixion-core` に依存する。
-- 未実装: Effect が返した Action による UI スレッドの起床通知 (P4 の `platform` で `Store` に接続する)。
+- 起床通知: `Store::with_waker` が実装済み。`platform` の `Waker` を接続する (§18)。
+
+## 18. P4 実装記録
+
+条件: `cargo test --workspace --features contixion-runtime/tokio` は失敗 0 件。`cargo clippy --workspace --all-targets -- -D warnings` と `cargo fmt --all --check` は警告 0 件。検証 toolchain は Rust 1.97.1。
+
+| クレート | 追加 | 件数 |
+|---|---|---|
+| core | `Store::with_waker` (Effect が Action を返すたびに起床関数を呼ぶ) | テスト 1 |
+| platform | `input` (入力型, winit 変換), `text_input` (`TextInput` Reducer, `Composition`), `accessibility` (AccessKit ツリー, スクリーンリーダー要求の変換), `window` (イベントループ, `Waker`, `Handler`, 再描画時刻 `deadline`), `clipboard` (コピー・切り取り・貼り付け, arboard), `blink` (カーソル点滅) | テスト 47 |
+| gpu | `Presenter` (Surface への転送), `Gpu::request_with_surface`, `Renderer::target_view` | 実 Surface の自動テストなし |
+| contixion | `examples/textfield.rs` (`required-features = ["gpu", "platform"]`) | 手動確認 |
+
+- 依存方向は §4 のとおり。`platform` は `core` のみに依存する。`Window` が `HasWindowHandle` と `HasDisplayHandle` を実装し、`Gpu::request_with_surface` が `wgpu::SurfaceTarget` として受け取る。
+- `TextInput` の規則: カーソル移動と削除は書記素クラスタ単位。`Commit` は選択範囲を置換する。空の `Commit` は選択範囲を削除しない。プリエディット中は IME 以外の Action を無視する。`Ime::Disabled` はプリエディットを破棄する。
+- AccessKit 0.25 は `word_lengths` を持たず `word_starts` (`u8`) を持つ。255 文字を超える単語境界は出力しない。
+- クリップボード: `command` + C / X / V。貼り付けは改行を空白へ、他の制御文字を削除する。プリエディット中と選択なしの切り取りは何もしない。OS 実装は `arboard` (Linux は x11 と wayland-data-control)。
+- カーソル点滅: 最後の入力から 530 ms ごとに表示を切り替える。入力で表示に戻る。`Handler::deadline` が次の切り替え時刻を返し、イベントループは `WaitUntil` で待つ。
+- マウス: 左ボタン押下でカーソル移動、Shift + 押下で選択拡張、押下中の移動で選択範囲を拡張する。
+- `Presenter` は sRGB でない形式を優先し、描画結果を色空間変換なしで転送する。
+- 手動確認 (Xvfb + lavapipe, llvmpipe LLVM 20.1.2): ウィンドウ表示 (640x160), 「Hello」の入力で 5 グリフ, Backspace で減少, カーソル描画を確認した。点滅 (600 ms 間隔の 2 画像で 84 px 差), ドラッグ選択, Ctrl+C → End → Ctrl+V, Ctrl+A → Ctrl+X, Ctrl+V も確認した。
+- clippy 1.97 が検出した既存コードの指摘 8 件 (`conformance` 4 件, `text` 2 件, `text` bench 1 件, `gpu` テスト 1 件) を、挙動を変えずに修正した。
+- IME 実機検証: Linux (fcitx5 + Mozc) は全項目合格 (2026-11-13)。未実施は Windows (Microsoft IME), macOS (日本語入力), Linux (ibus + Mozc) (`docs/IME_TEST.md`)。Wayland の表示確認。AccessKit の OS 別動作確認。
+- 未実施: Windows と macOS のクリップボード, Wayland のクリップボード。未対応: ダブルクリックの単語選択, 幅を超える文字列の横スクロール (ドラッグ中の自動スクロールを含む)。
+- 未対応: `x_of` と `hit` (サンプル内) は左から右の文字列のみ対応する。双方向テキストのカーソル位置は `contixion-text` へ移して P5 の Textfield で扱う。
+

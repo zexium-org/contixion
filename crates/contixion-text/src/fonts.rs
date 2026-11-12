@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -97,21 +98,18 @@ impl FontSystem {
             blob: f.blob.id(),
             index: f.index,
         };
-        if !self.faces.contains_key(&id) {
+        if let Entry::Vacant(slot) = self.faces.entry(id) {
             let font = Font::new(
                 Arc::new(f.blob.clone()) as Arc<dyn AsRef<[u8]> + Send + Sync>,
                 f.index,
             )
             .ok_or(FontError::Unreadable(id))?;
-            self.faces.insert(
-                id,
-                Face {
-                    blob: f.blob.clone(),
-                    index: f.index,
-                    family: f.family.0,
-                    font,
-                },
-            );
+            slot.insert(Face {
+                blob: f.blob.clone(),
+                index: f.index,
+                family: f.family.0,
+                font,
+            });
         }
         Ok(id)
     }

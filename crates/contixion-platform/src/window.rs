@@ -1,0 +1,235 @@
+//! winit のイベントループ、AccessKit アダプタ、UI スレッドの起床通知。
+
+use std::sync::Arc;
+
+use accesskit::{ActionRequest, TreeUpdate};
+use raw_window_handle::{
+    DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle,
+};
+use std::time::Instant;
+use winit::application::ApplicationHandler;
+use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
+
+use winit::event::{StartCause, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
+use winit::window::{WindowAttributes, WindowId};
+
+use crate::input::{Input, Modifiers, from_window_event};
+
+#[derive(Debug, thiserror::Error)]
+pub enum PlatformError {
+    #[error("event loop: {0}")]
+    EventLoop(#[from] winit::error::EventLoopError),
+}
+
+pub struct WindowConfig {
+    pub title: String,
+    /// 論理 px。
+    pub size: [u32; 2],
+}
+
+/// ウィンドウへの共有参照。`wgpu` の `SurfaceTarget` へそのまま渡せる。
+#[derive(Clone)]
+pub struct Window(Arc<winit::window::Window>);
+
+impl Window {
+    /// 内側の物理 px。
+    pub fn size(&self) -> [u32; 2] {
+        let size = self.0.inner_size();
+        [size.width, size.height]
+    }
+
+    pub fn scale_factor(&self) -> f64 {
+        self.0.scale_factor()
+    }
+
+    pub fn request_redraw(&self) {
+        self.0.request_redraw();
+    }
+
+    pub fn set_ime_allowed(&self, allowed: bool) {
+        self.0.set_ime_allowed(allowed);
+    }
+
+    /// IME の候補ウィンドウの基準にするカーソル矩形 [x0, y0, x1, y1] (物理 px、ウィンドウ内)。
+    pub fn set_ime_cursor_area(&self, rect: [f32; 4]) {
+        self.0.set_ime_cursor_area(
+            PhysicalPosition::new(f64::from(rect[0]), f64::from(rect[1])),
+            PhysicalSize::new(
+                f64::from((rect[2] - rect[0]).max(1.0)),
+                f64::from((rect[3] - rect[1]).max(1.0)),
+            ),
+        );
+    }
+}
+
+impl HasWindowHandle for Window {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        self.0.window_handle()
+    }
+}
+
+impl HasDisplayHandle for Window {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        self.0.display_handle()
+    }
+}
+
+enum UserEvent {
+    Wake,
+    Access(accesskit_winit::Event),
+}
+
+impl From<accesskit_winit::Event> for UserEvent {
+    fn from(event: accesskit_winit::Event) -> Self {
+        Self::Access(event)
+    }
+}
+
+/// 任意のスレッドから UI スレッドを起こす。起床後に `Handler::wake` が呼ばれる。
+#[derive(Clone)]
+pub struct Waker(EventLoopProxy<UserEvent>);
+
+impl Waker {
+    pub fn wake(&self) {
+        let _ = self.0.send_event(UserEvent::Wake);
+    }
+
+    /// `Store::with_waker` へ渡す形式。
+    pub fn into_fn(self) -> Arc<dyn Fn() + Send + Sync> {
+        Arc::new(move || self.wake())
+    }
+}
+
+/// UI スレッドで呼ばれるコールバック。ウィンドウ作成後の `ready` が最初。
+pub trait Handler: 'static {
+    fn ready(&mut self, window: &Window);
+    fn input(&mut self, window: &Window, input: Input);
+    /// `Waker::wake` の後。`Store::drain` を呼ぶ。
+    fn wake(&mut self, window: &Window);
+    /// 描画要求。1 フレームごとに 1 回。
+    fn redraw(&mut self, window: &Window);
+    fn accessibility_tree(&mut self) -> TreeUpdate;
+    fn access_action(&mut self, window: &Window, request: ActionRequest);
+    /// 次に `redraw` を要求する時刻。`None` は入力と起床だけで再描画する。
+    fn deadline(&mut self) -> Option<Instant> {
+        None
+    }
+}
+
+struct Running {
+    window: Window,
+    adapter: accesskit_winit::Adapter,
+}
+
+struct App<H> {
+    config: WindowConfig,
+    proxy: EventLoopProxy<UserEvent>,
+    handler: H,
+    modifiers: Modifiers,
+    running: Option<Running>,
+}
+
+impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.running.is_some() {
+            return;
+        }
+        let attributes = WindowAttributes::default()
+            .with_title(self.config.title.clone())
+            .with_inner_size(LogicalSize::new(self.config.size[0], self.config.size[1]))
+            .with_visible(false);
+        let window = match event_loop.create_window(attributes) {
+            Ok(window) => Arc::new(window),
+            Err(_) => return event_loop.exit(),
+        };
+        let adapter = accesskit_winit::Adapter::with_event_loop_proxy(
+            event_loop,
+            &window,
+            self.proxy.clone(),
+        );
+        window.set_visible(true);
+        let window = Window(window);
+        self.handler.ready(&window);
+        window.request_redraw();
+        self.running = Some(Running { window, adapter });
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        let Some(running) = &mut self.running else {
+            return;
+        };
+        running.adapter.process_event(&running.window.0, &event);
+        match &event {
+            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::RedrawRequested => {
+                self.handler.redraw(&running.window);
+                running
+                    .adapter
+                    .update_if_active(|| self.handler.accessibility_tree());
+            }
+            _ => {
+                if let Some(input) = from_window_event(&event, &mut self.modifiers) {
+                    self.handler.input(&running.window, input);
+                    running.window.request_redraw();
+                }
+            }
+        }
+    }
+
+    fn new_events(&mut self, _: &ActiveEventLoop, cause: StartCause) {
+        if let StartCause::ResumeTimeReached { .. } = cause
+            && let Some(running) = &self.running
+        {
+            running.window.request_redraw();
+        }
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        event_loop.set_control_flow(match self.handler.deadline() {
+            Some(at) => ControlFlow::WaitUntil(at),
+            None => ControlFlow::Wait,
+        });
+    }
+
+    fn user_event(&mut self, _: &ActiveEventLoop, event: UserEvent) {
+        let Some(running) = &mut self.running else {
+            return;
+        };
+        match event {
+            UserEvent::Wake => {
+                self.handler.wake(&running.window);
+                running.window.request_redraw();
+            }
+            UserEvent::Access(event) => match event.window_event {
+                accesskit_winit::WindowEvent::InitialTreeRequested => running
+                    .adapter
+                    .update_if_active(|| self.handler.accessibility_tree()),
+                accesskit_winit::WindowEvent::ActionRequested(request) => {
+                    self.handler.access_action(&running.window, request);
+                    running.window.request_redraw();
+                }
+                accesskit_winit::WindowEvent::AccessibilityDeactivated => {}
+            },
+        }
+    }
+}
+
+/// ウィンドウを作成してイベントループを実行する。`make` はウィンドウ作成前に 1 回呼ばれる。
+pub fn run<H: Handler>(
+    config: WindowConfig,
+    make: impl FnOnce(Waker) -> H,
+) -> Result<(), PlatformError> {
+    let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
+    let proxy = event_loop.create_proxy();
+    let handler = make(Waker(proxy.clone()));
+    let mut app = App {
+        config,
+        proxy,
+        handler,
+        modifiers: Modifiers::default(),
+        running: None,
+    };
+    event_loop.run_app(&mut app)?;
+    Ok(())
+}

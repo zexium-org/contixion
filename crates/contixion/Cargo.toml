@@ -26,3 +26,11 @@ optional = true
 [dependencies.contixion-platform]
 workspace = true
 optional = true
+
+[dev-dependencies]
+pollster.workspace = true
+unicode-segmentation.workspace = true
+
+[[example]]
+name = "textfield"
+required-features = ["gpu", "platform"]

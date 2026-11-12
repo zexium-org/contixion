@@ -1,0 +1,672 @@
+//! 1 行テキスト入力の State・Action・Reducer。IME のプリエディットを含む。
+//!
+//! 位置はすべて UTF-8 のバイト位置。カーソル移動と削除は書記素クラスタ単位。
+
+use std::ops::Range;
+
+use contixion_core::{Effect, Reducer};
+use unicode_segmentation::UnicodeSegmentation;
+
+use crate::input::{ImeEvent, Input, Key};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Preedit {
+    pub text: String,
+    /// `text` 内のバイト範囲。`None` はカーソル非表示。範囲が空でなければ変換対象の節。
+    pub cursor: Option<(usize, usize)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct TextInputState {
+    pub text: String,
+    /// 選択の固定端。
+    pub anchor: usize,
+    /// 選択の可動端。選択が空のときのカーソル位置。
+    pub cursor: usize,
+    pub preedit: Option<Preedit>,
+    pub ime_enabled: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TextInputAction {
+    Insert(String),
+    DeleteBackward,
+    DeleteForward,
+    MoveLeft { extend: bool },
+    MoveRight { extend: bool },
+    MoveHome { extend: bool },
+    MoveEnd { extend: bool },
+    SelectAll,
+    SetCursor { index: usize, extend: bool },
+    Ime(ImeEvent),
+}
+
+/// 描画用の文字列。プリエディットは選択範囲を置き換えて挿入する。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Composition {
+    pub text: String,
+    /// `text` 内のプリエディットのバイト範囲。
+    pub preedit: Option<Range<usize>>,
+    /// `preedit` 内の変換対象の節 (強調して描く範囲)。
+    pub emphasis: Option<Range<usize>>,
+    /// `text` 内のカーソル位置。`None` は非表示。
+    pub caret: Option<usize>,
+}
+
+impl Composition {
+    /// 候補ウィンドウの基準位置。カーソル、なければプリエディットの先頭。
+    pub fn ime_anchor(&self) -> usize {
+        self.caret
+            .or_else(|| self.preedit.as_ref().map(|r| r.start))
+            .unwrap_or(0)
+    }
+}
+
+impl TextInputState {
+    pub fn selection(&self) -> Range<usize> {
+        let start = self.text.floor_char_boundary(self.anchor.min(self.cursor));
+        let end = self.text.floor_char_boundary(self.anchor.max(self.cursor));
+        start..end
+    }
+
+    pub fn selected_text(&self) -> &str {
+        &self.text[self.selection()]
+    }
+
+    pub fn composition(&self) -> Composition {
+        let Some(preedit) = &self.preedit else {
+            return Composition {
+                text: self.text.clone(),
+                preedit: None,
+                emphasis: None,
+                caret: Some(self.text.floor_char_boundary(self.cursor)),
+            };
+        };
+        let selection = self.selection();
+        let start = selection.start;
+        let mut text = String::with_capacity(self.text.len() + preedit.text.len());
+        text.push_str(&self.text[..start]);
+        text.push_str(&preedit.text);
+        text.push_str(&self.text[selection.end..]);
+        let local = |offset: usize| preedit.text.floor_char_boundary(offset);
+        let (emphasis, caret) = match preedit.cursor {
+            Some((begin, end)) => {
+                let (begin, end) = (local(begin.min(end)), local(begin.max(end)));
+                (
+                    (begin < end).then_some(start + begin..start + end),
+                    Some(start + end),
+                )
+            }
+            None => (None, None),
+        };
+        Composition {
+            text,
+            preedit: Some(start..start + preedit.text.len()),
+            emphasis,
+            caret,
+        }
+    }
+
+    fn is_collapsed(&self) -> bool {
+        self.selection().is_empty()
+    }
+
+    fn move_to(&mut self, index: usize, extend: bool) {
+        self.cursor = index;
+        if !extend {
+            self.anchor = index;
+        }
+    }
+
+    fn replace_selection(&mut self, replacement: &str) {
+        let range = self.selection();
+        self.text.replace_range(range.clone(), replacement);
+        self.cursor = range.start + replacement.len();
+        self.anchor = self.cursor;
+    }
+
+    fn apply_ime(&mut self, event: ImeEvent) {
+        match event {
+            ImeEvent::Enabled => self.ime_enabled = true,
+            ImeEvent::Disabled => {
+                self.ime_enabled = false;
+                self.preedit = None;
+            }
+            ImeEvent::Preedit { text, cursor } => {
+                self.preedit = (!text.is_empty()).then_some(Preedit { text, cursor });
+            }
+            ImeEvent::Commit(text) => {
+                self.preedit = None;
+                if !text.is_empty() {
+                    self.replace_selection(&text);
+                }
+            }
+        }
+    }
+
+    /// プリエディット中は IME が入力を所有するため、IME 以外の Action を無視する。
+    fn apply(&mut self, action: TextInputAction) {
+        use TextInputAction::*;
+        if let Ime(event) = action {
+            return self.apply_ime(event);
+        }
+        if self.preedit.is_some() {
+            return;
+        }
+        let collapsed = self.is_collapsed();
+        let selection = self.selection();
+        match action {
+            Insert(text) => self.replace_selection(&text),
+            DeleteBackward => {
+                if collapsed {
+                    self.anchor = previous_boundary(&self.text, self.cursor);
+                }
+                self.replace_selection("");
+            }
+            DeleteForward => {
+                if collapsed {
+                    self.anchor = next_boundary(&self.text, self.cursor);
+                }
+                self.replace_selection("");
+            }
+            MoveLeft { extend } => {
+                let index = if extend || collapsed {
+                    previous_boundary(&self.text, self.cursor)
+                } else {
+                    selection.start
+                };
+                self.move_to(index, extend);
+            }
+            MoveRight { extend } => {
+                let index = if extend || collapsed {
+                    next_boundary(&self.text, self.cursor)
+                } else {
+                    selection.end
+                };
+                self.move_to(index, extend);
+            }
+            MoveHome { extend } => self.move_to(0, extend),
+            MoveEnd { extend } => self.move_to(self.text.len(), extend),
+            SelectAll => {
+                self.anchor = 0;
+                self.cursor = self.text.len();
+            }
+            SetCursor { index, extend } => {
+                self.move_to(boundary_at_or_before(&self.text, index), extend)
+            }
+            Ime(_) => unreachable!("handled above"),
+        }
+    }
+}
+
+/// `index` 以前で最大の書記素クラスタ境界。
+pub fn boundary_at_or_before(text: &str, index: usize) -> usize {
+    if index >= text.len() {
+        return text.len();
+    }
+    text.grapheme_indices(true)
+        .map(|(start, _)| start)
+        .take_while(|start| *start <= index)
+        .last()
+        .unwrap_or(0)
+}
+
+fn previous_boundary(text: &str, index: usize) -> usize {
+    let index = boundary_at_or_before(text, index);
+    text[..index]
+        .grapheme_indices(true)
+        .next_back()
+        .map_or(0, |(start, _)| start)
+}
+
+fn next_boundary(text: &str, index: usize) -> usize {
+    let index = boundary_at_or_before(text, index);
+    text[index..]
+        .graphemes(true)
+        .next()
+        .map_or(text.len(), |g| index + g.len())
+}
+
+/// 入力を Action へ変換する。`ImeEvent` はそのまま、`Key`・`Text` は編集操作へ。
+pub fn action_for(input: &Input) -> Option<TextInputAction> {
+    use TextInputAction::*;
+    match input {
+        Input::Ime(event) => Some(Ime(event.clone())),
+        Input::Text(text) => Some(Insert(text.clone())),
+        Input::Key { key, modifiers } => {
+            let extend = modifiers.shift;
+            match key {
+                Key::ArrowLeft => Some(MoveLeft { extend }),
+                Key::ArrowRight => Some(MoveRight { extend }),
+                Key::Home => Some(MoveHome { extend }),
+                Key::End => Some(MoveEnd { extend }),
+                Key::Backspace => Some(DeleteBackward),
+                Key::Delete => Some(DeleteForward),
+                Key::Character('a') if modifiers.command() => Some(SelectAll),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+pub struct TextInput;
+
+impl Reducer for TextInput {
+    type State = TextInputState;
+    type Action = TextInputAction;
+
+    fn reduce(
+        &mut self,
+        state: &mut TextInputState,
+        action: TextInputAction,
+    ) -> Effect<TextInputAction> {
+        state.apply(action);
+        Effect::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::input::Modifiers;
+
+    fn run(actions: impl IntoIterator<Item = TextInputAction>) -> TextInputState {
+        let mut state = TextInputState::default();
+        for action in actions {
+            TextInput.reduce(&mut state, action);
+        }
+        state
+    }
+
+    fn insert(s: &str) -> TextInputAction {
+        TextInputAction::Insert(s.into())
+    }
+
+    fn preedit(text: &str, cursor: Option<(usize, usize)>) -> TextInputAction {
+        TextInputAction::Ime(ImeEvent::Preedit {
+            text: text.into(),
+            cursor,
+        })
+    }
+
+    fn commit(text: &str) -> TextInputAction {
+        TextInputAction::Ime(ImeEvent::Commit(text.into()))
+    }
+
+    fn caret(state: &TextInputState) -> (usize, usize) {
+        (state.anchor, state.cursor)
+    }
+
+    #[test]
+    fn insert_advances_cursor_by_byte_length() {
+        let state = run([insert("a"), insert("日本")]);
+        assert_eq!(state.text, "a日本");
+        assert_eq!(caret(&state), (7, 7));
+    }
+
+    #[test]
+    fn backspace_removes_one_grapheme_cluster() {
+        let family = "👨‍👩‍👧";
+        let flag = "🇯🇵";
+        let combined = "e\u{301}";
+        for cluster in [family, flag, combined, "あ"] {
+            let state = run([
+                insert("x"),
+                insert(cluster),
+                TextInputAction::DeleteBackward,
+            ]);
+            assert_eq!(state.text, "x", "{cluster}");
+            assert_eq!(caret(&state), (1, 1));
+        }
+    }
+
+    #[test]
+    fn delete_forward_removes_one_grapheme_cluster() {
+        let state = run([
+            insert("e\u{301}b"),
+            TextInputAction::MoveHome { extend: false },
+            TextInputAction::DeleteForward,
+        ]);
+        assert_eq!(state.text, "b");
+        assert_eq!(caret(&state), (0, 0));
+    }
+
+    #[test]
+    fn delete_at_the_edges_keeps_text() {
+        let state = run([
+            insert("ab"),
+            TextInputAction::DeleteForward,
+            TextInputAction::MoveHome { extend: false },
+            TextInputAction::DeleteBackward,
+        ]);
+        assert_eq!(state.text, "ab");
+        assert_eq!(caret(&state), (0, 0));
+    }
+
+    #[test]
+    fn arrows_move_by_grapheme_cluster() {
+        let state = run([
+            insert("🇯🇵a"),
+            TextInputAction::MoveLeft { extend: false },
+            TextInputAction::MoveLeft { extend: false },
+        ]);
+        assert_eq!(caret(&state), (0, 0));
+        let state = run([
+            insert("🇯🇵a"),
+            TextInputAction::MoveHome { extend: false },
+            TextInputAction::MoveRight { extend: false },
+        ]);
+        assert_eq!(caret(&state), (8, 8));
+    }
+
+    #[test]
+    fn shift_arrows_extend_and_plain_arrows_collapse_to_the_edge() {
+        let extended = run([
+            insert("abc"),
+            TextInputAction::MoveLeft { extend: true },
+            TextInputAction::MoveLeft { extend: true },
+        ]);
+        assert_eq!(caret(&extended), (3, 1));
+        assert_eq!(extended.selection(), 1..3);
+        let mut left = extended.clone();
+        TextInput.reduce(&mut left, TextInputAction::MoveLeft { extend: false });
+        assert_eq!(caret(&left), (1, 1));
+        let mut right = extended;
+        TextInput.reduce(&mut right, TextInputAction::MoveRight { extend: false });
+        assert_eq!(caret(&right), (3, 3));
+    }
+
+    #[test]
+    fn insert_and_delete_replace_the_selection() {
+        let selected = run([insert("abcd"), TextInputAction::SelectAll]);
+        let mut inserted = selected.clone();
+        TextInput.reduce(&mut inserted, insert("X"));
+        assert_eq!((inserted.text.as_str(), caret(&inserted)), ("X", (1, 1)));
+        let mut deleted = selected;
+        TextInput.reduce(&mut deleted, TextInputAction::DeleteBackward);
+        assert_eq!((deleted.text.as_str(), caret(&deleted)), ("", (0, 0)));
+    }
+
+    #[test]
+    fn set_cursor_snaps_to_a_grapheme_boundary_and_clamps() {
+        let state = run([
+            insert("a🇯🇵b"),
+            TextInputAction::SetCursor {
+                index: 3,
+                extend: false,
+            },
+        ]);
+        assert_eq!(caret(&state), (1, 1));
+        let state = run([
+            insert("ab"),
+            TextInputAction::SetCursor {
+                index: 99,
+                extend: false,
+            },
+        ]);
+        assert_eq!(caret(&state), (2, 2));
+        let state = run([
+            insert("abc"),
+            TextInputAction::SetCursor {
+                index: 0,
+                extend: false,
+            },
+            TextInputAction::SetCursor {
+                index: 2,
+                extend: true,
+            },
+        ]);
+        assert_eq!(caret(&state), (0, 2));
+    }
+
+    #[test]
+    fn preedit_is_stored_and_empty_preedit_clears_it() {
+        let state = run([preedit("にほ", Some((6, 6)))]);
+        assert_eq!(
+            state.preedit,
+            Some(Preedit {
+                text: "にほ".into(),
+                cursor: Some((6, 6)),
+            })
+        );
+        assert_eq!(state.text, "");
+        let state = run([preedit("にほ", None), preedit("", None)]);
+        assert_eq!(state.preedit, None);
+    }
+
+    #[test]
+    fn commit_inserts_text_and_clears_preedit() {
+        let state = run([
+            insert("a"),
+            preedit("にほんご", Some((12, 12))),
+            preedit("", None),
+            commit("日本語"),
+        ]);
+        assert_eq!(state.text, "a日本語");
+        assert_eq!(state.preedit, None);
+        assert_eq!(caret(&state), (10, 10));
+    }
+
+    #[test]
+    fn commit_replaces_the_selection() {
+        let state = run([
+            insert("abcd"),
+            TextInputAction::SetCursor {
+                index: 1,
+                extend: false,
+            },
+            TextInputAction::SetCursor {
+                index: 3,
+                extend: true,
+            },
+            preedit("に", Some((3, 3))),
+            commit("二"),
+        ]);
+        assert_eq!(state.text, "a二d");
+        assert_eq!(caret(&state), (4, 4));
+    }
+
+    #[test]
+    fn empty_commit_keeps_the_selection_text() {
+        let state = run([
+            insert("abc"),
+            TextInputAction::SelectAll,
+            preedit("あ", None),
+            commit(""),
+        ]);
+        assert_eq!(state.text, "abc");
+        assert_eq!(state.preedit, None);
+        assert_eq!(caret(&state), (0, 3));
+    }
+
+    #[test]
+    fn disabled_discards_the_preedit() {
+        let state = run([
+            TextInputAction::Ime(ImeEvent::Enabled),
+            preedit("あ", Some((3, 3))),
+            TextInputAction::Ime(ImeEvent::Disabled),
+        ]);
+        assert_eq!(state.preedit, None);
+        assert!(!state.ime_enabled);
+        assert_eq!(state.text, "");
+    }
+
+    #[test]
+    fn editing_actions_are_ignored_while_preediting() {
+        let base = run([insert("abc"), preedit("あ", Some((3, 3)))]);
+        for action in [
+            insert("x"),
+            TextInputAction::DeleteBackward,
+            TextInputAction::DeleteForward,
+            TextInputAction::MoveLeft { extend: false },
+            TextInputAction::MoveRight { extend: true },
+            TextInputAction::MoveHome { extend: false },
+            TextInputAction::MoveEnd { extend: false },
+            TextInputAction::SelectAll,
+            TextInputAction::SetCursor {
+                index: 0,
+                extend: false,
+            },
+        ] {
+            let mut state = base.clone();
+            TextInput.reduce(&mut state, action.clone());
+            assert_eq!(state, base, "{action:?}");
+        }
+    }
+
+    #[test]
+    fn selected_text_is_the_selection() {
+        let state = run([
+            insert("a日b"),
+            TextInputAction::SetCursor {
+                index: 1,
+                extend: false,
+            },
+            TextInputAction::SetCursor {
+                index: 4,
+                extend: true,
+            },
+        ]);
+        assert_eq!(state.selected_text(), "日");
+    }
+
+    #[test]
+    fn composition_without_preedit_is_the_text() {
+        let state = run([insert("ab"), TextInputAction::MoveLeft { extend: false }]);
+        assert_eq!(
+            state.composition(),
+            Composition {
+                text: "ab".into(),
+                preedit: None,
+                emphasis: None,
+                caret: Some(1),
+            }
+        );
+    }
+
+    #[test]
+    fn composition_inserts_preedit_at_the_cursor() {
+        let state = run([
+            insert("ab"),
+            TextInputAction::MoveLeft { extend: false },
+            preedit("にほ", Some((3, 6))),
+        ]);
+        let composition = state.composition();
+        assert_eq!(composition.text, "aにほb");
+        assert_eq!(composition.preedit, Some(1..7));
+        assert_eq!(composition.emphasis, Some(4..7));
+        assert_eq!(composition.caret, Some(7));
+        assert_eq!(composition.ime_anchor(), 7);
+    }
+
+    #[test]
+    fn composition_replaces_the_selection_and_hides_the_caret_for_none() {
+        let state = run([
+            insert("abc"),
+            TextInputAction::SelectAll,
+            preedit("に", None),
+        ]);
+        let composition = state.composition();
+        assert_eq!(composition.text, "に");
+        assert_eq!(composition.preedit, Some(0..3));
+        assert_eq!(composition.emphasis, None);
+        assert_eq!(composition.caret, None);
+        assert_eq!(composition.ime_anchor(), 0);
+    }
+
+    #[test]
+    fn composition_snaps_invalid_preedit_offsets_to_char_boundaries() {
+        let state = run([preedit("にほ", Some((1, 99)))]);
+        let composition = state.composition();
+        assert_eq!(composition.preedit, Some(0..6));
+        assert_eq!(composition.emphasis, Some(0..6));
+        assert_eq!(composition.caret, Some(6));
+    }
+
+    #[test]
+    fn action_for_table() {
+        let none = Modifiers::default();
+        let shift = Modifiers {
+            shift: true,
+            ..none
+        };
+        let command = if cfg!(target_os = "macos") {
+            Modifiers { logo: true, ..none }
+        } else {
+            Modifiers { ctrl: true, ..none }
+        };
+        let key = |key, modifiers| Input::Key { key, modifiers };
+        let table = [
+            (
+                key(Key::ArrowLeft, none),
+                Some(TextInputAction::MoveLeft { extend: false }),
+            ),
+            (
+                key(Key::ArrowRight, shift),
+                Some(TextInputAction::MoveRight { extend: true }),
+            ),
+            (
+                key(Key::Home, none),
+                Some(TextInputAction::MoveHome { extend: false }),
+            ),
+            (
+                key(Key::End, shift),
+                Some(TextInputAction::MoveEnd { extend: true }),
+            ),
+            (
+                key(Key::Backspace, none),
+                Some(TextInputAction::DeleteBackward),
+            ),
+            (key(Key::Delete, none), Some(TextInputAction::DeleteForward)),
+            (
+                key(Key::Character('a'), command),
+                Some(TextInputAction::SelectAll),
+            ),
+            (key(Key::Character('a'), none), None),
+            (key(Key::Enter, none), None),
+            (Input::Text("あ".into()), Some(insert("あ"))),
+            (
+                Input::Ime(ImeEvent::Commit("日".into())),
+                Some(commit("日")),
+            ),
+            (Input::Focus(true), None),
+        ];
+        for (input, expected) in table {
+            assert_eq!(action_for(&input), expected, "{input:?}");
+        }
+    }
+
+    #[test]
+    fn input_sequence_for_japanese_composition() {
+        let inputs = [
+            Input::Ime(ImeEvent::Enabled),
+            Input::Text("a".into()),
+            Input::Ime(ImeEvent::Preedit {
+                text: "に".into(),
+                cursor: Some((3, 3)),
+            }),
+            Input::Ime(ImeEvent::Preedit {
+                text: "にほ".into(),
+                cursor: Some((6, 6)),
+            }),
+            Input::Key {
+                key: Key::Backspace,
+                modifiers: Modifiers::default(),
+            },
+            Input::Ime(ImeEvent::Preedit {
+                text: String::new(),
+                cursor: None,
+            }),
+            Input::Ime(ImeEvent::Commit("日本".into())),
+            Input::Key {
+                key: Key::Backspace,
+                modifiers: Modifiers::default(),
+            },
+        ];
+        let state = run(inputs.iter().filter_map(action_for));
+        assert_eq!(state.text, "a日");
+        assert_eq!(state.preedit, None);
+        assert!(state.ime_enabled);
+    }
+}

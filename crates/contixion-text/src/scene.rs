@@ -7,6 +7,9 @@ use swash::zeno::{Format, Vector};
 use crate::fonts::{FontError, FontId, FontSystem};
 use crate::shape::{ShapedGlyph, ShapedLine};
 
+/// (描画矩形 [x0, y0, x1, y1], アトラス上の位置 [x, y])。
+type Placement = ([f32; 4], [u32; 2]);
+
 const SUBPIXEL_STEPS: f32 = 4.0;
 const SIZE_STEPS: f32 = 64.0;
 const WEIGHT_STEPS: f32 = 16.0;
@@ -210,7 +213,7 @@ impl Scene {
         g: &ShapedGlyph,
         x: f32,
         y: f32,
-    ) -> Result<Option<([f32; 4], [u32; 2])>, SceneError> {
+    ) -> Result<Option<Placement>, SceneError> {
         let steps = (x.fract() * SUBPIXEL_STEPS).round() as i32;
         let ix = x.floor() as i32 + steps.div_euclid(SUBPIXEL_STEPS as i32);
         let sub = steps.rem_euclid(SUBPIXEL_STEPS as i32) as u8;

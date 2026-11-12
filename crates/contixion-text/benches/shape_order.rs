@@ -240,11 +240,11 @@ fn main() {
     let mut by_variant: [Vec<Sample>; 4] = Default::default();
     let mut by_position: [Vec<f64>; 4] = Default::default();
     for round in 0..count {
-        for position in 0..VARIANTS.len() {
+        for (position, samples) in by_position.iter_mut().enumerate() {
             let index = (round + position) % VARIANTS.len();
             let s = run(VARIANTS[index], &mut fonts, &texts, &style);
             by_variant[index].push(s);
-            by_position[position].push(s.wall_ms);
+            samples.push(s.wall_ms);
         }
     }
     let wall: Vec<f64> = VARIANTS

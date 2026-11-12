@@ -51,7 +51,7 @@ impl DimensionTest {
             Scale::Desktop => self.value_desktop.as_deref(),
             Scale::Mobile => self.value_mobile.as_deref(),
         };
-        v.or_else(|| self.value.as_deref())
+        v.or(self.value.as_deref())
     }
 }
 
@@ -90,20 +90,20 @@ fn parse_expected_value(s: &str) -> Option<TokenValue> {
     if s.is_empty() || s == "null" {
         return None;
     }
-    if let Some(px_val) = s.strip_suffix("px") {
-        if let Ok(v) = px_val.parse::<f32>() {
-            return Some(TokenValue::Length(v));
-        }
+    if let Some(px_val) = s.strip_suffix("px")
+        && let Ok(v) = px_val.parse::<f32>()
+    {
+        return Some(TokenValue::Length(v));
     }
-    if let Some(em_val) = s.strip_suffix("em") {
-        if let Ok(v) = em_val.parse::<f32>() {
-            return Some(TokenValue::Length(v));
-        }
+    if let Some(em_val) = s.strip_suffix("em")
+        && let Ok(v) = em_val.parse::<f32>()
+    {
+        return Some(TokenValue::Length(v));
     }
-    if let Some(pct_val) = s.strip_suffix('%') {
-        if let Ok(v) = pct_val.parse::<f32>() {
-            return Some(TokenValue::Number(v));
-        }
+    if let Some(pct_val) = s.strip_suffix('%')
+        && let Ok(v) = pct_val.parse::<f32>()
+    {
+        return Some(TokenValue::Number(v));
     }
     if s.starts_with("rgb(") && s.ends_with(')') && !s.contains("rgba") {
         let inner = &s[4..s.len() - 1];

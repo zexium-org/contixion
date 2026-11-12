@@ -361,7 +361,9 @@ impl Renderer {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: wgpu::TextureFormat::Rgba8Unorm,
-            usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::COPY_SRC,
+            usage: wgpu::TextureUsages::STORAGE_BINDING
+                | wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
         let target_view = target.create_view(&wgpu::TextureViewDescriptor::default());
@@ -690,6 +692,14 @@ impl Renderer {
             rects: bytemuck::pod_collect_to_vec(&rects),
             clips: bytemuck::pod_collect_to_vec(&clips),
         }
+    }
+
+    /// 描画結果のテクスチャ (`Rgba8Unorm`)。`load` 前は `None`。
+    pub fn target_view(&self) -> Option<wgpu::TextureView> {
+        self.state.as_ref().map(|s| {
+            s.target
+                .create_view(&wgpu::TextureViewDescriptor::default())
+        })
     }
 
     /// タイル別リストの容量超過で捨てた命令数。0 でなければ描画結果は欠落している。

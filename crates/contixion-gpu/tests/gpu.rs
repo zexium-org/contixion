@@ -146,7 +146,7 @@ fn vertical_gradient_uses_angle() {
     };
     assert!(s.px(4, 0)[0] > 245);
     assert!(s.px(4, 63)[2] > 245);
-    assert_eq!(s.px(0, 32)[0].abs_diff(s.px(7, 32)[0]) < 2, true);
+    assert!(s.px(0, 32)[0].abs_diff(s.px(7, 32)[0]) < 2);
 }
 
 #[test]

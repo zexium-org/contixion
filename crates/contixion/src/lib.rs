@@ -2,6 +2,7 @@
 
 pub use contixion_core as core;
 pub use contixion_layout as layout;
+pub use contixion_macros::{Lens, Prism};
 pub use contixion_runtime as runtime;
 pub use contixion_text as text;
 pub use contixion_tokens as tokens;

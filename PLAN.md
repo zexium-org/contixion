@@ -46,8 +46,8 @@ contixion/
   spec/                   仕様表 (TOML)
   crates/
     contixion-core        TCA (State / Action / Reducer / Effect / Store)
-    contixion-macros      #[derive(Reducer)], view!, scope 生成
-    contixion-runtime     Executor, Effect の実行, キャンセル
+    contixion-macros      #[derive(Lens)], #[derive(Prism)] (Scope の生成), view! (P5)
+    contixion-runtime     Executor, Runtime (Manual, Tokio), Effect の実行, キャンセル
     contixion-layout      UI ツリー, レイアウト入力 (GPU バッファ形式), CPU 参照実装
     contixion-gpu         wgpu, Compute Shader, 描画パイプライン
     contixion-text        システムフォント解決, シェーピング, グリフ
@@ -58,7 +58,7 @@ contixion/
     contixion             上記の再エクスポート
 ```
 
-- 依存方向: `widgets → {core, layout, text, tokens}`、`gpu → {layout, text}`、`platform → core`。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
+- 依存方向: `widgets → {core, layout, text, tokens}`、`gpu → {layout, text}`、`platform → core`、`runtime → core`。`core` と `macros` は互いに依存しない (`macros` の dev 依存に `core`)。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
 
 ## 5. 実行モデル
 
@@ -67,14 +67,18 @@ contixion/
 - `State`: `Clone + PartialEq`。
 - `Action`: enum。
 - `Reducer::reduce(&mut State, Action) -> Effect<Action>`。
-- 親は `Scope { state: lens, action: prism }` で子 Reducer を合成する。
+- 親は `Scope { state: lens, action: prism }` で子 Reducer を合成する。同じ `State`・`Action` の Reducer は `Reducer::combine` で順に実行し、Effect を `merge` する (`Action: Clone`)。
 - ウィジェットの内部状態 (hover, focus, pressed, 開閉) は各ウィジェットの Reducer が所有する。
 
 ### 5.2 Effect
 
-- `Effect<A>` は `Stream<Item = A>` のラッパー。
+- `Effect<A>` は `Stream<Item = A>` を葉とする木。`Executor` が木をストリームへ変換する。
 - 演算: `none`, `run`, `merge`, `concat`, `cancellable(id)`, `debounce(id, dur)`, `cancel(id)`。
-- Executor は `contixion-runtime` が所有する。tokio への依存は feature で切り替える。
+  - `merge`: 全 Effect を同時に開始する。`concat`: 前の完了後に次を開始する。`merge` と `concat` は `None` を除く。
+  - `cancellable(id)`: `cancel(id)` で取り消せる。同じ `id` の複数登録を許し、`cancel(id)` は全てを取り消す。
+  - `debounce(id, dur)`: 同じ `id` の待機中・実行中の Effect を取り消し、`dur` 後に実行する。待機の起点は Effect を `Executor` へ渡した時点。
+  - `id` は型と実体番号 (`u64`) の組 (`EffectId`)。
+- Executor は `contixion-runtime` が所有する。タスク起動と時刻待ちは `Runtime` トレイトに分離し、実装は `Manual` (仮想時刻, 単一スレッド) と `Tokio` (feature `tokio`)。`Store` が必要とする入口は `contixion-core` の `EffectRunner`。
 - UI スレッドは Reducer の実行と描画命令の発行のみを行う。
 
 ### 5.3 フレーム
@@ -177,7 +181,7 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 | P0 | `contixion-tokens` と `contixion-conformance`。トークン JSON の取り込み、仕様表の書式確定 | Button の仕様表 1 件を読み込み、寸法テストが実行できる |
 | P1 | `contixion-gpu` + `contixion-layout`。矩形, 角丸, 影, グラデーションを Compute Shader で描画。CPU 実装との差分テスト | 10,000 矩形のレイアウトと描画が 1 フレーム 4 ms 以下 (測定機を記録)。実装・差分テスト・実 GPU 測定 (§15) は完了 |
 | P2 | `contixion-text`。システムフォント, シェーピング, グリフ描画。2 方式を測定 | 日本語・英語・アラビア語の混在文字列 1,000 行が 1 フレーム 4 ms 以下。遅い方式を削除。実装・単体テスト・実 GPU 測定 (§16) は完了 |
-| P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Scope 合成, Effect キャンセル, debounce の単体テスト合格 |
+| P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Scope 合成, Effect キャンセル, debounce の単体テスト合格。実装・単体テスト (§17) は完了 |
 | P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 |
 | P5 | W1 → W5 のウィジェット | §10 のとおり |
 | P6 | NeoUtl への組み込み (タイムライン 1 画面) | NeoUtl のタイムラインを contixion で描画 |
@@ -256,3 +260,21 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 - 描画順: 命令配列を `slots[ノード添字]` で並べ、ノード i の命令の直後に所属グリフを置く。ビンの整列キーは命令添字なので、グリフはノード i より前面、ノード i+1 より背面になる。
 - 検証: GPU 出力は atlas 画素の CPU 合成と最大差 2/255 以内。ノード間の前後関係は 2 方向 (背面ノードに属する字は前面ノードに隠れる、前面ノードに属する字は背面ノードを覆う) をテストする。
 - 未実装: 同一ノード内のグリフ以外の要素 (Image 等) との順序。
+
+## 17. P3 実装記録
+
+条件: `cargo test -p contixion-core -p contixion-runtime -p contixion-macros --features contixion-runtime/tokio`。`cargo clippy --all-targets -- -D warnings` と `cargo fmt --check` は警告 0 件。`unsafe` は 0 箇所。
+
+| クレート | テスト | 件数 | 対象 |
+|---|---|---|---|
+| core | `effect.rs`, `reducer.rs`, `store.rs` | 9 | `map`, `merge`/`concat` の `None` 除去, `EffectId`, Scope の振り分け・無視・Effect の変換, `combine` の実行順・Effect の統合, `Store::drain` |
+| runtime | `tests/effect.rs` | 12 | Effect 演算 7 種を仮想時刻で検証 |
+| runtime | `tests/store.rs` | 1 | Scope + combine + debounce + Store の結合 (2 回の入力から検索結果 1 件) |
+| runtime | `tests/tokio.rs` | 1 | `Tokio` 上の debounce (実時間 400 ms, 3 回連続実行) |
+| macros | `src/lib.rs`, `tests/derive.rs` | 7 | snake_case, 導出の受理・拒否, Scope との合成, 可視性, ジェネリクス |
+
+- 検出力の確認 (変異): `debounce` の同 id 取り消しを削除すると 2 件、`Cancel` を無効化すると 4 件、`Concat` を並行実行にすると 2 件のテストが失敗する。
+- `Reducer::reduce` が返す `Effect` は値であり、実行は `Store::send` が `EffectRunner` へ渡す。Effect の組み立ては UI スレッドで同期に行う。取り消しと `debounce` の先行 `id` の取り消しは、組み立て時点で確定する。
+- `Tokio::sleep` は作成時に現在のランタイムへ登録されるため、`Handle::enter` の後で作成する。UI スレッドから呼んでもパニックしない。
+- 生成コードは `::contixion_core` を参照する。`contixion` 経由の利用者も `contixion-core` に依存する。
+- 未実装: Effect が返した Action による UI スレッドの起床通知 (P4 の `platform` で `Store` に接続する)。

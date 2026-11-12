@@ -282,6 +282,7 @@ dependencies = [
  "contixion-core",
  "contixion-gpu",
  "contixion-layout",
+ "contixion-macros",
  "contixion-platform",
  "contixion-runtime",
  "contixion-text",
@@ -301,6 +302,9 @@ dependencies = [
 [[package]]
 name = "contixion-core"
 version = "0.1.0"
+dependencies = [
+ "futures",
+]
 
 [[package]]
 name = "contixion-gpu"
@@ -328,6 +332,7 @@ dependencies = [
 name = "contixion-macros"
 version = "0.1.0"
 dependencies = [
+ "contixion-core",
  "proc-macro2",
  "quote",
  "syn 3.0.10",
@@ -341,6 +346,7 @@ version = "0.1.0"
 name = "contixion-runtime"
 version = "0.1.0"
 dependencies = [
+ "contixion-core",
  "futures",
  "tokio",
 ]

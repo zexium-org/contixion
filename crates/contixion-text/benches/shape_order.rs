@@ -21,8 +21,6 @@ static BYTES: AtomicU64 = AtomicU64::new(0);
 
 struct Counting;
 
-// SAFETY: 全メソッドが引数をそのまま `System` へ転送する。`System` の契約が呼び出し側の契約と一致する。
-// 追加の処理はアトミックカウンタの加算のみで、メモリ操作を行わない。
 unsafe impl GlobalAlloc for Counting {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         ALLOCS.fetch_add(1, Relaxed);
@@ -56,10 +54,26 @@ struct Variant {
 }
 
 const VARIANTS: [Variant; 4] = [
-    Variant { name: "discard_inside", keep: false, drop_inside: true },
-    Variant { name: "discard_outside", keep: false, drop_inside: false },
-    Variant { name: "keep_inside", keep: true, drop_inside: true },
-    Variant { name: "keep_outside", keep: true, drop_inside: false },
+    Variant {
+        name: "discard_inside",
+        keep: false,
+        drop_inside: true,
+    },
+    Variant {
+        name: "discard_outside",
+        keep: false,
+        drop_inside: false,
+    },
+    Variant {
+        name: "keep_inside",
+        keep: true,
+        drop_inside: true,
+    },
+    Variant {
+        name: "keep_outside",
+        keep: true,
+        drop_inside: false,
+    },
 ];
 
 struct Probe {
@@ -75,7 +89,9 @@ struct Probe {
 
 fn thread_counters() -> (u64, u64, u64) {
     let sched = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
-    let mut f = sched.split_whitespace().map(|v| v.parse::<u64>().unwrap_or(0));
+    let mut f = sched
+        .split_whitespace()
+        .map(|v| v.parse::<u64>().unwrap_or(0));
     let (cpu, wait) = (f.next().unwrap_or(0), f.next().unwrap_or(0));
     let stat = std::fs::read_to_string("/proc/thread-self/stat").unwrap_or_default();
     let minflt = stat
@@ -99,7 +115,10 @@ impl Probe {
             frees: FREES.load(Relaxed),
             bytes: BYTES.load(Relaxed),
         };
-        Self { at: Instant::now(), ..probe }
+        Self {
+            at: Instant::now(),
+            ..probe
+        }
     }
 
     fn since(&self) -> Sample {
@@ -165,9 +184,9 @@ fn median(values: impl Iterator<Item = f64>) -> f64 {
 fn summarize(name: &str, samples: &[Sample]) -> f64 {
     let m = |f: fn(&Sample) -> f64| median(samples.iter().map(f));
     let wall = m(|s| s.wall_ms);
-    let (min, max) = samples
-        .iter()
-        .fold((f64::MAX, 0.0f64), |(lo, hi), s| (lo.min(s.wall_ms), hi.max(s.wall_ms)));
+    let (min, max) = samples.iter().fold((f64::MAX, 0.0f64), |(lo, hi), s| {
+        (lo.min(s.wall_ms), hi.max(s.wall_ms))
+    });
     println!(
         "{name:<16} n={:<3} wall_ms med {wall:>7.3} min {min:>7.3} max {max:>7.3} | cpu_ms {:>7.3} wait_ms {:>6.3} minflt {:>6.0} allocs {:>6.0} reallocs {:>5.0} frees {:>6.0} MiB {:>6.2}",
         samples.len(),
@@ -183,11 +202,20 @@ fn summarize(name: &str, samples: &[Sample]) -> f64 {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with("--")).collect();
+    let args: Vec<String> = std::env::args()
+        .skip(1)
+        .filter(|a| !a.starts_with("--"))
+        .collect();
     let mode = args.first().map_or("all", String::as_str);
-    let count: usize = args.get(1).and_then(|v| v.parse().ok()).unwrap_or(if mode == "all" { 20 } else { 30 });
+    let count: usize = args
+        .get(1)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(if mode == "all" { 20 } else { 30 });
     let mut fonts = FontSystem::system().expect("system fonts");
-    let style = TextStyle { size: 12.0, ..TextStyle::default() };
+    let style = TextStyle {
+        size: 12.0,
+        ..TextStyle::default()
+    };
     let texts = sample::mixed_lines(LINES);
 
     if mode != "all" {
@@ -195,9 +223,14 @@ fn main() {
             .iter()
             .find(|v| v.name == mode)
             .unwrap_or_else(|| panic!("unknown variant: {mode}"));
-        let samples: Vec<Sample> = (0..count).map(|_| run(v, &mut fonts, &texts, &style)).collect();
+        let samples: Vec<Sample> = (0..count)
+            .map(|_| run(v, &mut fonts, &texts, &style))
+            .collect();
         for (i, s) in samples.iter().take(5).enumerate() {
-            println!("{} sample {i}: wall_ms {:.3} cpu_ms {:.3} minflt {:.0}", v.name, s.wall_ms, s.cpu_ms, s.minflt);
+            println!(
+                "{} sample {i}: wall_ms {:.3} cpu_ms {:.3} minflt {:.0}",
+                v.name, s.wall_ms, s.cpu_ms, s.minflt
+            );
         }
         summarize(v.name, &samples);
         summarize("excluding_first", &samples[1..]);

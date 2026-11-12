@@ -1,11 +1,13 @@
 //! P2 測定: 日本語・英語・アラビア語混在 1,000 行。3840x2160、12 px、列優先の密配置。
 //! 項目: text/shape_1000_lines (CPU, キャッシュなし), text/shape_1000_lines_cached (CPU, 全行がキャッシュ済み),
 //! text/scene_build (CPU, シェーピング + ラスタライズ込み), frame/draw,
-//! frame/load_and_draw (アトラス不変), frame/load_and_draw_new_atlas (毎回アトラス書き込み)。
+//! frame/load_and_draw (グリフ・アトラス不変), frame/load_and_draw_new_scene (毎回グリフ命令とアトラスを書き込み),
+//! frame/interleave (CPU, グリフ命令配列の生成のみ)。
 
+use std::hint::black_box;
 use std::time::Duration;
 
-use contixion_gpu::{Gpu, Renderer};
+use contixion_gpu::{Gpu, Renderer, interleave};
 use contixion_layout::{LayoutNode, Paint, TreeBuilder};
 use contixion_text::{FontSystem, Shaper, TextStyle, sample};
 use criterion::{Criterion, criterion_group, criterion_main};
@@ -64,13 +66,16 @@ fn bench(c: &mut Criterion) {
         })
     });
     let other = sample::dense_scene(&mut fonts, LINES, view, &style);
-    c.bench_function("frame/load_and_draw_new_atlas", |b| {
+    c.bench_function("frame/load_and_draw_new_scene", |b| {
         let mut flip = false;
         b.iter(|| {
             flip = !flip;
             r.load_with_text(&tree, VIEW, Some(if flip { &other } else { &scene }));
             r.draw_and_wait();
         })
+    });
+    c.bench_function("frame/interleave", |b| {
+        b.iter(|| interleave(1, black_box(scene.glyphs())))
     });
     assert_eq!(r.dropped_tile_entries(), 0);
 }

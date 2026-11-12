@@ -259,3 +259,20 @@ fn atlas_revision_changes_only_when_pixels_change() {
     assert_ne!(scene.atlas().revision(), written);
     assert_ne!(Scene::new(256).atlas().revision(), empty);
 }
+
+#[test]
+fn glyph_revision_changes_on_push_and_clear() {
+    let mut fonts = system();
+    let line = shape(&mut fonts, "ab", 16.0);
+    let mut scene = Scene::new(256);
+    let empty = scene.glyph_revision();
+    scene
+        .push_line(&fonts, &line, [0.0, 20.0], WHITE, CLIP, 0)
+        .unwrap();
+    let pushed = scene.glyph_revision();
+    assert_ne!(pushed, empty);
+    assert_eq!(scene.glyph_revision(), pushed);
+    scene.clear();
+    assert_ne!(scene.glyph_revision(), pushed);
+    assert_ne!(Scene::new(256).glyph_revision(), empty);
+}

@@ -88,6 +88,7 @@ struct State {
     glyph_count: u32,
     atlas_side: u32,
     atlas_revision: Option<u64>,
+    glyph_revision: Option<u64>,
     tiles: [u32; 2],
     cmds: wgpu::Buffer,
     slots: wgpu::Buffer,
@@ -187,7 +188,7 @@ fn glyph_cmd(g: &GlyphInstance) -> DrawCmd {
 
 /// 命令配列の配置。ノード `i` の命令は `slots[i]`、その直後に所属グリフが続く。
 /// 戻り値は (`slots`, ノードの穴を零で埋めたグリフ命令配列)。
-fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec<DrawCmd>) {
+pub fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec<DrawCmd>) {
     let mut counts = vec![0u32; node_count];
     for g in glyphs {
         let owner = g.node as usize;
@@ -243,7 +244,7 @@ impl Renderer {
     /// `load` に加えて、グリフ命令とアトラスを書き込む。
     /// グリフは所属ノード (`GlyphInstance::node`) の直後、次のノードの直前に描く。
     /// 同一ノード内の順序は `text.glyphs()` の順。グリフ数・アトラス辺も再利用条件に含む。
-    /// アトラスは `Atlas::revision` が前回の書き込みと異なるときだけ書き込む。
+    /// アトラスは `Atlas::revision`、グリフ命令は `Scene::glyph_revision` が前回の書き込みと異なるときだけ書き込む。
     pub fn load_with_text(&mut self, tree: &Tree, size: [u32; 2], text: Option<&Scene>) {
         let glyphs = text.map_or(&[][..], |t| t.glyphs());
         let glyph_count = glyphs.len() as u32;
@@ -275,11 +276,15 @@ impl Renderer {
             }
             return;
         };
-        let (slots, cmds) = interleave(tree.nodes.len(), glyphs);
-        self.queue
-            .write_buffer(&s.slots, 0, bytemuck::cast_slice(&slots));
-        self.queue
-            .write_buffer(&s.cmds, 0, bytemuck::cast_slice(&cmds));
+        let glyph_revision = text.glyph_revision();
+        if s.glyph_revision != Some(glyph_revision) {
+            let (slots, cmds) = interleave(tree.nodes.len(), glyphs);
+            self.queue
+                .write_buffer(&s.slots, 0, bytemuck::cast_slice(&slots));
+            self.queue
+                .write_buffer(&s.cmds, 0, bytemuck::cast_slice(&cmds));
+            s.glyph_revision = Some(glyph_revision);
+        }
         let revision = text.atlas().revision();
         if s.atlas_revision != Some(revision) {
             self.queue.write_texture(
@@ -517,6 +522,7 @@ impl Renderer {
             glyph_count,
             atlas_side,
             atlas_revision: None,
+            glyph_revision: None,
             tiles,
             cmds,
             slots,

@@ -7,4 +7,4 @@ mod context;
 mod renderer;
 
 pub use context::{Gpu, GpuError};
-pub use renderer::{DrawCmd, Frame, Renderer, STAGES};
+pub use renderer::{DrawCmd, Frame, Renderer, STAGES, interleave};

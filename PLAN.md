@@ -239,15 +239,17 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 | コンテナ 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | outline | 1258.9 ms | 1354.3 ms | 対象外 (CPU 実装) |
 | 実 GPU | AMD Radeon 780M (RADV PHOENIX, Mesa 26.2.6) | atlas | 2.44 ms | 5.91 ms | 合格 (余裕 1.56 ms) |
 | 実 GPU | 同上 | outline | 8.37 ms | 10.26 ms | 不合格 |
-| 実 GPU | 同上 | atlas + アトラス版番号 + 行キャッシュ | 2.42 ms | 5.41 ms | 合格 (余裕 1.58 ms) |
+| 実 GPU | 同上 | atlas + アトラス版番号 + 行キャッシュ + グリフ版番号 | 2.42 ms | 2.77 ms (テキスト不変) / 6.03 ms (テキスト変更) | 合格 (余裕 1.58 ms) |
 
 - 判定: outline を削除した。残る方式は atlas。
 - CPU 側 (実 GPU 測定機): shape 1,000 行 19.4 ms, シーン構築 (シェーピング + ラスタライズ込み) atlas 25.0 ms / outline 50.2 ms。テキスト変更時のみ発生する。
 - `load_and_draw` は 5.91 ms で 4 ms を超える。内訳はグリフ命令 5.8 MB と atlas 4 MiB の毎回書き込み。テキストが変わらないフレームは `draw` のみ (2.44 ms)。
 - 改善 (実装済み・測定済み): `Atlas::revision` が前回の書き込みと同じなら `Renderer::load_with_text` は 4 MiB の書き込みを省く。`Shaper` は (`FontSystem`, 文字列, `size`, `weight`) をキーに行を保持する (1 世代 4,096 行, 2 世代)。
   - `text/shape_1000_lines_cached`: 0.164 ms (キャッシュなし 19.4 ms の約 1/118)。
-  - `frame/load_and_draw` (アトラス不変): 5.41 ms。`frame/load_and_draw_new_atlas` (アトラス毎回書き込み): 6.06 ms。差 0.65 ms がアトラス 4 MiB の書き込み。
-  - `load_and_draw` − `draw` の残り 3.0 ms は、グリフ命令 5.8 MB の生成 (`interleave`) と書き込み。内訳は未測定。
+  - `frame/load_and_draw` (アトラス不変, グリフ命令は毎回書き込み): 5.41 ms。アトラスも毎回書き込む場合: 6.06 ms。差 0.65 ms がアトラス 4 MiB の書き込み。
+  - `load_and_draw` − `draw` の 3.09 ms の内訳: `interleave` 0.66 ms (CPU), 書き込み 2.43 ms (5.8 MB, 約 2.4 GB/s)。
+  - 対策 (実装済み・測定済み): `Scene::glyph_revision` が前回の書き込みと同じなら、`interleave` と命令配列・`slots` の書き込みを省く。ツリーのみが変わるフレームが対象。`frame/load_and_draw` 2.77 ms (draw 2.42 ms + 0.35 ms), `frame/load_and_draw_new_scene` 6.03 ms (グリフ命令とアトラスを毎回書き込む従来の条件)。
+  - 未対応: テキストが変わるフレームの約 3.1 ms (命令 5.8 MB の生成と書き込み)。GPU 側展開 (命令 176 B → 約 64 B) は P6 のタイムラインで実測してから判断する。
   - `text/shape_1000_lines` (キャッシュなし, 毎回新規 `Shaper`): 33.8 ms (区間 28.1–43.8 ms)。シェーピングを含む `text/scene_build` が 26.4 ms のため、この値は測定のばらつきを含む。再測定が必要。
 - 描画順: 命令配列を `slots[ノード添字]` で並べ、ノード i の命令の直後に所属グリフを置く。ビンの整列キーは命令添字なので、グリフはノード i より前面、ノード i+1 より背面になる。
 - 検証: GPU 出力は atlas 画素の CPU 合成と最大差 2/255 以内。ノード間の前後関係は 2 方向 (背面ノードに属する字は前面ノードに隠れる、前面ノードに属する字は背面ノードを覆う) をテストする。

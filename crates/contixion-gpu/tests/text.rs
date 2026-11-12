@@ -230,3 +230,38 @@ fn atlas_rewritten_in_place_reaches_the_gpu() {
     assert_ne!(after, before);
     assert_eq!(after, render(&mut fresh, &tree, &scene));
 }
+
+#[test]
+fn tree_change_with_same_glyphs_matches_fresh_render() {
+    let (Some(mut reused), Some(mut fresh)) = (renderer(), renderer()) else {
+        return;
+    };
+    let mut fonts = FontSystem::system().unwrap();
+    let build = |color: [f32; 4]| {
+        let mut b = TreeBuilder::new(root(), Paint::solid([1.0; 4]));
+        let id = b.add(b.root(), boxed(0.0, 0.0, 200.0, 120.0), Paint::solid(color));
+        (b.build().unwrap(), id.0)
+    };
+    let (red, node) = build(RED);
+    let (blue, _) = build(BLUE);
+    let style = TextStyle {
+        size: 90.0,
+        ..TextStyle::default()
+    };
+    let line = Shaper::new().shape(&mut fonts, "HHH", &style).unwrap();
+    let mut scene = Scene::new(1024);
+    scene
+        .push_line(
+            &fonts,
+            &line,
+            [10.0, 100.0],
+            BLACK,
+            [0.0, 0.0, 480.0, 160.0],
+            node,
+        )
+        .unwrap();
+    let first = render(&mut reused, &red, &scene);
+    let second = render(&mut reused, &blue, &scene);
+    assert_ne!(first, second);
+    assert_eq!(second, render(&mut fresh, &blue, &scene));
+}

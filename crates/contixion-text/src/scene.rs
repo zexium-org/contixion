@@ -134,6 +134,7 @@ pub struct Scene {
     atlas: Atlas,
     atlas_cache: HashMap<AtlasKey, Option<AtlasEntry>>,
     scale: ScaleContext,
+    glyph_revision: u64,
 }
 
 fn quantize(value: f32, steps: f32) -> u32 {
@@ -151,6 +152,7 @@ impl Scene {
             atlas: Atlas::new(atlas_side),
             atlas_cache: HashMap::new(),
             scale: ScaleContext::new(),
+            glyph_revision: next_revision(),
         }
     }
 
@@ -162,8 +164,15 @@ impl Scene {
         &self.atlas
     }
 
+    /// `push_line` と `clear` のたびにプロセス内で一意な新しい値になる。
+    /// 同じ `Scene` で値が等しい間は `glyphs()` が同一。
+    pub fn glyph_revision(&self) -> u64 {
+        self.glyph_revision
+    }
+
     /// インスタンスを破棄する。ラスタライズ結果のキャッシュは保持する。
     pub fn clear(&mut self) {
+        self.glyph_revision = next_revision();
         self.glyphs.clear();
     }
 
@@ -177,6 +186,7 @@ impl Scene {
         clip: [f32; 4],
         node: u32,
     ) -> Result<(), SceneError> {
+        self.glyph_revision = next_revision();
         for g in &line.glyphs {
             let x = origin[0] + g.x;
             let y = origin[1] + g.y;

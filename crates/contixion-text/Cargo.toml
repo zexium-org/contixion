@@ -18,3 +18,7 @@ thiserror.workspace = true
 
 [dev-dependencies]
 contixion-text = { path = ".", features = ["sample"] }
+
+[[bench]]
+name = "shape_order"
+harness = false

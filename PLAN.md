@@ -58,7 +58,7 @@ contixion/
     contixion             上記の再エクスポート
 ```
 
-- 依存方向: `widgets → {core, layout, text, tokens}`、`gpu → layout`、`platform → core`。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
+- 依存方向: `widgets → {core, layout, text, tokens}`、`gpu → {layout, text}`、`platform → core`。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
 
 ## 5. 実行モデル
 
@@ -128,20 +128,15 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 
 ### 7.1 システムデフォルトフォント
 
-| OS | 解決方法 | 既定フォント取得元 |
-|---|---|---|
-| Windows | DirectWrite | `SystemParametersInfo(SPI_GETNONCLIENTMETRICS)` |
-| macOS | Core Text | `CTFontCreateUIFontForLanguage(kCTFontUIFontSystem)` |
-| Linux | fontconfig | `FcPattern` の `sans-serif` + ロケール |
-
-- フォールバックチェーン (CJK, 絵文字, 記号) は OS の API で取得する。独自の優先順位表を持たない。
+- fontique (`system` feature) がフォント列挙・既定フォント・フォールバックを担う。OS ごとの取得元: Windows は DirectWrite, macOS は Core Text, Linux は fontconfig (`fontconfig-dlopen` により `libfontconfig-dev` を要求しない)。
+- 既定フォントは `GenericFamily::SansSerif` の先頭。文字ごとのフォールバックは既定フォントが字形を持たない場合に、スクリプトとロケールを鍵とする fontique のフォールバック順で決める。独自の優先順位表を持たない。
 - SWC 指定の Adobe Clean を使用しない。テキスト寸法はフォントメトリクスから算出し、§3 の寸法検証は行高・余白・フォントサイズ (トークン値) を対象とする。
 
 ### 7.2 シェーピングとラスタライズ
 
 - シェーピング: harfrust または OS 標準。双方向テキストは UAX #9、行分割は UAX #14。
-- グリフ: GPU ラスタライズ (Vello 方式) とグリフアトラスの 2 方式を P2 で測定し、遅い方式を削除する。
-- サブピクセル位置、可変フォント軸 (wght) に対応する。
+- グリフ: CPU でラスタライズし R8 アトラスへ詰める (採用)。GPU ラスタライズ (輪郭の面積カバレッジ) との測定で遅い方式を削除した (§16)。
+- サブピクセル位置は 1/4 px、可変フォント軸 `wght` は 1/16 に量子化してアトラスキーに含める。グリフは所属ノードの直後、次のノードの直前に描く。
 
 ## 8. IME
 
@@ -181,7 +176,7 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 |---|---|---|
 | P0 | `contixion-tokens` と `contixion-conformance`。トークン JSON の取り込み、仕様表の書式確定 | Button の仕様表 1 件を読み込み、寸法テストが実行できる |
 | P1 | `contixion-gpu` + `contixion-layout`。矩形, 角丸, 影, グラデーションを Compute Shader で描画。CPU 実装との差分テスト | 10,000 矩形のレイアウトと描画が 1 フレーム 4 ms 以下 (測定機を記録)。実装・差分テスト・実 GPU 測定 (§15) は完了 |
-| P2 | `contixion-text`。システムフォント, シェーピング, グリフ描画。2 方式を測定 | 日本語・英語・アラビア語の混在文字列 1,000 行が 1 フレーム 4 ms 以下。遅い方式を削除 |
+| P2 | `contixion-text`。システムフォント, シェーピング, グリフ描画。2 方式を測定 | 日本語・英語・アラビア語の混在文字列 1,000 行が 1 フレーム 4 ms 以下。遅い方式を削除。実装・単体テスト・実 GPU 測定 (§16) は完了 |
 | P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Scope 合成, Effect キャンセル, debounce の単体テスト合格 |
 | P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 |
 | P5 | W1 → W5 のウィジェット | §10 のとおり |
@@ -214,6 +209,8 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 
 1. 対象 SWC バージョンは常に最新に追従する。
 2. 非同期ランタイムはtokio。
+3. フォント解決は fontique。
+4. グリフ描画はアトラス方式。GPU 輪郭方式は削除した。
 
 ## 15. P1 測定記録
 
@@ -230,4 +227,22 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 
 - 実 GPU の測定はローカルで `cargo bench -p contixion-gpu` を実行して追記する (§12)。`load_and_draw` (ツリー書き込みを含む) は最新版で timeline 1.39 ms, flat 1.24 ms。
 - P1 の layout 対応種別は Box, Stack, Clip。Grid, Layer は `TreeBuilder::build` が `UnsupportedKind` を返す。仕様表で必要になった時点で追加する (§6.2)。
-- 1 フレームのタイル別リスト容量は max(2^20, ノード数 × 128)。超過分は `Renderer::dropped_tile_entries` で報告する。
+- 1 フレームのタイル別リスト容量は max(2^20, 命令数 × 128)。命令数はノード数とグリフ数の和。超過分は `Renderer::dropped_tile_entries` で報告する。
+
+## 16. P2 測定記録
+
+条件: 1,000 行 (日本語 2 語, 英語 2 語, アラビア語 1 語), 3840x2160, 12 px, 列優先の密配置。グリフ 33,006 個。`cargo bench -p contixion-gpu --bench text`。フレームは layout + clip + emit + bin + raster。
+
+| 測定機 | アダプタ | 方式 | frame/draw | frame/load_and_draw | 判定 (≤ 4 ms) |
+|---|---|---|---|---|---|
+| コンテナ 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | atlas | 433.5 ms | 437.2 ms | 対象外 (CPU 実装) |
+| コンテナ 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | outline | 1258.9 ms | 1354.3 ms | 対象外 (CPU 実装) |
+| 実 GPU | AMD Radeon 780M (RADV PHOENIX, Mesa 26.2.6) | atlas | 2.44 ms | 5.91 ms | 合格 (余裕 1.56 ms) |
+| 実 GPU | 同上 | outline | 8.37 ms | 10.26 ms | 不合格 |
+
+- 判定: outline を削除した。残る方式は atlas。
+- CPU 側 (実 GPU 測定機): shape 1,000 行 19.4 ms, シーン構築 (シェーピング + ラスタライズ込み) atlas 25.0 ms / outline 50.2 ms。テキスト変更時のみ発生する。
+- `load_and_draw` は 5.91 ms で 4 ms を超える。内訳はグリフ命令 5.8 MB と atlas 4 MiB の毎回書き込み。テキストが変わらないフレームは `draw` のみ (2.44 ms)。
+- 描画順: 命令配列を `slots[ノード添字]` で並べ、ノード i の命令の直後に所属グリフを置く。ビンの整列キーは命令添字なので、グリフはノード i より前面、ノード i+1 より背面になる。
+- 検証: GPU 出力は atlas 画素の CPU 合成と最大差 2/255 以内。ノード間の前後関係は 2 方向 (背面ノードに属する字は前面ノードに隠れる、前面ノードに属する字は背面ノードを覆う) をテストする。
+- 未実装: 同一ノード内のグリフ以外の要素 (Image 等) との順序。

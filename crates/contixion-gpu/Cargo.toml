@@ -7,15 +7,21 @@ description = "contixion GPU (wgpu)"
 
 [dependencies]
 contixion-layout.workspace = true
+contixion-text.workspace = true
 wgpu.workspace = true
 bytemuck.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+contixion-text = { workspace = true, features = ["sample"] }
 pollster.workspace = true
 proptest.workspace = true
 criterion.workspace = true
 
 [[bench]]
 name = "frame"
+harness = false
+
+[[bench]]
+name = "text"
 harness = false

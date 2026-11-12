@@ -1,0 +1,241 @@
+use std::ops::Range;
+
+use harfrust::{Buffer, Direction, Script, ShapeOptions, ShaperFont, Tag};
+use unicode_bidi::BidiInfo;
+use unicode_linebreak::{BreakOpportunity, linebreaks};
+
+use crate::fonts::{FontError, FontId, FontSystem};
+
+#[derive(Debug, thiserror::Error)]
+pub enum TextError {
+    #[error(transparent)]
+    Font(#[from] FontError),
+    #[error("shaping failed: {0}")]
+    Shape(#[from] harfrust::ShapeError),
+}
+
+/// `size` は px、`weight` は `wght` 軸の値。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TextStyle {
+    pub size: f32,
+    pub weight: f32,
+}
+
+impl Default for TextStyle {
+    fn default() -> Self {
+        Self {
+            size: 16.0,
+            weight: 400.0,
+        }
+    }
+}
+
+/// 位置は行の基準点 (ベースライン左端、y 下向き) からの px。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShapedGlyph {
+    pub font: FontId,
+    pub glyph: u32,
+    pub x: f32,
+    pub y: f32,
+    pub advance: f32,
+    /// 元文字列内のバイト位置。
+    pub cluster: u32,
+}
+
+/// 視覚順 (左から右) のグリフ列。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapedLine {
+    pub glyphs: Vec<ShapedGlyph>,
+    pub width: f32,
+    pub ascent: f32,
+    pub descent: f32,
+    pub leading: f32,
+    pub style: TextStyle,
+    /// 元文字列内のバイト範囲。
+    pub range: Range<usize>,
+}
+
+struct Item {
+    range: Range<usize>,
+    font: FontId,
+    rtl: bool,
+}
+
+#[derive(Default)]
+pub struct Shaper {
+    buffer: Buffer,
+}
+
+fn script_group(script: Script) -> Script {
+    let tag = script.tag();
+    if tag == Tag::new(b"Hira") || tag == Tag::new(b"Kana") {
+        Script::from_iso15924_tag(Tag::new(b"Hani")).unwrap_or(script)
+    } else {
+        script
+    }
+}
+
+/// 同一スクリプト・同一フォントの範囲へ分割する。Common / Inherited は直前の範囲に含める。
+fn split(fonts: &mut FontSystem, text: &str, run: Range<usize>) -> Vec<(Range<usize>, FontId)> {
+    let mut out = Vec::new();
+    let mut start = run.start;
+    let mut current: Option<(Script, FontId)> = None;
+    for (offset, ch) in text[run.clone()].char_indices() {
+        let script = harfrust::unicode::script(ch as u32);
+        if script == Script::COMMON || script == Script::INHERITED {
+            continue;
+        }
+        let key = (script_group(script), fonts.font_for(ch));
+        match current {
+            None => current = Some(key),
+            Some(c) if c == key => {}
+            Some((_, font)) => {
+                let at = run.start + offset;
+                out.push((start..at, font));
+                start = at;
+                current = Some(key);
+            }
+        }
+    }
+    let font = current.map_or(fonts.default_font(), |c| c.1);
+    out.push((start..run.end, font));
+    out
+}
+
+fn items(fonts: &mut FontSystem, text: &str) -> Vec<Item> {
+    let bidi = BidiInfo::new(text, None);
+    let mut out = Vec::new();
+    for para in &bidi.paragraphs {
+        let (levels, runs) = bidi.visual_runs(para, para.range.clone());
+        for run in runs {
+            let rtl = levels[run.start].is_rtl();
+            let mut parts = split(fonts, text, run);
+            if rtl {
+                parts.reverse();
+            }
+            out.extend(
+                parts
+                    .into_iter()
+                    .map(|(range, font)| Item { range, font, rtl }),
+            );
+        }
+    }
+    out
+}
+
+impl Shaper {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// 1 行をシェーピングする。`text` は改行を含まない。改行は `wrap` が処理する。
+    pub fn shape(
+        &mut self,
+        fonts: &mut FontSystem,
+        text: &str,
+        style: &TextStyle,
+    ) -> Result<ShapedLine, TextError> {
+        let mut glyphs = Vec::new();
+        let mut pen = 0.0f32;
+        for item in items(fonts, text) {
+            let font = fonts.instance(item.font, style.weight)?;
+            let scale = style.size / f32::from(font.units_per_em());
+            let shaper_font = ShaperFont::new(font);
+            self.buffer.clear();
+            self.buffer.set_script(None);
+            self.buffer.set_language(None);
+            self.buffer.push_str(&text[item.range.clone()]);
+            self.buffer.set_direction(if item.rtl {
+                Direction::RightToLeft
+            } else {
+                Direction::LeftToRight
+            });
+            self.buffer.guess_segment_properties();
+            harfrust::shape(&shaper_font, &mut self.buffer, ShapeOptions::new())?;
+            for (info, pos) in self
+                .buffer
+                .glyph_infos()
+                .iter()
+                .zip(self.buffer.glyph_positions())
+            {
+                let advance = pos.x_advance as f32 * scale;
+                glyphs.push(ShapedGlyph {
+                    font: item.font,
+                    glyph: info.glyph_id,
+                    x: pen + pos.x_offset as f32 * scale,
+                    y: -(pos.y_offset as f32) * scale,
+                    advance,
+                    cluster: (item.range.start + info.cluster as usize) as u32,
+                });
+                pen += advance;
+            }
+        }
+        let (data, index) = fonts.data(fonts.default_font())?;
+        let metrics = swash::FontRef::from_index(data.as_ref(), index as usize)
+            .ok_or(FontError::Unreadable(fonts.default_font()))?
+            .metrics(&[])
+            .scale(style.size);
+        Ok(ShapedLine {
+            glyphs,
+            width: pen,
+            ascent: metrics.ascent,
+            descent: metrics.descent,
+            leading: metrics.leading,
+            style: *style,
+            range: 0..text.len(),
+        })
+    }
+
+    /// UAX #14 の改行機会で `max_width` 以内に折り返す。
+    /// 区間の幅は区間単独のシェーピングで求め、区間境界をまたぐカーニングは含めない。
+    pub fn wrap(
+        &mut self,
+        fonts: &mut FontSystem,
+        text: &str,
+        style: &TextStyle,
+        max_width: f32,
+    ) -> Result<Vec<ShapedLine>, TextError> {
+        let mut lines = Vec::new();
+        let mut line_start = 0usize;
+        let mut seg_start = 0usize;
+        let mut used = 0.0f32;
+        for (end, opportunity) in linebreaks(text) {
+            let segment = &text[seg_start..end];
+            let fit = self.shape(fonts, segment.trim_end(), style)?.width;
+            let full = self.shape(fonts, segment, style)?.width;
+            if used + fit > max_width && seg_start > line_start {
+                lines.push(self.line(fonts, text, line_start..seg_start, style)?);
+                line_start = seg_start;
+                used = 0.0;
+            }
+            used += full;
+            seg_start = end;
+            if opportunity == BreakOpportunity::Mandatory && end < text.len() {
+                lines.push(self.line(fonts, text, line_start..end, style)?);
+                line_start = end;
+                used = 0.0;
+            }
+        }
+        if line_start < text.len() {
+            lines.push(self.line(fonts, text, line_start..text.len(), style)?);
+        }
+        Ok(lines)
+    }
+
+    fn line(
+        &mut self,
+        fonts: &mut FontSystem,
+        text: &str,
+        range: Range<usize>,
+        style: &TextStyle,
+    ) -> Result<ShapedLine, TextError> {
+        let trimmed = text[range.clone()].trim_end();
+        let end = range.start + trimmed.len();
+        let mut line = self.shape(fonts, trimmed, style)?;
+        for g in &mut line.glyphs {
+            g.cluster += range.start as u32;
+        }
+        line.range = range.start..end;
+        Ok(line)
+    }
+}

@@ -12,6 +12,7 @@ const JUSTIFY_BETWEEN: u32 = 3u;
 const TILE: u32 = 16u;
 const SCAN_THREADS: u32 = 256u;
 const OPAQUE: f32 = 0.999;
+const KIND_ATLAS: u32 = 1u;
 
 struct Frame {
     view_w: f32,
@@ -22,6 +23,7 @@ struct Frame {
     list_capacity: u32,
     level_start: u32,
     level_count: u32,
+    cmd_count: u32,
 }
 
 struct Node {
@@ -99,6 +101,8 @@ struct Cmd {
 @group(0) @binding(11) var<storage, read_write> stats: array<atomic<u32>>;
 @group(0) @binding(13) var<storage, read> children: array<u32>;
 @group(0) @binding(12) var output_image: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(14) var atlas: texture_2d<f32>;
+@group(0) @binding(16) var<storage, read> slots: array<u32>;
 
 fn clampf(v: f32, lo: f32, hi: f32) -> f32 {
     return min(max(v, lo), hi);
@@ -405,7 +409,7 @@ fn emit(@builtin(global_invocation_id) gid: vec3<u32>) {
     let sh = paints[i].shadow_offset;
     let dir = vec2<f32>(cos(paints[i].gradient_angle), sin(paints[i].gradient_angle));
     let span = abs(r.w * dir.x) + abs(r.h * dir.y);
-    cmds[i] = Cmd(
+    cmds[slots[i]] = Cmd(
         array<f32, 4>(bounds.x, bounds.y, bounds.z, bounds.w),
         array<f32, 4>(r.x, r.y, r.x + r.w, r.y + r.h),
         array<f32, 4>(cl.x0, cl.y0, cl.x1, cl.y1),
@@ -437,7 +441,7 @@ fn tile_range(ci: u32) -> vec4<i32> {
 @compute @workgroup_size(64)
 fn bin_count(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
     let i = wg.y * MAX_GROUPS + wg.x;
-    if (i >= frame.node_count) {
+    if (i >= frame.cmd_count) {
         return;
     }
     let tr = tile_range(i);
@@ -489,7 +493,7 @@ fn scan(@builtin(local_invocation_index) t: u32) {
 @compute @workgroup_size(64)
 fn bin_fill(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
     let i = wg.y * MAX_GROUPS + wg.x;
-    if (i >= frame.node_count) {
+    if (i >= frame.cmd_count) {
         return;
     }
     let tr = tile_range(i);
@@ -563,8 +567,26 @@ fn under(acc: vec4<f32>, rgb: vec3<f32>, a: f32) -> vec4<f32> {
     return acc + vec4<f32>(rgb * a, a) * (1.0 - acc.w);
 }
 
+fn shade_glyph(c: Cmd, p: vec2<f32>, acc: vec4<f32>) -> vec4<f32> {
+    let b = c.bounds;
+    if (p.x + 0.5 <= b[0] || p.x - 0.5 >= b[2] || p.y + 0.5 <= b[1] || p.y - 0.5 >= b[3]) {
+        return acc;
+    }
+    let pixel = floor(p);
+    var cov = 0.0;
+    let q = vec2<i32>(pixel) - vec2<i32>(i32(c.rect[0]), i32(c.rect[1]));
+    if (q.x >= 0 && q.y >= 0 && f32(q.x) < c.rect[2] - c.rect[0] && f32(q.y) < c.rect[3] - c.rect[1]) {
+        cov = textureLoad(atlas, vec2<i32>(i32(c.border[0]), i32(c.border[1])) + q, 0).r;
+    }
+    let color = v4(c.fill);
+    return under(acc, color.rgb, color.a * cov * box_coverage(p, v4(c.clip)));
+}
+
 fn shade(ci: u32, p: vec2<f32>, acc_in: vec4<f32>) -> vec4<f32> {
     let c = cmds[ci];
+    if (u32(c.gradient[3]) == KIND_ATLAS) {
+        return shade_glyph(c, p, acc_in);
+    }
     let b = c.bounds;
     if (p.x + 0.5 <= b[0] || p.x - 0.5 >= b[2] || p.y + 0.5 <= b[1] || p.y - 0.5 >= b[3]) {
         return acc_in;

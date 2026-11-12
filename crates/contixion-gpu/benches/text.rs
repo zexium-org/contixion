@@ -1,0 +1,64 @@
+//! P2 測定: 日本語・英語・アラビア語混在 1,000 行。3840x2160、12 px、列優先の密配置。
+//! 項目: text/shape_1000_lines (CPU), text/scene_build (CPU, シェーピング + ラスタライズ込み), frame/draw, frame/load_and_draw。
+
+use std::time::Duration;
+
+use contixion_gpu::{Gpu, Renderer};
+use contixion_layout::{LayoutNode, Paint, TreeBuilder};
+use contixion_text::{FontSystem, Shaper, TextStyle, sample};
+use criterion::{Criterion, criterion_group, criterion_main};
+
+const LINES: usize = 1000;
+const VIEW: [u32; 2] = [3840, 2160];
+
+fn bench(c: &mut Criterion) {
+    let gpu = pollster::block_on(Gpu::request()).expect("no GPU adapter");
+    eprintln!("adapter: {:?}", gpu.adapter_info);
+    let mut fonts = FontSystem::system().expect("system fonts");
+    let style = TextStyle {
+        size: 12.0,
+        ..TextStyle::default()
+    };
+    let texts = sample::mixed_lines(LINES);
+    c.bench_function("text/shape_1000_lines", |b| {
+        let mut shaper = Shaper::new();
+        b.iter(|| {
+            for t in &texts {
+                shaper.shape(&mut fonts, t, &style).unwrap();
+            }
+        })
+    });
+    let view = [VIEW[0] as f32, VIEW[1] as f32];
+    let root = LayoutNode {
+        size: view,
+        ..LayoutNode::default()
+    };
+    let tree = TreeBuilder::new(root, Paint::solid([1.0; 4]))
+        .build()
+        .unwrap();
+    let mut r = Renderer::new(gpu.device.clone(), gpu.queue.clone());
+    let scene = sample::dense_scene(&mut fonts, LINES, view, &style);
+    eprintln!("glyphs {}", scene.glyphs().len());
+    c.bench_function("text/scene_build", |b| {
+        b.iter(|| sample::dense_scene(&mut fonts, LINES, view, &style))
+    });
+    r.load_with_text(&tree, VIEW, Some(&scene));
+    c.bench_function("frame/draw", |b| b.iter(|| r.draw_and_wait()));
+    c.bench_function("frame/load_and_draw", |b| {
+        b.iter(|| {
+            r.load_with_text(&tree, VIEW, Some(&scene));
+            r.draw_and_wait();
+        })
+    });
+    assert_eq!(r.dropped_tile_entries(), 0);
+}
+
+criterion_group! {
+    name = benches;
+    config = Criterion::default()
+        .sample_size(10)
+        .warm_up_time(Duration::from_secs(1))
+        .measurement_time(Duration::from_secs(5));
+    targets = bench
+}
+criterion_main!(benches);

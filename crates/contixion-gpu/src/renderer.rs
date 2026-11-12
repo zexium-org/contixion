@@ -3,6 +3,7 @@ use std::num::NonZeroU64;
 
 use bytemuck::{Pod, Zeroable};
 use contixion_layout::{ClipRect, Layout, LayoutNode, LayoutRect, Paint, Tree};
+use contixion_text::{GlyphInstance, Scene};
 use wgpu::util::DeviceExt as _;
 
 const TILE: u32 = 16;
@@ -11,6 +12,7 @@ const MIN_LIST_CAPACITY: u32 = 1 << 20;
 const LIST_ENTRIES_PER_NODE: u32 = 128;
 const WORKGROUP: u32 = 64;
 const MAX_GROUPS: u32 = 65535;
+const KIND_ATLAS: f32 = 1.0;
 pub const STAGES: [&str; 9] = [
     "measure",
     "place",
@@ -35,6 +37,7 @@ pub struct Frame {
     pub list_capacity: u32,
     pub level_start: u32,
     pub level_count: u32,
+    pub cmd_count: u32,
 }
 
 /// シェーダの `Cmd`。`emit` パスの出力。
@@ -82,7 +85,12 @@ struct State {
     size: [u32; 2],
     levels: Vec<[u32; 2]>,
     node_count: u32,
+    glyph_count: u32,
+    atlas_side: u32,
     tiles: [u32; 2],
+    cmds: wgpu::Buffer,
+    slots: wgpu::Buffer,
+    atlas: wgpu::Texture,
     nodes: wgpu::Buffer,
     paints: wgpu::Buffer,
     order: wgpu::Buffer,
@@ -154,6 +162,53 @@ fn groups_count(items: u32, per_group: u32) -> u32 {
     items.div_ceil(per_group)
 }
 
+fn glyph_cmd(g: &GlyphInstance) -> DrawCmd {
+    let bounds = [
+        g.quad[0].max(g.clip[0]),
+        g.quad[1].max(g.clip[1]),
+        g.quad[2].min(g.clip[2]),
+        g.quad[3].min(g.clip[3]),
+    ];
+    DrawCmd {
+        bounds,
+        rect: g.quad,
+        clip: g.clip,
+        border: [g.atlas[0] as f32, g.atlas[1] as f32, 0.0, 0.0],
+        radius: [0.0; 4],
+        fill: g.color,
+        fill_end: g.color,
+        border_color: [0.0; 4],
+        shadow_color: [0.0; 4],
+        shadow: [0.0; 4],
+        gradient: [0.0, 0.0, 0.0, KIND_ATLAS],
+    }
+}
+
+/// 命令配列の配置。ノード `i` の命令は `slots[i]`、その直後に所属グリフが続く。
+/// 戻り値は (`slots`, ノードの穴を零で埋めたグリフ命令配列)。
+fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec<DrawCmd>) {
+    let mut counts = vec![0u32; node_count];
+    for g in glyphs {
+        let owner = g.node as usize;
+        assert!(owner < node_count, "glyph node {owner} out of range");
+        counts[owner] += 1;
+    }
+    let mut slots = Vec::with_capacity(node_count);
+    let mut before = 0u32;
+    for (i, c) in counts.iter().enumerate() {
+        slots.push(i as u32 + before);
+        before += c;
+    }
+    let mut next: Vec<u32> = slots.iter().map(|s| s + 1).collect();
+    let mut cmds = vec![DrawCmd::zeroed(); node_count + glyphs.len()];
+    for g in glyphs {
+        let at = &mut next[g.node as usize];
+        cmds[*at as usize] = glyph_cmd(g);
+        *at += 1;
+    }
+    (slots, cmds)
+}
+
 impl Renderer {
     pub fn new(device: wgpu::Device, queue: wgpu::Queue) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -181,11 +236,25 @@ impl Renderer {
 
     /// ツリーを GPU バッファへ書き込む。ノード数・深さ構成・サイズが変わらなければバッファを再利用する。
     pub fn load(&mut self, tree: &Tree, size: [u32; 2]) {
+        self.load_with_text(tree, size, None);
+    }
+
+    /// `load` に加えて、グリフ命令とアトラスを書き込む。
+    /// グリフは所属ノード (`GlyphInstance::node`) の直後、次のノードの直前に描く。
+    /// 同一ノード内の順序は `text.glyphs()` の順。グリフ数・アトラス辺も再利用条件に含む。
+    pub fn load_with_text(&mut self, tree: &Tree, size: [u32; 2], text: Option<&Scene>) {
+        let glyphs = text.map_or(&[][..], |t| t.glyphs());
+        let glyph_count = glyphs.len() as u32;
+        let atlas_side = text.map_or(1, |t| t.atlas().side());
         let reusable = self.state.as_ref().is_some_and(|s| {
-            s.size == size && s.levels == tree.levels && s.node_count as usize == tree.nodes.len()
+            s.size == size
+                && s.levels == tree.levels
+                && s.node_count as usize == tree.nodes.len()
+                && s.glyph_count == glyph_count
+                && s.atlas_side == atlas_side
         });
         if !reusable {
-            self.state = Some(self.create_state(tree, size));
+            self.state = Some(self.create_state(tree, size, [glyph_count, atlas_side]));
         }
         let s = self.state.as_ref().expect("state is created above");
         self.queue
@@ -196,15 +265,44 @@ impl Renderer {
             .write_buffer(&s.order, 0, bytemuck::cast_slice(&tree.order));
         self.queue
             .write_buffer(&s.children, 0, bytemuck::cast_slice(&tree.children));
+        let Some(text) = text else {
+            if !reusable {
+                let identity: Vec<u32> = (0..s.node_count).collect();
+                self.queue
+                    .write_buffer(&s.slots, 0, bytemuck::cast_slice(&identity));
+            }
+            return;
+        };
+        let (slots, cmds) = interleave(tree.nodes.len(), glyphs);
+        self.queue
+            .write_buffer(&s.slots, 0, bytemuck::cast_slice(&slots));
+        self.queue
+            .write_buffer(&s.cmds, 0, bytemuck::cast_slice(&cmds));
+        self.queue.write_texture(
+            s.atlas.as_image_copy(),
+            text.atlas().pixels(),
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(atlas_side),
+                rows_per_image: Some(atlas_side),
+            },
+            wgpu::Extent3d {
+                width: atlas_side,
+                height: atlas_side,
+                depth_or_array_layers: 1,
+            },
+        );
     }
 
-    fn create_state(&self, tree: &Tree, size: [u32; 2]) -> State {
+    fn create_state(&self, tree: &Tree, size: [u32; 2], text: [u32; 2]) -> State {
         let d = &self.device;
         let n = tree.nodes.len() as u64;
         let node_count = tree.nodes.len() as u32;
+        let [glyph_count, atlas_side] = text;
+        let cmd_count = node_count + glyph_count;
         let tiles = [size[0].div_ceil(TILE), size[1].div_ceil(TILE)];
         let tile_total = u64::from(tiles[0]) * u64::from(tiles[1]);
-        let list_capacity = MIN_LIST_CAPACITY.max(node_count.saturating_mul(LIST_ENTRIES_PER_NODE));
+        let list_capacity = MIN_LIST_CAPACITY.max(cmd_count.saturating_mul(LIST_ENTRIES_PER_NODE));
         let copy_src = wgpu::BufferUsages::COPY_SRC;
         let none = wgpu::BufferUsages::empty();
 
@@ -215,7 +313,28 @@ impl Renderer {
         let natural = storage(d, "natural", n * 8, none);
         let rects = storage(d, "rects", n * size_of::<LayoutRect>() as u64, copy_src);
         let clips = storage(d, "clips", n * size_of::<ClipRect>() as u64, copy_src);
-        let cmds = storage(d, "cmds", n * size_of::<DrawCmd>() as u64, none);
+        let cmds = storage(
+            d,
+            "cmds",
+            u64::from(cmd_count) * size_of::<DrawCmd>() as u64,
+            none,
+        );
+        let slots = storage(d, "slots", n * 4, none);
+        let atlas = d.create_texture(&wgpu::TextureDescriptor {
+            label: Some("atlas"),
+            size: wgpu::Extent3d {
+                width: atlas_side,
+                height: atlas_side,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let atlas_view = atlas.create_view(&wgpu::TextureViewDescriptor::default());
         let tile_count = storage(d, "tile_count", tile_total * 4, copy_src);
         let tile_start = storage(d, "tile_start", tile_total * 4, none);
         let tile_list = storage(d, "tile_list", u64::from(list_capacity) * 4, none);
@@ -245,6 +364,7 @@ impl Renderer {
             list_capacity,
             level_start: 0,
             level_count: 0,
+            cmd_count,
         };
         let mut frame_bytes = vec![0u8; (FRAME_STRIDE as usize) * (tree.levels.len() + 1)];
         for slice in 0..=tree.levels.len() {
@@ -326,6 +446,7 @@ impl Renderer {
                     (5, rects.as_entire_binding()),
                     (6, clips.as_entire_binding()),
                     (7, cmds.as_entire_binding()),
+                    (16, slots.as_entire_binding()),
                 ],
             ),
             bin_count: group(
@@ -378,6 +499,7 @@ impl Renderer {
                     (9, tile_start.as_entire_binding()),
                     (10, tile_list.as_entire_binding()),
                     (12, wgpu::BindingResource::TextureView(&target_view)),
+                    (14, wgpu::BindingResource::TextureView(&atlas_view)),
                 ],
             ),
         };
@@ -386,7 +508,12 @@ impl Renderer {
             size,
             levels: tree.levels.clone(),
             node_count,
+            glyph_count,
+            atlas_side,
             tiles,
+            cmds,
+            slots,
+            atlas,
             nodes,
             paints,
             order,
@@ -454,15 +581,15 @@ impl Renderer {
             "bin_count" => (
                 &p.bin_count,
                 &s.groups.bin_count,
-                s.node_count.min(MAX_GROUPS),
-                s.node_count.div_ceil(MAX_GROUPS),
+                (s.node_count + s.glyph_count).min(MAX_GROUPS),
+                (s.node_count + s.glyph_count).div_ceil(MAX_GROUPS),
             ),
             "scan" => (&p.scan, &s.groups.scan, 1, 1),
             "bin_fill" => (
                 &p.bin_fill,
                 &s.groups.bin_fill,
-                s.node_count.min(MAX_GROUPS),
-                s.node_count.div_ceil(MAX_GROUPS),
+                (s.node_count + s.glyph_count).min(MAX_GROUPS),
+                (s.node_count + s.glyph_count).div_ceil(MAX_GROUPS),
             ),
             "bin_sort" => (
                 &p.bin_sort,

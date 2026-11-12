@@ -1,0 +1,256 @@
+use std::collections::HashMap;
+
+use swash::scale::{Render, ScaleContext, Source};
+use swash::zeno::{Format, Vector};
+
+use crate::fonts::{FontError, FontId, FontSystem};
+use crate::shape::{ShapedGlyph, ShapedLine};
+
+const SUBPIXEL_STEPS: f32 = 4.0;
+const SIZE_STEPS: f32 = 64.0;
+const WEIGHT_STEPS: f32 = 16.0;
+const SHELF_ALIGN: u32 = 8;
+
+#[derive(Debug, thiserror::Error)]
+pub enum SceneError {
+    #[error(transparent)]
+    Font(#[from] FontError),
+    #[error("glyph atlas full ({0}x{0})")]
+    AtlasFull(u32),
+}
+
+/// `quad` と `clip` は [x0, y0, x1, y1] (デバイス px)。`color` は RGBA (straight alpha)。
+/// `atlas` は `Atlas` 内の左上座標で、幅と高さは `quad` と一致する。
+/// `node` は所属ノードの添字。グリフはそのノードの直後、次のノードの直前に描かれる。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GlyphInstance {
+    pub quad: [f32; 4],
+    pub clip: [f32; 4],
+    pub color: [f32; 4],
+    pub atlas: [u32; 2],
+    pub node: u32,
+}
+
+struct Shelf {
+    y: u32,
+    height: u32,
+    x: u32,
+}
+
+/// R8 のカバレッジ画像。棚詰めで確保する。
+pub struct Atlas {
+    side: u32,
+    pixels: Vec<u8>,
+    shelves: Vec<Shelf>,
+    next_y: u32,
+}
+
+impl Atlas {
+    pub fn new(side: u32) -> Self {
+        Self {
+            side,
+            pixels: vec![0; (side as usize) * (side as usize)],
+            shelves: Vec::new(),
+            next_y: 0,
+        }
+    }
+
+    pub fn side(&self) -> u32 {
+        self.side
+    }
+
+    pub fn pixels(&self) -> &[u8] {
+        &self.pixels
+    }
+
+    fn alloc(&mut self, w: u32, h: u32) -> Option<(u32, u32)> {
+        let side = self.side;
+        let best = self
+            .shelves
+            .iter_mut()
+            .filter(|s| s.height >= h && s.x + w <= side)
+            .min_by_key(|s| s.height);
+        if let Some(shelf) = best {
+            let at = (shelf.x, shelf.y);
+            shelf.x += w;
+            return Some(at);
+        }
+        let height = h.next_multiple_of(SHELF_ALIGN);
+        if w > side || self.next_y + height > side {
+            return None;
+        }
+        let y = self.next_y;
+        self.next_y += height;
+        self.shelves.push(Shelf { y, height, x: w });
+        Some((0, y))
+    }
+
+    fn write(&mut self, x: u32, y: u32, w: u32, h: u32, data: &[u8]) {
+        for row in 0..h as usize {
+            let dst = (y as usize + row) * self.side as usize + x as usize;
+            let src = row * w as usize;
+            self.pixels[dst..dst + w as usize].copy_from_slice(&data[src..src + w as usize]);
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct AtlasKey {
+    font: FontId,
+    glyph: u32,
+    size: u32,
+    weight: u32,
+    sub: u8,
+}
+
+#[derive(Clone, Copy)]
+struct AtlasEntry {
+    x: u32,
+    y: u32,
+    w: u32,
+    h: u32,
+    left: i32,
+    top: i32,
+}
+
+pub struct Scene {
+    glyphs: Vec<GlyphInstance>,
+    atlas: Atlas,
+    atlas_cache: HashMap<AtlasKey, Option<AtlasEntry>>,
+    scale: ScaleContext,
+}
+
+fn quantize(value: f32, steps: f32) -> u32 {
+    (value * steps).round() as u32
+}
+
+fn glyph_id(glyph: u32) -> Result<u16, FontError> {
+    u16::try_from(glyph).map_err(|_| FontError::GlyphIdRange(glyph))
+}
+
+impl Scene {
+    pub fn new(atlas_side: u32) -> Self {
+        Self {
+            glyphs: Vec::new(),
+            atlas: Atlas::new(atlas_side),
+            atlas_cache: HashMap::new(),
+            scale: ScaleContext::new(),
+        }
+    }
+
+    pub fn glyphs(&self) -> &[GlyphInstance] {
+        &self.glyphs
+    }
+
+    pub fn atlas(&self) -> &Atlas {
+        &self.atlas
+    }
+
+    /// インスタンスを破棄する。ラスタライズ結果のキャッシュは保持する。
+    pub fn clear(&mut self) {
+        self.glyphs.clear();
+    }
+
+    /// `origin` は行のベースライン左端 (デバイス px)。`node` は所属ノードの添字。
+    pub fn push_line(
+        &mut self,
+        fonts: &FontSystem,
+        line: &ShapedLine,
+        origin: [f32; 2],
+        color: [f32; 4],
+        clip: [f32; 4],
+        node: u32,
+    ) -> Result<(), SceneError> {
+        for g in &line.glyphs {
+            let x = origin[0] + g.x;
+            let y = origin[1] + g.y;
+            if let Some((quad, atlas)) = self.instance(fonts, line, g, x, y)? {
+                self.glyphs.push(GlyphInstance {
+                    quad,
+                    clip,
+                    color,
+                    atlas,
+                    node,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    fn instance(
+        &mut self,
+        fonts: &FontSystem,
+        line: &ShapedLine,
+        g: &ShapedGlyph,
+        x: f32,
+        y: f32,
+    ) -> Result<Option<([f32; 4], [u32; 2])>, SceneError> {
+        let steps = (x.fract() * SUBPIXEL_STEPS).round() as i32;
+        let ix = x.floor() as i32 + steps.div_euclid(SUBPIXEL_STEPS as i32);
+        let sub = steps.rem_euclid(SUBPIXEL_STEPS as i32) as u8;
+        let iy = y.round() as i32;
+        let key = AtlasKey {
+            font: g.font,
+            glyph: g.glyph,
+            size: quantize(line.style.size, SIZE_STEPS),
+            weight: quantize(line.style.weight, WEIGHT_STEPS),
+            sub,
+        };
+        let entry = match self.atlas_cache.get(&key) {
+            Some(e) => *e,
+            None => {
+                let e = self.rasterize(fonts, line, g, sub)?;
+                self.atlas_cache.insert(key, e);
+                e
+            }
+        };
+        Ok(entry.map(|e| {
+            let x0 = (ix + e.left) as f32;
+            let y0 = (iy - e.top) as f32;
+            ([x0, y0, x0 + e.w as f32, y0 + e.h as f32], [e.x, e.y])
+        }))
+    }
+
+    fn rasterize(
+        &mut self,
+        fonts: &FontSystem,
+        line: &ShapedLine,
+        g: &ShapedGlyph,
+        sub: u8,
+    ) -> Result<Option<AtlasEntry>, SceneError> {
+        let (data, index) = fonts.data(g.font)?;
+        let font = swash::FontRef::from_index(data.as_ref(), index as usize)
+            .ok_or(FontError::Unreadable(g.font))?;
+        let mut scaler = self
+            .scale
+            .builder(font)
+            .size(line.style.size)
+            .hint(false)
+            .variations([("wght", line.style.weight)])
+            .build();
+        let image = Render::new(&[Source::Outline])
+            .format(Format::Alpha)
+            .offset(Vector::new(f32::from(sub) / SUBPIXEL_STEPS, 0.0))
+            .render(&mut scaler, glyph_id(g.glyph)?);
+        let Some(image) = image else {
+            return Ok(None);
+        };
+        let p = image.placement;
+        if p.width == 0 || p.height == 0 {
+            return Ok(None);
+        }
+        let (x, y) = self
+            .atlas
+            .alloc(p.width, p.height)
+            .ok_or(SceneError::AtlasFull(self.atlas.side))?;
+        self.atlas.write(x, y, p.width, p.height, &image.data);
+        Ok(Some(AtlasEntry {
+            x,
+            y,
+            w: p.width,
+            h: p.height,
+            left: p.left,
+            top: p.top,
+        }))
+    }
+}

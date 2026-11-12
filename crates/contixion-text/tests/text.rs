@@ -143,7 +143,9 @@ fn instances_keep_their_node() {
 
 #[test]
 fn variable_weight_changes_advance_and_pixels() {
-    let mut fonts = FontSystem::with_default_family(Some("Lora")).unwrap();
+    let Ok(mut fonts) = FontSystem::with_default_family(Some("Lora")) else {
+        return;
+    };
     if fonts.family(fonts.default_font()).as_deref() != Some("Lora") {
         return;
     }
@@ -186,4 +188,74 @@ fn mixed_sample_lines_shape_without_notdef() {
         missing += line.glyphs.iter().filter(|g| g.glyph == 0).count();
     }
     assert_eq!(missing, 0);
+}
+
+#[test]
+fn shape_cache_returns_the_uncached_result() {
+    let mut fonts = system();
+    let mut shaper = Shaper::new();
+    let st = style(14.0);
+    let text = "日本語 English العربية";
+    let first = shaper.shape(&mut fonts, text, &st).unwrap();
+    let second = shaper.shape(&mut fonts, text, &st).unwrap();
+    let fresh = Shaper::new().shape(&mut fonts, text, &st).unwrap();
+    assert_eq!(first, second);
+    assert_eq!(first, fresh);
+}
+
+#[test]
+fn shape_cache_separates_size_and_weight() {
+    let mut fonts = system();
+    let mut shaper = Shaper::new();
+    let small = shaper.shape(&mut fonts, "Hamburg", &style(12.0)).unwrap();
+    let large = shaper.shape(&mut fonts, "Hamburg", &style(24.0)).unwrap();
+    assert!(large.width > small.width * 1.5);
+    assert_eq!(large.style.size, 24.0);
+    let again = shaper.shape(&mut fonts, "Hamburg", &style(12.0)).unwrap();
+    assert_eq!(again, small);
+}
+
+#[test]
+fn shape_cache_stays_correct_after_eviction() {
+    let mut fonts = system();
+    let mut shaper = Shaper::new();
+    let st = style(12.0);
+    let first = shaper.shape(&mut fonts, "0", &st).unwrap();
+    for i in 1..9000 {
+        shaper.shape(&mut fonts, &i.to_string(), &st).unwrap();
+    }
+    assert_eq!(shaper.shape(&mut fonts, "0", &st).unwrap(), first);
+}
+
+#[test]
+fn font_systems_have_distinct_ids() {
+    assert_ne!(system().id(), system().id());
+}
+
+#[test]
+fn atlas_revision_changes_only_when_pixels_change() {
+    let mut fonts = system();
+    let line = shape(&mut fonts, "ab", 16.0);
+    let other = shape(&mut fonts, "cd", 16.0);
+    let mut scene = Scene::new(256);
+    let empty = scene.atlas().revision();
+    scene
+        .push_line(&fonts, &line, [0.0, 20.0], WHITE, CLIP, 0)
+        .unwrap();
+    let written = scene.atlas().revision();
+    assert_ne!(written, empty);
+    scene
+        .push_line(&fonts, &line, [0.0, 40.0], WHITE, CLIP, 0)
+        .unwrap();
+    assert_eq!(scene.atlas().revision(), written);
+    scene.clear();
+    scene
+        .push_line(&fonts, &line, [0.0, 20.0], WHITE, CLIP, 0)
+        .unwrap();
+    assert_eq!(scene.atlas().revision(), written);
+    scene
+        .push_line(&fonts, &other, [0.0, 20.0], WHITE, CLIP, 0)
+        .unwrap();
+    assert_ne!(scene.atlas().revision(), written);
+    assert_ne!(Scene::new(256).atlas().revision(), empty);
 }

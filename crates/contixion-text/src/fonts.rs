@@ -1,11 +1,14 @@
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use fontique::{
     Blob, Collection, CollectionOptions, FallbackKey, FamilyId, GenericFamily, QueryFamily,
     QueryStatus, Script, SourceCache,
 };
 use harfrust::font::Font;
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, thiserror::Error)]
 pub enum FontError {
@@ -33,6 +36,7 @@ struct Face {
 
 /// fontique が列挙・フォールバックを行うフォント集合。既定フォントは `sans-serif` の先頭。
 pub struct FontSystem {
+    id: u64,
     collection: Collection,
     cache: SourceCache,
     default: FontId,
@@ -73,6 +77,7 @@ impl FontSystem {
         let first =
             first.ok_or_else(|| FontError::NoFont(family.unwrap_or("sans-serif").into()))?;
         let mut system = Self {
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
             collection,
             cache,
             default: FontId {
@@ -109,6 +114,11 @@ impl FontSystem {
             );
         }
         Ok(id)
+    }
+
+    /// プロセス内で一意な識別子。`FontId` はこの値が等しい `FontSystem` の間でのみ有効。
+    pub fn id(&self) -> u64 {
+        self.id
     }
 
     pub fn default_font(&self) -> FontId {

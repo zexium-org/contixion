@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use swash::scale::{Render, ScaleContext, Source};
 use swash::zeno::{Format, Vector};
@@ -10,6 +11,12 @@ const SUBPIXEL_STEPS: f32 = 4.0;
 const SIZE_STEPS: f32 = 64.0;
 const WEIGHT_STEPS: f32 = 16.0;
 const SHELF_ALIGN: u32 = 8;
+
+static NEXT_REVISION: AtomicU64 = AtomicU64::new(0);
+
+fn next_revision() -> u64 {
+    NEXT_REVISION.fetch_add(1, Ordering::Relaxed)
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum SceneError {
@@ -43,6 +50,7 @@ pub struct Atlas {
     pixels: Vec<u8>,
     shelves: Vec<Shelf>,
     next_y: u32,
+    revision: u64,
 }
 
 impl Atlas {
@@ -52,6 +60,7 @@ impl Atlas {
             pixels: vec![0; (side as usize) * (side as usize)],
             shelves: Vec::new(),
             next_y: 0,
+            revision: next_revision(),
         }
     }
 
@@ -61,6 +70,12 @@ impl Atlas {
 
     pub fn pixels(&self) -> &[u8] {
         &self.pixels
+    }
+
+    /// 画素を書き換えるたびにプロセス内で一意な新しい値になる。
+    /// 同じ `Atlas` で値が等しい間は画素が同一。別の `Atlas` と値が重なることはない。
+    pub fn revision(&self) -> u64 {
+        self.revision
     }
 
     fn alloc(&mut self, w: u32, h: u32) -> Option<(u32, u32)> {
@@ -86,6 +101,7 @@ impl Atlas {
     }
 
     fn write(&mut self, x: u32, y: u32, w: u32, h: u32, data: &[u8]) {
+        self.revision = next_revision();
         for row in 0..h as usize {
             let dst = (y as usize + row) * self.side as usize + x as usize;
             let src = row * w as usize;

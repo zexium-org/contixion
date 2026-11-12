@@ -197,3 +197,36 @@ fn glyphs_of_later_node_paint_above_earlier_node() {
     }
     assert!(checked > 100, "{checked}");
 }
+
+#[test]
+fn atlas_rewritten_in_place_reaches_the_gpu() {
+    let (Some(mut reused), Some(mut fresh)) = (renderer(), renderer()) else {
+        return;
+    };
+    let mut fonts = FontSystem::system().unwrap();
+    let tree = TreeBuilder::new(root(), Paint::solid([1.0; 4]))
+        .build()
+        .unwrap();
+    let style = TextStyle {
+        size: 90.0,
+        ..TextStyle::default()
+    };
+    let mut shaper = Shaper::new();
+    let mut scene = Scene::new(1024);
+    let clip = [0.0, 0.0, 480.0, 160.0];
+    let first = shaper.shape(&mut fonts, "HHH", &style).unwrap();
+    scene
+        .push_line(&fonts, &first, [10.0, 100.0], BLACK, clip, 0)
+        .unwrap();
+    let before = render(&mut reused, &tree, &scene);
+    assert_eq!(render(&mut reused, &tree, &scene), before);
+    let second = shaper.shape(&mut fonts, "III", &style).unwrap();
+    scene.clear();
+    scene
+        .push_line(&fonts, &second, [10.0, 100.0], BLACK, clip, 0)
+        .unwrap();
+    assert_eq!(scene.glyphs().len(), 3);
+    let after = render(&mut reused, &tree, &scene);
+    assert_ne!(after, before);
+    assert_eq!(after, render(&mut fresh, &tree, &scene));
+}

@@ -87,6 +87,7 @@ struct State {
     node_count: u32,
     glyph_count: u32,
     atlas_side: u32,
+    atlas_revision: Option<u64>,
     tiles: [u32; 2],
     cmds: wgpu::Buffer,
     slots: wgpu::Buffer,
@@ -242,6 +243,7 @@ impl Renderer {
     /// `load` に加えて、グリフ命令とアトラスを書き込む。
     /// グリフは所属ノード (`GlyphInstance::node`) の直後、次のノードの直前に描く。
     /// 同一ノード内の順序は `text.glyphs()` の順。グリフ数・アトラス辺も再利用条件に含む。
+    /// アトラスは `Atlas::revision` が前回の書き込みと異なるときだけ書き込む。
     pub fn load_with_text(&mut self, tree: &Tree, size: [u32; 2], text: Option<&Scene>) {
         let glyphs = text.map_or(&[][..], |t| t.glyphs());
         let glyph_count = glyphs.len() as u32;
@@ -256,7 +258,7 @@ impl Renderer {
         if !reusable {
             self.state = Some(self.create_state(tree, size, [glyph_count, atlas_side]));
         }
-        let s = self.state.as_ref().expect("state is created above");
+        let s = self.state.as_mut().expect("state is created above");
         self.queue
             .write_buffer(&s.nodes, 0, bytemuck::cast_slice(&tree.nodes));
         self.queue
@@ -278,20 +280,24 @@ impl Renderer {
             .write_buffer(&s.slots, 0, bytemuck::cast_slice(&slots));
         self.queue
             .write_buffer(&s.cmds, 0, bytemuck::cast_slice(&cmds));
-        self.queue.write_texture(
-            s.atlas.as_image_copy(),
-            text.atlas().pixels(),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(atlas_side),
-                rows_per_image: Some(atlas_side),
-            },
-            wgpu::Extent3d {
-                width: atlas_side,
-                height: atlas_side,
-                depth_or_array_layers: 1,
-            },
-        );
+        let revision = text.atlas().revision();
+        if s.atlas_revision != Some(revision) {
+            self.queue.write_texture(
+                s.atlas.as_image_copy(),
+                text.atlas().pixels(),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(atlas_side),
+                    rows_per_image: Some(atlas_side),
+                },
+                wgpu::Extent3d {
+                    width: atlas_side,
+                    height: atlas_side,
+                    depth_or_array_layers: 1,
+                },
+            );
+            s.atlas_revision = Some(revision);
+        }
     }
 
     fn create_state(&self, tree: &Tree, size: [u32; 2], text: [u32; 2]) -> State {
@@ -510,6 +516,7 @@ impl Renderer {
             node_count,
             glyph_count,
             atlas_side,
+            atlas_revision: None,
             tiles,
             cmds,
             slots,

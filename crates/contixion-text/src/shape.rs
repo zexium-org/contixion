@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+use std::mem;
 use std::ops::Range;
 
 use harfrust::{Buffer, Direction, Script, ShapeOptions, ShaperFont, Tag};
@@ -5,6 +7,8 @@ use unicode_bidi::BidiInfo;
 use unicode_linebreak::{BreakOpportunity, linebreaks};
 
 use crate::fonts::{FontError, FontId, FontSystem};
+
+const CACHE_LINES: usize = 4096;
 
 #[derive(Debug, thiserror::Error)]
 pub enum TextError {
@@ -61,9 +65,75 @@ struct Item {
     rtl: bool,
 }
 
+type StyleKey = [u32; 2];
+
+#[derive(Default)]
+struct Generation {
+    lines: HashMap<StyleKey, HashMap<String, ShapedLine>>,
+    len: usize,
+}
+
+impl Generation {
+    fn get(&self, key: StyleKey, text: &str) -> Option<&ShapedLine> {
+        self.lines.get(&key)?.get(text)
+    }
+
+    fn take(&mut self, key: StyleKey, text: &str) -> Option<ShapedLine> {
+        let line = self.lines.get_mut(&key)?.remove(text)?;
+        self.len -= 1;
+        Some(line)
+    }
+
+    fn insert(&mut self, key: StyleKey, text: &str, line: ShapedLine) {
+        let replaced = self
+            .lines
+            .entry(key)
+            .or_default()
+            .insert(text.to_owned(), line);
+        if replaced.is_none() {
+            self.len += 1;
+        }
+    }
+}
+
+/// 2 世代の行キャッシュ。`current` が `CACHE_LINES` 行に達したら `previous` を破棄して入れ替える。
+/// 保持する行数は最大 `2 * CACHE_LINES`。`FontSystem::id` が変わったら全破棄する。
+#[derive(Default)]
+struct LineCache {
+    fonts: u64,
+    current: Generation,
+    previous: Generation,
+}
+
+impl LineCache {
+    fn get(&mut self, fonts: u64, key: StyleKey, text: &str) -> Option<ShapedLine> {
+        if self.fonts != fonts {
+            *self = Self {
+                fonts,
+                ..Self::default()
+            };
+        }
+        if let Some(line) = self.current.get(key, text) {
+            return Some(line.clone());
+        }
+        let line = self.previous.take(key, text)?;
+        self.insert(key, text, line.clone());
+        Some(line)
+    }
+
+    fn insert(&mut self, key: StyleKey, text: &str, line: ShapedLine) {
+        if self.current.len >= CACHE_LINES {
+            self.previous = mem::take(&mut self.current);
+        }
+        self.current.insert(key, text, line);
+    }
+}
+
+/// 1 行のシェーピング結果を (`FontSystem`, 文字列, `size`, `weight`) をキーに保持する。
 #[derive(Default)]
 pub struct Shaper {
     buffer: Buffer,
+    cache: LineCache,
 }
 
 fn script_group(script: Script) -> Script {
@@ -130,6 +200,21 @@ impl Shaper {
 
     /// 1 行をシェーピングする。`text` は改行を含まない。改行は `wrap` が処理する。
     pub fn shape(
+        &mut self,
+        fonts: &mut FontSystem,
+        text: &str,
+        style: &TextStyle,
+    ) -> Result<ShapedLine, TextError> {
+        let key = [style.size.to_bits(), style.weight.to_bits()];
+        if let Some(line) = self.cache.get(fonts.id(), key, text) {
+            return Ok(line);
+        }
+        let line = self.shape_uncached(fonts, text, style)?;
+        self.cache.insert(key, text, line.clone());
+        Ok(line)
+    }
+
+    fn shape_uncached(
         &mut self,
         fonts: &mut FontSystem,
         text: &str,

@@ -1,0 +1,142 @@
+//! StatusLight ウィジェット (SWC 準拠)。
+
+use accesskit::Role;
+use contixion_layout::{AUTO, Align, Axis, LayoutKind, LayoutNode};
+use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
+
+use crate::common::{Size, resolve_color_or, resolve_length_or};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum StatusLightVariant {
+    #[default]
+    Neutral,
+    Info,
+    Positive,
+    Notice,
+    Negative,
+    Yellow,
+    Celery,
+    Chartreuse,
+    Cyan,
+    Fuchsia,
+    Indigo,
+    Magenta,
+    Purple,
+    Seafoam,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct StatusLightState {
+    pub label: String,
+    pub variant: StatusLightVariant,
+    pub size: Size,
+    pub disabled: bool,
+}
+
+impl Default for StatusLightState {
+    fn default() -> Self {
+        Self {
+            label: String::new(),
+            variant: StatusLightVariant::Neutral,
+            size: Size::M,
+            disabled: false,
+        }
+    }
+}
+
+impl StatusLightState {
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            ..Self::default()
+        }
+    }
+
+    pub fn with_variant(mut self, variant: StatusLightVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    pub fn with_size(mut self, size: Size) -> Self {
+        self.size = size;
+        self
+    }
+
+    pub fn height(&self, scale: Scale) -> f32 {
+        let token = match self.size {
+            Size::S => TokenName::ComponentHeight75,
+            Size::M => TokenName::ComponentHeight100,
+            Size::L => TokenName::ComponentHeight200,
+            Size::XL => TokenName::ComponentHeight300,
+        };
+        resolve_length_or(Some(token), Theme::Light, scale, 32.0)
+    }
+
+    pub fn dot_size(&self, scale: Scale) -> f32 {
+        let token = match self.size {
+            Size::S => token_by_name("status-light-dot-size-small"),
+            Size::M => token_by_name("status-light-dot-size-medium"),
+            Size::L => token_by_name("status-light-dot-size-large"),
+            Size::XL => token_by_name("status-light-dot-size-extra-large"),
+        };
+        resolve_length_or(token, Theme::Light, scale, 8.0)
+    }
+
+    pub fn gap(&self, scale: Scale) -> f32 {
+        let token = match self.size {
+            Size::S => TokenName::TextToVisual75,
+            Size::M => TokenName::TextToVisual100,
+            Size::L => TokenName::TextToVisual200,
+            Size::XL => TokenName::TextToVisual300,
+        };
+        resolve_length_or(Some(token), Theme::Light, scale, 8.0)
+    }
+
+    pub fn dot_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        if self.disabled {
+            return resolve_color_or(
+                token_by_name("gray-400"),
+                theme,
+                scale,
+                [0.7, 0.7, 0.7, 1.0],
+            );
+        }
+
+        let token_str = match self.variant {
+            StatusLightVariant::Neutral => "neutral-visual-color",
+            StatusLightVariant::Info => "informative-visual-color",
+            StatusLightVariant::Positive => "positive-visual-color",
+            StatusLightVariant::Notice => "notice-visual-color",
+            StatusLightVariant::Negative => "negative-visual-color",
+            StatusLightVariant::Yellow => "yellow-visual-color",
+            StatusLightVariant::Celery => "celery-visual-color",
+            StatusLightVariant::Chartreuse => "chartreuse-visual-color",
+            StatusLightVariant::Cyan => "cyan-visual-color",
+            StatusLightVariant::Fuchsia => "fuchsia-visual-color",
+            StatusLightVariant::Indigo => "indigo-visual-color",
+            StatusLightVariant::Magenta => "magenta-visual-color",
+            StatusLightVariant::Purple => "purple-visual-color",
+            StatusLightVariant::Seafoam => "seafoam-visual-color",
+        };
+
+        resolve_color_or(token_by_name(token_str), theme, scale, [0.2, 0.6, 0.2, 1.0])
+    }
+
+    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
+        let h = self.height(scale);
+        let gap = self.gap(scale);
+
+        LayoutNode {
+            kind: LayoutKind::Stack as u32,
+            axis: Axis::Row as u32,
+            align: Align::Center as u32,
+            size: [AUTO, h],
+            gap,
+            ..LayoutNode::default()
+        }
+    }
+
+    pub fn accesskit_role(&self) -> Role {
+        Role::Status
+    }
+}

@@ -187,11 +187,26 @@ fn resolve_token(tok: &JsonToken) -> [Option<String>; 4] {
         for (ti, tk) in ["light", "dark"].iter().enumerate() {
             if let Some(Value::Object(theme_obj)) = sets.get(*tk) {
                 let inner = theme_obj.get("sets").and_then(|s| s.as_object());
-                for (si, sk) in ["desktop", "mobile"].iter().enumerate() {
-                    if let Some(sval) = inner.and_then(|is| is.get(*sk))
-                        && let Some(vs) = sval.get("value").and_then(value_to_simple_str)
-                    {
-                        result[ti * 2 + si] = Some(vs);
+                if let Some(inner) = inner {
+                    if inner.contains_key("desktop") || inner.contains_key("mobile") {
+                        for (si, sk) in ["desktop", "mobile"].iter().enumerate() {
+                            if let Some(sval) = inner.get(*sk)
+                                && let Some(vs) = sval.get("value").and_then(value_to_simple_str)
+                            {
+                                result[ti * 2 + si] = Some(vs);
+                            }
+                        }
+                    } else {
+                        let val = inner
+                            .get(*tk)
+                            .or_else(|| inner.get("light"))
+                            .or_else(|| inner.values().next())
+                            .and_then(|v| v.get("value"))
+                            .and_then(value_to_simple_str);
+                        if let Some(v) = val {
+                            result[ti * 2] = Some(v.clone());
+                            result[ti * 2 + 1] = Some(v);
+                        }
                     }
                 }
             }
@@ -294,7 +309,7 @@ fn value_expr(opt_s: Option<&str>) -> String {
         return format!("Some(TokenValue::Number({}))", fmt_f(v as f32));
     }
 
-    let escaped = s.replace('\\', "\\\\").replace('"', "\\\"");
+    let escaped = s.replace('\\', "\\\\").replace('\"', "\\\"");
     format!("Some(TokenValue::Text(\"{}\"))", escaped)
 }
 

@@ -1,0 +1,491 @@
+# contixion 準拠対象一覧 (CONFORMANCE.toml)
+# SWC 固定バージョンの全コンポーネント一覧と準拠段階を記録する。
+
+[meta]
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+source = "reference/spectrum-web-components"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6"
+
+[[components]]
+name = "Accordion"
+package = "@spectrum-web-components/accordion"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/accordion.toml"
+
+[[components]]
+name = "ActionBar"
+package = "@spectrum-web-components/action-bar"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/action-bar.toml"
+
+[[components]]
+name = "ActionButton"
+package = "@spectrum-web-components/action-button"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/action-button.toml"
+
+[[components]]
+name = "ActionGroup"
+package = "@spectrum-web-components/action-group"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/action-group.toml"
+
+[[components]]
+name = "ActionMenu"
+package = "@spectrum-web-components/action-menu"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/action-menu.toml"
+
+[[components]]
+name = "AlertBanner"
+package = "@spectrum-web-components/alert-banner"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/alert-banner.toml"
+
+[[components]]
+name = "AlertDialog"
+package = "@spectrum-web-components/alert-dialog"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/alert-dialog.toml"
+
+[[components]]
+name = "Asset"
+package = "@spectrum-web-components/asset"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/asset.toml"
+
+[[components]]
+name = "Avatar"
+package = "@spectrum-web-components/avatar"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/avatar.toml"
+
+[[components]]
+name = "Badge"
+package = "@spectrum-web-components/badge"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/badge.toml"
+
+[[components]]
+name = "Breadcrumbs"
+package = "@spectrum-web-components/breadcrumbs"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/breadcrumbs.toml"
+
+[[components]]
+name = "ButtonGroup"
+package = "@spectrum-web-components/button-group"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/button-group.toml"
+
+[[components]]
+name = "Button"
+package = "@spectrum-web-components/button"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/button.toml"
+
+[[components]]
+name = "Card"
+package = "@spectrum-web-components/card"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/card.toml"
+
+[[components]]
+name = "Checkbox"
+package = "@spectrum-web-components/checkbox"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/checkbox.toml"
+
+[[components]]
+name = "ClearButton"
+package = "@spectrum-web-components/clear-button"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/clear-button.toml"
+
+[[components]]
+name = "CloseButton"
+package = "@spectrum-web-components/close-button"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/close-button.toml"
+
+[[components]]
+name = "Coachmark"
+package = "@spectrum-web-components/coachmark"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/coachmark.toml"
+
+[[components]]
+name = "ColorArea"
+package = "@spectrum-web-components/color-area"
+version = "1.12.6"
+stage = "W5"
+spec = "spec/color-area.toml"
+
+[[components]]
+name = "ColorField"
+package = "@spectrum-web-components/color-field"
+version = "1.12.6"
+stage = "W5"
+spec = "spec/color-field.toml"
+
+[[components]]
+name = "ColorHandle"
+package = "@spectrum-web-components/color-handle"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/color-handle.toml"
+
+[[components]]
+name = "ColorLoupe"
+package = "@spectrum-web-components/color-loupe"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/color-loupe.toml"
+
+[[components]]
+name = "ColorSlider"
+package = "@spectrum-web-components/color-slider"
+version = "1.12.6"
+stage = "W5"
+spec = "spec/color-slider.toml"
+
+[[components]]
+name = "ColorWheel"
+package = "@spectrum-web-components/color-wheel"
+version = "1.12.6"
+stage = "W5"
+spec = "spec/color-wheel.toml"
+
+[[components]]
+name = "Combobox"
+package = "@spectrum-web-components/combobox"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/combobox.toml"
+
+[[components]]
+name = "ContextualHelp"
+package = "@spectrum-web-components/contextual-help"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/contextual-help.toml"
+
+[[components]]
+name = "Dialog"
+package = "@spectrum-web-components/dialog"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/dialog.toml"
+
+[[components]]
+name = "Divider"
+package = "@spectrum-web-components/divider"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/divider.toml"
+
+[[components]]
+name = "Dropzone"
+package = "@spectrum-web-components/dropzone"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/dropzone.toml"
+
+[[components]]
+name = "FieldGroup"
+package = "@spectrum-web-components/field-group"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/field-group.toml"
+
+[[components]]
+name = "FieldLabel"
+package = "@spectrum-web-components/field-label"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/field-label.toml"
+
+[[components]]
+name = "HelpText"
+package = "@spectrum-web-components/help-text"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/help-text.toml"
+
+[[components]]
+name = "Icon"
+package = "@spectrum-web-components/icon"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/icon.toml"
+
+[[components]]
+name = "IconsUi"
+package = "@spectrum-web-components/icons-ui"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/icons-ui.toml"
+
+[[components]]
+name = "IconsWorkflow"
+package = "@spectrum-web-components/icons-workflow"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/icons-workflow.toml"
+
+[[components]]
+name = "Icons"
+package = "@spectrum-web-components/icons"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/icons.toml"
+
+[[components]]
+name = "Iconset"
+package = "@spectrum-web-components/iconset"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/iconset.toml"
+
+[[components]]
+name = "IllustratedMessage"
+package = "@spectrum-web-components/illustrated-message"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/illustrated-message.toml"
+
+[[components]]
+name = "InfieldButton"
+package = "@spectrum-web-components/infield-button"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/infield-button.toml"
+
+[[components]]
+name = "Link"
+package = "@spectrum-web-components/link"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/link.toml"
+
+[[components]]
+name = "Menu"
+package = "@spectrum-web-components/menu"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/menu.toml"
+
+[[components]]
+name = "Meter"
+package = "@spectrum-web-components/meter"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/meter.toml"
+
+[[components]]
+name = "Modal"
+package = "@spectrum-web-components/modal"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/modal.toml"
+
+[[components]]
+name = "NumberField"
+package = "@spectrum-web-components/number-field"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/number-field.toml"
+
+[[components]]
+name = "Overlay"
+package = "@spectrum-web-components/overlay"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/overlay.toml"
+
+[[components]]
+name = "PickerButton"
+package = "@spectrum-web-components/picker-button"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/picker-button.toml"
+
+[[components]]
+name = "Picker"
+package = "@spectrum-web-components/picker"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/picker.toml"
+
+[[components]]
+name = "Popover"
+package = "@spectrum-web-components/popover"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/popover.toml"
+
+[[components]]
+name = "ProgressBar"
+package = "@spectrum-web-components/progress-bar"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/progress-bar.toml"
+
+[[components]]
+name = "ProgressCircle"
+package = "@spectrum-web-components/progress-circle"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/progress-circle.toml"
+
+[[components]]
+name = "Radio"
+package = "@spectrum-web-components/radio"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/radio.toml"
+
+[[components]]
+name = "Search"
+package = "@spectrum-web-components/search"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/search.toml"
+
+[[components]]
+name = "Sidenav"
+package = "@spectrum-web-components/sidenav"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/sidenav.toml"
+
+[[components]]
+name = "Slider"
+package = "@spectrum-web-components/slider"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/slider.toml"
+
+[[components]]
+name = "SplitView"
+package = "@spectrum-web-components/split-view"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/split-view.toml"
+
+[[components]]
+name = "StatusLight"
+package = "@spectrum-web-components/status-light"
+version = "1.12.6"
+stage = "W1"
+spec = "spec/status-light.toml"
+
+[[components]]
+name = "Swatch"
+package = "@spectrum-web-components/swatch"
+version = "1.12.6"
+stage = "W5"
+spec = "spec/swatch.toml"
+
+[[components]]
+name = "Switch"
+package = "@spectrum-web-components/switch"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/switch.toml"
+
+[[components]]
+name = "Table"
+package = "@spectrum-web-components/table"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/table.toml"
+
+[[components]]
+name = "Tabs"
+package = "@spectrum-web-components/tabs"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/tabs.toml"
+
+[[components]]
+name = "Tags"
+package = "@spectrum-web-components/tags"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/tags.toml"
+
+[[components]]
+name = "TextField"
+package = "@spectrum-web-components/textfield"
+version = "1.12.6"
+stage = "W2"
+spec = "spec/textfield.toml"
+
+[[components]]
+name = "Thumbnail"
+package = "@spectrum-web-components/thumbnail"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/thumbnail.toml"
+
+[[components]]
+name = "Toast"
+package = "@spectrum-web-components/toast"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/toast.toml"
+
+[[components]]
+name = "Tooltip"
+package = "@spectrum-web-components/tooltip"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/tooltip.toml"
+
+[[components]]
+name = "TopNav"
+package = "@spectrum-web-components/top-nav"
+version = "1.12.6"
+stage = "W4"
+spec = "spec/top-nav.toml"
+
+[[components]]
+name = "Tray"
+package = "@spectrum-web-components/tray"
+version = "1.12.6"
+stage = "W3"
+spec = "spec/tray.toml"
+
+[[components]]
+name = "Underlay"
+package = "@spectrum-web-components/underlay"
+version = "1.12.6"
+stage = "Extended"
+spec = "spec/underlay.toml"
+
+[[components]]
+name = "SwatchGroup"
+package = "@spectrum-web-components/swatch"
+version = "1.12.6"
+stage = "W5"
+spec = "spec/swatch-group.toml"

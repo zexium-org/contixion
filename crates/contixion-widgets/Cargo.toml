@@ -6,6 +6,7 @@ license.workspace = true
 description = "contixion ウィジェット (SWC 準拠)"
 
 [dependencies]
+accesskit.workspace = true
 contixion-core.workspace = true
 contixion-layout.workspace = true
 contixion-tokens.workspace = true

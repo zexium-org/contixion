@@ -1,0 +1,29 @@
+[meta]
+component = "ProgressCircle"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/progress-circle"
+source_css = "spectrum-progress-circle.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[colors]]
+property = "track-color"
+token = "gray-300"
+
+[[colors]]
+property = "fill-color"
+token = "accent-content-color-default"
+
+[[behaviors]]
+name = "set_circle_value"
+sequence = ["SetValue(Some(0.5))"]
+expected = ["value=0.5"]
+
+[[appearance]]
+name = "progress_circle_m"
+size = "m"
+max_diff = 0.001
+
+[accessibility]
+role = "ProgressIndicator"
+focusable = false

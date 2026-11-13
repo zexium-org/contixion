@@ -3,9 +3,13 @@ name = "contixion-conformance"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "contixion 準拠検証"
+publish = false
 
 [dependencies]
+accesskit.workspace = true
+contixion-core.workspace = true
+contixion-layout.workspace = true
 contixion-tokens.workspace = true
-serde = { workspace = true, features = ["derive"] }
+contixion-widgets.workspace = true
+serde.workspace = true
 toml.workspace = true

@@ -1,0 +1,64 @@
+//! contixion-widgets: 共通型とヘルパー。
+
+use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
+
+/// ウィジェットのサイズ。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Size {
+    S,
+    #[default]
+    M,
+    L,
+    XL,
+}
+
+impl Size {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::S => "s",
+            Self::M => "m",
+            Self::L => "l",
+            Self::XL => "xl",
+        }
+    }
+}
+
+/// `TokenValue::Color` を RGBA `[f32; 4]` (0.0..=1.0) に変換する。
+pub fn color_to_rgba(val: TokenValue) -> [f32; 4] {
+    match val {
+        TokenValue::Color(r, g, b, a) => [
+            f32::from(r) / 255.0,
+            f32::from(g) / 255.0,
+            f32::from(b) / 255.0,
+            f32::from(a) / 255.0,
+        ],
+        _ => [0.0, 0.0, 0.0, 1.0],
+    }
+}
+
+/// トークンを解決して RGBA `[f32; 4]` を返す。未解決時はフォールバックを返す。
+pub fn resolve_color_or(
+    name: Option<TokenName>,
+    theme: Theme,
+    scale: Scale,
+    fallback: [f32; 4],
+) -> [f32; 4] {
+    name.and_then(|tn| resolve(tn, theme, scale))
+        .map(color_to_rgba)
+        .unwrap_or(fallback)
+}
+
+/// トークンを解決して長さを返す。未解決時はフォールバックを返す。
+pub fn resolve_length_or(
+    name: Option<TokenName>,
+    theme: Theme,
+    scale: Scale,
+    fallback: f32,
+) -> f32 {
+    name.and_then(|tn| resolve(tn, theme, scale))
+        .and_then(|tv| match tv {
+            TokenValue::Length(v) | TokenValue::Number(v) => Some(v),
+            _ => None,
+        })
+        .unwrap_or(fallback)
+}

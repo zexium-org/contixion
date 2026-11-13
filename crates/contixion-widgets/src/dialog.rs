@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
@@ -62,24 +61,6 @@ impl DialogState {
     pub fn role(&self) -> Role {
         Role::Dialog
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let min_w = self.min_width(scale);
-        let max_w = self.max_width(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Column as u32,
-            min: [min_w, AUTO],
-            max: [max_w, AUTO],
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.content_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -108,5 +89,44 @@ impl Reducer for Dialog {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl DialogState {
+    pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
+        if !self.open {
+            return View::empty();
+        }
+        let fs = view::font(crate::common::Size::L, scale);
+        let color = self.content_color(theme, scale);
+        let mut head = View::row().between().align_center().with(View::text(
+            self.headline.clone(),
+            fs * 1.25,
+            700.0,
+            color,
+        ));
+        if self.dismissable {
+            head = head.with(View::text("\u{00D7}", fs, 400.0, color));
+        }
+        view::surface(theme, scale)
+            .min_width(self.min_width(scale))
+            .max_width(self.max_width(scale))
+            .pad_all(24.0)
+            .gap(16.0)
+            .stretch()
+            .radius(16.0)
+            .with(head)
+            .with(
+                View::boxed()
+                    .height(1.0)
+                    .fill(view::gray(200, theme, scale)),
+            )
+            .with_all(content)
+    }
+
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        self.view_with(theme, scale, Vec::new())
     }
 }

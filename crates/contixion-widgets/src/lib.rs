@@ -48,6 +48,8 @@ pub mod table;
 pub mod tabs;
 pub mod top_nav;
 
+pub mod view;
+
 pub mod color_area;
 pub mod color_field;
 pub mod color_slider;
@@ -67,6 +69,7 @@ pub use link::{Link, LinkAction, LinkState, LinkVariant};
 pub use progress_bar::{ProgressBar, ProgressBarAction, ProgressBarState};
 pub use progress_circle::{ProgressCircle, ProgressCircleAction, ProgressCircleState};
 pub use status_light::{StatusLightState, StatusLightVariant};
+pub use view::{FieldStyle, Measure, Placed, TextRun, View};
 
 pub use checkbox::{Checkbox, CheckboxAction, CheckboxState};
 pub use field_label::{FieldLabel, FieldLabelAction, FieldLabelState, SideAligned};

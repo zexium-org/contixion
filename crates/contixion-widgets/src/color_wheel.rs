@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::common::resolve_color_or;
@@ -55,20 +54,6 @@ impl ColorWheelState {
     pub fn role(&self) -> Role {
         Role::Slider
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let w = self.width(scale);
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [w, w],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.focus_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -100,6 +85,50 @@ impl Reducer for ColorWheel {
                 state.disabled = d;
                 Effect::none()
             }
+        }
+    }
+}
+
+use crate::view::{self, View};
+
+/// 色相 (度) から不透明な RGBA を返す。彩度・明度は最大。
+pub fn hue_color(hue: f32) -> [f32; 4] {
+    let h = hue.rem_euclid(360.0) / 60.0;
+    let x = 1.0 - (h % 2.0 - 1.0).abs();
+    let (r, g, b) = match h as u32 {
+        0 => (1.0, x, 0.0),
+        1 => (x, 1.0, 0.0),
+        2 => (0.0, 1.0, x),
+        3 => (0.0, x, 1.0),
+        4 => (x, 0.0, 1.0),
+        _ => (1.0, 0.0, x),
+    };
+    [r, g, b, 1.0]
+}
+
+impl ColorWheelState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        const DOTS: usize = 120;
+        let d = self.width(scale);
+        let t = view::token_len("color-control-track-width", scale, 24.0);
+        let r = (d - t) / 2.0;
+        let turn = self.hue.rem_euclid(360.0) / 360.0;
+        let handle = View::boxed()
+            .size(t, t)
+            .radius(t / 2.0)
+            .fill(hue_color(self.hue))
+            .border(3.0, view::white(theme, scale))
+            .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0);
+        let v = View::boxed()
+            .size(d, d)
+            .with_all(view::arc_dots(d, r, t, 0.0, 1.0, DOTS, |turn| {
+                hue_color(turn * 360.0)
+            }))
+            .with(view::on_circle(d, r, turn, t, handle));
+        if self.focused {
+            v.border(2.0, self.focus_color(theme, scale))
+        } else {
+            v
         }
     }
 }

@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
@@ -49,19 +48,6 @@ impl MenuState {
     pub fn role(&self) -> Role {
         Role::Menu
     }
-
-    pub fn layout_node(&self) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Column as u32,
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.content_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -99,5 +85,33 @@ impl Reducer for Menu {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl MenuState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let item_height = self.item_height(scale);
+        let fs = view::font(crate::common::Size::M, scale);
+        let accent = view::accent_color(theme, scale);
+        let mut v = view::surface(theme, scale)
+            .min_size(180.0, 8.0)
+            .pad_y(4.0)
+            .stretch();
+        for (i, item) in self.items.iter().enumerate() {
+            let color = view::content_color(theme, scale, item.disabled);
+            let mut row = View::row()
+                .min_height(item_height)
+                .pad_x(12.0)
+                .gap(8.0)
+                .align_center()
+                .with(View::text(item.label.clone(), fs, 400.0, color).grow(1.0));
+            if item.selected || self.selected_index == Some(i) {
+                row = row.with(View::text("\u{2713}", fs, 700.0, accent));
+            }
+            v = v.with(row);
+        }
+        v
     }
 }

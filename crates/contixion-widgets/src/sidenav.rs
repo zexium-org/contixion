@@ -3,7 +3,6 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,19 +58,6 @@ impl SidenavState {
     pub fn role(&self) -> Role {
         Role::Navigation
     }
-
-    pub fn layout_node(&self) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Column as u32,
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.hover_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -94,5 +80,36 @@ impl Reducer for Sidenav {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl SidenavState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let fs = view::font(crate::common::Size::M, scale);
+        let mut v = View::column().min_width(200.0).stretch();
+        for (i, item) in self.items.iter().enumerate() {
+            let selected = self.selected_index == Some(i);
+            v = v.with(
+                View::row()
+                    .min_height(self.item_height(scale))
+                    .pad_x(12.0)
+                    .align_center()
+                    .radius(self.corner_radius(scale))
+                    .fill(if selected {
+                        view::gray(200, theme, scale)
+                    } else {
+                        view::CLEAR
+                    })
+                    .with(View::text(
+                        item.label.clone(),
+                        fs,
+                        if selected { 700.0 } else { 400.0 },
+                        view::content_color(theme, scale, self.disabled),
+                    )),
+            );
+        }
+        v
     }
 }

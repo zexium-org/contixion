@@ -1,7 +1,6 @@
 //! Divider ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
-use contixion_layout::{AUTO, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -62,53 +61,20 @@ impl DividerState {
         resolve_color_or(token_by_name(token_str), theme, scale, [0.8, 0.8, 0.8, 1.0])
     }
 
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let t = self.thickness(scale);
-        let (size, min) = match self.orientation {
-            DividerOrientation::Horizontal => (
-                [AUTO, t],
-                [
-                    resolve_length_or(
-                        token_by_name("divider-horizontal-minimum-width"),
-                        Theme::Light,
-                        scale,
-                        200.0,
-                    ),
-                    t,
-                ],
-            ),
-            DividerOrientation::Vertical => (
-                [t, AUTO],
-                [
-                    t,
-                    resolve_length_or(
-                        token_by_name("divider-vertical-minimum-height"),
-                        Theme::Light,
-                        scale,
-                        200.0,
-                    ),
-                ],
-            ),
-        };
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            size,
-            min,
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        let c = self.color(theme, scale);
-        let t = self.thickness(scale);
-        Paint {
-            corner_radius: [t / 2.0; 4],
-            ..Paint::solid(c)
-        }
-    }
-
     pub fn accesskit_role(&self) -> Role {
         Role::Splitter
+    }
+}
+
+use crate::view::View;
+
+impl DividerState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let t = self.thickness(scale);
+        let line = View::boxed().fill(self.color(theme, scale));
+        match self.orientation {
+            DividerOrientation::Horizontal => line.height(t).min_width(48.0),
+            DividerOrientation::Vertical => line.width(t).min_height(48.0),
+        }
     }
 }

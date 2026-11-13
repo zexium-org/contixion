@@ -3,7 +3,6 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::Size;
@@ -75,19 +74,6 @@ impl TableState {
     pub fn role(&self) -> Role {
         Role::Table
     }
-
-    pub fn layout_node(&self) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Column as u32,
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.row_hover_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,5 +107,59 @@ impl Reducer for Table {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl TableState {
+    /// `header` と `cells` (行 × 列) の文字を描く。`cells` が `row_count` に満たない行は空にする。
+    pub fn view_with(
+        &self,
+        theme: Theme,
+        scale: Scale,
+        header: &[String],
+        cells: &[Vec<String>],
+    ) -> View {
+        const COLUMN: f32 = 120.0;
+        let fs = view::font(self.size, scale);
+        let fg = view::content_color(theme, scale, false);
+        let line = view::gray(200, theme, scale);
+        let row_height = self.row_height(scale);
+        let divider = self.divider_width(scale);
+        let selected = view::gray(100, theme, scale);
+        let line_row = |texts: &[String], weight: f32| {
+            View::row()
+                .min_height(row_height)
+                .pad_x(12.0)
+                .align_center()
+                .with_all(texts.iter().map(|t| {
+                    View::row()
+                        .width(COLUMN)
+                        .with(View::text(t.clone(), fs, weight, fg))
+                }))
+        };
+        let mut v = View::column().min_width(320.0).stretch();
+        if !header.is_empty() {
+            v = v
+                .with(line_row(header, 700.0))
+                .with(View::boxed().height(divider).fill(line));
+        }
+        for r in 0..self.row_count {
+            let texts = cells.get(r).map_or(&[][..], Vec::as_slice);
+            let fill = if self.selected_rows.contains(&r) {
+                selected
+            } else {
+                view::CLEAR
+            };
+            v = v
+                .with(line_row(texts, 400.0).fill(fill))
+                .with(View::boxed().height(divider).fill(line));
+        }
+        v
+    }
+
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        self.view_with(theme, scale, &[], &[])
     }
 }

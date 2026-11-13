@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -150,22 +149,6 @@ impl SwitchState {
     pub fn role(&self) -> Role {
         Role::Switch
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let height = self.min_height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            min: [AUTO, height],
-            size: [AUTO, height],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.label_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -210,5 +193,44 @@ impl Reducer for Switch {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl SwitchState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let (w, h) = (self.control_width(scale), self.control_height(scale));
+        let thumb = h - 4.0;
+        let edge = (h - thumb) / 2.0;
+        let off = if self.disabled {
+            view::gray(300, theme, scale)
+        } else {
+            view::gray(800, theme, scale)
+        };
+        let track = View::row().size(w, h).radius(h / 2.0).align_center();
+        let track = if self.checked {
+            track
+                .fill(self.track_color(theme, scale))
+                .pad_x(edge)
+                .justify_end()
+                .with(view::disc(thumb, view::white(theme, scale)))
+        } else {
+            track
+                .border(2.0, off)
+                .pad_x(edge - 2.0)
+                .with(view::disc(thumb, off))
+        };
+        View::row()
+            .min_height(self.min_height(scale))
+            .gap(8.0)
+            .align_center()
+            .with(track)
+            .with(View::text(
+                self.label.clone(),
+                view::font(self.size, scale),
+                400.0,
+                self.label_color(theme, scale),
+            ))
     }
 }

@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Align, Axis, LayoutKind, LayoutNode};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -107,22 +106,6 @@ impl ProgressBarState {
         )
     }
 
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let t = self.thickness(scale);
-        let min_w = self.min_width(scale);
-        let max_w = self.max_width(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Stack as u32,
-            axis: Axis::Column as u32,
-            align: Align::Start as u32,
-            size: [AUTO, t],
-            min: [min_w, t],
-            max: [max_w, t],
-            ..LayoutNode::default()
-        }
-    }
-
     pub fn accesskit_role(&self) -> Role {
         Role::ProgressIndicator
     }
@@ -147,5 +130,47 @@ impl Reducer for ProgressBar {
             }
         }
         Effect::none()
+    }
+}
+
+use crate::view::{self, View};
+
+impl ProgressBarState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let w = 192.0_f32.clamp(
+            self.min_width(scale),
+            self.max_width(scale).max(self.min_width(scale)),
+        );
+        let t = self.thickness(scale);
+        let ratio = if self.is_indeterminate() {
+            0.4
+        } else {
+            self.progress_ratio()
+        };
+        let fs = view::font(self.size, scale);
+        let fg = view::content_color(theme, scale, false);
+        let mut v = View::column().width(w).gap(4.0).stretch();
+        if self.label.is_some() || self.show_value_label {
+            let mut head = View::row().between().align_center();
+            if let Some(label) = &self.label {
+                head = head.with(View::text(label.clone(), fs, 400.0, fg));
+            }
+            if self.show_value_label && !self.is_indeterminate() {
+                head = head.with(View::text(format!("{:.0}%", ratio * 100.0), fs, 400.0, fg));
+            }
+            v = v.with(head);
+        }
+        v.with(
+            View::boxed()
+                .height(t)
+                .radius(t / 2.0)
+                .fill(self.track_color(theme, scale))
+                .with(
+                    View::boxed()
+                        .size(w * ratio, t)
+                        .radius(t / 2.0)
+                        .fill(self.fill_color(theme, scale)),
+                ),
+        )
     }
 }

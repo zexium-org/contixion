@@ -3,7 +3,6 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -57,25 +56,6 @@ impl CardState {
     pub fn role(&self) -> Role {
         Role::Group
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let min_w = self.min_width(scale);
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: if self.horizontal {
-                Axis::Row as u32
-            } else {
-                Axis::Column as u32
-            },
-            min: [min_w, AUTO],
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.background_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,5 +90,52 @@ impl Reducer for Card {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl CardState {
+    pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
+        let fs = view::font(crate::common::Size::M, scale);
+        let (width, color) = if self.selected {
+            (2.0, view::accent_color(theme, scale))
+        } else if self.quiet {
+            (0.0, view::CLEAR)
+        } else {
+            (self.border_width(scale), view::gray(300, theme, scale))
+        };
+        let mut body = View::column().gap(2.0).with(View::text(
+            self.title.clone(),
+            fs,
+            700.0,
+            view::content_color(theme, scale, self.disabled),
+        ));
+        if let Some(subtitle) = &self.subtitle {
+            body = body.with(View::text(
+                subtitle.clone(),
+                fs - 2.0,
+                400.0,
+                view::subdued_color(theme, scale),
+            ));
+        }
+        let layout = if self.horizontal {
+            View::row()
+        } else {
+            View::column()
+        };
+        layout
+            .min_width(self.min_width(scale))
+            .pad_all(16.0)
+            .gap(12.0)
+            .fill(self.background_color(theme, scale))
+            .radius(self.corner_radius(scale))
+            .border(width, color)
+            .with_all(content)
+            .with(body)
+    }
+
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        self.view_with(theme, scale, Vec::new())
     }
 }

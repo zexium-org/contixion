@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::Size;
@@ -71,19 +70,6 @@ impl SwatchGroupState {
     pub fn role(&self) -> Role {
         Role::Group
     }
-
-    pub fn layout_node(&self) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.border_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,5 +99,22 @@ impl Reducer for SwatchGroup {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::swatch::SwatchState;
+use crate::view::View;
+
+impl SwatchGroupState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        View::row().gap(8.0).with_all(self.items.iter().map(|item| {
+            SwatchState {
+                color: item.color,
+                selected: self.selected.as_deref() == Some(item.value.as_str()),
+                disabled: self.disabled,
+                size: self.size,
+            }
+            .view(theme, scale)
+        }))
     }
 }

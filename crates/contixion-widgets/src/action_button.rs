@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -166,41 +165,6 @@ impl ActionButtonState {
         )
     }
 
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let h = self.height(scale);
-        let bw = if self.quiet { 0.0 } else { self.border_width() };
-        let pad = match self.size {
-            Size::S => 8.0,
-            Size::M => 10.0,
-            Size::L => 12.0,
-            Size::XL => 14.0,
-        };
-
-        LayoutNode {
-            kind: LayoutKind::Stack as u32,
-            axis: Axis::Row as u32,
-            align: Align::Center as u32,
-            justify: Justify::Center as u32,
-            size: [AUTO, h],
-            min: [h, h],
-            padding: [pad, 0.0, pad, 0.0],
-            border: [bw; 4],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        let r = self.corner_radius(scale);
-        let bg = self.background_color(theme, scale);
-        let border = self.border_color(theme, scale);
-
-        Paint {
-            border_color: border,
-            corner_radius: [r; 4],
-            ..Paint::solid(bg)
-        }
-    }
-
     pub fn accesskit_role(&self) -> Role {
         Role::Button
     }
@@ -236,5 +200,36 @@ impl Reducer for ActionButton {
         }
 
         Effect::none()
+    }
+}
+
+use crate::view::{self, View};
+
+impl ActionButtonState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let h = self.height(scale);
+        let fs = view::font(self.size, scale);
+        let fg = self.content_color(theme, scale);
+        let border = self.border_color(theme, scale);
+        let pad = if self.label.is_some() { 12.0 } else { 0.0 };
+        let mut v = View::row()
+            .height(h)
+            .min_width(h)
+            .pad_x(pad)
+            .gap(8.0)
+            .align_center()
+            .justify_center()
+            .fill(self.background_color(theme, scale))
+            .radius(self.corner_radius(scale));
+        if border[3] > 0.0 {
+            v = v.border(self.border_width(), border);
+        }
+        if self.icon.is_some() {
+            v = v.with(view::glyph(fs * 1.15, fg));
+        }
+        if let Some(label) = &self.label {
+            v = v.with(View::text(label.clone(), fs, 700.0, fg));
+        }
+        v
     }
 }

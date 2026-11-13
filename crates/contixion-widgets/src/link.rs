@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::resolve_color_or;
@@ -93,18 +92,6 @@ impl LinkState {
         )
     }
 
-    pub fn layout_node(&self, _scale: Scale) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, _theme: Theme, _scale: Scale) -> Paint {
-        Paint::solid([0.0, 0.0, 0.0, 0.0])
-    }
-
     pub fn accesskit_role(&self) -> Role {
         Role::Link
     }
@@ -138,5 +125,27 @@ impl Reducer for Link {
         }
 
         Effect::none()
+    }
+}
+
+use crate::view::{self, View};
+
+impl LinkState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let color = self.text_color(theme, scale);
+        let underline = if self.quiet && !self.hovered {
+            view::CLEAR
+        } else {
+            color
+        };
+        View::column()
+            .stretch()
+            .with(View::text(
+                self.text.clone(),
+                view::font(crate::common::Size::M, scale),
+                400.0,
+                color,
+            ))
+            .with(View::boxed().height(1.0).fill(underline))
     }
 }

@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -255,41 +254,6 @@ impl ButtonState {
         resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0])
     }
 
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let h = self.height(scale);
-        let min_w = self.min_width(scale);
-        let pad = self.padding_inline(scale);
-        let bw = if self.treatment == ButtonTreatment::Outline {
-            self.border_width()
-        } else {
-            0.0
-        };
-
-        LayoutNode {
-            kind: LayoutKind::Stack as u32,
-            axis: Axis::Row as u32,
-            align: Align::Center as u32,
-            justify: Justify::Center as u32,
-            size: [AUTO, h],
-            min: [min_w, h],
-            padding: [pad, 0.0, pad, 0.0],
-            border: [bw; 4],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        let r = self.corner_radius(scale);
-        let bg = self.background_color(theme, scale);
-        let border = self.border_color(theme, scale);
-
-        Paint {
-            border_color: border,
-            corner_radius: [r; 4],
-            ..Paint::solid(bg)
-        }
-    }
-
     pub fn accesskit_role(&self) -> Role {
         Role::Button
     }
@@ -323,5 +287,30 @@ impl Reducer for Button {
         }
 
         Effect::none()
+    }
+}
+
+use crate::view::{self, View};
+
+impl ButtonState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let fs = self.font_size(scale);
+        let fg = self.content_color(theme, scale);
+        let mut v = View::row()
+            .height(self.height(scale))
+            .min_width(self.min_width(scale))
+            .pad_x(self.padding_inline(scale))
+            .gap(8.0)
+            .align_center()
+            .justify_center()
+            .fill(self.background_color(theme, scale))
+            .radius(self.corner_radius(scale));
+        if self.treatment == ButtonTreatment::Outline {
+            v = v.border(self.border_width(), self.border_color(theme, scale));
+        }
+        if self.icon.is_some() {
+            v = v.with(view::glyph(fs * 1.15, fg));
+        }
+        v.with(View::text(self.label.clone(), fs, 700.0, fg))
     }
 }

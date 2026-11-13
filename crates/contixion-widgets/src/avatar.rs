@@ -3,7 +3,6 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -75,20 +74,6 @@ impl AvatarState {
     pub fn role(&self) -> Role {
         Role::Image
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let dim = self.dimension(scale);
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [dim, dim],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.focus_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,5 +99,31 @@ impl Reducer for Avatar {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl AvatarState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let d = self.dimension(scale);
+        let initial: String = self
+            .alt_text
+            .chars()
+            .take(1)
+            .flat_map(char::to_uppercase)
+            .collect();
+        View::row()
+            .size(d, d)
+            .radius(d / 2.0)
+            .fill(view::gray(200, theme, scale))
+            .align_center()
+            .justify_center()
+            .with(View::text(
+                initial,
+                d * 0.4,
+                700.0,
+                view::content_color(theme, scale, self.disabled),
+            ))
     }
 }

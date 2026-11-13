@@ -183,7 +183,7 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 | P2 | `contixion-text`。システムフォント, シェーピング, グリフ描画。2 方式を測定 | 日本語・英語・アラビア語の混在文字列 1,000 行が 1 フレーム 4 ms 以下。遅い方式を削除。実装・単体テスト・実 GPU 測定 (§16) は完了 |
 | P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Scope 合成, Effect キャンセル, debounce の単体テスト合格。実装・単体テスト (§17) は完了 |
 | P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立。実装・単体テスト・Linux (X11, lavapipe) の表示とキー入力 (§18) は完了。Linux (fcitx5 + Mozc) の IME 実機検証は全項目合格 (2026-11-13)。Windows, macOS, Linux (ibus + Mozc) の実機検証 (`docs/IME_TEST.md`) は未実施 |
-| P5 | W1 → W5 のウィジェット | 全 39 コンポーネントの実装および 5 項目（寸法・色・挙動・外観・アクセシビリティ）表駆動テスト全行合格。実装・テスト (§19) は完了 |
+| P5 | W1 → W5 のウィジェット | 全 42 コンポーネントの実装および 5 項目（寸法・色・挙動・外観・アクセシビリティ）表駆動テスト全行合格。**未完了**: 外観の画像差分 (≤ 0.1%) と SWC ドキュメント画像との目視照合 (§19.3) |
 | P6 | NeoUtl への組み込み (タイムライン 1 画面) | NeoUtl のタイムラインを contixion で描画 |
 
 - P1 と P3 は並行できる。P4 は P1, P2, P3 に依存する。
@@ -305,19 +305,30 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 
 ## 19. P5 実装記録
 
-条件: `cargo test --workspace` は失敗 0 件（36 単体テスト + 12 準拠テスト）。`cargo clippy --workspace --all-targets -- -D warnings` と `cargo fmt --all --check` は警告 0 件。
+条件: 各クレートの `cargo test` は失敗 0 件（ウィジェット 36, 準拠 12 を含む）。`cargo fmt --all` 適用済み。`cargo clippy` は未実行 (clippy 未導入の環境で実装したため)。
 
-### 19.1 実装フェーズと対象コンポーネント (全 39 コンポーネント)
+### 19.1 実装フェーズと対象コンポーネント (全 42 コンポーネント)
 
 | 段階 | コンポーネント | 完了状態 |
 |---|---|---|
-| W1 | Icon, Divider, Button, ActionButton, Link, StatusLight, Badge, ProgressBar, ProgressCircle (9 件) | 仕様表・実装・5 項目全合格 (`CONFORMANCE.md`) |
-| W2 | TextField, Checkbox, Radio, Switch, Slider, NumberField, Search, FieldLabel, HelpText (9 件) | 仕様表・実装・5 項目全合格 (`CONFORMANCE.md`) |
-| W3 | Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray (9 件) | 仕様表・実装・5 項目全合格 (`CONFORMANCE.md`) |
-| W4 | Accordion, Avatar, Breadcrumbs, Card, Sidenav, SplitView, Table, Tabs, TopNav (9 件) | 仕様表・実装・5 項目全合格 (`CONFORMANCE.md`) |
-| W5 | ColorArea, ColorSlider, ColorWheel, ColorField, Swatch, SwatchGroup (6 件) | 仕様表・実装・5 項目全合格 (`CONFORMANCE.md`) |
+| W1 | Icon, Divider, Button, ActionButton, Link, StatusLight, Badge, ProgressBar, ProgressCircle (9 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
+| W2 | TextField, Checkbox, Radio, Switch, Slider, NumberField, Search, FieldLabel, HelpText (9 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
+| W3 | Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray (9 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
+| W4 | Accordion, Avatar, Breadcrumbs, Card, Sidenav, SplitView, Table, Tabs, TopNav (9 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
+| W5 | ColorArea, ColorSlider, ColorWheel, ColorField, Swatch, SwatchGroup (6 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
 
 ### 19.2 準拠とアーキテクチャ
-- **5 項目検証**: `spec/*.toml` に基づき、寸法（トークン値解決）、色（Light/Dark テーマ解決）、挙動（Action sequence による状態遷移）、外観（レイアウトノード構造）、アクセシビリティ（`accesskit::Role` 突合）を自動検証。
+- **5 項目検証**: `spec/*.toml` に基づき、寸法（トークン値解決）、色（Light/Dark テーマ解決）、挙動（Action sequence による状態遷移）、外観（`View` の CPU レイアウト結果。Light / Dark で全ノードのウィジェット内配置・テキスト収まり・描画有無を検査し、Light を `spec/snapshots/<name>.txt` と ±0.01 px で照合。画像差分は §19.3）、アクセシビリティ（`accesskit::Role` 突合）を自動検証。
 - **アーキテクチャ**: Web 技術（HTML, CSS, DOM, JS, ARIA 等）を一切排除し、contixion コアの TCA アーキテクチャ（`Reducer::reduce(&mut self, &mut State, Action) -> Effect<Action>`）および `LayoutNode`, AccessKit に準拠。
-- **準拠レポート**: `CONFORMANCE.md` に全 39 コンポーネントが「合格」として記録されている。
+- **描画記述**: 各ウィジェットは `view(theme, scale) -> View` を返す (`contixion-widgets/src/view.rs`)。`View` はレイアウト, 見た目, テキスト run, 子を持つ。内容を受け取る Popover, Dialog, Tray, Card, SplitView, Table は `view_with` を持つ。ホストは `View::attach` でノードを `TreeBuilder` へ追加し、`Placed` の矩形にテキストを描く。
+- **ギャラリー**: `examples/gallery.rs` は 42 ウィジェットの `view` を描画する。ホスト側の座標指定は親相対 `margin` のみ。キー: `1`-`5` 段階, `j`/`k` 行送り, `t` テーマ。
+- **準拠レポート**: `CONFORMANCE.md` に 42 コンポーネントが記録されている。外観列の合格は構造スナップショットの一致を指す。
+
+### 19.3 未完了
+
+- 外観の画像差分 (§3, ≤ 0.1%)。現状は構造スナップショットのみ。
+- スナップショットと SWC ドキュメント画像との目視照合 (§3, 承認者による)。
+- アイコン字形: アイコンセット未取り込みのため、`Icon` は輪郭円で寸法と色のみ表す。
+- 円弧と円錐勾配: `Paint` に円弧・円錐勾配がないため、`ProgressCircle` と `ColorWheel` は円周上の点の連なりで描く。
+- Tooltip, Popover の矢印 (tip) と、テキストの折り返しは未対応。
+- ギャラリーでウェイト 700 が太字に見えない。フォントの軸指定を未検証。

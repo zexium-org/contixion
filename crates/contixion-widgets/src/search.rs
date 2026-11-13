@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_platform::text_input::{TextInput, TextInputAction, TextInputState};
 use contixion_tokens::{Scale, Theme, TokenName};
 
@@ -88,21 +87,6 @@ impl SearchState {
     pub fn role(&self) -> Role {
         Role::Search
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let height = self.height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, height],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.text_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -164,5 +148,40 @@ impl Reducer for Search {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl SearchState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let style = view::FieldStyle {
+            size: self.size,
+            height: self.height(scale),
+            disabled: self.disabled,
+            hovered: self.hovered,
+            focused: self.focused,
+            pill: true,
+            ..view::FieldStyle::default()
+        };
+        let fs = view::font(self.size, scale);
+        let subdued = view::subdued_color(theme, scale);
+        let mut v = view::field(theme, scale, &style)
+            .with(view::glyph(fs * 1.2, subdued))
+            .with(
+                view::field_text(
+                    &self.input.text,
+                    &self.placeholder,
+                    self.size,
+                    self.disabled,
+                    theme,
+                    scale,
+                )
+                .grow(1.0),
+            );
+        if !self.input.text.is_empty() && !self.disabled {
+            v = v.with(View::text("\u{00D7}", fs * 1.2, 400.0, subdued));
+        }
+        v
     }
 }

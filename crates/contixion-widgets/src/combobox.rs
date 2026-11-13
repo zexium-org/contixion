@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -78,21 +77,6 @@ impl ComboboxState {
     pub fn role(&self) -> Role {
         Role::ComboBox
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let height = self.height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, height],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.text_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -137,5 +121,30 @@ impl Reducer for Combobox {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl ComboboxState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let style = view::FieldStyle {
+            size: self.size,
+            height: self.height(scale),
+            disabled: self.disabled,
+            quiet: self.quiet,
+            hovered: self.hovered,
+            focused: self.focused || self.open,
+            ..view::FieldStyle::default()
+        };
+        view::field(theme, scale, &style)
+            .with(
+                view::field_text(&self.value, "", self.size, self.disabled, theme, scale).grow(1.0),
+            )
+            .with(view::triangle(
+                view::Direction::Down,
+                view::font(self.size, scale) * 0.7,
+                self.text_color(theme, scale),
+            ))
     }
 }

@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -132,21 +131,6 @@ impl RadioState {
     pub fn role(&self) -> Role {
         Role::RadioButton
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let height = self.height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, height],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.content_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -186,5 +170,25 @@ impl Reducer for Radio {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl RadioState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let c = self.control_size(scale);
+        let thickness = if self.checked { c * 0.3 } else { 2.0 };
+        View::row()
+            .min_height(self.height(scale))
+            .gap(8.0)
+            .align_center()
+            .with(view::ring(c, thickness, self.button_color(theme, scale)))
+            .with(View::text(
+                self.label.clone(),
+                view::font(self.size, scale),
+                400.0,
+                self.content_color(theme, scale),
+            ))
     }
 }

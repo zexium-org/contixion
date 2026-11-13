@@ -3,7 +3,6 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::Size;
@@ -89,19 +88,6 @@ impl AccordionState {
     pub fn role(&self) -> Role {
         Role::Region
     }
-
-    pub fn layout_node(&self) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Column as u32,
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.content_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,5 +120,50 @@ impl Reducer for Accordion {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl AccordionState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let fs = view::font(self.size, scale);
+        let fg = self.content_color(theme, scale);
+        let line = view::gray(200, theme, scale);
+        let mut v = View::column().min_width(240.0).stretch();
+        for (i, item) in self.items.iter().enumerate() {
+            let open = self.open_indexes.contains(&i);
+            v = v.with(
+                View::row()
+                    .min_height(self.header_height(scale))
+                    .pad_x(12.0)
+                    .gap(8.0)
+                    .align_center()
+                    .with(view::triangle(
+                        if open {
+                            view::Direction::Down
+                        } else {
+                            view::Direction::Right
+                        },
+                        fs * 0.6,
+                        fg,
+                    ))
+                    .with(View::text(item.title.clone(), fs, 700.0, fg)),
+            );
+            if open {
+                v = v.with(View::row().pad(32.0, 4.0, 12.0, 12.0).with(View::text(
+                    item.content.clone(),
+                    fs,
+                    400.0,
+                    fg,
+                )));
+            }
+            v = v.with(
+                View::boxed()
+                    .height(self.divider_thickness(scale))
+                    .fill(line),
+            );
+        }
+        v
     }
 }

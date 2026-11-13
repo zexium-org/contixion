@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -141,21 +140,6 @@ impl CheckboxState {
     pub fn role(&self) -> Role {
         Role::CheckBox
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let height = self.height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, height],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.content_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -211,5 +195,43 @@ impl Reducer for Checkbox {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl CheckboxState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let c = self.control_size(scale);
+        let color = self.box_color(theme, scale);
+        let filled = self.checked || self.indeterminate;
+        let mark = if self.indeterminate {
+            "\u{2212}"
+        } else {
+            "\u{2713}"
+        };
+        let mut control = View::row()
+            .size(c, c)
+            .radius(c * 0.25)
+            .align_center()
+            .justify_center();
+        control = if filled {
+            control
+                .fill(color)
+                .with(View::text(mark, c * 0.8, 700.0, view::white(theme, scale)))
+        } else {
+            control.border(2.0, color)
+        };
+        View::row()
+            .min_height(self.height(scale))
+            .gap(8.0)
+            .align_center()
+            .with(control)
+            .with(View::text(
+                self.label.clone(),
+                view::font(self.size, scale),
+                400.0,
+                self.content_color(theme, scale),
+            ))
     }
 }

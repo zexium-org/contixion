@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -84,21 +83,6 @@ impl NumberFieldState {
 
     pub fn role(&self) -> Role {
         Role::SpinButton
-    }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let height = self.height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, height],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.text_color(theme, scale))
     }
 }
 
@@ -182,5 +166,37 @@ impl Reducer for NumberField {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl NumberFieldState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let style = view::FieldStyle {
+            size: self.size,
+            height: self.height(scale),
+            disabled: self.disabled,
+            hovered: self.hovered,
+            focused: self.focused,
+            ..view::FieldStyle::default()
+        };
+        let fs = view::font(self.size, scale);
+        let text = self.value.map_or_else(String::new, |v| {
+            if v.fract() == 0.0 {
+                format!("{v:.0}")
+            } else {
+                v.to_string()
+            }
+        });
+        let step = view::subdued_color(theme, scale);
+        view::field(theme, scale, &style)
+            .with(view::field_text(&text, "", self.size, self.disabled, theme, scale).grow(1.0))
+            .with(
+                View::column()
+                    .align_center()
+                    .with(view::triangle(view::Direction::Up, fs * 0.5, step))
+                    .with(view::triangle(view::Direction::Down, fs * 0.5, step)),
+            )
     }
 }

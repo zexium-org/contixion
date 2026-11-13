@@ -1,7 +1,6 @@
 //! StatusLight ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
-use contixion_layout::{AUTO, Align, Axis, LayoutKind, LayoutNode};
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -122,21 +121,28 @@ impl StatusLightState {
         resolve_color_or(token_by_name(token_str), theme, scale, [0.2, 0.6, 0.2, 1.0])
     }
 
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let h = self.height(scale);
-        let gap = self.gap(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Stack as u32,
-            axis: Axis::Row as u32,
-            align: Align::Center as u32,
-            size: [AUTO, h],
-            gap,
-            ..LayoutNode::default()
-        }
-    }
-
     pub fn accesskit_role(&self) -> Role {
         Role::Status
+    }
+}
+
+use crate::view::{self, View};
+
+impl StatusLightState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        View::row()
+            .min_height(self.height(scale))
+            .gap(self.gap(scale))
+            .align_center()
+            .with(view::disc(
+                self.dot_size(scale),
+                self.dot_color(theme, scale),
+            ))
+            .with(View::text(
+                self.label.clone(),
+                view::font(self.size, scale),
+                400.0,
+                view::content_color(theme, scale, self.disabled),
+            ))
     }
 }

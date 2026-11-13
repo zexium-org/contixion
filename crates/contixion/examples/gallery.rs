@@ -3,14 +3,18 @@
 
 use contixion::core::Reducer;
 use contixion::gpu::{Gpu, Presenter, Renderer};
-use contixion::layout::{LayoutNode, Paint, TreeBuilder};
+use contixion::layout::{Tree, compute};
 use contixion::platform::accesskit::{
     ActionRequest, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
 };
 use contixion::platform::{Handler, Input, Key, PointerButton, Waker, Window, WindowConfig, run};
 use contixion::text::{FontSystem, Scene, Shaper, TextStyle};
 use contixion::tokens::{Scale, Theme};
+use contixion::widgets::accordion::AccordionItem;
+use contixion::widgets::menu::MenuItemData;
+use contixion::widgets::view::{self, Measure};
 use contixion::widgets::*;
+use std::cell::RefCell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stage {
@@ -52,6 +56,7 @@ struct GalleryApp {
     scene: Scene,
     gpu: Option<(Renderer, Presenter)>,
     pointer: [f32; 2],
+    row_offset: usize,
 
     button: ButtonState,
     action_button: ActionButtonState,
@@ -103,6 +108,45 @@ struct GalleryApp {
 
 impl GalleryApp {
     fn new() -> Self {
+        let mut app = Self::build();
+        app.popover.open = true;
+        app.tooltip.open = true;
+        app.dialog.open = true;
+        app.dialog.dismissable = true;
+        app.toast.open = true;
+        app.tray.open = true;
+        app.overlay.open = true;
+        for (i, label) in ["Cut", "Copy", "Paste"].into_iter().enumerate() {
+            app.menu.items.push(MenuItemData {
+                label: label.into(),
+                disabled: false,
+                selected: i == 1,
+            });
+        }
+        app.picker.selected_value = Some("Option 1".into());
+        app.combobox.value = "Spectrum".into();
+        app.avatar.alt_text = "Adobe Spectrum".into();
+        app.accordion.open_indexes = vec![0];
+        app.sidenav.selected_index = Some(0);
+        app.top_nav.selected_index = Some(0);
+        app.slider.value = 40.0;
+        app.table.row_count = 4;
+        app.table.selected_rows = vec![1];
+        app.swatch_group.selected = Some("#e00".into());
+        app.color_field.value = "#3366ff".into();
+        app.color_slider.value = 0.3;
+        app.color_area.x = 0.6;
+        app.color_area.y = 0.4;
+        app.color_wheel.hue = 120.0;
+        app
+    }
+
+    fn set_stage(&mut self, stage: Stage) {
+        self.stage = stage;
+        self.row_offset = 0;
+    }
+
+    fn build() -> Self {
         let mut accordion = AccordionState::new();
         accordion
             .items
@@ -149,6 +193,7 @@ impl GalleryApp {
             scene: Scene::new(2048),
             gpu: None,
             pointer: [0.0, 0.0],
+            row_offset: 0,
 
             button: ButtonState::new("Button"),
             action_button: ActionButtonState::new().with_label("Action"),
@@ -199,310 +244,224 @@ impl GalleryApp {
         }
     }
 
-    fn frame(&mut self, window: &Window) {
-        let sf = window.scale_factor() as f32;
-        let [win_w, win_h] = window.size();
-        let bg_color = match self.theme {
-            Theme::Light => [0.96, 0.96, 0.97, 1.0],
-            Theme::Dark => [0.12, 0.12, 0.14, 1.0],
-        };
-        let card_bg = match self.theme {
-            Theme::Light => [1.0, 1.0, 1.0, 1.0],
-            Theme::Dark => [0.18, 0.18, 0.20, 1.0],
-        };
-        let card_border = match self.theme {
-            Theme::Light => [0.85, 0.85, 0.88, 1.0],
-            Theme::Dark => [0.28, 0.28, 0.32, 1.0],
-        };
-        let text_color = match self.theme {
-            Theme::Light => [0.1, 0.1, 0.1, 1.0],
-            Theme::Dark => [0.92, 0.92, 0.92, 1.0],
-        };
-        let sub_color = match self.theme {
-            Theme::Light => [0.45, 0.45, 0.48, 1.0],
-            Theme::Dark => [0.65, 0.65, 0.70, 1.0],
+    fn body(&self, text: &str) -> View {
+        View::text(
+            text,
+            14.0,
+            400.0,
+            view::content_color(self.theme, self.scale, false),
+        )
+    }
+
+    fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<Tree> {
+        let (lw, lh) = (win_w as f32 / sf, win_h as f32 / sf);
+        let (bg, header_bg, footer_bg, card_bg, card_border, text, sub) = match self.theme {
+            Theme::Light => (
+                [0.96, 0.96, 0.97, 1.0],
+                [0.92, 0.93, 0.95, 1.0],
+                [0.90, 0.91, 0.93, 1.0],
+                [1.0, 1.0, 1.0, 1.0],
+                [0.85, 0.85, 0.88, 1.0],
+                [0.1, 0.1, 0.1, 1.0],
+                [0.45, 0.45, 0.48, 1.0],
+            ),
+            Theme::Dark => (
+                [0.12, 0.12, 0.14, 1.0],
+                [0.15, 0.15, 0.18, 1.0],
+                [0.10, 0.10, 0.12, 1.0],
+                [0.18, 0.18, 0.20, 1.0],
+                [0.28, 0.28, 0.32, 1.0],
+                [0.92, 0.92, 0.92, 1.0],
+                [0.65, 0.65, 0.70, 1.0],
+            ),
         };
 
-        let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(bg_color));
-        let root = tree.root();
-
-        let header = tree.add(
-            root,
-            LayoutNode {
-                size: [win_w as f32, 60.0 * sf],
-                margin: [0.0, 0.0, 0.0, 0.0],
-                ..LayoutNode::default()
-            },
-            Paint::solid(match self.theme {
-                Theme::Light => [0.92, 0.93, 0.95, 1.0],
-                Theme::Dark => [0.15, 0.15, 0.18, 1.0],
-            }),
-        );
-
-        let stages = [Stage::W1, Stage::W2, Stage::W3, Stage::W4, Stage::W5];
-        let tab_w = (win_w as f32 - 40.0 * sf) / 5.0;
-        for (i, &st) in stages.iter().enumerate() {
-            let active = st == self.stage;
-            let tab_bg = if active {
-                match self.theme {
-                    Theme::Light => [0.23, 0.45, 0.95, 1.0],
-                    Theme::Dark => [0.28, 0.52, 1.0, 1.0],
-                }
-            } else {
-                [0.0, 0.0, 0.0, 0.0]
-            };
-            tree.add(
-                header,
-                LayoutNode {
-                    size: [tab_w, 40.0 * sf],
-                    margin: [20.0 * sf + (i as f32) * tab_w, 10.0 * sf, 0.0, 0.0],
-                    ..LayoutNode::default()
-                },
-                Paint {
-                    corner_radius: [6.0 * sf; 4],
-                    ..Paint::solid(tab_bg)
-                },
+        let tab_w = (lw - 40.0) / 5.0;
+        let mut header = View::row()
+            .size(lw, 60.0)
+            .pad(20.0, 10.0, 20.0, 10.0)
+            .fill(header_bg);
+        for (i, label) in [
+            "W1: 基本",
+            "W2: フォーム",
+            "W3: オーバーレイ",
+            "W4: ナビゲーション",
+            "W5: カラー",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let active = i == self.stage as usize;
+            header = header.with(
+                View::row()
+                    .size(tab_w, 40.0)
+                    .radius(6.0)
+                    .fill(if active {
+                        match self.theme {
+                            Theme::Light => [0.23, 0.45, 0.95, 1.0],
+                            Theme::Dark => [0.28, 0.52, 1.0, 1.0],
+                        }
+                    } else {
+                        view::CLEAR
+                    })
+                    .align_center()
+                    .justify_center()
+                    .with(View::text(
+                        label,
+                        13.0,
+                        if active { 700.0 } else { 500.0 },
+                        if active { [1.0; 4] } else { text },
+                    )),
             );
         }
 
-        let items_data = self.current_stage_items();
-        let cols = 3;
-        let pad_x = 24.0 * sf;
-        let pad_y = 80.0 * sf;
-        let gap = 16.0 * sf;
-        let card_w = (win_w as f32 - pad_x * 2.0 - gap * (cols - 1) as f32) / cols as f32;
-        let card_h = 130.0 * sf;
-
-        for (idx, (_, _, _, preview_color, preview_shape)) in items_data.iter().enumerate() {
-            let r = idx / cols;
-            let c = idx % cols;
-            let x = pad_x + (c as f32) * (card_w + gap);
-            let y = pad_y + (r as f32) * (card_h + gap);
-
-            let card = tree.add(
-                root,
-                LayoutNode {
-                    size: [card_w, card_h],
-                    margin: [x, y, 0.0, 0.0],
-                    border: [1.0 * sf; 4],
-                    ..LayoutNode::default()
-                },
-                Paint {
-                    border_color: card_border,
-                    corner_radius: [8.0 * sf; 4],
-                    ..Paint::solid(card_bg)
-                },
-            );
-
-            let preview_node = match *preview_shape {
-                "circle" => Paint {
-                    corner_radius: [14.0 * sf; 4],
-                    ..Paint::solid(*preview_color)
-                },
-                "line" => Paint {
-                    corner_radius: [1.0 * sf; 4],
-                    ..Paint::solid(*preview_color)
-                },
-                "pill" => Paint {
-                    corner_radius: [12.0 * sf; 4],
-                    ..Paint::solid(*preview_color)
-                },
-                _ => Paint {
-                    corner_radius: [4.0 * sf; 4],
-                    ..Paint::solid(*preview_color)
-                },
-            };
-
-            let preview_h = if *preview_shape == "line" {
-                4.0 * sf
-            } else {
-                28.0 * sf
-            };
-            let preview_w = if *preview_shape == "circle" {
-                28.0 * sf
-            } else {
-                120.0 * sf
-            };
-
-            tree.add(
-                card,
-                LayoutNode {
-                    size: [preview_w, preview_h],
-                    margin: [x + 16.0 * sf, y + 80.0 * sf, 0.0, 0.0],
-                    ..LayoutNode::default()
-                },
-                preview_node,
-            );
+        let columns = (((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor() as usize).max(1);
+        let card_w = (lw - 48.0 - 16.0 * (columns - 1) as f32) / columns as f32;
+        let items = self.current_stage_items();
+        let mut content = View::column().pad(24.0, 76.0, 24.0, 0.0).gap(16.0);
+        for chunk in items.chunks(columns).skip(self.row_offset) {
+            content = content.with(View::row().gap(16.0).stretch().with_all(
+                chunk.iter().cloned().map(|(name, role, info, widget)| {
+                    View::column()
+                        .width(card_w)
+                        .pad_all(16.0)
+                        .gap(10.0)
+                        .fill(card_bg)
+                        .border(1.0, card_border)
+                        .radius(8.0)
+                        .with(View::text(name, 15.0, 700.0, text))
+                        .with(View::text(
+                            format!("Role: {role} | {info}"),
+                            11.0,
+                            400.0,
+                            sub,
+                        ))
+                        .with(View::row().pad_y(8.0).with(widget))
+                }),
+            ));
         }
 
-        let footer_y = (win_h as f32 - 40.0 * sf).max(0.0);
-        let footer = tree.add(
-            root,
-            LayoutNode {
-                size: [win_w as f32, 40.0 * sf],
-                margin: [0.0, footer_y, 0.0, 0.0],
-                ..LayoutNode::default()
-            },
-            Paint::solid(match self.theme {
-                Theme::Light => [0.90, 0.91, 0.93, 1.0],
-                Theme::Dark => [0.10, 0.10, 0.12, 1.0],
-            }),
-        );
+        let footer = View::row()
+            .size(lw, 40.0)
+            .at(0.0, lh - 40.0)
+            .pad_x(20.0)
+            .align_center()
+            .fill(footer_bg)
+            .with(View::text(
+                "Keys: [1..5] / [Left/Right]: 段階切替 | [J/K]: 行送り | [T]: Theme (Light/Dark) | [Click]: 各ウィジェット状態トグル",
+                12.0,
+                500.0,
+                sub,
+            ));
 
-        let Ok(built_tree) = tree.build() else {
-            return;
+        let page = View::boxed()
+            .size(lw, lh)
+            .fill(bg)
+            .with(content)
+            .with(header)
+            .with(footer)
+            .scaled(sf);
+
+        let typesetter = RefCell::new((&mut self.fonts, &mut self.shaper));
+        let measure = |run: &TextRun| -> [f32; 2] {
+            let mut guard = typesetter.borrow_mut();
+            let (fonts, shaper) = &mut *guard;
+            let style = TextStyle {
+                size: run.size,
+                weight: run.weight,
+            };
+            shaper
+                .shape(fonts, &run.text, &style)
+                .map_or([0.0, run.size * 1.3], |l| [l.width, l.ascent + l.descent])
         };
+        let measure: Measure<'_> = &measure;
+        let (tree, placed, _) = page.build(measure).ok()?;
+        let layout = compute(&tree, [win_w as f32, win_h as f32]);
 
         self.scene.clear();
         let clip = [0.0, 0.0, win_w as f32, win_h as f32];
-
-        for (i, &st) in stages.iter().enumerate() {
-            let active = st == self.stage;
-            let label = match st {
-                Stage::W1 => "W1: 基本",
-                Stage::W2 => "W2: フォーム",
-                Stage::W3 => "W3: オーバーレイ",
-                Stage::W4 => "W4: ナビゲーション",
-                Stage::W5 => "W5: カラー",
-            };
+        let (fonts, shaper) = typesetter.into_inner();
+        for p in &placed {
             let style = TextStyle {
-                size: 13.0 * sf,
-                weight: if active { 700.0 } else { 500.0 },
+                size: p.run.size,
+                weight: p.run.weight,
             };
-            if let Ok(line) = self.shaper.shape(&mut self.fonts, label, &style) {
-                let tx = 20.0 * sf + (i as f32) * tab_w + (tab_w - line.width) / 2.0;
-                let ty = 34.0 * sf;
-                let c = if active {
-                    [1.0, 1.0, 1.0, 1.0]
-                } else {
-                    text_color
-                };
-                let _ = self.scene.push_line(
-                    &self.fonts,
-                    &line,
-                    [tx, ty],
-                    c,
-                    clip,
-                    built_tree.index(header) as u32,
-                );
-            }
-        }
-
-        for (idx, (name, role_name, token_info, _, _)) in items_data.iter().enumerate() {
-            let r = idx / cols;
-            let c = idx % cols;
-            let x = pad_x + (c as f32) * (card_w + gap);
-            let y = pad_y + (r as f32) * (card_h + gap);
-
-            let style_title = TextStyle {
-                size: 15.0 * sf,
-                weight: 700.0,
+            let Ok(line) = shaper.shape(fonts, &p.run.text, &style) else {
+                continue;
             };
-            if let Ok(line) = self.shaper.shape(&mut self.fonts, name, &style_title) {
-                let _ = self.scene.push_line(
-                    &self.fonts,
-                    &line,
-                    [x + 16.0 * sf, y + 26.0 * sf],
-                    text_color,
-                    clip,
-                    0,
-                );
-            }
-
-            let sub = format!("Role: {} | {}", role_name, token_info);
-            let style_sub = TextStyle {
-                size: 11.0 * sf,
-                weight: 400.0,
-            };
-            if let Ok(line) = self.shaper.shape(&mut self.fonts, &sub, &style_sub) {
-                let _ = self.scene.push_line(
-                    &self.fonts,
-                    &line,
-                    [x + 16.0 * sf, y + 46.0 * sf],
-                    sub_color,
-                    clip,
-                    0,
-                );
-            }
-        }
-
-        let help = "Keys: [1..5] / [Arrow Left/Right]: 段階切替 | [T]: Theme (Light/Dark) | [Click]: 各ウィジェット状態トグル";
-        let style_help = TextStyle {
-            size: 12.0 * sf,
-            weight: 500.0,
-        };
-        if let Ok(line) = self.shaper.shape(&mut self.fonts, help, &style_help) {
+            let index = tree.index(p.node);
+            let r = layout.rects[index];
+            let baseline = r.y + (r.height - (line.ascent + line.descent)) / 2.0 + line.ascent;
             let _ = self.scene.push_line(
-                &self.fonts,
+                fonts,
                 &line,
-                [20.0 * sf, footer_y + 25.0 * sf],
-                sub_color,
+                [r.x, baseline],
+                p.run.color,
                 clip,
-                built_tree.index(footer) as u32,
+                index as u32,
             );
         }
 
+        Some(tree)
+    }
+
+    fn frame(&mut self, window: &Window) {
+        let size = window.size();
+        let Some(tree) = self.compose(size, window.scale_factor() as f32) else {
+            return;
+        };
         let Some((renderer, presenter)) = &mut self.gpu else {
             return;
         };
-        renderer.load_with_text(&built_tree, [win_w, win_h], Some(&self.scene));
+        renderer.load_with_text(&tree, size, Some(&self.scene));
         renderer.draw();
         presenter.present(renderer);
     }
 
-    fn current_stage_items(
-        &self,
-    ) -> Vec<(&'static str, &'static str, String, [f32; 4], &'static str)> {
+    fn current_stage_items(&self) -> Vec<(&'static str, &'static str, String, View)> {
         match self.stage {
             Stage::W1 => vec![
                 (
                     "Button",
                     "Button",
                     format!("H: {:.0}px", self.button.height(self.scale)),
-                    self.button.background_color(self.theme, self.scale),
-                    "pill",
+                    self.button.view(self.theme, self.scale),
                 ),
                 (
                     "ActionButton",
                     "Button",
                     format!("H: {:.0}px", self.action_button.height(self.scale)),
-                    [0.2, 0.4, 0.8, 1.0],
-                    "pill",
+                    self.action_button.view(self.theme, self.scale),
                 ),
                 (
                     "Icon",
                     "Image",
                     format!("Dim: {:.0}px", self.icon.dimension(self.scale)),
-                    [0.1, 0.6, 0.4, 1.0],
-                    "circle",
+                    self.icon.view(self.theme, self.scale),
                 ),
                 (
                     "Divider",
                     "Splitter",
                     format!("Thick: {:.0}px", self.divider.thickness(self.scale)),
-                    [0.6, 0.6, 0.6, 1.0],
-                    "line",
+                    self.divider.view(self.theme, self.scale),
                 ),
                 (
                     "Link",
                     "Link",
                     format!("href: {}", self.link.href),
-                    [0.1, 0.4, 0.9, 1.0],
-                    "line",
+                    self.link.view(self.theme, self.scale),
                 ),
                 (
                     "StatusLight",
                     "Status",
                     format!("Variant: {:?}", self.status_light.variant),
-                    self.status_light.dot_color(self.theme, self.scale),
-                    "circle",
+                    self.status_light.view(self.theme, self.scale),
                 ),
                 (
                     "Badge",
                     "Status",
                     format!("Variant: {:?}", self.badge.variant),
-                    self.badge.background_color(self.theme, self.scale),
-                    "pill",
+                    self.badge.view(self.theme, self.scale),
                 ),
                 (
                     "ProgressBar",
@@ -511,8 +470,7 @@ impl GalleryApp {
                         "Val: {:.0}%",
                         self.progress_bar.value.unwrap_or(0.0) * 100.0
                     ),
-                    [0.15, 0.65, 0.95, 1.0],
-                    "pill",
+                    self.progress_bar.view(self.theme, self.scale),
                 ),
                 (
                     "ProgressCircle",
@@ -521,8 +479,7 @@ impl GalleryApp {
                         "Val: {:.0}%",
                         self.progress_circle.value.unwrap_or(0.0) * 100.0
                     ),
-                    [0.15, 0.65, 0.95, 1.0],
-                    "circle",
+                    self.progress_circle.view(self.theme, self.scale),
                 ),
             ],
             Stage::W2 => vec![
@@ -530,76 +487,55 @@ impl GalleryApp {
                     "TextField",
                     "TextInput",
                     format!("Text: {}", self.text_field.input.text),
-                    [0.9, 0.9, 0.9, 1.0],
-                    "pill",
+                    self.text_field.view(self.theme, self.scale),
                 ),
                 (
                     "Checkbox",
                     "CheckBox",
                     format!("Checked: {}", self.checkbox.checked),
-                    if self.checkbox.checked {
-                        [0.2, 0.5, 0.9, 1.0]
-                    } else {
-                        [0.8, 0.8, 0.8, 1.0]
-                    },
-                    "rect",
+                    self.checkbox.view(self.theme, self.scale),
                 ),
                 (
                     "Radio",
                     "RadioButton",
                     format!("Checked: {}", self.radio.checked),
-                    if self.radio.checked {
-                        [0.2, 0.5, 0.9, 1.0]
-                    } else {
-                        [0.8, 0.8, 0.8, 1.0]
-                    },
-                    "circle",
+                    self.radio.view(self.theme, self.scale),
                 ),
                 (
                     "Switch",
                     "Switch",
                     format!("Checked: {}", self.switch.checked),
-                    if self.switch.checked {
-                        [0.1, 0.7, 0.3, 1.0]
-                    } else {
-                        [0.7, 0.7, 0.7, 1.0]
-                    },
-                    "pill",
+                    self.switch.view(self.theme, self.scale),
                 ),
                 (
                     "Slider",
                     "Slider",
                     format!("Val: {:.1}", self.slider.value),
-                    [0.2, 0.5, 0.9, 1.0],
-                    "pill",
+                    self.slider.view(self.theme, self.scale),
                 ),
                 (
                     "NumberField",
                     "SpinButton",
                     format!("Val: {:?}", self.number_field.value),
-                    [0.85, 0.85, 0.85, 1.0],
-                    "pill",
+                    self.number_field.view(self.theme, self.scale),
                 ),
                 (
                     "Search",
                     "TextInput",
                     format!("Text: {}", self.search.input.text),
-                    [0.9, 0.9, 0.9, 1.0],
-                    "pill",
+                    self.search.view(self.theme, self.scale),
                 ),
                 (
                     "FieldLabel",
                     "Label",
                     format!("label: {}", self.field_label.label),
-                    [0.3, 0.3, 0.3, 1.0],
-                    "line",
+                    self.field_label.view(self.theme, self.scale),
                 ),
                 (
                     "HelpText",
                     "Label",
                     format!("variant: {:?}", self.help_text.variant),
-                    [0.5, 0.5, 0.5, 1.0],
-                    "line",
+                    self.help_text.view(self.theme, self.scale),
                 ),
             ],
             Stage::W3 => vec![
@@ -607,64 +543,64 @@ impl GalleryApp {
                     "Overlay",
                     "Window",
                     format!("Open: {}", self.overlay.open),
-                    [0.0, 0.0, 0.0, 0.4],
-                    "rect",
+                    self.overlay.view(self.theme, self.scale),
                 ),
                 (
                     "Popover",
                     "Group",
                     format!("Open: {}", self.popover.open),
-                    [0.95, 0.95, 0.95, 1.0],
-                    "rect",
+                    self.popover.view_with(
+                        self.theme,
+                        self.scale,
+                        vec![self.body("Popover content")],
+                    ),
                 ),
                 (
                     "Tooltip",
                     "Tooltip",
                     format!("Open: {}", self.tooltip.open),
-                    [0.2, 0.2, 0.2, 1.0],
-                    "pill",
+                    self.tooltip.view(self.theme, self.scale),
                 ),
                 (
                     "Menu",
                     "Menu",
                     format!("items: {}", self.menu.items.len()),
-                    [0.9, 0.9, 0.9, 1.0],
-                    "rect",
+                    self.menu.view(self.theme, self.scale),
                 ),
                 (
                     "Picker",
                     "ComboBox",
                     format!("Selected: {:?}", self.picker.selected_value),
-                    [0.2, 0.4, 0.8, 1.0],
-                    "pill",
+                    self.picker.view(self.theme, self.scale),
                 ),
                 (
                     "Combobox",
                     "ComboBox",
                     format!("Val: {}", self.combobox.value),
-                    [0.9, 0.9, 0.9, 1.0],
-                    "pill",
+                    self.combobox.view(self.theme, self.scale),
                 ),
                 (
                     "Dialog",
                     "Dialog",
                     format!("Open: {}", self.dialog.open),
-                    [0.98, 0.98, 0.98, 1.0],
-                    "rect",
+                    self.dialog.view_with(
+                        self.theme,
+                        self.scale,
+                        vec![self.body("Dialog body text")],
+                    ),
                 ),
                 (
                     "Toast",
                     "Alert",
                     format!("Open: {}", self.toast.open),
-                    [0.15, 0.15, 0.15, 1.0],
-                    "pill",
+                    self.toast.view(self.theme, self.scale),
                 ),
                 (
                     "Tray",
                     "Dialog",
                     format!("Open: {}", self.tray.open),
-                    [0.95, 0.95, 0.95, 1.0],
-                    "rect",
+                    self.tray
+                        .view_with(self.theme, self.scale, vec![self.body("Tray content")]),
                 ),
             ],
             Stage::W4 => vec![
@@ -672,64 +608,73 @@ impl GalleryApp {
                     "Accordion",
                     "Region",
                     format!("Items: {}", self.accordion.items.len()),
-                    [0.92, 0.92, 0.92, 1.0],
-                    "rect",
+                    self.accordion.view(self.theme, self.scale),
                 ),
                 (
                     "Avatar",
                     "Image",
                     format!("Dim: {:.0}px", self.avatar.dimension(self.scale)),
-                    [0.4, 0.6, 0.8, 1.0],
-                    "circle",
+                    self.avatar.view(self.theme, self.scale),
                 ),
                 (
                     "Breadcrumbs",
                     "Navigation",
                     format!("Height: {:.0}px", self.breadcrumbs.height(self.scale)),
-                    [0.5, 0.5, 0.5, 1.0],
-                    "line",
+                    self.breadcrumbs.view(self.theme, self.scale),
                 ),
                 (
                     "Card",
                     "Group",
                     format!("Selected: {}", self.card.selected),
-                    [1.0, 1.0, 1.0, 1.0],
-                    "rect",
+                    self.card.view_with(
+                        self.theme,
+                        self.scale,
+                        vec![view::disc(48.0, view::gray(200, self.theme, self.scale))],
+                    ),
                 ),
                 (
                     "Sidenav",
                     "Navigation",
                     format!("Items: {}", self.sidenav.items.len()),
-                    [0.9, 0.9, 0.9, 1.0],
-                    "rect",
+                    self.sidenav.view(self.theme, self.scale),
                 ),
                 (
                     "SplitView",
                     "Splitter",
                     format!("Pos: {:.2}", self.split_view.position),
-                    [0.3, 0.5, 0.9, 1.0],
-                    "line",
+                    self.split_view.view_with(
+                        self.theme,
+                        self.scale,
+                        vec![self.body("Pane 1"), self.body("Pane 2")],
+                    ),
                 ),
                 (
                     "Table",
                     "Table",
                     format!("Rows: {}", self.table.row_count),
-                    [0.85, 0.85, 0.85, 1.0],
-                    "rect",
+                    self.table.view_with(
+                        self.theme,
+                        self.scale,
+                        &["Name".to_string(), "Type".to_string()],
+                        &[
+                            vec!["Item 1".to_string(), "Value".to_string()],
+                            vec!["Item 2".to_string(), "Value".to_string()],
+                            vec!["Item 3".to_string(), "Value".to_string()],
+                            vec!["Item 4".to_string(), "Value".to_string()],
+                        ],
+                    ),
                 ),
                 (
                     "Tabs",
                     "TabList",
                     format!("Selected: {}", self.tabs.selected_index),
-                    [0.2, 0.45, 0.95, 1.0],
-                    "pill",
+                    self.tabs.view(self.theme, self.scale),
                 ),
                 (
                     "TopNav",
                     "Navigation",
                     format!("items: {}", self.top_nav.items.len()),
-                    [0.2, 0.45, 0.95, 1.0],
-                    "line",
+                    self.top_nav.view(self.theme, self.scale),
                 ),
             ],
             Stage::W5 => vec![
@@ -737,43 +682,38 @@ impl GalleryApp {
                     "ColorArea",
                     "Group",
                     format!("X: {:.2}, Y: {:.2}", self.color_area.x, self.color_area.y),
-                    [0.8, 0.3, 0.6, 1.0],
-                    "rect",
+                    self.color_area
+                        .view_with_hue(self.theme, self.scale, self.color_wheel.hue),
                 ),
                 (
                     "ColorSlider",
                     "Slider",
                     format!("Val: {:.2}", self.color_slider.value),
-                    [0.9, 0.4, 0.2, 1.0],
-                    "pill",
+                    self.color_slider.view(self.theme, self.scale),
                 ),
                 (
                     "ColorWheel",
                     "Slider",
                     format!("Hue: {:.0}°", self.color_wheel.hue),
-                    [0.3, 0.7, 0.8, 1.0],
-                    "circle",
+                    self.color_wheel.view(self.theme, self.scale),
                 ),
                 (
                     "ColorField",
                     "TextInput",
                     format!("Val: {}", self.color_field.value),
-                    [0.9, 0.9, 0.9, 1.0],
-                    "pill",
+                    self.color_field.view(self.theme, self.scale),
                 ),
                 (
                     "Swatch",
                     "Button",
                     format!("Selected: {}", self.swatch.selected),
-                    self.swatch.color,
-                    "rect",
+                    self.swatch.view(self.theme, self.scale),
                 ),
                 (
                     "SwatchGroup",
                     "Group",
                     format!("Items: {}", self.swatch_group.items.len()),
-                    [0.2, 0.8, 0.5, 1.0],
-                    "rect",
+                    self.swatch_group.view(self.theme, self.scale),
                 ),
             ],
         }
@@ -874,13 +814,13 @@ impl Handler for GalleryApp {
                     let tab_w = (win_w as f32 - 40.0 * sf) / 5.0;
                     if x >= 20.0 * sf && x < 20.0 * sf + tab_w * 5.0 {
                         let idx = ((x - 20.0 * sf) / tab_w) as usize;
-                        self.stage = match idx {
+                        self.set_stage(match idx {
                             0 => Stage::W1,
                             1 => Stage::W2,
                             2 => Stage::W3,
                             3 => Stage::W4,
                             _ => Stage::W5,
-                        };
+                        });
                     }
                 } else {
                     self.on_click(x, y);
@@ -888,11 +828,13 @@ impl Handler for GalleryApp {
             }
             Input::Key { key, modifiers: _ } => match key {
                 Key::Character(c) => match c {
-                    '1' => self.stage = Stage::W1,
-                    '2' => self.stage = Stage::W2,
-                    '3' => self.stage = Stage::W3,
-                    '4' => self.stage = Stage::W4,
-                    '5' => self.stage = Stage::W5,
+                    '1' => self.set_stage(Stage::W1),
+                    '2' => self.set_stage(Stage::W2),
+                    '3' => self.set_stage(Stage::W3),
+                    '4' => self.set_stage(Stage::W4),
+                    '5' => self.set_stage(Stage::W5),
+                    'j' => self.row_offset += 1,
+                    'k' => self.row_offset = self.row_offset.saturating_sub(1),
                     't' | 'T' => {
                         self.theme = match self.theme {
                             Theme::Light => Theme::Dark,
@@ -901,8 +843,8 @@ impl Handler for GalleryApp {
                     }
                     _ => {}
                 },
-                Key::ArrowRight => self.stage = self.stage.next(),
-                Key::ArrowLeft => self.stage = self.stage.prev(),
+                Key::ArrowRight => self.set_stage(self.stage.next()),
+                Key::ArrowLeft => self.set_stage(self.stage.prev()),
                 _ => {}
             },
             _ => {}

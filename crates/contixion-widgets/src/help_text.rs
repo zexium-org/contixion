@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -95,22 +94,6 @@ impl HelpTextState {
     pub fn role(&self) -> Role {
         Role::Paragraph
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let min_h = self.min_height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            min: [AUTO, min_h],
-            size: [AUTO, min_h],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.content_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -142,5 +125,20 @@ impl Reducer for HelpText {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl HelpTextState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let fs = view::font(self.size, scale) - 2.0;
+        let color = self.content_color(theme, scale);
+        View::row()
+            .min_height(self.min_height(scale))
+            .gap(8.0)
+            .align_center()
+            .with_all(self.icon.then(|| view::glyph(fs * 1.2, color)))
+            .with(View::text(self.text.clone(), fs, 400.0, color))
     }
 }

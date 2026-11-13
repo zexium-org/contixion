@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -105,21 +104,6 @@ impl SliderState {
     pub fn role(&self) -> Role {
         Role::Slider
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let height = self.control_height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, height],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.label_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -169,5 +153,65 @@ impl Reducer for Slider {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl SliderState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        const WIDTH: f32 = 192.0;
+        let hs = self.handle_size(scale);
+        let ch = self.control_height(scale).max(hs);
+        let t = view::token_len("slider-track-thickness", scale, 4.0);
+        let span = self.max - self.min;
+        let ratio = if span > 0.0 {
+            ((self.value - self.min) / span).clamp(0.0, 1.0) as f32
+        } else {
+            0.0
+        };
+        let x = ratio * (WIDTH - hs);
+        let accent = if self.disabled {
+            view::gray(300, theme, scale)
+        } else {
+            view::accent_color(theme, scale)
+        };
+        let fs = view::font(self.size, scale);
+        let fg = self.label_color(theme, scale);
+        let head = View::row()
+            .between()
+            .align_center()
+            .with(View::text(self.label.clone(), fs, 400.0, fg))
+            .with(View::text(format!("{}", self.value), fs, 400.0, fg));
+        let control = View::boxed()
+            .size(WIDTH, ch)
+            .with(
+                View::boxed()
+                    .size(WIDTH, t)
+                    .at(0.0, (ch - t) / 2.0)
+                    .radius(t / 2.0)
+                    .fill(view::gray(300, theme, scale)),
+            )
+            .with(
+                View::boxed()
+                    .size(x + hs / 2.0, t)
+                    .at(0.0, (ch - t) / 2.0)
+                    .radius(t / 2.0)
+                    .fill(accent),
+            )
+            .with(
+                View::boxed()
+                    .size(hs, hs)
+                    .at(x, (ch - hs) / 2.0)
+                    .radius(hs / 2.0)
+                    .fill(view::gray(50, theme, scale))
+                    .border(2.0, accent),
+            );
+        View::column()
+            .width(WIDTH)
+            .gap(4.0)
+            .stretch()
+            .with(head)
+            .with(control)
     }
 }

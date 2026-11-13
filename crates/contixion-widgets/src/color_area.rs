@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::common::resolve_color_or;
@@ -64,21 +63,6 @@ impl ColorAreaState {
     pub fn role(&self) -> Role {
         Role::Group
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let w = self.width(scale);
-        let h = self.height(scale);
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [w, h],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.focus_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -112,5 +96,42 @@ impl Reducer for ColorArea {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl ColorAreaState {
+    /// `hue` は度。面の色相。
+    pub fn view_with_hue(&self, theme: Theme, scale: Scale, hue: f32) -> View {
+        let (w, h) = (self.width(scale), self.height(scale));
+        let r = view::token_len("corner-radius-100", scale, 8.0);
+        let handle = 16.0;
+        let layer = || View::boxed().size(w, h).radius(r);
+        let white = view::white(theme, scale);
+        let mut v = View::boxed()
+            .size(w, h)
+            .with(layer().gradient(white, crate::color_wheel::hue_color(hue), 0.0))
+            .with(layer().gradient(
+                [0.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 0.0, 1.0],
+                std::f32::consts::FRAC_PI_2,
+            ))
+            .with(
+                view::ring(handle, 2.0, white)
+                    .at(
+                        self.x.clamp(0.0, 1.0) * w - handle / 2.0,
+                        (1.0 - self.y.clamp(0.0, 1.0)) * h - handle / 2.0,
+                    )
+                    .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0),
+            );
+        if self.focused {
+            v = v.border(2.0, self.focus_color(theme, scale));
+        }
+        v
+    }
+
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        self.view_with_hue(theme, scale, 0.0)
     }
 }

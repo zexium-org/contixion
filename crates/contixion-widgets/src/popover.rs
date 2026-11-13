@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
@@ -58,19 +57,6 @@ impl PopoverState {
     pub fn role(&self) -> Role {
         Role::Group
     }
-
-    pub fn layout_node(&self) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.content_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -107,5 +93,24 @@ impl Reducer for Popover {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl PopoverState {
+    pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
+        if !self.open {
+            return View::empty();
+        }
+        view::surface(theme, scale)
+            .min_size(120.0, 64.0)
+            .pad_all(16.0)
+            .gap(8.0)
+            .with_all(content)
+    }
+
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        self.view_with(theme, scale, Vec::new())
     }
 }

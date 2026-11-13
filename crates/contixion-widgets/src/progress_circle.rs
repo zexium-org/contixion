@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{LayoutKind, LayoutNode};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -99,18 +98,6 @@ impl ProgressCircleState {
         }
     }
 
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let d = self.diameter(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            size: [d, d],
-            min: [d, d],
-            max: [d, d],
-            ..LayoutNode::default()
-        }
-    }
-
     pub fn accesskit_role(&self) -> Role {
         Role::ProgressIndicator
     }
@@ -135,5 +122,24 @@ impl Reducer for ProgressCircle {
             }
         }
         Effect::none()
+    }
+}
+
+use crate::view::{self, View};
+
+impl ProgressCircleState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let d = self.diameter(scale);
+        let t = self.thickness(scale);
+        let r = (d - t) / 2.0;
+        let sweep = self.value.map_or(0.25, |v| v.clamp(0.0, 1.0));
+        let fill = self.fill_color(theme, scale);
+        let count = ((std::f32::consts::TAU * r * sweep) / (t * 0.4))
+            .ceil()
+            .max(1.0) as usize;
+        View::boxed()
+            .size(d, d)
+            .with(view::ring(d, t, self.track_color(theme, scale)))
+            .with_all(view::arc_dots(d, r, t, 0.0, sweep, count, |_| fill))
     }
 }

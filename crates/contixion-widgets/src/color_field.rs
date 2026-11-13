@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::common::resolve_color_or;
@@ -45,20 +44,6 @@ impl ColorFieldState {
     pub fn role(&self) -> Role {
         Role::TextInput
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let h = self.height(scale);
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, h],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.text_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -91,5 +76,44 @@ impl Reducer for ColorField {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+fn parse_hex(value: &str) -> Option<[f32; 4]> {
+    let hex = value.strip_prefix('#')?;
+    if hex.len() != 6 {
+        return None;
+    }
+    let channel = |i: usize| {
+        u8::from_str_radix(&hex[i..i + 2], 16)
+            .ok()
+            .map(|c| f32::from(c) / 255.0)
+    };
+    Some([channel(0)?, channel(2)?, channel(4)?, 1.0])
+}
+
+impl ColorFieldState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let h = self.height(scale);
+        let style = view::FieldStyle {
+            height: h,
+            disabled: self.disabled,
+            focused: self.focused,
+            ..view::FieldStyle::default()
+        };
+        let mut v = view::field(theme, scale, &style);
+        if let Some(color) = parse_hex(&self.value) {
+            v = v.with(view::disc(h * 0.5, color));
+        }
+        v.with(view::field_text(
+            &self.value,
+            "",
+            crate::common::Size::M,
+            self.disabled,
+            theme,
+            scale,
+        ))
     }
 }

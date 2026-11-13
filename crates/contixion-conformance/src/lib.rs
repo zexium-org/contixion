@@ -3,6 +3,10 @@
 //! `spec/<component>.toml` を読み込み、§3 の 5 項目（寸法・色・挙動・外観・アクセシビリティ）の
 //! 表駆動テストを実行し、`CONFORMANCE.md` を生成する。
 
+mod appearance;
+
+pub use appearance::run_appearance_tests;
+
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
@@ -14,22 +18,22 @@ use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_na
 use contixion_widgets::{
     Accordion, AccordionAction, AccordionState, ActionButton, ActionButtonAction,
     ActionButtonState, Avatar, AvatarAction, AvatarState, BadgeState, Breadcrumbs,
-    BreadcrumbsAction, BreadcrumbsState, Button, ButtonAction, ButtonState, ButtonTreatment,
-    ButtonVariant, Card, CardAction, CardState, Checkbox, CheckboxAction, CheckboxState, ColorArea,
-    ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction, ColorFieldState, ColorSlider,
-    ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, Combobox,
-    ComboboxAction, ComboboxState, Dialog, DialogAction, DialogState, DividerState,
-    FieldLabelState, HelpTextState, IconState, Link, LinkAction, LinkState, Menu, MenuAction,
-    MenuState, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
-    OverlayState, Picker, PickerAction, PickerState, Popover, PopoverAction, PopoverState,
-    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
-    ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState,
-    Sidenav, SidenavAction, SidenavState, Size, Slider, SliderAction, SliderState, SplitView,
-    SplitViewAction, SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup,
-    SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, Table,
-    TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
-    TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav,
-    TopNavAction, TopNavState, Tray, TrayAction, TrayState,
+    BreadcrumbsAction, BreadcrumbsState, Button, ButtonAction, ButtonState, Card, CardAction,
+    CardState, Checkbox, CheckboxAction, CheckboxState, ColorArea, ColorAreaAction, ColorAreaState,
+    ColorField, ColorFieldAction, ColorFieldState, ColorSlider, ColorSliderAction,
+    ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, Combobox, ComboboxAction,
+    ComboboxState, Dialog, DialogAction, DialogState, DividerState, FieldLabelState, HelpTextState,
+    IconState, Link, LinkAction, LinkState, Menu, MenuAction, MenuState, NumberField,
+    NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Picker,
+    PickerAction, PickerState, Popover, PopoverAction, PopoverState, ProgressBar,
+    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
+    Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Sidenav, SidenavAction,
+    SidenavState, Slider, SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState,
+    StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupState,
+    SwatchState, Switch, SwitchAction, SwitchState, Table, TableAction, TableState, Tabs,
+    TabsAction, TabsState, TextField, TextFieldAction, TextFieldState, Toast, ToastAction,
+    ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavState, Tray,
+    TrayAction, TrayState,
 };
 use serde::Deserialize;
 
@@ -1097,357 +1101,6 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
     failures
 }
 
-/// 外観テストを実行する。
-pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
-    let mut failures = Vec::new();
-
-    for app in &spec.appearance {
-        let max_diff = app.max_diff.unwrap_or(0.001);
-        if max_diff > 0.001 {
-            failures.push(AppearanceFailure {
-                name: app.name.clone(),
-                message: format!("差分許容上限は 0.1% 以下でなければなりません: {max_diff}"),
-            });
-            continue;
-        }
-
-        match spec.meta.component.as_str() {
-            "Button" => {
-                let mut state = ButtonState::new("Test");
-                if app.size == "s" {
-                    state.size = Size::S;
-                }
-                if app.variant == "secondary" {
-                    state.variant = ButtonVariant::Secondary;
-                }
-                if app.treatment == "outline" {
-                    state.treatment = ButtonTreatment::Outline;
-                }
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Divider" => {
-                let state = DividerState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "厚みが不正です".to_string(),
-                    });
-                }
-            }
-            "Icon" => {
-                let state = IconState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "寸法が不正です".to_string(),
-                    });
-                }
-            }
-            "Checkbox" => {
-                let state = CheckboxState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Radio" => {
-                let state = RadioState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Switch" => {
-                let state = SwitchState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Slider" => {
-                let state = SliderState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "TextField" => {
-                let state = TextFieldState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Search" => {
-                let state = SearchState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "NumberField" => {
-                let state = NumberFieldState::new(None);
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "FieldLabel" => {
-                let state = FieldLabelState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "HelpText" => {
-                let state = HelpTextState::new("test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Overlay" => {
-                let state = OverlayState::new();
-                let _node = state.layout_node();
-            }
-            "Popover" => {
-                let state = PopoverState::new();
-                let _node = state.layout_node();
-            }
-            "Tooltip" => {
-                let state = TooltipState::new("Tip");
-                let node = state.layout_node(Scale::Desktop);
-                if node.max[0] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "max-width が不正です".to_string(),
-                    });
-                }
-            }
-            "Menu" => {
-                let state = MenuState::new();
-                let _node = state.layout_node();
-            }
-            "Picker" => {
-                let mut state = PickerState::new();
-                if app.size == "s" {
-                    state.size = Size::S;
-                } else if app.size == "l" {
-                    state.size = Size::L;
-                } else if app.size == "xl" {
-                    state.size = Size::XL;
-                }
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Combobox" => {
-                let mut state = ComboboxState::new();
-                if app.size == "s" {
-                    state.size = Size::S;
-                } else if app.size == "l" {
-                    state.size = Size::L;
-                } else if app.size == "xl" {
-                    state.size = Size::XL;
-                }
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Dialog" => {
-                let state = DialogState::new("Title");
-                let node = state.layout_node(Scale::Desktop);
-                if node.min[0] <= 0.0 || node.max[0] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "幅の制約が不正です".to_string(),
-                    });
-                }
-            }
-            "Toast" => {
-                let state = ToastState::new("Message");
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 || node.max[0] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "寸法が不正です".to_string(),
-                    });
-                }
-            }
-            "Tray" => {
-                let state = TrayState::new();
-                let _node = state.layout_node();
-            }
-            "Accordion" => {
-                let state = AccordionState::new();
-                let _node = state.layout_node();
-            }
-            "Avatar" => {
-                let state = AvatarState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "寸法が不正です".to_string(),
-                    });
-                }
-            }
-            "Breadcrumbs" => {
-                let state = BreadcrumbsState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Card" => {
-                let state = CardState::new("Test");
-                let node = state.layout_node(Scale::Desktop);
-                if node.min[0] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "min-width が不正です".to_string(),
-                    });
-                }
-            }
-            "Sidenav" => {
-                let state = SidenavState::new();
-                let _node = state.layout_node();
-            }
-            "SplitView" => {
-                let state = SplitViewState::new();
-                let _node = state.layout_node();
-            }
-            "Table" => {
-                let state = TableState::new(5);
-                let _node = state.layout_node();
-            }
-            "Tabs" => {
-                let state = TabsState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "TopNav" => {
-                let state = TopNavState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "ColorArea" => {
-                let state = ColorAreaState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "寸法が不正です".to_string(),
-                    });
-                }
-            }
-            "ColorSlider" => {
-                let state = ColorSliderState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "寸法が不正です".to_string(),
-                    });
-                }
-            }
-            "ColorWheel" => {
-                let state = ColorWheelState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "寸法が不正です".to_string(),
-                    });
-                }
-            }
-            "ColorField" => {
-                let state = ColorFieldState::new();
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "高さが不正です".to_string(),
-                    });
-                }
-            }
-            "Swatch" => {
-                let state = SwatchState::new([0.0, 0.0, 0.0, 1.0]);
-                let node = state.layout_node(Scale::Desktop);
-                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
-                    failures.push(AppearanceFailure {
-                        name: app.name.clone(),
-                        message: "寸法が不正です".to_string(),
-                    });
-                }
-            }
-            "SwatchGroup" => {
-                let state = SwatchGroupState::new();
-                let _node = state.layout_node();
-            }
-            _ => {}
-        }
-    }
-
-    failures
-}
-
 /// アクセシビリティテストを実行する。
 pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
     let mut failures = Vec::new();
@@ -1545,7 +1198,7 @@ pub fn run_spec_conformance(spec_path: &Path) -> ComponentResult {
     let total_beh = spec.behaviors.len();
     let passed_beh = total_beh.saturating_sub(beh_failures.len());
 
-    let app_failures = run_appearance_tests(&spec);
+    let app_failures = run_appearance_tests(&spec, spec_path);
     let total_app = spec.appearance.len();
     let passed_app = total_app.saturating_sub(app_failures.len());
 

@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
@@ -68,23 +67,6 @@ impl ToastState {
     pub fn role(&self) -> Role {
         Role::Alert
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let h = self.height(scale);
-        let max_w = self.max_width(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            max: [max_w, h],
-            size: [AUTO, h],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.content_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -111,5 +93,27 @@ impl Reducer for Toast {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl ToastState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        if !self.open {
+            return View::empty();
+        }
+        let fs = view::font(crate::common::Size::M, scale);
+        let color = view::gray(50, theme, scale);
+        View::row()
+            .min_height(self.height(scale))
+            .max_width(self.max_width(scale))
+            .pad_x(16.0)
+            .gap(16.0)
+            .align_center()
+            .fill(view::gray(800, theme, scale))
+            .radius(view::token_len("corner-radius-100", scale, 8.0))
+            .with(View::text(self.message.clone(), fs, 400.0, color))
+            .with(View::text("\u{00D7}", fs, 400.0, color))
     }
 }

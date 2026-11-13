@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::resolve_color_or;
@@ -41,19 +40,6 @@ impl OverlayState {
     pub fn role(&self) -> Role {
         Role::Window
     }
-
-    pub fn layout_node(&self) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.background_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -85,5 +71,26 @@ impl Reducer for Overlay {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl OverlayState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        if !self.open {
+            return View::empty();
+        }
+        View::boxed()
+            .size(view::PREVIEW[0], view::PREVIEW[1])
+            .fill({
+                let [r, g, b, _] = self.background_color(theme, scale);
+                [
+                    r,
+                    g,
+                    b,
+                    view::token_number("overlay-opacity", theme, scale, 0.4),
+                ]
+            })
     }
 }

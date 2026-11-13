@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -83,22 +82,6 @@ impl FieldLabelState {
     pub fn role(&self) -> Role {
         Role::Label
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let min_h = self.min_height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            min: [AUTO, min_h],
-            size: [AUTO, min_h],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.text_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -130,5 +113,29 @@ impl Reducer for FieldLabel {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl FieldLabelState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let fs = view::font(self.size, scale);
+        let mut v = View::row()
+            .min_height(self.min_height(scale))
+            .gap(2.0)
+            .align_center()
+            .with(View::text(
+                self.label.clone(),
+                fs,
+                400.0,
+                self.text_color(theme, scale),
+            ));
+        if self.required {
+            let negative =
+                view::token_color("negative-color-900", theme, scale, [0.85, 0.1, 0.1, 1.0]);
+            v = v.with(View::text("*", fs, 400.0, negative));
+        }
+        v
     }
 }

@@ -1,7 +1,6 @@
 //! Icon ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
-use contixion_layout::{LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -60,27 +59,19 @@ impl IconState {
         )
     }
 
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let dim = self.dimension(scale);
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            size: [dim, dim],
-            min: [dim, dim],
-            max: [dim, dim],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        let color = self.fill_color(theme, scale);
-        Paint::solid(color)
-    }
-
     pub fn accesskit_role(&self) -> Role {
         if self.label.is_some() {
             Role::Image
         } else {
             Role::GenericContainer
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl IconState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        view::glyph(self.dimension(scale), self.fill_color(theme, scale))
     }
 }

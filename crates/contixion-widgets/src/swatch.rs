@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::Size;
@@ -59,20 +58,6 @@ impl SwatchState {
     pub fn role(&self) -> Role {
         Role::Button
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let s = self.size_dimension(scale);
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [s, s],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.border_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -107,5 +92,23 @@ impl Reducer for Swatch {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl SwatchState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let d = self.size_dimension(scale);
+        let (width, color) = if self.selected {
+            (2.0, view::gray(900, theme, scale))
+        } else {
+            (1.0, self.border_color(theme, scale))
+        };
+        View::boxed()
+            .size(d, d)
+            .radius((d / 4.0).min(8.0))
+            .fill(self.color)
+            .border(width, color)
     }
 }

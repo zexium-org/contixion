@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_platform::text_input::{TextInput, TextInputAction, TextInputState};
 use contixion_tokens::{Scale, Theme, TokenName};
 
@@ -100,21 +99,6 @@ impl TextFieldState {
             Role::TextInput
         }
     }
-
-    pub fn layout_node(&self, scale: Scale) -> LayoutNode {
-        let height = self.height(scale);
-
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: Axis::Row as u32,
-            size: [AUTO, height],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.text_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -192,5 +176,39 @@ impl Reducer for TextField {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl TextFieldState {
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let style = view::FieldStyle {
+            size: self.size,
+            height: self.height(scale),
+            disabled: self.disabled,
+            invalid: self.invalid,
+            quiet: self.quiet,
+            hovered: self.hovered,
+            focused: self.focused,
+            pill: false,
+        };
+        let mut v = view::field(theme, scale, &style).with(view::field_text(
+            &self.input.text,
+            &self.placeholder,
+            self.size,
+            self.disabled,
+            theme,
+            scale,
+        ));
+        if self.focused && !self.disabled {
+            let h = view::font(self.size, scale) * 1.2;
+            v = v.with(
+                View::boxed()
+                    .size(1.0, h)
+                    .fill(self.text_color(theme, scale)),
+            );
+        }
+        v
     }
 }

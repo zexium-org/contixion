@@ -3,7 +3,6 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_layout::{AUTO, Axis, LayoutKind, LayoutNode, Paint};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -56,23 +55,6 @@ impl SplitViewState {
     pub fn role(&self) -> Role {
         Role::Splitter
     }
-
-    pub fn layout_node(&self) -> LayoutNode {
-        LayoutNode {
-            kind: LayoutKind::Box as u32,
-            axis: if self.horizontal {
-                Axis::Row as u32
-            } else {
-                Axis::Column as u32
-            },
-            size: [AUTO, AUTO],
-            ..LayoutNode::default()
-        }
-    }
-
-    pub fn paint(&self, theme: Theme, scale: Scale) -> Paint {
-        Paint::solid(self.focus_color(theme, scale))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -100,5 +82,53 @@ impl Reducer for SplitView {
                 Effect::none()
             }
         }
+    }
+}
+
+use crate::view::{self, View};
+
+impl SplitViewState {
+    /// `panes` の先頭 2 要素を 2 つのペインへ入れる。`horizontal` が真ならペインを縦に積む。
+    pub fn view_with(&self, theme: Theme, scale: Scale, panes: Vec<View>) -> View {
+        const LENGTH: f32 = 320.0;
+        const BREADTH: f32 = 120.0;
+        let bar = self.border_width_200(scale);
+        let stacked = self.horizontal;
+        let main = if stacked { BREADTH } else { LENGTH };
+        let first = self.position.clamp(0.0, 1.0) * (main - bar);
+        let color = if self.focused {
+            self.focus_color(theme, scale)
+        } else {
+            view::gray(300, theme, scale)
+        };
+        let pane = view::token_color("background-layer-1-color", theme, scale, [0.97; 4]);
+        let mut panes = panes.into_iter();
+        let sized = |v: View, length: f32| {
+            if stacked {
+                v.size(LENGTH, length)
+            } else {
+                v.size(length, BREADTH)
+            }
+        };
+        let root = if stacked { View::column() } else { View::row() };
+        root.with(sized(
+            View::boxed()
+                .fill(pane)
+                .pad_all(12.0)
+                .with_all(panes.next()),
+            first,
+        ))
+        .with(sized(View::boxed().fill(color), bar))
+        .with(sized(
+            View::boxed()
+                .fill(pane)
+                .pad_all(12.0)
+                .with_all(panes.next()),
+            main - bar - first,
+        ))
+    }
+
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        self.view_with(theme, scale, Vec::new())
     }
 }

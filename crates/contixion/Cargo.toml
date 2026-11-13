@@ -34,3 +34,6 @@ unicode-segmentation.workspace = true
 [[example]]
 name = "textfield"
 required-features = ["gpu", "platform"]
+[[example]]
+name = "gallery"
+required-features = ["gpu", "platform"]

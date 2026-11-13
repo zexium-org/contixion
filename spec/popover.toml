@@ -1,0 +1,39 @@
+[meta]
+component = "Popover"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/popover"
+source_css = "spectrum-popover.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "m"
+property = "tip-height"
+token = "popover-tip-height"
+value_desktop = "8px"
+value_mobile = "8px"
+
+[[dimensions]]
+size = "m"
+property = "tip-width"
+token = "popover-tip-width"
+value_desktop = "16px"
+value_mobile = "16px"
+
+[[colors]]
+property = "content"
+token = "neutral-content-color-default"
+
+[[behaviors]]
+name = "toggle_open"
+sequence = ["Open"]
+expected = ["open=true"]
+
+[[appearance]]
+name = "popover_default"
+size = "m"
+max_diff = 0.001
+
+[accessibility]
+role = "Group"
+focusable = false

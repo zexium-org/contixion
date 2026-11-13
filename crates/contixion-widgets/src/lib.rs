@@ -30,6 +30,17 @@ pub mod slider;
 pub mod switch;
 pub mod text_field;
 
+// W3
+pub mod combobox;
+pub mod dialog;
+pub mod menu;
+pub mod overlay;
+pub mod picker;
+pub mod popover;
+pub mod toast;
+pub mod tooltip;
+pub mod tray;
+
 // W1 re-exports
 pub use action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 pub use badge::{BadgeState, BadgeVariant};
@@ -54,3 +65,14 @@ pub use search::{Search, SearchAction, SearchState};
 pub use slider::{Slider, SliderAction, SliderState};
 pub use switch::{Switch, SwitchAction, SwitchState};
 pub use text_field::{TextField, TextFieldAction, TextFieldState};
+
+// W3 re-exports
+pub use combobox::{Combobox, ComboboxAction, ComboboxState};
+pub use dialog::{Dialog, DialogAction, DialogState};
+pub use menu::{Menu, MenuAction, MenuItemData, MenuState};
+pub use overlay::{Overlay, OverlayAction, OverlayState};
+pub use picker::{Picker, PickerAction, PickerState};
+pub use popover::{Popover, PopoverAction, PopoverPlacement, PopoverState};
+pub use toast::{Toast, ToastAction, ToastState};
+pub use tooltip::{Tooltip, TooltipAction, TooltipPlacement, TooltipState};
+pub use tray::{Tray, TrayAction, TrayState};

@@ -3,14 +3,17 @@ use contixion_platform::text_input::TextInputAction;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::{
     ActionButton, ActionButtonAction, ActionButtonState, BadgeState, BadgeVariant, Button,
-    ButtonAction, ButtonState, ButtonTreatment, Checkbox, CheckboxAction, CheckboxState,
-    DividerOrientation, DividerState, FieldLabel, FieldLabelAction, FieldLabelState, HelpText,
-    HelpTextAction, HelpTextState, HelpTextVariant, IconState, Link, LinkAction, LinkState,
-    NumberField, NumberFieldAction, NumberFieldState, ProgressBar, ProgressBarAction,
-    ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio,
-    RadioAction, RadioState, Search, SearchAction, SearchState, Size, Slider, SliderAction,
-    SliderState, StatusLightState, StatusLightVariant, Switch, SwitchAction, SwitchState,
-    TextField, TextFieldAction, TextFieldState,
+    ButtonAction, ButtonState, ButtonTreatment, Checkbox, CheckboxAction, CheckboxState, Combobox,
+    ComboboxAction, ComboboxState, Dialog, DialogAction, DialogState, DividerOrientation,
+    DividerState, FieldLabel, FieldLabelAction, FieldLabelState, HelpText, HelpTextAction,
+    HelpTextState, HelpTextVariant, IconState, Link, LinkAction, LinkState, Menu, MenuAction,
+    MenuState, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
+    OverlayState, Picker, PickerAction, PickerState, Popover, PopoverAction, PopoverState,
+    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
+    ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Size,
+    Slider, SliderAction, SliderState, StatusLightState, StatusLightVariant, Switch, SwitchAction,
+    SwitchState, TextField, TextFieldAction, TextFieldState, Toast, ToastAction, ToastState,
+    Tooltip, TooltipAction, TooltipState, Tray, TrayAction, TrayState,
 };
 
 #[test]
@@ -268,4 +271,98 @@ fn field_label_and_help_text_properties() {
         HelpTextAction::SetVariant(HelpTextVariant::Neutral),
     );
     assert_eq!(ht.variant, HelpTextVariant::Neutral);
+}
+
+#[test]
+fn overlay_and_popover_reducers() {
+    let mut ov = Overlay;
+    let mut state = OverlayState::new();
+    assert_eq!(state.role(), accesskit::Role::Window);
+    assert!(!state.open);
+
+    ov.reduce(&mut state, OverlayAction::Open);
+    assert!(state.open);
+
+    let mut pop = Popover;
+    let mut pop_state = PopoverState::new();
+    assert_eq!(pop_state.role(), accesskit::Role::Group);
+    assert_eq!(pop_state.tip_height(Scale::Desktop), 8.0);
+    assert_eq!(pop_state.tip_width(Scale::Desktop), 16.0);
+
+    pop.reduce(&mut pop_state, PopoverAction::Toggle);
+    assert!(pop_state.open);
+}
+
+#[test]
+fn tooltip_and_menu_reducers() {
+    let mut tt = Tooltip;
+    let mut tt_state = TooltipState::new("Tooltip hint");
+    assert_eq!(tt_state.role(), accesskit::Role::Tooltip);
+    assert_eq!(tt_state.max_width(Scale::Desktop), 160.0);
+    assert_eq!(tt_state.tip_height(Scale::Desktop), 5.0);
+
+    tt.reduce(&mut tt_state, TooltipAction::Open);
+    assert!(tt_state.open);
+
+    let mut menu = Menu;
+    let mut menu_state = MenuState::new();
+    assert_eq!(menu_state.role(), accesskit::Role::Menu);
+    assert_eq!(menu_state.item_height(Scale::Desktop), 32.0);
+
+    menu.reduce(&mut menu_state, MenuAction::AddItem("Item 1".to_string()));
+    menu.reduce(&mut menu_state, MenuAction::AddItem("Item 2".to_string()));
+    menu.reduce(&mut menu_state, MenuAction::Select(1));
+    assert_eq!(menu_state.selected_index, Some(1));
+    assert!(menu_state.items[1].selected);
+}
+
+#[test]
+fn picker_and_combobox_reducers() {
+    let mut pk = Picker;
+    let mut pk_state = PickerState::new();
+    assert_eq!(pk_state.role(), accesskit::Role::ComboBox);
+    assert_eq!(pk_state.height(Scale::Desktop), 32.0);
+
+    pk.reduce(&mut pk_state, PickerAction::Select("Option1".to_string()));
+    assert_eq!(pk_state.selected_value, Some("Option1".to_string()));
+
+    let mut cb = Combobox;
+    let mut cb_state = ComboboxState::new();
+    assert_eq!(cb_state.role(), accesskit::Role::ComboBox);
+    assert_eq!(cb_state.height(Scale::Desktop), 32.0);
+
+    cb.reduce(&mut cb_state, ComboboxAction::SetValue("Apple".to_string()));
+    assert_eq!(cb_state.value, "Apple");
+}
+
+#[test]
+fn dialog_toast_and_tray_reducers() {
+    let mut dlg = Dialog;
+    let mut dlg_state = DialogState::new("Confirm");
+    assert_eq!(dlg_state.role(), accesskit::Role::Dialog);
+    assert_eq!(dlg_state.min_width(Scale::Desktop), 288.0);
+    assert_eq!(dlg_state.max_width(Scale::Desktop), 480.0);
+    assert!(dlg_state.open);
+
+    dlg.reduce(&mut dlg_state, DialogAction::Dismiss);
+    assert!(!dlg_state.open);
+
+    let mut toast = Toast;
+    let mut toast_state = ToastState::new("Saved");
+    assert_eq!(toast_state.role(), accesskit::Role::Alert);
+    assert_eq!(toast_state.height(Scale::Desktop), 52.0);
+    assert_eq!(toast_state.max_width(Scale::Desktop), 336.0);
+    assert!(toast_state.open);
+
+    toast.reduce(&mut toast_state, ToastAction::Close);
+    assert!(!toast_state.open);
+
+    let mut tray = Tray;
+    let mut tray_state = TrayState::new();
+    assert_eq!(tray_state.role(), accesskit::Role::Dialog);
+    assert_eq!(tray_state.top_to_content_area(Scale::Desktop), 4.0);
+    assert!(tray_state.open);
+
+    tray.reduce(&mut tray_state, TrayAction::Close);
+    assert!(!tray_state.open);
 }

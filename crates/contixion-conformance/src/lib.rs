@@ -13,13 +13,16 @@ use contixion_core::Reducer;
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 use contixion_widgets::{
     ActionButton, ActionButtonAction, ActionButtonState, BadgeState, Button, ButtonAction,
-    ButtonState, ButtonTreatment, ButtonVariant, Checkbox, CheckboxAction, CheckboxState,
-    DividerState, FieldLabelState, HelpTextState, IconState, Link, LinkAction, LinkState,
-    NumberField, NumberFieldAction, NumberFieldState, ProgressBar, ProgressBarAction,
-    ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio,
-    RadioAction, RadioState, Search, SearchAction, SearchState, Size, Slider, SliderAction,
-    SliderState, StatusLightState, Switch, SwitchAction, SwitchState, TextField, TextFieldAction,
-    TextFieldState,
+    ButtonState, ButtonTreatment, ButtonVariant, Checkbox, CheckboxAction, CheckboxState, Combobox,
+    ComboboxAction, ComboboxState, Dialog, DialogAction, DialogState, DividerState,
+    FieldLabelState, HelpTextState, IconState, Link, LinkAction, LinkState, Menu, MenuAction,
+    MenuState, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
+    OverlayState, Picker, PickerAction, PickerState, Popover, PopoverAction, PopoverState,
+    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
+    ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Size,
+    Slider, SliderAction, SliderState, StatusLightState, Switch, SwitchAction, SwitchState,
+    TextField, TextFieldAction, TextFieldState, Toast, ToastAction, ToastState, Tooltip,
+    TooltipAction, TooltipState, Tray, TrayAction, TrayState,
 };
 use serde::Deserialize;
 
@@ -631,6 +634,170 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
                     }
                 }
             }
+            "Overlay" => {
+                let mut overlay = Overlay;
+                let mut state = OverlayState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Open" {
+                        overlay.reduce(&mut state, OverlayAction::Open);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "open=true" && !state.open {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: open=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "Popover" => {
+                let mut popover = Popover;
+                let mut state = PopoverState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Open" {
+                        popover.reduce(&mut state, PopoverAction::Open);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "open=true" && !state.open {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: open=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "Tooltip" => {
+                let mut tooltip = Tooltip;
+                let mut state = TooltipState::new("Tip");
+                for action_str in &b.sequence {
+                    if action_str == "Open" {
+                        tooltip.reduce(&mut state, TooltipAction::Open);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "open=true" && !state.open {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: open=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "Menu" => {
+                let mut menu = Menu;
+                let mut state = MenuState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Select(1)" {
+                        menu.reduce(&mut state, MenuAction::Select(1));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected_index=1" && state.selected_index != Some(1) {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: selected_index=1, 実際: {:?}",
+                                state.selected_index
+                            ),
+                        });
+                    }
+                }
+            }
+            "Picker" => {
+                let mut picker = Picker;
+                let mut state = PickerState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Select(Option1)" {
+                        picker.reduce(&mut state, PickerAction::Select("Option1".to_string()));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected=Option1"
+                        && state.selected_value.as_deref() != Some("Option1")
+                    {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: selected=Option1, 実際: {:?}",
+                                state.selected_value
+                            ),
+                        });
+                    }
+                }
+            }
+            "Combobox" => {
+                let mut combobox = Combobox;
+                let mut state = ComboboxState::new();
+                for action_str in &b.sequence {
+                    if action_str == "SetValue(Apple)" {
+                        combobox.reduce(&mut state, ComboboxAction::SetValue("Apple".to_string()));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "value=Apple" && state.value != "Apple" {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: value=Apple, 実際: {}", state.value),
+                        });
+                    }
+                }
+            }
+            "Dialog" => {
+                let mut dialog = Dialog;
+                let mut state = DialogState::new("Title");
+                state.open = true;
+                for action_str in &b.sequence {
+                    if action_str == "Dismiss" {
+                        dialog.reduce(&mut state, DialogAction::Dismiss);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "open=false" && state.open {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: open=false, 実際: true".to_string(),
+                        });
+                    }
+                }
+            }
+            "Toast" => {
+                let mut toast = Toast;
+                let mut state = ToastState::new("Message");
+                state.open = true;
+                for action_str in &b.sequence {
+                    if action_str == "Close" {
+                        toast.reduce(&mut state, ToastAction::Close);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "open=false" && state.open {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: open=false, 実際: true".to_string(),
+                        });
+                    }
+                }
+            }
+            "Tray" => {
+                let mut tray = Tray;
+                let mut state = TrayState::new();
+                state.open = true;
+                for action_str in &b.sequence {
+                    if action_str == "Close" {
+                        tray.reduce(&mut state, TrayAction::Close);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "open=false" && state.open {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: open=false, 実際: true".to_string(),
+                        });
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -783,6 +950,86 @@ pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
                     });
                 }
             }
+            "Overlay" => {
+                let state = OverlayState::new();
+                let _node = state.layout_node();
+            }
+            "Popover" => {
+                let state = PopoverState::new();
+                let _node = state.layout_node();
+            }
+            "Tooltip" => {
+                let state = TooltipState::new("Tip");
+                let node = state.layout_node(Scale::Desktop);
+                if node.max[0] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "max-width が不正です".to_string(),
+                    });
+                }
+            }
+            "Menu" => {
+                let state = MenuState::new();
+                let _node = state.layout_node();
+            }
+            "Picker" => {
+                let mut state = PickerState::new();
+                if app.size == "s" {
+                    state.size = Size::S;
+                } else if app.size == "l" {
+                    state.size = Size::L;
+                } else if app.size == "xl" {
+                    state.size = Size::XL;
+                }
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "Combobox" => {
+                let mut state = ComboboxState::new();
+                if app.size == "s" {
+                    state.size = Size::S;
+                } else if app.size == "l" {
+                    state.size = Size::L;
+                } else if app.size == "xl" {
+                    state.size = Size::XL;
+                }
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "Dialog" => {
+                let state = DialogState::new("Title");
+                let node = state.layout_node(Scale::Desktop);
+                if node.min[0] <= 0.0 || node.max[0] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "幅の制約が不正です".to_string(),
+                    });
+                }
+            }
+            "Toast" => {
+                let state = ToastState::new("Message");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 || node.max[0] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "寸法が不正です".to_string(),
+                    });
+                }
+            }
+            "Tray" => {
+                let state = TrayState::new();
+                let _node = state.layout_node();
+            }
             _ => {}
         }
     }
@@ -819,6 +1066,16 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "NumberField" => NumberFieldState::new(None).role(),
         "FieldLabel" => FieldLabelState::new("Test").role(),
         "HelpText" => HelpTextState::new("Test").role(),
+        // W3
+        "Overlay" => OverlayState::new().role(),
+        "Popover" => PopoverState::new().role(),
+        "Tooltip" => TooltipState::new("Tip").role(),
+        "Menu" => MenuState::new().role(),
+        "Picker" => PickerState::new().role(),
+        "Combobox" => ComboboxState::new().role(),
+        "Dialog" => DialogState::new("Title").role(),
+        "Toast" => ToastState::new("Msg").role(),
+        "Tray" => TrayState::new().role(),
         _ => Role::Unknown,
     };
 
@@ -1075,6 +1332,42 @@ mod tests {
         ];
 
         for spec_name in &w2_specs {
+            let spec_path = root.join("spec").join(spec_name);
+            assert!(
+                spec_path.exists(),
+                "spec が存在しません: {}",
+                spec_path.display()
+            );
+            let res = run_spec_conformance(&spec_path);
+            assert!(
+                res.all_passed,
+                "コンポーネント {} の準拠テストが失敗しました: {:?}",
+                res.name, res
+            );
+        }
+    }
+
+    /// 全 W3 コンポーネントの 5 項目準拠テスト。
+    #[test]
+    fn w3_components_conformance() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        let w3_specs = [
+            "overlay.toml",
+            "popover.toml",
+            "tooltip.toml",
+            "menu.toml",
+            "picker.toml",
+            "combobox.toml",
+            "dialog.toml",
+            "toast.toml",
+            "tray.toml",
+        ];
+
+        for spec_name in &w3_specs {
             let spec_path = root.join("spec").join(spec_name);
             assert!(
                 spec_path.exists(),

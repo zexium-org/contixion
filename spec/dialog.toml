@@ -1,0 +1,37 @@
+[meta]
+component = "Dialog"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/dialog"
+source_css = "spectrum-dialog.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "m"
+property = "min-width"
+token = "alert-dialog-minimum-width"
+value = "288px"
+
+[[dimensions]]
+size = "m"
+property = "max-width"
+token = "alert-dialog-maximum-width"
+value = "480px"
+
+[[colors]]
+property = "heading"
+token = "neutral-content-color-default"
+
+[[behaviors]]
+name = "dismiss"
+sequence = ["Dismiss"]
+expected = ["open=false"]
+
+[[appearance]]
+name = "dialog_default"
+size = "m"
+max_diff = 0.001
+
+[accessibility]
+role = "Dialog"
+focusable = true

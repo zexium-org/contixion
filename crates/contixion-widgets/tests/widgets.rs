@@ -6,19 +6,22 @@ use contixion_widgets::{
     ActionButtonState, Avatar, AvatarAction, AvatarSize, AvatarState, BadgeState, BadgeVariant,
     BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, Button, ButtonAction,
     ButtonState, ButtonTreatment, Card, CardAction, CardState, Checkbox, CheckboxAction,
-    CheckboxState, Combobox, ComboboxAction, ComboboxState, Dialog, DialogAction, DialogState,
-    DividerOrientation, DividerState, FieldLabel, FieldLabelAction, FieldLabelState, HelpText,
-    HelpTextAction, HelpTextState, HelpTextVariant, IconState, Link, LinkAction, LinkState, Menu,
-    MenuAction, MenuState, NumberField, NumberFieldAction, NumberFieldState, Overlay,
-    OverlayAction, OverlayState, Picker, PickerAction, PickerState, Popover, PopoverAction,
-    PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
-    ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState, Search,
-    SearchAction, SearchState, Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider,
-    SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState, StatusLightState,
-    StatusLightVariant, Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TableState,
-    Tabs, TabsAction, TabsState, TextField, TextFieldAction, TextFieldState, Toast, ToastAction,
-    ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem,
-    TopNavState, Tray, TrayAction, TrayState,
+    CheckboxState, ColorArea, ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction,
+    ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
+    ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, Dialog,
+    DialogAction, DialogState, DividerOrientation, DividerState, FieldLabel, FieldLabelAction,
+    FieldLabelState, HelpText, HelpTextAction, HelpTextState, HelpTextVariant, IconState, Link,
+    LinkAction, LinkState, Menu, MenuAction, MenuState, NumberField, NumberFieldAction,
+    NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
+    Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState,
+    ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState,
+    Search, SearchAction, SearchState, Sidenav, SidenavAction, SidenavItem, SidenavState, Size,
+    Slider, SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState,
+    StatusLightState, StatusLightVariant, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
+    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
+    Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
+    TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav,
+    TopNavAction, TopNavItem, TopNavState, Tray, TrayAction, TrayState,
 };
 
 #[test]
@@ -542,4 +545,119 @@ fn top_nav_reducer_and_selection() {
     assert_eq!(state.selected_index, None);
     tn.reduce(&mut state, TopNavAction::Select(1));
     assert_eq!(state.selected_index, Some(1));
+}
+
+#[test]
+fn color_area_reducer_and_properties() {
+    let mut area = ColorArea;
+    let mut state = ColorAreaState::new();
+
+    assert_eq!(state.width(Scale::Desktop), 192.0);
+    assert_eq!(state.width(Scale::Mobile), 240.0);
+    assert_eq!(state.height(Scale::Desktop), 192.0);
+    assert_eq!(state.height(Scale::Mobile), 240.0);
+    assert_eq!(state.border_width(Scale::Desktop), 1.0);
+
+    assert_eq!(state.x, 0.0);
+    assert_eq!(state.y, 0.0);
+    area.reduce(&mut state, ColorAreaAction::SetCoordinates(0.5, 0.75));
+    assert_eq!(state.x, 0.5);
+    assert_eq!(state.y, 0.75);
+
+    // Clamping
+    area.reduce(&mut state, ColorAreaAction::SetCoordinates(1.5, -0.5));
+    assert_eq!(state.x, 1.0);
+    assert_eq!(state.y, 0.0);
+}
+
+#[test]
+fn color_slider_reducer_and_properties() {
+    let mut slider = ColorSlider;
+    let mut state = ColorSliderState::new();
+
+    assert_eq!(state.track_width(Scale::Desktop), 24.0);
+    assert_eq!(state.track_width(Scale::Mobile), 30.0);
+    assert_eq!(state.border_width(Scale::Desktop), 1.0);
+
+    assert_eq!(state.value, 0.0);
+    slider.reduce(&mut state, ColorSliderAction::SetValue(0.75));
+    assert_eq!(state.value, 0.75);
+
+    // Clamping
+    slider.reduce(&mut state, ColorSliderAction::SetValue(1.5));
+    assert_eq!(state.value, 1.0);
+}
+
+#[test]
+fn color_wheel_reducer_and_properties() {
+    let mut wheel = ColorWheel;
+    let mut state = ColorWheelState::new();
+
+    assert_eq!(state.width(Scale::Desktop), 192.0);
+    assert_eq!(state.width(Scale::Mobile), 240.0);
+    assert_eq!(state.area_margin(Scale::Desktop), 12.0);
+
+    assert_eq!(state.hue, 0.0);
+    wheel.reduce(&mut state, ColorWheelAction::SetHue(180.0));
+    assert_eq!(state.hue, 180.0);
+
+    // Wrapping around 360
+    wheel.reduce(&mut state, ColorWheelAction::SetHue(400.0));
+    assert_eq!(state.hue, 40.0);
+}
+
+#[test]
+fn color_field_reducer_and_properties() {
+    let mut field = ColorField;
+    let mut state = ColorFieldState::new();
+
+    assert_eq!(state.height(Scale::Desktop), 32.0);
+    assert_eq!(state.height(Scale::Mobile), 40.0);
+    assert_eq!(state.corner_radius(Scale::Desktop), 4.0);
+
+    assert_eq!(state.value, "");
+    field.reduce(
+        &mut state,
+        ColorFieldAction::SetColor("#ff0000".to_string()),
+    );
+    assert_eq!(state.value, "#ff0000");
+}
+
+#[test]
+fn swatch_reducer_and_properties() {
+    let mut swatch = Swatch;
+    let mut state = SwatchState::new([1.0, 0.0, 0.0, 1.0]);
+
+    assert_eq!(state.size_dimension(Scale::Desktop), 32.0);
+    assert_eq!(state.size_dimension(Scale::Mobile), 40.0);
+
+    state.size = Size::S;
+    assert_eq!(state.size_dimension(Scale::Desktop), 24.0);
+    state.size = Size::L;
+    assert_eq!(state.size_dimension(Scale::Desktop), 40.0);
+
+    assert!(!state.selected);
+    swatch.reduce(&mut state, SwatchAction::ToggleSelected);
+    assert!(state.selected);
+}
+
+#[test]
+fn swatch_group_reducer_and_properties() {
+    let mut group = SwatchGroup;
+    let mut state = SwatchGroupState::new();
+    state
+        .items
+        .push(SwatchGroupItem::new("#ff0000", [1.0, 0.0, 0.0, 1.0]));
+    state
+        .items
+        .push(SwatchGroupItem::new("#00ff00", [0.0, 1.0, 0.0, 1.0]));
+
+    assert_eq!(state.swatch_size(Scale::Desktop), 32.0);
+    assert_eq!(state.swatch_size(Scale::Mobile), 40.0);
+
+    assert_eq!(state.selected, None);
+    group.reduce(&mut state, SwatchGroupAction::Select("#00ff00".to_string()));
+    assert_eq!(state.selected, Some("#00ff00".to_string()));
+    group.reduce(&mut state, SwatchGroupAction::ClearSelection);
+    assert_eq!(state.selected, None);
 }

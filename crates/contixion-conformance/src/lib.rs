@@ -15,7 +15,9 @@ use contixion_widgets::{
     Accordion, AccordionAction, AccordionState, ActionButton, ActionButtonAction,
     ActionButtonState, Avatar, AvatarAction, AvatarState, BadgeState, Breadcrumbs,
     BreadcrumbsAction, BreadcrumbsState, Button, ButtonAction, ButtonState, ButtonTreatment,
-    ButtonVariant, Card, CardAction, CardState, Checkbox, CheckboxAction, CheckboxState, Combobox,
+    ButtonVariant, Card, CardAction, CardState, Checkbox, CheckboxAction, CheckboxState, ColorArea,
+    ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction, ColorFieldState, ColorSlider,
+    ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, Combobox,
     ComboboxAction, ComboboxState, Dialog, DialogAction, DialogState, DividerState,
     FieldLabelState, HelpTextState, IconState, Link, LinkAction, LinkState, Menu, MenuAction,
     MenuState, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
@@ -23,7 +25,8 @@ use contixion_widgets::{
     ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
     ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState,
     Sidenav, SidenavAction, SidenavState, Size, Slider, SliderAction, SliderState, SplitView,
-    SplitViewAction, SplitViewState, StatusLightState, Switch, SwitchAction, SwitchState, Table,
+    SplitViewAction, SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup,
+    SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, Table,
     TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
     TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav,
     TopNavAction, TopNavState, Tray, TrayAction, TrayState,
@@ -973,6 +976,120 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
                     }
                 }
             }
+            "ColorArea" => {
+                let mut area = ColorArea;
+                let mut state = ColorAreaState::new();
+                for action_str in &b.sequence {
+                    if action_str == "SetCoordinates(0.5, 0.5)" {
+                        area.reduce(&mut state, ColorAreaAction::SetCoordinates(0.5, 0.5));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "x=0.5" && (state.x - 0.5).abs() > 0.001 {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: x=0.5, 実際: {}", state.x),
+                        });
+                    }
+                    if exp == "y=0.5" && (state.y - 0.5).abs() > 0.001 {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: y=0.5, 実際: {}", state.y),
+                        });
+                    }
+                }
+            }
+            "ColorSlider" => {
+                let mut slider = ColorSlider;
+                let mut state = ColorSliderState::new();
+                for action_str in &b.sequence {
+                    if action_str == "SetValue(0.75)" {
+                        slider.reduce(&mut state, ColorSliderAction::SetValue(0.75));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "value=0.75" && (state.value - 0.75).abs() > 0.001 {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: value=0.75, 実際: {}", state.value),
+                        });
+                    }
+                }
+            }
+            "ColorWheel" => {
+                let mut wheel = ColorWheel;
+                let mut state = ColorWheelState::new();
+                for action_str in &b.sequence {
+                    if action_str == "SetHue(180.0)" {
+                        wheel.reduce(&mut state, ColorWheelAction::SetHue(180.0));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "hue=180.0" && (state.hue - 180.0).abs() > 0.001 {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: hue=180.0, 実際: {}", state.hue),
+                        });
+                    }
+                }
+            }
+            "ColorField" => {
+                let mut field = ColorField;
+                let mut state = ColorFieldState::new();
+                for action_str in &b.sequence {
+                    if action_str == "SetColor(#ff0000)" {
+                        field.reduce(
+                            &mut state,
+                            ColorFieldAction::SetColor("#ff0000".to_string()),
+                        );
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "value=#ff0000" && state.value != "#ff0000" {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: value=#ff0000, 実際: {}", state.value),
+                        });
+                    }
+                }
+            }
+            "Swatch" => {
+                let mut swatch = Swatch;
+                let mut state = SwatchState::new([1.0, 0.0, 0.0, 1.0]);
+                for action_str in &b.sequence {
+                    if action_str == "ToggleSelected" {
+                        swatch.reduce(&mut state, SwatchAction::ToggleSelected);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected=true" && !state.selected {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: selected=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "SwatchGroup" => {
+                let mut group = SwatchGroup;
+                let mut state = SwatchGroupState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Select(#00ff00)" {
+                        group.reduce(&mut state, SwatchGroupAction::Select("#00ff00".to_string()));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected=#00ff00" && state.selected.as_deref() != Some("#00ff00") {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: selected=#00ff00, 実際: {:?}",
+                                state.selected
+                            ),
+                        });
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -1271,6 +1388,60 @@ pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
                     });
                 }
             }
+            "ColorArea" => {
+                let state = ColorAreaState::new();
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "寸法が不正です".to_string(),
+                    });
+                }
+            }
+            "ColorSlider" => {
+                let state = ColorSliderState::new();
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "寸法が不正です".to_string(),
+                    });
+                }
+            }
+            "ColorWheel" => {
+                let state = ColorWheelState::new();
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "寸法が不正です".to_string(),
+                    });
+                }
+            }
+            "ColorField" => {
+                let state = ColorFieldState::new();
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "Swatch" => {
+                let state = SwatchState::new([0.0, 0.0, 0.0, 1.0]);
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "寸法が不正です".to_string(),
+                    });
+                }
+            }
+            "SwatchGroup" => {
+                let state = SwatchGroupState::new();
+                let _node = state.layout_node();
+            }
             _ => {}
         }
     }
@@ -1327,6 +1498,13 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Table" => TableState::new(0).role(),
         "Tabs" => TabsState::new().role(),
         "TopNav" => TopNavState::new().role(),
+        // W5
+        "ColorArea" => ColorAreaState::new().role(),
+        "ColorSlider" => ColorSliderState::new().role(),
+        "ColorWheel" => ColorWheelState::new().role(),
+        "ColorField" => ColorFieldState::new().role(),
+        "Swatch" => SwatchState::new([0.0, 0.0, 0.0, 1.0]).role(),
+        "SwatchGroup" => SwatchGroupState::new().role(),
         _ => Role::Unknown,
     };
 
@@ -1655,6 +1833,39 @@ mod tests {
         ];
 
         for spec_name in &w4_specs {
+            let spec_path = root.join("spec").join(spec_name);
+            assert!(
+                spec_path.exists(),
+                "spec が存在しません: {}",
+                spec_path.display()
+            );
+            let res = run_spec_conformance(&spec_path);
+            assert!(
+                res.all_passed,
+                "コンポーネント {} の準拠テストが失敗しました: {:?}",
+                res.name, res
+            );
+        }
+    }
+
+    /// 全 W5 コンポーネントの 5 項目準拠テスト。
+    #[test]
+    fn w5_components_conformance() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        let w5_specs = [
+            "color-area.toml",
+            "color-slider.toml",
+            "color-wheel.toml",
+            "color-field.toml",
+            "swatch.toml",
+            "swatch-group.toml",
+        ];
+
+        for spec_name in &w5_specs {
             let spec_path = root.join("spec").join(spec_name);
             assert!(
                 spec_path.exists(),

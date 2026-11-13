@@ -52,6 +52,14 @@ pub mod table;
 pub mod tabs;
 pub mod top_nav;
 
+// W5
+pub mod color_area;
+pub mod color_field;
+pub mod color_slider;
+pub mod color_wheel;
+pub mod swatch;
+pub mod swatch_group;
+
 // W1 re-exports
 pub use action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 pub use badge::{BadgeState, BadgeVariant};
@@ -98,3 +106,11 @@ pub use split_view::{SplitView, SplitViewAction, SplitViewState};
 pub use table::{Table, TableAction, TableDensity, TableState};
 pub use tabs::{TabItem, Tabs, TabsAction, TabsState};
 pub use top_nav::{TopNav, TopNavAction, TopNavItem, TopNavState};
+
+// W5 re-exports
+pub use color_area::{ColorArea, ColorAreaAction, ColorAreaState};
+pub use color_field::{ColorField, ColorFieldAction, ColorFieldState};
+pub use color_slider::{ColorSlider, ColorSliderAction, ColorSliderState};
+pub use color_wheel::{ColorWheel, ColorWheelAction, ColorWheelState};
+pub use swatch::{Swatch, SwatchAction, SwatchState};
+pub use swatch_group::{SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState};

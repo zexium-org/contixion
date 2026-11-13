@@ -1,0 +1,46 @@
+[meta]
+component = "Swatch"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/swatch"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+
+[[dimensions]]
+size = "s"
+property = "size"
+token = "swatch-size-small"
+value_desktop = "24px"
+value_mobile = "30px"
+
+[[dimensions]]
+size = "m"
+property = "size"
+token = "swatch-size-medium"
+value_desktop = "32px"
+value_mobile = "40px"
+
+[[dimensions]]
+size = "l"
+property = "size"
+token = "swatch-size-large"
+value_desktop = "40px"
+value_mobile = "50px"
+
+[[colors]]
+variant = "default"
+treatment = "regular"
+state = "default"
+property = "border-color"
+token = "swatch-border-color"
+
+[[behaviors]]
+name = "toggle_selected"
+sequence = ["ToggleSelected"]
+expected = ["selected=true"]
+
+[[appearance]]
+name = "swatch_default"
+size = "m"
+
+[accessibility]
+role = "Button"
+focusable = true

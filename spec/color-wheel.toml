@@ -1,0 +1,38 @@
+[meta]
+component = "ColorWheel"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/color-wheel"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+
+[[dimensions]]
+size = "m"
+property = "width"
+token = "color-wheel-width"
+value_desktop = "192px"
+value_mobile = "240px"
+
+[[dimensions]]
+size = "m"
+property = "area-margin"
+token = "color-wheel-color-area-margin"
+value = "12px"
+
+[[colors]]
+variant = "default"
+treatment = "regular"
+state = "focus"
+property = "focus-indicator"
+token = "focus-indicator-color"
+
+[[behaviors]]
+name = "set_hue"
+sequence = ["SetHue(180.0)"]
+expected = ["hue=180.0"]
+
+[[appearance]]
+name = "color_wheel_default"
+size = "m"
+
+[accessibility]
+role = "Slider"
+focusable = true

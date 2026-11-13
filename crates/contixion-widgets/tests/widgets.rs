@@ -34,24 +34,18 @@ fn button_reducer_and_layout() {
     assert_eq!(state.corner_radius(Scale::Desktop), 16.0);
     assert_eq!(state.border_width(), 2.0);
 
-    // Initial state
     assert!(!state.hovered);
     assert!(!state.active);
 
-    // Hover
     btn.reduce(&mut state, ButtonAction::SetHovered(true));
     assert!(state.hovered);
 
-    // Active
     btn.reduce(&mut state, ButtonAction::SetActive(true));
     assert!(state.active);
 
-    // Disabled ignores actions
     state.disabled = true;
     btn.reduce(&mut state, ButtonAction::SetActive(false));
-    assert!(state.active); // unchanged because disabled
-
-    // Outline treatment
+    assert!(state.active);
     state.disabled = false;
     state.treatment = ButtonTreatment::Outline;
     let bg = state.background_color(Theme::Light, Scale::Desktop);
@@ -210,7 +204,7 @@ fn slider_reducer_and_clamping() {
     assert_eq!(state.value, 51.0);
 
     sl.reduce(&mut state, SliderAction::SetValue(150.0));
-    assert_eq!(state.value, 100.0); // clamped to max
+    assert_eq!(state.value, 100.0);
 }
 
 #[test]
@@ -480,7 +474,6 @@ fn split_view_reducer_and_position() {
     sv.reduce(&mut state, SplitViewAction::SetPosition(0.75));
     assert_eq!(state.position, 0.75);
 
-    // clamping
     sv.reduce(&mut state, SplitViewAction::SetPosition(1.5));
     assert_eq!(state.position, 1.0);
 }
@@ -564,7 +557,6 @@ fn color_area_reducer_and_properties() {
     assert_eq!(state.x, 0.5);
     assert_eq!(state.y, 0.75);
 
-    // Clamping
     area.reduce(&mut state, ColorAreaAction::SetCoordinates(1.5, -0.5));
     assert_eq!(state.x, 1.0);
     assert_eq!(state.y, 0.0);
@@ -583,7 +575,6 @@ fn color_slider_reducer_and_properties() {
     slider.reduce(&mut state, ColorSliderAction::SetValue(0.75));
     assert_eq!(state.value, 0.75);
 
-    // Clamping
     slider.reduce(&mut state, ColorSliderAction::SetValue(1.5));
     assert_eq!(state.value, 1.0);
 }
@@ -601,7 +592,6 @@ fn color_wheel_reducer_and_properties() {
     wheel.reduce(&mut state, ColorWheelAction::SetHue(180.0));
     assert_eq!(state.hue, 180.0);
 
-    // Wrapping around 360
     wheel.reduce(&mut state, ColorWheelAction::SetHue(400.0));
     assert_eq!(state.hue, 40.0);
 }

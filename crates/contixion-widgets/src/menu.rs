@@ -86,7 +86,6 @@ impl Reducer for Menu {
                         item.selected = i == idx;
                     }
                 } else if state.items.is_empty() {
-                    // 空メニューでの選択状態記録
                     state.selected_index = Some(idx);
                 }
                 Effect::none()

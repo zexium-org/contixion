@@ -53,7 +53,6 @@ struct GalleryApp {
     gpu: Option<(Renderer, Presenter)>,
     pointer: [f32; 2],
 
-    // W1 States
     button: ButtonState,
     action_button: ActionButtonState,
     icon: IconState,
@@ -64,7 +63,6 @@ struct GalleryApp {
     progress_bar: ProgressBarState,
     progress_circle: ProgressCircleState,
 
-    // W2 States
     text_field: TextFieldState,
     checkbox: CheckboxState,
     radio: RadioState,
@@ -75,7 +73,6 @@ struct GalleryApp {
     field_label: FieldLabelState,
     help_text: HelpTextState,
 
-    // W3 States
     overlay: OverlayState,
     popover: PopoverState,
     tooltip: TooltipState,
@@ -86,7 +83,6 @@ struct GalleryApp {
     toast: ToastState,
     tray: TrayState,
 
-    // W4 States
     accordion: AccordionState,
     avatar: AvatarState,
     breadcrumbs: BreadcrumbsState,
@@ -97,7 +93,6 @@ struct GalleryApp {
     tabs: TabsState,
     top_nav: TopNavState,
 
-    // W5 States
     color_area: ColorAreaState,
     color_slider: ColorSliderState,
     color_wheel: ColorWheelState,
@@ -231,7 +226,6 @@ impl GalleryApp {
         let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(bg_color));
         let root = tree.root();
 
-        // 1. Header Bar
         let header = tree.add(
             root,
             LayoutNode {
@@ -245,7 +239,6 @@ impl GalleryApp {
             }),
         );
 
-        // Stage Tabs (W1..W5)
         let stages = [Stage::W1, Stage::W2, Stage::W3, Stage::W4, Stage::W5];
         let tab_w = (win_w as f32 - 40.0 * sf) / 5.0;
         for (i, &st) in stages.iter().enumerate() {
@@ -272,7 +265,6 @@ impl GalleryApp {
             );
         }
 
-        // 2. Main Grid: 9 (or 6) Cards
         let items_data = self.current_stage_items();
         let cols = 3;
         let pad_x = 24.0 * sf;
@@ -302,7 +294,6 @@ impl GalleryApp {
                 },
             );
 
-            // Inner visual preview block
             let preview_node = match *preview_shape {
                 "circle" => Paint {
                     corner_radius: [14.0 * sf; 4],
@@ -344,7 +335,6 @@ impl GalleryApp {
             );
         }
 
-        // 3. Footer Bar
         let footer_y = (win_h as f32 - 40.0 * sf).max(0.0);
         let footer = tree.add(
             root,
@@ -363,11 +353,9 @@ impl GalleryApp {
             return;
         };
 
-        // Text shaping & labels
         self.scene.clear();
         let clip = [0.0, 0.0, win_w as f32, win_h as f32];
 
-        // Header labels
         for (i, &st) in stages.iter().enumerate() {
             let active = st == self.stage;
             let label = match st {
@@ -400,14 +388,12 @@ impl GalleryApp {
             }
         }
 
-        // Card labels
         for (idx, (name, role_name, token_info, _, _)) in items_data.iter().enumerate() {
             let r = idx / cols;
             let c = idx % cols;
             let x = pad_x + (c as f32) * (card_w + gap);
             let y = pad_y + (r as f32) * (card_h + gap);
 
-            // Title
             let style_title = TextStyle {
                 size: 15.0 * sf,
                 weight: 700.0,
@@ -423,7 +409,6 @@ impl GalleryApp {
                 );
             }
 
-            // Subtitle: Role & Token
             let sub = format!("Role: {} | {}", role_name, token_info);
             let style_sub = TextStyle {
                 size: 11.0 * sf,
@@ -441,7 +426,6 @@ impl GalleryApp {
             }
         }
 
-        // Footer instructions
         let help = "Keys: [1..5] / [Arrow Left/Right]: 段階切替 | [T]: Theme (Light/Dark) | [Click]: 各ウィジェット状態トグル";
         let style_help = TextStyle {
             size: 12.0 * sf,
@@ -796,7 +780,6 @@ impl GalleryApp {
     }
 
     fn on_click(&mut self, _x: f32, _y: f32) {
-        // Toggle/Cycle representative states
         match self.stage {
             Stage::W1 => {
                 Button.reduce(&mut self.button, ButtonAction::Click);
@@ -886,7 +869,6 @@ impl Handler for GalleryApp {
             } => {
                 let [x, y] = self.pointer;
                 let sf = window.scale_factor() as f32;
-                // Header tab click?
                 if y <= 60.0 * sf {
                     let [win_w, _] = window.size();
                     let tab_w = (win_w as f32 - 40.0 * sf) / 5.0;

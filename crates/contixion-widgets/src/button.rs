@@ -319,9 +319,7 @@ impl Reducer for Button {
             ButtonAction::SetHovered(h) => state.hovered = h,
             ButtonAction::SetFocused(f) => state.focused = f,
             ButtonAction::SetActive(a) => state.active = a,
-            ButtonAction::Click => {
-                // Click action
-            }
+            ButtonAction::Click => {}
         }
 
         Effect::none()

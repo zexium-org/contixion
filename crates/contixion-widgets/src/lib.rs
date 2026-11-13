@@ -7,7 +7,6 @@
 //!   W4: Tabs, Accordion, Sidenav, TopNav, Breadcrumbs, SplitView, Table, Card, Avatar
 //!   W5: ColorArea, ColorSlider, ColorWheel, ColorField, Swatch, SwatchGroup
 
-// W1
 pub mod action_button;
 pub mod badge;
 pub mod button;
@@ -19,7 +18,6 @@ pub mod progress_bar;
 pub mod progress_circle;
 pub mod status_light;
 
-// W2
 pub mod checkbox;
 pub mod field_label;
 pub mod help_text;
@@ -30,7 +28,6 @@ pub mod slider;
 pub mod switch;
 pub mod text_field;
 
-// W3
 pub mod combobox;
 pub mod dialog;
 pub mod menu;
@@ -41,7 +38,6 @@ pub mod toast;
 pub mod tooltip;
 pub mod tray;
 
-// W4
 pub mod accordion;
 pub mod avatar;
 pub mod breadcrumbs;
@@ -52,7 +48,6 @@ pub mod table;
 pub mod tabs;
 pub mod top_nav;
 
-// W5
 pub mod color_area;
 pub mod color_field;
 pub mod color_slider;
@@ -60,7 +55,6 @@ pub mod color_wheel;
 pub mod swatch;
 pub mod swatch_group;
 
-// W1 re-exports
 pub use action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 pub use badge::{BadgeState, BadgeVariant};
 pub use button::{
@@ -74,7 +68,6 @@ pub use progress_bar::{ProgressBar, ProgressBarAction, ProgressBarState};
 pub use progress_circle::{ProgressCircle, ProgressCircleAction, ProgressCircleState};
 pub use status_light::{StatusLightState, StatusLightVariant};
 
-// W2 re-exports
 pub use checkbox::{Checkbox, CheckboxAction, CheckboxState};
 pub use field_label::{FieldLabel, FieldLabelAction, FieldLabelState, SideAligned};
 pub use help_text::{HelpText, HelpTextAction, HelpTextState, HelpTextVariant};
@@ -85,7 +78,6 @@ pub use slider::{Slider, SliderAction, SliderState};
 pub use switch::{Switch, SwitchAction, SwitchState};
 pub use text_field::{TextField, TextFieldAction, TextFieldState};
 
-// W3 re-exports
 pub use combobox::{Combobox, ComboboxAction, ComboboxState};
 pub use dialog::{Dialog, DialogAction, DialogState};
 pub use menu::{Menu, MenuAction, MenuItemData, MenuState};
@@ -96,7 +88,6 @@ pub use toast::{Toast, ToastAction, ToastState};
 pub use tooltip::{Tooltip, TooltipAction, TooltipPlacement, TooltipState};
 pub use tray::{Tray, TrayAction, TrayState};
 
-// W4 re-exports
 pub use accordion::{Accordion, AccordionAction, AccordionItem, AccordionState};
 pub use avatar::{Avatar, AvatarAction, AvatarSize, AvatarState};
 pub use breadcrumbs::{BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState};
@@ -107,7 +98,6 @@ pub use table::{Table, TableAction, TableDensity, TableState};
 pub use tabs::{TabItem, Tabs, TabsAction, TabsState};
 pub use top_nav::{TopNav, TopNavAction, TopNavItem, TopNavState};
 
-// W5 re-exports
 pub use color_area::{ColorArea, ColorAreaAction, ColorAreaState};
 pub use color_field::{ColorField, ColorFieldAction, ColorFieldState};
 pub use color_slider::{ColorSlider, ColorSliderAction, ColorSliderState};

@@ -1,5 +1,3 @@
-# contixion 準拠対象一覧 (CONFORMANCE.toml)
-# SWC 固定バージョンの全コンポーネント一覧と準拠段階を記録する。
 
 [meta]
 swc_version = "1.12.6"

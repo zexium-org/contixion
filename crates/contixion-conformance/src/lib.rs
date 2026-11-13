@@ -1111,7 +1111,6 @@ pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
             continue;
         }
 
-        // 構造レイアウト検証
         match spec.meta.component.as_str() {
             "Button" => {
                 let mut state = ButtonState::new("Test");
@@ -1458,7 +1457,6 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
     };
 
     let actual_role = match spec.meta.component.as_str() {
-        // W1
         "Button" => ButtonState::new("Test").accesskit_role(),
         "ActionButton" => ActionButtonState::new().accesskit_role(),
         "Icon" => IconState::new("test").with_label("Label").accesskit_role(),
@@ -1468,7 +1466,6 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Badge" => BadgeState::new("Test").accesskit_role(),
         "ProgressBar" => ProgressBarState::new().accesskit_role(),
         "ProgressCircle" => ProgressCircleState::new().accesskit_role(),
-        // W2
         "Checkbox" => CheckboxState::new("Test").role(),
         "Radio" => RadioState::new("Test").role(),
         "Switch" => SwitchState::new("Test").role(),
@@ -1478,7 +1475,6 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "NumberField" => NumberFieldState::new(None).role(),
         "FieldLabel" => FieldLabelState::new("Test").role(),
         "HelpText" => HelpTextState::new("Test").role(),
-        // W3
         "Overlay" => OverlayState::new().role(),
         "Popover" => PopoverState::new().role(),
         "Tooltip" => TooltipState::new("Tip").role(),
@@ -1488,7 +1484,6 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Dialog" => DialogState::new("Title").role(),
         "Toast" => ToastState::new("Msg").role(),
         "Tray" => TrayState::new().role(),
-        // W4
         "Accordion" => AccordionState::new().role(),
         "Avatar" => AvatarState::new().role(),
         "Breadcrumbs" => BreadcrumbsState::new().role(),
@@ -1498,7 +1493,6 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Table" => TableState::new(0).role(),
         "Tabs" => TabsState::new().role(),
         "TopNav" => TopNavState::new().role(),
-        // W5
         "ColorArea" => ColorAreaState::new().role(),
         "ColorSlider" => ColorSliderState::new().role(),
         "ColorWheel" => ColorWheelState::new().role(),

@@ -467,7 +467,6 @@ token = "workflow-icon-size-300"
 value_desktop = "26px"
 value_mobile = "30px"
 
-# --- Colors (§3) ---
 [[colors]]
 variant = "accent"
 treatment = "fill"
@@ -552,7 +551,6 @@ state = "default"
 property = "border-color"
 token = "gray-300"
 
-# --- Behaviors (§3) ---
 [[behaviors]]
 name = "click_when_enabled"
 sequence = ["SetHovered(true)", "SetActive(true)", "Click", "SetActive(false)"]
@@ -564,7 +562,6 @@ initial = { disabled = "true" }
 sequence = ["SetHovered(true)", "SetActive(true)", "Click"]
 expected = ["hovered=false", "active=false"]
 
-# --- Appearance (§3) ---
 [[appearance]]
 name = "button_m_accent_fill"
 size = "m"
@@ -579,7 +576,6 @@ variant = "secondary"
 treatment = "outline"
 max_diff = 0.001
 
-# --- Accessibility (§3, §9) ---
 [accessibility]
 role = "Button"
 focusable = true

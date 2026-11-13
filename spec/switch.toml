@@ -1,0 +1,117 @@
+[meta]
+component = "Switch"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/switch"
+source_css = "spectrum-switch.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "s"
+property = "height"
+token = "component-height-75"
+value_desktop = "24px"
+value_mobile = "30px"
+
+[[dimensions]]
+size = "s"
+property = "control-width"
+token = "switch-control-width-small"
+value_desktop = "22px"
+value_mobile = "30px"
+
+[[dimensions]]
+size = "s"
+property = "control-height"
+token = "switch-control-height-small"
+value_desktop = "14px"
+value_mobile = "18px"
+
+[[dimensions]]
+size = "m"
+property = "height"
+token = "component-height-100"
+value_desktop = "32px"
+value_mobile = "40px"
+
+[[dimensions]]
+size = "m"
+property = "control-width"
+token = "switch-control-width-medium"
+value_desktop = "26px"
+value_mobile = "34px"
+
+[[dimensions]]
+size = "m"
+property = "control-height"
+token = "switch-control-height-medium"
+value_desktop = "16px"
+value_mobile = "20px"
+
+[[dimensions]]
+size = "l"
+property = "height"
+token = "component-height-200"
+value_desktop = "40px"
+value_mobile = "50px"
+
+[[dimensions]]
+size = "l"
+property = "control-width"
+token = "switch-control-width-large"
+value_desktop = "30px"
+value_mobile = "38px"
+
+[[dimensions]]
+size = "l"
+property = "control-height"
+token = "switch-control-height-large"
+value_desktop = "18px"
+value_mobile = "22px"
+
+[[dimensions]]
+size = "xl"
+property = "height"
+token = "component-height-300"
+value_desktop = "48px"
+value_mobile = "60px"
+
+[[dimensions]]
+size = "xl"
+property = "control-width"
+token = "switch-control-width-extra-large"
+value_desktop = "34px"
+value_mobile = "46px"
+
+[[dimensions]]
+size = "xl"
+property = "control-height"
+token = "switch-control-height-extra-large"
+value_desktop = "20px"
+value_mobile = "26px"
+
+[[colors]]
+property = "label"
+token = "neutral-content-color-default"
+
+[[colors]]
+property = "label-disabled"
+token = "disabled-content-color"
+
+[[colors]]
+property = "selected-emphasized"
+token = "accent-color-900"
+
+[[behaviors]]
+name = "toggle_switch"
+sequence = ["Toggle"]
+expected = ["checked=true"]
+
+[[appearance]]
+name = "switch_default_m"
+size = "m"
+max_diff = 0.001
+
+[accessibility]
+role = "Switch"
+focusable = true

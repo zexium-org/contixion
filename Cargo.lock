@@ -846,6 +846,7 @@ dependencies = [
  "accesskit",
  "contixion-core",
  "contixion-layout",
+ "contixion-platform",
  "contixion-tokens",
 ]
 

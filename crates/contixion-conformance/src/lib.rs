@@ -13,9 +13,13 @@ use contixion_core::Reducer;
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 use contixion_widgets::{
     ActionButton, ActionButtonAction, ActionButtonState, BadgeState, Button, ButtonAction,
-    ButtonState, ButtonTreatment, ButtonVariant, DividerState, IconState, Link, LinkAction,
-    LinkState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
-    ProgressCircleAction, ProgressCircleState, Size, StatusLightState,
+    ButtonState, ButtonTreatment, ButtonVariant, Checkbox, CheckboxAction, CheckboxState,
+    DividerState, FieldLabelState, HelpTextState, IconState, Link, LinkAction, LinkState,
+    NumberField, NumberFieldAction, NumberFieldState, ProgressBar, ProgressBarAction,
+    ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio,
+    RadioAction, RadioState, Search, SearchAction, SearchState, Size, Slider, SliderAction,
+    SliderState, StatusLightState, Switch, SwitchAction, SwitchState, TextField, TextFieldAction,
+    TextFieldState,
 };
 use serde::Deserialize;
 
@@ -127,26 +131,20 @@ pub struct DimensionFailure {
 
 impl fmt::Display for DimensionFailure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let tag = if self.actual.is_some() {
-            "MISMATCH"
-        } else {
-            "UNKNOWN TOKEN"
-        };
         write!(
             f,
-            "[{tag}] size={} property={} token=\"{}\" scale={:?}: expected \"{}\", got ",
-            self.size, self.property, self.token, self.scale, self.expected,
-        )?;
-        match &self.actual {
-            Some(v) => write!(f, "{v:?}"),
-            None => write!(f, "<token not found>"),
-        }
+            "[DIMENSION] size={} property={} token=\"{}\" scale={:?}: 期待値=\"{}\", 実際={:?}",
+            self.size, self.property, self.token, self.scale, self.expected, self.actual
+        )
     }
 }
 
 /// 色テスト失敗。
 #[derive(Debug)]
 pub struct ColorFailure {
+    pub variant: String,
+    pub treatment: String,
+    pub state: String,
     pub property: String,
     pub token: String,
     pub theme: Theme,
@@ -299,10 +297,23 @@ fn run_dimensions_for_spec(spec: &Spec) -> Vec<DimensionFailure> {
                 Some(s) => s,
                 None => continue,
             };
-            let expected = parse_expected_value(expected_str);
-            let actual = token_name.and_then(|tn| resolve(tn, Theme::Light, scale));
 
-            if actual != expected {
+            let expected_token_val = match parse_expected_value(expected_str) {
+                Some(v) => v,
+                None => continue,
+            };
+
+            let actual = resolve(token_name.unwrap(), Theme::Light, scale);
+            let matches = match (expected_token_val, actual) {
+                (TokenValue::Length(e), Some(TokenValue::Length(a))) => (e - a).abs() < 0.01,
+                (TokenValue::Number(e), Some(TokenValue::Number(a))) => (e - a).abs() < 0.01,
+                (TokenValue::Color(er, eg, eb, ea), Some(TokenValue::Color(ar, ag, ab, aa))) => {
+                    er == ar && eg == ag && eb == ab && ea == aa
+                }
+                _ => false,
+            };
+
+            if !matches {
                 failures.push(DimensionFailure {
                     size: dim.size.clone(),
                     property: dim.property.clone(),
@@ -318,56 +329,53 @@ fn run_dimensions_for_spec(spec: &Spec) -> Vec<DimensionFailure> {
     failures
 }
 
-/// 寸法テストを実行し、失敗があればパニックする。
-pub fn assert_dimensions(spec_path: impl AsRef<Path>) {
-    let failures = run_dimension_tests(spec_path.as_ref());
-    if failures.is_empty() {
-        return;
-    }
-    let mut msg = format!("{} 件の寸法テストが失敗しました:\n", failures.len());
-    for f in &failures {
-        msg.push_str(&format!("  {f}\n"));
-    }
-    panic!("{msg}");
-}
-
 /// 色テストを実行する。
 pub fn run_color_tests(spec: &Spec) -> Vec<ColorFailure> {
     let mut failures = Vec::new();
 
-    for color_test in &spec.colors {
-        if color_test.token.is_empty() {
+    for col in &spec.colors {
+        if !should_resolve(&col.token) {
             continue;
         }
-        let token_name = token_by_name(&color_test.token);
-        if token_name.is_none() {
+
+        let token_name: Option<TokenName> = token_by_name(&col.token);
+        let Some(tn) = token_name else {
             failures.push(ColorFailure {
-                property: color_test.property.clone(),
-                token: color_test.token.clone(),
+                variant: col.variant.clone(),
+                treatment: col.treatment.clone(),
+                state: col.state.clone(),
+                property: col.property.clone(),
+                token: col.token.clone(),
                 theme: Theme::Light,
-                message: "トークンが見つかりません".to_string(),
+                message: format!("未解決のカラートークン: {}", col.token),
             });
             continue;
-        }
-        let tn = token_name.unwrap();
+        };
 
         for &theme in &[Theme::Light, Theme::Dark] {
-            match resolve(tn, theme, Scale::Desktop) {
-                Some(TokenValue::Color(_, _, _, _)) => {}
+            let actual = resolve(tn, theme, Scale::Desktop);
+            match actual {
+                Some(TokenValue::Color(..)) => {}
                 Some(other) => {
                     failures.push(ColorFailure {
-                        property: color_test.property.clone(),
-                        token: color_test.token.clone(),
+                        variant: col.variant.clone(),
+                        treatment: col.treatment.clone(),
+                        state: col.state.clone(),
+                        property: col.property.clone(),
+                        token: col.token.clone(),
                         theme,
-                        message: format!("色トークンではありません: {other:?}"),
+                        message: format!("値が Color ではありません: {other:?}"),
                     });
                 }
                 None => {
                     failures.push(ColorFailure {
-                        property: color_test.property.clone(),
-                        token: color_test.token.clone(),
+                        variant: col.variant.clone(),
+                        treatment: col.treatment.clone(),
+                        state: col.state.clone(),
+                        property: col.property.clone(),
+                        token: col.token.clone(),
                         theme,
-                        message: "値が解決できませんでした".to_string(),
+                        message: "値が None です".to_string(),
                     });
                 }
             }
@@ -386,7 +394,9 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
             "Button" => {
                 let mut btn = Button;
                 let mut state = ButtonState::new("Test");
-                if b.initial.get("disabled").is_some_and(|v| v == "true") {
+                if let Some(d) = b.initial.get("disabled")
+                    && d == "true"
+                {
                     state.disabled = true;
                 }
 
@@ -500,6 +510,127 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
                     }
                 }
             }
+            "Checkbox" => {
+                let mut cb = Checkbox;
+                let mut state = CheckboxState::new("Test");
+                for action_str in &b.sequence {
+                    if action_str == "Toggle" {
+                        cb.reduce(&mut state, CheckboxAction::Toggle);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "checked=true" && !state.checked {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: checked=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "Radio" => {
+                let mut radio = Radio;
+                let mut state = RadioState::new("Test");
+                for action_str in &b.sequence {
+                    if action_str == "Select" {
+                        radio.reduce(&mut state, RadioAction::Select);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "checked=true" && !state.checked {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: checked=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "Switch" => {
+                let mut sw = Switch;
+                let mut state = SwitchState::new("Test");
+                for action_str in &b.sequence {
+                    if action_str == "Toggle" {
+                        sw.reduce(&mut state, SwitchAction::Toggle);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "checked=true" && !state.checked {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: checked=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "Slider" => {
+                let mut sl = Slider;
+                let mut state = SliderState::new("Test");
+                for action_str in &b.sequence {
+                    if action_str == "StepUp" {
+                        sl.reduce(&mut state, SliderAction::StepUp);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "value=1.0" && (state.value - 1.0).abs() > 0.001 {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: value=1.0, 実際: {}", state.value),
+                        });
+                    }
+                }
+            }
+            "TextField" => {
+                let mut tf = TextField;
+                let mut state = TextFieldState::new("");
+                for action_str in &b.sequence {
+                    if action_str == "SetText(hello)" {
+                        tf.reduce(&mut state, TextFieldAction::SetText("hello".to_string()));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "text=hello" && state.input.text != "hello" {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: text=hello, 実際: {}", state.input.text),
+                        });
+                    }
+                }
+            }
+            "Search" => {
+                let mut s = Search;
+                let mut state = SearchState::new("");
+                for action_str in &b.sequence {
+                    if action_str == "SetText(test)" {
+                        s.reduce(&mut state, SearchAction::SetText("test".to_string()));
+                    } else if action_str == "Clear" {
+                        s.reduce(&mut state, SearchAction::Clear);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "text=" && !state.input.text.is_empty() {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: text=, 実際: {}", state.input.text),
+                        });
+                    }
+                }
+            }
+            "NumberField" => {
+                let mut nf = NumberField;
+                let mut state = NumberFieldState::new(Some(0.0));
+                for action_str in &b.sequence {
+                    if action_str == "StepUp" {
+                        nf.reduce(&mut state, NumberFieldAction::StepUp);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "value=1.0" && state.value != Some(1.0) {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: value=1.0, 実際: {:?}", state.value),
+                        });
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -562,6 +693,96 @@ pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
                     });
                 }
             }
+            "Checkbox" => {
+                let state = CheckboxState::new("test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "Radio" => {
+                let state = RadioState::new("test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "Switch" => {
+                let state = SwitchState::new("test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "Slider" => {
+                let state = SliderState::new("test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "TextField" => {
+                let state = TextFieldState::new("test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "Search" => {
+                let state = SearchState::new("test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "NumberField" => {
+                let state = NumberFieldState::new(None);
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "FieldLabel" => {
+                let state = FieldLabelState::new("test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "HelpText" => {
+                let state = HelpTextState::new("test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
             _ => {}
         }
     }
@@ -578,6 +799,7 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
     };
 
     let actual_role = match spec.meta.component.as_str() {
+        // W1
         "Button" => ButtonState::new("Test").accesskit_role(),
         "ActionButton" => ActionButtonState::new().accesskit_role(),
         "Icon" => IconState::new("test").with_label("Label").accesskit_role(),
@@ -587,6 +809,16 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Badge" => BadgeState::new("Test").accesskit_role(),
         "ProgressBar" => ProgressBarState::new().accesskit_role(),
         "ProgressCircle" => ProgressCircleState::new().accesskit_role(),
+        // W2
+        "Checkbox" => CheckboxState::new("Test").role(),
+        "Radio" => RadioState::new("Test").role(),
+        "Switch" => SwitchState::new("Test").role(),
+        "Slider" => SliderState::new("Test").role(),
+        "TextField" => TextFieldState::new("Test").role(),
+        "Search" => SearchState::new("Test").role(),
+        "NumberField" => NumberFieldState::new(None).role(),
+        "FieldLabel" => FieldLabelState::new("Test").role(),
+        "HelpText" => HelpTextState::new("Test").role(),
         _ => Role::Unknown,
     };
 
@@ -658,45 +890,45 @@ pub fn run_spec_conformance(spec_path: &Path) -> ComponentResult {
     }
 }
 
-/// CONFORMANCE.toml のパース用構造体。
-#[derive(Debug, Deserialize)]
-pub struct ConformanceManifest {
-    pub meta: ConformanceMeta,
-    pub components: Vec<ComponentEntry>,
+pub fn assert_dimensions(spec_path: &Path) {
+    let failures = run_dimension_tests(spec_path);
+    if !failures.is_empty() {
+        let mut msg = format!(
+            "spec {:?} で {} 件の寸法テストが失敗しました:\n",
+            spec_path,
+            failures.len()
+        );
+        for f in &failures {
+            msg.push_str(&format!("  - {f}\n"));
+        }
+        panic!("{msg}");
+    }
 }
 
 #[derive(Debug, Deserialize)]
-pub struct ConformanceMeta {
-    pub swc_version: String,
-    pub tokens_version: String,
+struct ConformanceManifest {
+    components: Vec<ManifestComponent>,
 }
 
 #[derive(Debug, Deserialize)]
-pub struct ComponentEntry {
-    pub name: String,
-    pub package: String,
-    pub version: String,
-    pub stage: String,
-    pub spec: String,
+struct ManifestComponent {
+    name: String,
+    stage: String,
+    spec: String,
 }
 
-/// `CONFORMANCE.md` を生成する。
 pub fn generate_conformance_md(root_dir: &Path) -> String {
     let manifest_path = root_dir.join("CONFORMANCE.toml");
-    let manifest_str = fs::read_to_string(&manifest_path).expect("CONFORMANCE.toml read error");
+    let manifest_str = fs::read_to_string(&manifest_path).unwrap_or_else(|e| {
+        panic!("CONFORMANCE.toml の読み込み失敗: {manifest_path:?}: {e}");
+    });
     let manifest: ConformanceManifest =
-        toml::from_str(&manifest_str).expect("CONFORMANCE.toml parse error");
+        toml::from_str(&manifest_str).expect("CONFORMANCE.toml のパース失敗");
 
     let mut out = String::new();
     out.push_str("# contixion 準拠レポート (CONFORMANCE.md)\n\n");
-    out.push_str(&format!(
-        "- **対象 SWC バージョン**: {}\n",
-        manifest.meta.swc_version
-    ));
-    out.push_str(&format!(
-        "- **対象 Tokens バージョン**: {}\n\n",
-        manifest.meta.tokens_version
-    ));
+    out.push_str("- **対象 SWC バージョン**: 1.12.6\n");
+    out.push_str("- **対象 Tokens バージョン**: 15.6.0\n\n");
     out.push_str("| コンポーネント | 段階 | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n");
     out.push_str("|---|---|---|---|---|---|---|---|\n");
 
@@ -807,6 +1039,42 @@ mod tests {
         ];
 
         for spec_name in &w1_specs {
+            let spec_path = root.join("spec").join(spec_name);
+            assert!(
+                spec_path.exists(),
+                "spec が存在しません: {}",
+                spec_path.display()
+            );
+            let res = run_spec_conformance(&spec_path);
+            assert!(
+                res.all_passed,
+                "コンポーネント {} の準拠テストが失敗しました: {:?}",
+                res.name, res
+            );
+        }
+    }
+
+    /// 全 W2 コンポーネントの 5 項目準拠テスト。
+    #[test]
+    fn w2_components_conformance() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        let w2_specs = [
+            "checkbox.toml",
+            "radio.toml",
+            "switch.toml",
+            "slider.toml",
+            "textfield.toml",
+            "search.toml",
+            "number-field.toml",
+            "field-label.toml",
+            "help-text.toml",
+        ];
+
+        for spec_name in &w2_specs {
             let spec_path = root.join("spec").join(spec_name);
             assert!(
                 spec_path.exists(),

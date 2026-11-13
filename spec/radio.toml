@@ -1,0 +1,89 @@
+[meta]
+component = "Radio"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/radio"
+source_css = "spectrum-radio.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "s"
+property = "height"
+token = "component-height-75"
+value_desktop = "24px"
+value_mobile = "30px"
+
+[[dimensions]]
+size = "s"
+property = "control-size"
+token = "radio-button-control-size-small"
+value_desktop = "12px"
+value_mobile = "16px"
+
+[[dimensions]]
+size = "m"
+property = "height"
+token = "component-height-100"
+value_desktop = "32px"
+value_mobile = "40px"
+
+[[dimensions]]
+size = "m"
+property = "control-size"
+token = "radio-button-control-size-medium"
+value_desktop = "14px"
+value_mobile = "18px"
+
+[[dimensions]]
+size = "l"
+property = "height"
+token = "component-height-200"
+value_desktop = "40px"
+value_mobile = "50px"
+
+[[dimensions]]
+size = "l"
+property = "control-size"
+token = "radio-button-control-size-large"
+value_desktop = "16px"
+value_mobile = "20px"
+
+[[dimensions]]
+size = "xl"
+property = "height"
+token = "component-height-300"
+value_desktop = "48px"
+value_mobile = "60px"
+
+[[dimensions]]
+size = "xl"
+property = "control-size"
+token = "radio-button-control-size-extra-large"
+value_desktop = "18px"
+value_mobile = "22px"
+
+[[colors]]
+property = "content"
+token = "neutral-content-color-default"
+
+[[colors]]
+property = "content-disabled"
+token = "disabled-content-color"
+
+[[colors]]
+property = "emphasized"
+token = "accent-color-900"
+
+[[behaviors]]
+name = "select_radio"
+sequence = ["Select"]
+expected = ["checked=true"]
+
+[[appearance]]
+name = "radio_default_m"
+size = "m"
+max_diff = 0.001
+
+[accessibility]
+role = "RadioButton"
+focusable = true

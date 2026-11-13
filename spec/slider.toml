@@ -1,0 +1,85 @@
+[meta]
+component = "Slider"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/slider"
+source_css = "spectrum-slider.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "s"
+property = "handle-size"
+token = "slider-handle-size-small"
+value_desktop = "14px"
+value_mobile = "18px"
+
+[[dimensions]]
+size = "s"
+property = "control-height"
+token = "slider-control-height-small"
+value_desktop = "14px"
+value_mobile = "18px"
+
+[[dimensions]]
+size = "m"
+property = "handle-size"
+token = "slider-handle-size-medium"
+value_desktop = "16px"
+value_mobile = "20px"
+
+[[dimensions]]
+size = "m"
+property = "control-height"
+token = "slider-control-height-medium"
+value_desktop = "16px"
+value_mobile = "20px"
+
+[[dimensions]]
+size = "l"
+property = "handle-size"
+token = "slider-handle-size-large"
+value_desktop = "18px"
+value_mobile = "22px"
+
+[[dimensions]]
+size = "l"
+property = "control-height"
+token = "slider-control-height-large"
+value_desktop = "18px"
+value_mobile = "22px"
+
+[[dimensions]]
+size = "xl"
+property = "handle-size"
+token = "slider-handle-size-extra-large"
+value_desktop = "20px"
+value_mobile = "26px"
+
+[[dimensions]]
+size = "xl"
+property = "control-height"
+token = "slider-control-height-extra-large"
+value_desktop = "20px"
+value_mobile = "26px"
+
+[[colors]]
+property = "label"
+token = "neutral-content-color-default"
+
+[[colors]]
+property = "label-disabled"
+token = "disabled-content-color"
+
+[[behaviors]]
+name = "step_slider"
+sequence = ["StepUp"]
+expected = ["value=1.0"]
+
+[[appearance]]
+name = "slider_default_m"
+size = "m"
+max_diff = 0.001
+
+[accessibility]
+role = "Slider"
+focusable = true

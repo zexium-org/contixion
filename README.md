@@ -1,28 +1,30 @@
+<p align="center">
+    <img src="assets/contixion.svg" alt="Contixion Logo" width="128">
+</p>
+
 <h1 align="center">contixion</h1>
 
 <p align="center">
-  <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.80%2B-orange.svg" alt="Rust"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-LGPL--3.0--or--later-blue.svg" alt="License: LGPL-3.0-or-later"></a>
-  <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum%20v1.12.6-39%2F39%20Passed-success.svg" alt="Spectrum Conformance"></a>
+    <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.80%2B-black.svg?style=for-the-badge" alt="Rust"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-LGPL--3.0--or--later-black.svg?style=for-the-badge" alt="License: LGPL-3.0-or-later"></a>
+    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum%20v1.12.6-39%2F39%20Passed-black.svg?style=for-the-badge" alt="Spectrum Conformance"></a>
 </p>
 
-**contixion** は、予測可能性・超高速描画・高アクセシビリティを追求した、Rust 製の次世代宣言的 GUI フレームワークです。
+**contixion** は、予測可能性・高速描画・高アクセシビリティを追求した、Rust 製の宣言的 GUI フレームワークです。
 
 DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックを完全に排除** し、The Composable Architecture (TCA)、GPU Compute Shader レイアウト、システムフォント シェーピング、ネイティブ IME、そして AccessKit を統合したピュア Rust アーキテクチャを採用しています。
 
-UI デザインシステムには **Adobe Spectrum Web Components (v1.12.6)** および **Spectrum Tokens (v15.6.0)** を採用し、全 39 種類の UI コンポーネントについて、トークン・レイアウト・状態遷移（Reducer）・アクセシビリティセマンティクスの全 5 項目で完全適合（100% 合格）を達成しています。
+デフォルトの UI デザインシステムには **Adobe Spectrum Web Components (v1.12.6)** および **Spectrum Tokens (v15.6.0)** を採用し、全 39 種類の UI コンポーネントについて、トークン・レイアウト・状態遷移・アクセシビリティセマンティクスの全 5 項目で完全適合を達成しています。
 
----
-
-## 主な特徴 (Features)
+## 主な特徴
 
 ### 1. The Composable Architecture (TCA) による純粋な状態管理
 - `State`（不変の状態値）、`Action`（意図を表すイベント列挙型）、`Reducer`（純粋関数による遷移）、`Effect`（副作用）の単方向データフロー。
 - スコープによる状態・アクションの局所化・親子結合。
-- 非同期タスクのデバウンス（タイピング待ち合わせ等）、キャンセル、逐次・並列実行のランタイム保証。
+- 非同期タスクのデバウンス、キャンセル、逐次・並列実行のランタイム保証。
 
-### 2. Adobe Spectrum 準拠の全 39 ウィジェット (All 39 Widgets)
-5 段階の移行ステージ（W1〜W5）を経て、主要な Spectrum コンポーネントをすべて網羅しています。
+### 2. Adobe Spectrum 準拠の全 39 ウィジェット
+主要な Spectrum コンポーネントをすべて網羅しています。
 詳細は [CONFORMANCE.md](CONFORMANCE.md) をご参照ください。
 
 - **W1 (Core / Actions / Status)**: `Button`, `ActionButton`, `Icon`, `Divider`, `Link`, `StatusLight`, `Badge`, `ProgressBar`, `ProgressCircle`
@@ -32,30 +34,28 @@ UI デザインシステムには **Adobe Spectrum Web Components (v1.12.6)** �
 - **W5 (Color Widgets)**: `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorField`, `Swatch`, `SwatchGroup`
 
 ### 3. GPU レンダリング & Compute Shader レイアウト
-- `wgpu` によるクロスプラットフォーム（Vulkan / Metal / DirectX 12）ハードウェアアクセラレーション。
+- `wgpu` によるクロスプラットフォームハードウェアアクセラレーション。
 - GPU Compute Shader による高速並列 UI レイアウトツリー評価。
-- 角丸（Corner Radius）、枠線（Border）、ソリッドカラー、テキストクリッピングの単一バッチ描画パイプライン。
+- 角丸、枠線、ソリッドカラー、テキストクリッピングの単一バッチ描画パイプライン。
 
 ### 4. 高度なテキストパイプライン & システムフォント解決
-- `fontique` による OS ネイティブ システムフォント（日本語・欧文等）の動的解決とフォールバック。
+- `fontique` による OS ネイティブ システムフォントの動的解決とフォールバック。
 - `harfrust` による OpenType テキストシェーピング（合字・カーニング・双方向 BiDi テキスト対応）。
-- UAX #14 準拠の和文禁則・単語境界対応行折り返し（Line Breaking）。
+- UAX #14 準拠の和文禁則・単語境界対応行折り返し。
 - CPU ラスター + R8 動的グリフアトラスキャッシュ。
 
 ### 5. OS ネイティブ IME 入力 & クリップボード
-- Windows, macOS, Linux (fcitx5 / ibus) のネイティブ IME プリエディット（未確定文字列）インライン合成。
+- Windows, macOS, Linux のネイティブ IME プリエディットインライン合成。
 - IME 候補ウィンドウをカーソル位置に追従させる `Window::set_ime_cursor_area`。
 - システムクリップボードとのシームレスな統合。
 
-### 6. スクリーンリーダー & アクセシビリティ (AccessKit)
-- すべてのウィジェットが AccessKit 経由のアクセシビリティツリー（Role, Bounds, Actions, TextRun 等）に対応。
-- OS 標準のスクリーンリーダー（Narrator, VoiceOver, Orca 等）から完全操作可能。
+### 6. スクリーンリーダー & アクセシビリティ
+- すべてのウィジェットが AccessKit 経由のアクセシビリティツリーに対応。
+- OS 標準のスクリーンリーダーから操作可能。
 
----
+## ワークスペース構成
 
-## ワークスペース構成 (Crates)
-
-contixion は責務ごとに高度にモジュール化されたクレート群で構成されています。
+contixion はモジュール化されたクレート群で構成されています。
 
 | クレート名 | 役割 |
 |---|---|
@@ -71,9 +71,7 @@ contixion は責務ごとに高度にモジュール化されたクレート群�
 | [`contixion-macros`](crates/contixion-macros) | TCA / 宣言的 UI サポート用マクロ |
 | [`contixion-conformance`](crates/contixion-conformance) | Spectrum Web Components v1.12.6 適合性テストスイート |
 
----
-
-## サンプルの実行 (Running Examples)
+## サンプルの実行
 
 ### 全ウィジェット Showcase Gallery (`gallery`)
 全 39 種類のウィジェットをカテゴリ（W1〜W5）ごとに一覧表示し、インタラクティブに操作できるギャラリーです。
@@ -93,9 +91,7 @@ cargo run -p contixion --example gallery --features gpu,platform
 cargo run -p contixion --example textfield --features gpu,platform
 ```
 
----
-
-## 設計とコード例 (Usage Example)
+## 設計とコード例
 
 TCA の `Reducer` を用いたシンプルなカウンター例：
 
@@ -131,9 +127,7 @@ impl Reducer for Counter {
 }
 ```
 
----
-
-## 検証とテスト (Testing & Conformance)
+## 検証とテスト
 
 ワークスペース全体のテストスイート、型チェック、スタイルチェックを実行できます。
 
@@ -150,8 +144,6 @@ cargo fmt --all -- --check
 
 コンポーネントごとの詳細な適合性マトリックスや実装ステータスについては、[CONFORMANCE.md](CONFORMANCE.md) をご覧ください。
 
----
+## ライセンス
 
-## ライセンス (License)
-
-This project is licensed under the **GNU Lesser General Public License v3.0 or later** ([LGPL-3.0-or-later](LICENSE)).
+This project is licensed under the **[GNU Lesser General Public License v3.0](LICENSE) or later**.

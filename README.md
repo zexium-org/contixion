@@ -1,7 +1,7 @@
 # contixion
 
 [![Rust](https://img.shields.io/badge/rust-1.80%2B-orange.svg)](https://www.rust-lang.org)
-[![License: MIT/Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE)
+[![License: LGPL-3.0-or-later](https://img.shields.io/badge/license-LGPL--3.0--or--later-blue.svg)](LICENSE)
 [![Spectrum Conformance](https://img.shields.io/badge/Spectrum%20v1.12.6-39%2F39%20Passed-success.svg)](CONFORMANCE.md)
 
 **contixion** は、予測可能性・超高速描画・高アクセシビリティを追求した、Rust 製の次世代宣言的 GUI フレームワークです。
@@ -152,9 +152,4 @@ cargo fmt --all -- --check
 
 ## ライセンス (License)
 
-This project is dual-licensed under either:
-
-* Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or http://www.apache.org/licenses/LICENSE-2.0)
-* MIT license ([LICENSE-MIT](LICENSE-MIT) or http://opensource.org/licenses/MIT)
-
-at your option.
+This project is licensed under the **GNU Lesser General Public License v3.0 or later** ([LGPL-3.0-or-later](LICENSE)).

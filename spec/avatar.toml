@@ -1,0 +1,81 @@
+[meta]
+component = "Avatar"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/avatar"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+
+[[dimensions]]
+size = "50"
+property = "size"
+token = "avatar-size-50"
+value_desktop = "16px"
+value_mobile = "20px"
+
+[[dimensions]]
+size = "100"
+property = "size"
+token = "avatar-size-100"
+value_desktop = "24px"
+value_mobile = "28px"
+
+[[dimensions]]
+size = "200"
+property = "size"
+token = "avatar-size-200"
+value_desktop = "28px"
+value_mobile = "32px"
+
+[[dimensions]]
+size = "300"
+property = "size"
+token = "avatar-size-300"
+value_desktop = "32px"
+value_mobile = "36px"
+
+[[dimensions]]
+size = "400"
+property = "size"
+token = "avatar-size-400"
+value_desktop = "36px"
+value_mobile = "40px"
+
+[[dimensions]]
+size = "500"
+property = "size"
+token = "avatar-size-500"
+value_desktop = "40px"
+value_mobile = "44px"
+
+[[dimensions]]
+size = "600"
+property = "size"
+token = "avatar-size-600"
+value_desktop = "44px"
+value_mobile = "48px"
+
+[[dimensions]]
+size = "700"
+property = "size"
+token = "avatar-size-700"
+value_desktop = "48px"
+value_mobile = "52px"
+
+[[colors]]
+variant = "default"
+treatment = "regular"
+state = "focus"
+property = "focus-indicator"
+token = "focus-indicator-color"
+
+[[behaviors]]
+name = "set_disabled"
+sequence = ["SetDisabled(true)"]
+expected = ["disabled=true"]
+
+[[appearance]]
+name = "avatar_default"
+size = "500"
+
+[accessibility]
+role = "Image"
+focusable = false

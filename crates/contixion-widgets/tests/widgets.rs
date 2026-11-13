@@ -2,18 +2,23 @@ use contixion_core::Reducer;
 use contixion_platform::text_input::TextInputAction;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::{
-    ActionButton, ActionButtonAction, ActionButtonState, BadgeState, BadgeVariant, Button,
-    ButtonAction, ButtonState, ButtonTreatment, Checkbox, CheckboxAction, CheckboxState, Combobox,
-    ComboboxAction, ComboboxState, Dialog, DialogAction, DialogState, DividerOrientation,
-    DividerState, FieldLabel, FieldLabelAction, FieldLabelState, HelpText, HelpTextAction,
-    HelpTextState, HelpTextVariant, IconState, Link, LinkAction, LinkState, Menu, MenuAction,
-    MenuState, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
-    OverlayState, Picker, PickerAction, PickerState, Popover, PopoverAction, PopoverState,
-    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
-    ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Size,
-    Slider, SliderAction, SliderState, StatusLightState, StatusLightVariant, Switch, SwitchAction,
-    SwitchState, TextField, TextFieldAction, TextFieldState, Toast, ToastAction, ToastState,
-    Tooltip, TooltipAction, TooltipState, Tray, TrayAction, TrayState,
+    Accordion, AccordionAction, AccordionItem, AccordionState, ActionButton, ActionButtonAction,
+    ActionButtonState, Avatar, AvatarAction, AvatarSize, AvatarState, BadgeState, BadgeVariant,
+    BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, Button, ButtonAction,
+    ButtonState, ButtonTreatment, Card, CardAction, CardState, Checkbox, CheckboxAction,
+    CheckboxState, Combobox, ComboboxAction, ComboboxState, Dialog, DialogAction, DialogState,
+    DividerOrientation, DividerState, FieldLabel, FieldLabelAction, FieldLabelState, HelpText,
+    HelpTextAction, HelpTextState, HelpTextVariant, IconState, Link, LinkAction, LinkState, Menu,
+    MenuAction, MenuState, NumberField, NumberFieldAction, NumberFieldState, Overlay,
+    OverlayAction, OverlayState, Picker, PickerAction, PickerState, Popover, PopoverAction,
+    PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
+    ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState, Search,
+    SearchAction, SearchState, Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider,
+    SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState, StatusLightState,
+    StatusLightVariant, Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TableState,
+    Tabs, TabsAction, TabsState, TextField, TextFieldAction, TextFieldState, Toast, ToastAction,
+    ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem,
+    TopNavState, Tray, TrayAction, TrayState,
 };
 
 #[test]
@@ -365,4 +370,176 @@ fn dialog_toast_and_tray_reducers() {
 
     tray.reduce(&mut tray_state, TrayAction::Close);
     assert!(!tray_state.open);
+}
+
+#[test]
+fn accordion_reducer_and_properties() {
+    let mut accordion = Accordion;
+    let mut state = AccordionState::new();
+    state
+        .items
+        .push(AccordionItem::new("Section 1", "Content 1"));
+    state
+        .items
+        .push(AccordionItem::new("Section 2", "Content 2"));
+
+    assert_eq!(state.header_height(Scale::Desktop), 32.0);
+    assert_eq!(state.header_height(Scale::Mobile), 40.0);
+    assert_eq!(state.corner_radius(Scale::Desktop), 4.0);
+    assert_eq!(state.divider_thickness(Scale::Desktop), 1.0);
+
+    assert!(state.open_indexes.is_empty());
+    accordion.reduce(&mut state, AccordionAction::Toggle(0));
+    assert_eq!(state.open_indexes, vec![0]);
+    accordion.reduce(&mut state, AccordionAction::Toggle(1));
+    assert_eq!(state.open_indexes, vec![0, 1]);
+    accordion.reduce(&mut state, AccordionAction::Toggle(0));
+    assert_eq!(state.open_indexes, vec![1]);
+}
+
+#[test]
+fn avatar_reducer_and_dimensions() {
+    let mut avatar = Avatar;
+    let mut state = AvatarState::new();
+
+    assert_eq!(state.dimension(Scale::Desktop), 40.0);
+    assert_eq!(state.dimension(Scale::Mobile), 44.0);
+
+    state.size = AvatarSize::Size50;
+    assert_eq!(state.dimension(Scale::Desktop), 16.0);
+    assert_eq!(state.dimension(Scale::Mobile), 20.0);
+
+    assert!(!state.disabled);
+    avatar.reduce(&mut state, AvatarAction::SetDisabled(true));
+    assert!(state.disabled);
+}
+
+#[test]
+fn breadcrumbs_reducer_and_compact() {
+    let mut bc = Breadcrumbs;
+    let mut state = BreadcrumbsState::new();
+    state.items.push(BreadcrumbItem::new("Home"));
+    state.items.push(BreadcrumbItem::new("Library"));
+
+    assert_eq!(state.height(Scale::Desktop), 40.0);
+    assert_eq!(state.height(Scale::Mobile), 50.0);
+    assert_eq!(state.start_edge_to_text(Scale::Desktop), 9.0);
+
+    bc.reduce(&mut state, BreadcrumbsAction::SetCompact(true));
+    assert_eq!(state.height(Scale::Desktop), 32.0);
+    assert_eq!(state.height(Scale::Mobile), 40.0);
+
+    bc.reduce(&mut state, BreadcrumbsAction::Select(1));
+    assert_eq!(state.selected_index, Some(1));
+}
+
+#[test]
+fn card_reducer_and_properties() {
+    let mut card = Card;
+    let mut state = CardState::new("Test Card");
+
+    assert_eq!(state.min_width(Scale::Desktop), 100.0);
+    assert_eq!(state.corner_radius(Scale::Desktop), 4.0);
+    assert_eq!(state.border_width(Scale::Desktop), 1.0);
+
+    assert!(!state.selected);
+    card.reduce(&mut state, CardAction::ToggleSelected);
+    assert!(state.selected);
+    card.reduce(&mut state, CardAction::ToggleSelected);
+    assert!(!state.selected);
+}
+
+#[test]
+fn sidenav_reducer_and_selection() {
+    let mut sn = Sidenav;
+    let mut state = SidenavState::new();
+    state.items.push(SidenavItem::new("Item 1", "val1"));
+    state.items.push(SidenavItem::new("Item 2", "val2"));
+
+    assert_eq!(state.item_height(Scale::Desktop), 32.0);
+    assert_eq!(state.item_height(Scale::Mobile), 40.0);
+    assert_eq!(state.corner_radius(Scale::Desktop), 4.0);
+
+    assert_eq!(state.selected_index, None);
+    sn.reduce(&mut state, SidenavAction::Select(1));
+    assert_eq!(state.selected_index, Some(1));
+}
+
+#[test]
+fn split_view_reducer_and_position() {
+    let mut sv = SplitView;
+    let mut state = SplitViewState::new();
+
+    assert_eq!(state.border_width_200(Scale::Desktop), 2.0);
+    assert_eq!(state.border_width_400(Scale::Desktop), 4.0);
+
+    assert_eq!(state.position, 0.5);
+    sv.reduce(&mut state, SplitViewAction::SetPosition(0.75));
+    assert_eq!(state.position, 0.75);
+
+    // clamping
+    sv.reduce(&mut state, SplitViewAction::SetPosition(1.5));
+    assert_eq!(state.position, 1.0);
+}
+
+#[test]
+fn table_reducer_and_selection() {
+    let mut table = Table;
+    let mut state = TableState::new(10);
+
+    assert_eq!(state.row_height(Scale::Desktop), 40.0);
+    assert_eq!(state.row_height(Scale::Mobile), 50.0);
+    assert_eq!(state.divider_width(Scale::Desktop), 1.0);
+
+    state.size = Size::S;
+    assert_eq!(state.row_height(Scale::Desktop), 32.0);
+    state.size = Size::L;
+    assert_eq!(state.row_height(Scale::Desktop), 48.0);
+    state.size = Size::XL;
+    assert_eq!(state.row_height(Scale::Desktop), 56.0);
+
+    assert!(state.selected_rows.is_empty());
+    table.reduce(&mut state, TableAction::SelectRow(2));
+    assert_eq!(state.selected_rows, vec![2]);
+    table.reduce(&mut state, TableAction::SelectRow(0));
+    assert_eq!(state.selected_rows, vec![0, 2]);
+    table.reduce(&mut state, TableAction::DeselectRow(2));
+    assert_eq!(state.selected_rows, vec![0]);
+    table.reduce(&mut state, TableAction::ClearSelection);
+    assert!(state.selected_rows.is_empty());
+}
+
+#[test]
+fn tabs_reducer_and_selection() {
+    let mut tabs = Tabs;
+    let mut state = TabsState::new();
+    state.items.push(TabItem::new("Tab 1"));
+    state.items.push(TabItem::new("Tab 2"));
+
+    assert_eq!(state.item_height(Scale::Desktop), 48.0);
+    assert_eq!(state.item_height(Scale::Mobile), 60.0);
+    assert_eq!(state.indicator_thickness(Scale::Desktop), 2.0);
+
+    state.compact = true;
+    assert_eq!(state.item_height(Scale::Desktop), 32.0);
+
+    assert_eq!(state.selected_index, 0);
+    tabs.reduce(&mut state, TabsAction::SelectTab(1));
+    assert_eq!(state.selected_index, 1);
+}
+
+#[test]
+fn top_nav_reducer_and_selection() {
+    let mut tn = TopNav;
+    let mut state = TopNavState::new();
+    state.items.push(TopNavItem::new("Home"));
+    state.items.push(TopNavItem::new("About"));
+
+    assert_eq!(state.item_height(Scale::Desktop), 48.0);
+    assert_eq!(state.item_height(Scale::Mobile), 60.0);
+    assert_eq!(state.indicator_thickness(Scale::Desktop), 2.0);
+
+    assert_eq!(state.selected_index, None);
+    tn.reduce(&mut state, TopNavAction::Select(1));
+    assert_eq!(state.selected_index, Some(1));
 }

@@ -41,6 +41,17 @@ pub mod toast;
 pub mod tooltip;
 pub mod tray;
 
+// W4
+pub mod accordion;
+pub mod avatar;
+pub mod breadcrumbs;
+pub mod card;
+pub mod sidenav;
+pub mod split_view;
+pub mod table;
+pub mod tabs;
+pub mod top_nav;
+
 // W1 re-exports
 pub use action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 pub use badge::{BadgeState, BadgeVariant};
@@ -76,3 +87,14 @@ pub use popover::{Popover, PopoverAction, PopoverPlacement, PopoverState};
 pub use toast::{Toast, ToastAction, ToastState};
 pub use tooltip::{Tooltip, TooltipAction, TooltipPlacement, TooltipState};
 pub use tray::{Tray, TrayAction, TrayState};
+
+// W4 re-exports
+pub use accordion::{Accordion, AccordionAction, AccordionItem, AccordionState};
+pub use avatar::{Avatar, AvatarAction, AvatarSize, AvatarState};
+pub use breadcrumbs::{BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState};
+pub use card::{Card, CardAction, CardState};
+pub use sidenav::{Sidenav, SidenavAction, SidenavItem, SidenavState};
+pub use split_view::{SplitView, SplitViewAction, SplitViewState};
+pub use table::{Table, TableAction, TableDensity, TableState};
+pub use tabs::{TabItem, Tabs, TabsAction, TabsState};
+pub use top_nav::{TopNav, TopNavAction, TopNavItem, TopNavState};

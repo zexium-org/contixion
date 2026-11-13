@@ -12,17 +12,21 @@ use accesskit::Role;
 use contixion_core::Reducer;
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 use contixion_widgets::{
-    ActionButton, ActionButtonAction, ActionButtonState, BadgeState, Button, ButtonAction,
-    ButtonState, ButtonTreatment, ButtonVariant, Checkbox, CheckboxAction, CheckboxState, Combobox,
+    Accordion, AccordionAction, AccordionState, ActionButton, ActionButtonAction,
+    ActionButtonState, Avatar, AvatarAction, AvatarState, BadgeState, Breadcrumbs,
+    BreadcrumbsAction, BreadcrumbsState, Button, ButtonAction, ButtonState, ButtonTreatment,
+    ButtonVariant, Card, CardAction, CardState, Checkbox, CheckboxAction, CheckboxState, Combobox,
     ComboboxAction, ComboboxState, Dialog, DialogAction, DialogState, DividerState,
     FieldLabelState, HelpTextState, IconState, Link, LinkAction, LinkState, Menu, MenuAction,
     MenuState, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
     OverlayState, Picker, PickerAction, PickerState, Popover, PopoverAction, PopoverState,
     ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
-    ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Size,
-    Slider, SliderAction, SliderState, StatusLightState, Switch, SwitchAction, SwitchState,
-    TextField, TextFieldAction, TextFieldState, Toast, ToastAction, ToastState, Tooltip,
-    TooltipAction, TooltipState, Tray, TrayAction, TrayState,
+    ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState,
+    Sidenav, SidenavAction, SidenavState, Size, Slider, SliderAction, SliderState, SplitView,
+    SplitViewAction, SplitViewState, StatusLightState, Switch, SwitchAction, SwitchState, Table,
+    TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
+    TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav,
+    TopNavAction, TopNavState, Tray, TrayAction, TrayState,
 };
 use serde::Deserialize;
 
@@ -798,6 +802,177 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
                     }
                 }
             }
+            "Accordion" => {
+                let mut accordion = Accordion;
+                let mut state = AccordionState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Toggle(0)" {
+                        accordion.reduce(&mut state, AccordionAction::Toggle(0));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "open_index=0" && state.open_indexes != vec![0] {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: open_index=0, 実際: {:?}",
+                                state.open_indexes
+                            ),
+                        });
+                    }
+                }
+            }
+            "Avatar" => {
+                let mut avatar = Avatar;
+                let mut state = AvatarState::new();
+                for action_str in &b.sequence {
+                    if action_str == "SetDisabled(true)" {
+                        avatar.reduce(&mut state, AvatarAction::SetDisabled(true));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "disabled=true" && !state.disabled {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: disabled=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "Breadcrumbs" => {
+                let mut bc = Breadcrumbs;
+                let mut state = BreadcrumbsState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Select(1)" {
+                        bc.reduce(&mut state, BreadcrumbsAction::Select(1));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected_index=1" && state.selected_index != Some(1) {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: selected_index=1, 実際: {:?}",
+                                state.selected_index
+                            ),
+                        });
+                    }
+                }
+            }
+            "Card" => {
+                let mut card = Card;
+                let mut state = CardState::new("Test");
+                for action_str in &b.sequence {
+                    if action_str == "ToggleSelected" {
+                        card.reduce(&mut state, CardAction::ToggleSelected);
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected=true" && !state.selected {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: "期待値: selected=true, 実際: false".to_string(),
+                        });
+                    }
+                }
+            }
+            "Sidenav" => {
+                let mut sn = Sidenav;
+                let mut state = SidenavState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Select(1)" {
+                        sn.reduce(&mut state, SidenavAction::Select(1));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected_index=1" && state.selected_index != Some(1) {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: selected_index=1, 実際: {:?}",
+                                state.selected_index
+                            ),
+                        });
+                    }
+                }
+            }
+            "SplitView" => {
+                let mut sv = SplitView;
+                let mut state = SplitViewState::new();
+                for action_str in &b.sequence {
+                    if action_str == "SetPosition(0.5)" {
+                        sv.reduce(&mut state, SplitViewAction::SetPosition(0.5));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "position=0.5" && (state.position - 0.5).abs() > 0.001 {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!("期待値: position=0.5, 実際: {}", state.position),
+                        });
+                    }
+                }
+            }
+            "Table" => {
+                let mut table = Table;
+                let mut state = TableState::new(5);
+                for action_str in &b.sequence {
+                    if action_str == "SelectRow(1)" {
+                        table.reduce(&mut state, TableAction::SelectRow(1));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected_rows=[1]" && state.selected_rows != vec![1] {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: selected_rows=[1], 実際: {:?}",
+                                state.selected_rows
+                            ),
+                        });
+                    }
+                }
+            }
+            "Tabs" => {
+                let mut tabs = Tabs;
+                let mut state = TabsState::new();
+                for action_str in &b.sequence {
+                    if action_str == "SelectTab(1)" {
+                        tabs.reduce(&mut state, TabsAction::SelectTab(1));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected_index=1" && state.selected_index != 1 {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: selected_index=1, 実際: {}",
+                                state.selected_index
+                            ),
+                        });
+                    }
+                }
+            }
+            "TopNav" => {
+                let mut tn = TopNav;
+                let mut state = TopNavState::new();
+                for action_str in &b.sequence {
+                    if action_str == "Select(1)" {
+                        tn.reduce(&mut state, TopNavAction::Select(1));
+                    }
+                }
+                for exp in &b.expected {
+                    if exp == "selected_index=1" && state.selected_index != Some(1) {
+                        failures.push(BehaviorFailure {
+                            name: b.name.clone(),
+                            message: format!(
+                                "期待値: selected_index=1, 実際: {:?}",
+                                state.selected_index
+                            ),
+                        });
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -1030,6 +1205,72 @@ pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
                 let state = TrayState::new();
                 let _node = state.layout_node();
             }
+            "Accordion" => {
+                let state = AccordionState::new();
+                let _node = state.layout_node();
+            }
+            "Avatar" => {
+                let state = AvatarState::new();
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[0] <= 0.0 || node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "寸法が不正です".to_string(),
+                    });
+                }
+            }
+            "Breadcrumbs" => {
+                let state = BreadcrumbsState::new();
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "Card" => {
+                let state = CardState::new("Test");
+                let node = state.layout_node(Scale::Desktop);
+                if node.min[0] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "min-width が不正です".to_string(),
+                    });
+                }
+            }
+            "Sidenav" => {
+                let state = SidenavState::new();
+                let _node = state.layout_node();
+            }
+            "SplitView" => {
+                let state = SplitViewState::new();
+                let _node = state.layout_node();
+            }
+            "Table" => {
+                let state = TableState::new(5);
+                let _node = state.layout_node();
+            }
+            "Tabs" => {
+                let state = TabsState::new();
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
+            "TopNav" => {
+                let state = TopNavState::new();
+                let node = state.layout_node(Scale::Desktop);
+                if node.size[1] <= 0.0 {
+                    failures.push(AppearanceFailure {
+                        name: app.name.clone(),
+                        message: "高さが不正です".to_string(),
+                    });
+                }
+            }
             _ => {}
         }
     }
@@ -1076,6 +1317,16 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Dialog" => DialogState::new("Title").role(),
         "Toast" => ToastState::new("Msg").role(),
         "Tray" => TrayState::new().role(),
+        // W4
+        "Accordion" => AccordionState::new().role(),
+        "Avatar" => AvatarState::new().role(),
+        "Breadcrumbs" => BreadcrumbsState::new().role(),
+        "Card" => CardState::new("Test").role(),
+        "Sidenav" => SidenavState::new().role(),
+        "SplitView" => SplitViewState::new().role(),
+        "Table" => TableState::new(0).role(),
+        "Tabs" => TabsState::new().role(),
+        "TopNav" => TopNavState::new().role(),
         _ => Role::Unknown,
     };
 
@@ -1368,6 +1619,42 @@ mod tests {
         ];
 
         for spec_name in &w3_specs {
+            let spec_path = root.join("spec").join(spec_name);
+            assert!(
+                spec_path.exists(),
+                "spec が存在しません: {}",
+                spec_path.display()
+            );
+            let res = run_spec_conformance(&spec_path);
+            assert!(
+                res.all_passed,
+                "コンポーネント {} の準拠テストが失敗しました: {:?}",
+                res.name, res
+            );
+        }
+    }
+
+    /// 全 W4 コンポーネントの 5 項目準拠テスト。
+    #[test]
+    fn w4_components_conformance() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        let w4_specs = [
+            "accordion.toml",
+            "avatar.toml",
+            "breadcrumbs.toml",
+            "card.toml",
+            "sidenav.toml",
+            "split-view.toml",
+            "table.toml",
+            "tabs.toml",
+            "top-nav.toml",
+        ];
+
+        for spec_name in &w4_specs {
             let spec_path = root.join("spec").join(spec_name);
             assert!(
                 spec_path.exists(),

@@ -47,11 +47,29 @@ jobs:
           echo "current=$(tools/update-spectrum.sh current swc)" >> "$GITHUB_OUTPUT"
           echo "latest=$(tools/update-spectrum.sh latest swc)" >> "$GITHUB_OUTPUT"
       - if: steps.v.outputs.current != steps.v.outputs.latest
+        run: tools/update-spectrum.sh swc "${{ steps.v.outputs.latest }}" | tee "$RUNNER_TEMP/summary.txt"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        uses: dtolnay/rust-toolchain@stable
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        id: test
+        run: |
+          if cargo test --workspace; then ok=true; else ok=false; fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "cargo test --workspace: $ok" >> "$RUNNER_TEMP/summary.txt"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: spectrum-swc-${{ steps.v.outputs.latest }}
+          title: "SWC ${{ steps.v.outputs.latest }}"
+          commit-message: "SWC ${{ steps.v.outputs.latest }}"
+          body-path: ${{ runner.temp }}/summary.txt
+          draft: ${{ steps.test.outputs.ok != 'true' }}
+      - if: steps.v.outputs.current != steps.v.outputs.latest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="SWC ${{ steps.v.outputs.latest }}"
+          grep -qE '^(pending|tools) ' "$RUNNER_TEMP/summary.txt" || exit 0
           [ "$(gh issue list --state all --search "\"$title\" in:title" --json number --jq length)" = 0 ] || exit 0
-          tools/update-spectrum.sh swc-changes "${{ steps.v.outputs.current }}" "${{ steps.v.outputs.latest }}" > "$RUNNER_TEMP/changes.txt"
-          { echo "${{ steps.v.outputs.current }} -> ${{ steps.v.outputs.latest }} で変更された対象:"; sed 's/^/- /' "$RUNNER_TEMP/changes.txt"; } > "$RUNNER_TEMP/body.md"
+          { echo "確認対象 (pending: spec の SWC 入力に変更あり、tools: 共通部品の変更):"; grep -E '^(pending|tools) ' "$RUNNER_TEMP/summary.txt" | sed 's/^/- /'; echo; echo "確認後: tools/update-spectrum.sh swc-accept ${{ steps.v.outputs.latest }} <spec名>"; } > "$RUNNER_TEMP/body.md"
           gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"

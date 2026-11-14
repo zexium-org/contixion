@@ -27,8 +27,9 @@ fn main() {
     println!("cargo:rerun-if-changed=data/source.toml");
 
     let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let source: Source = toml::from_str(&fs::read_to_string(root.join("data/source.toml")).unwrap())
-        .expect("source.toml parse error");
+    let source: Source =
+        toml::from_str(&fs::read_to_string(root.join("data/source.toml")).unwrap())
+            .expect("source.toml parse error");
     let raw = fs::read_to_string(root.join("data/adobe-tokens.json")).unwrap();
     let tokens_raw: BTreeMap<String, JsonToken> =
         serde_json::from_str(&raw).expect("adobe-tokens.json parse error");

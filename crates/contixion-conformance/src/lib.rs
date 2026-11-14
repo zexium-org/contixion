@@ -1244,28 +1244,105 @@ pub fn assert_dimensions(spec_path: &Path) {
 
 #[derive(Debug, Deserialize)]
 struct ConformanceManifest {
+    meta: ManifestMeta,
     components: Vec<ManifestComponent>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ManifestMeta {
+    swc_version: String,
+    swc_tag: String,
+    tokens_version: String,
 }
 
 #[derive(Debug, Deserialize)]
 struct ManifestComponent {
     name: String,
+    version: String,
     stage: String,
     spec: String,
 }
 
-pub fn generate_conformance_md(root_dir: &Path) -> String {
+fn read_manifest(root_dir: &Path) -> ConformanceManifest {
     let manifest_path = root_dir.join("CONFORMANCE.toml");
     let manifest_str = fs::read_to_string(&manifest_path).unwrap_or_else(|e| {
         panic!("CONFORMANCE.toml の読み込み失敗: {manifest_path:?}: {e}");
     });
-    let manifest: ConformanceManifest =
-        toml::from_str(&manifest_str).expect("CONFORMANCE.toml のパース失敗");
+    toml::from_str(&manifest_str).expect("CONFORMANCE.toml のパース失敗")
+}
+
+/// 版数の記録 (`source.toml`, `CONFORMANCE.toml`, 各 spec) の不整合を返す。
+/// `CONFORMANCE.toml` の SWC 版数は、各 spec の SWC 版数のうち最小のものと一致する。
+pub fn version_mismatches(root_dir: &Path) -> Vec<String> {
+    let mut out = Vec::new();
+    let source_str =
+        fs::read_to_string(root_dir.join("crates/contixion-tokens/data/source.toml")).unwrap();
+    let source: toml::Value = toml::from_str(&source_str).unwrap();
+    let tokens = source["version"].as_str().unwrap();
+    let manifest = read_manifest(root_dir);
+    if manifest.meta.tokens_version != tokens {
+        out.push(format!(
+            "CONFORMANCE.toml の tokens_version {} が source.toml の {tokens} と異なる",
+            manifest.meta.tokens_version
+        ));
+    }
+    let expected_tag = format!("gen1-{}", manifest.meta.swc_version);
+    if manifest.meta.swc_tag != expected_tag {
+        out.push(format!(
+            "swc_tag {} が {expected_tag} と異なる",
+            manifest.meta.swc_tag
+        ));
+    }
+    let mut swc_versions = Vec::new();
+    for entry in &manifest.components {
+        let path = root_dir.join(&entry.spec);
+        if !path.exists() {
+            continue;
+        }
+        let spec: Spec = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        if spec.meta.tokens_version != tokens {
+            out.push(format!(
+                "{} の tokens_version {} が {tokens} と異なる",
+                entry.spec, spec.meta.tokens_version
+            ));
+        }
+        if spec.meta.swc_version != entry.version {
+            out.push(format!(
+                "{} の swc_version {} が CONFORMANCE.toml の {} と異なる",
+                entry.spec, spec.meta.swc_version, entry.version
+            ));
+        }
+        swc_versions.push(spec.meta.swc_version);
+    }
+    let oldest = swc_versions.iter().min_by_key(|v| {
+        v.split('.')
+            .map(|p| p.parse().unwrap())
+            .collect::<Vec<u32>>()
+    });
+    if let Some(oldest) = oldest
+        && &manifest.meta.swc_version != oldest
+    {
+        out.push(format!(
+            "CONFORMANCE.toml の swc_version {} が spec の最小値 {oldest} と異なる",
+            manifest.meta.swc_version
+        ));
+    }
+    out
+}
+
+pub fn generate_conformance_md(root_dir: &Path) -> String {
+    let manifest = read_manifest(root_dir);
 
     let mut out = String::new();
     out.push_str("# contixion 準拠レポート (CONFORMANCE.md)\n\n");
-    out.push_str("- **対象 SWC バージョン**: 1.12.6\n");
-    out.push_str("- **対象 Tokens バージョン**: 15.6.0\n\n");
+    out.push_str(&format!(
+        "- **対象 SWC バージョン**: {} ({})\n",
+        manifest.meta.swc_version, manifest.meta.swc_tag
+    ));
+    out.push_str(&format!(
+        "- **対象 Tokens バージョン**: {}\n\n",
+        manifest.meta.tokens_version
+    ));
     out.push_str("| コンポーネント | 段階 | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n");
     out.push_str("|---|---|---|---|---|---|---|---|\n");
 
@@ -1338,6 +1415,16 @@ mod tests {
     #[test]
     fn parse_empty_returns_none() {
         assert_eq!(parse_expected_value(""), None);
+    }
+
+    #[test]
+    fn versions_match_source() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .parent()
+            .unwrap();
+        assert_eq!(version_mismatches(root), Vec::<String>::new());
     }
 
     /// Button spec 寸法テスト。

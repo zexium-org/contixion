@@ -68,6 +68,8 @@ expected = ["selected=true"]
 [[appearance]]
 name = "action_button_m"
 size = "m"
+min_nodes = 2
+texts = ["Action"]
 max_diff = 0.001
 
 [accessibility]

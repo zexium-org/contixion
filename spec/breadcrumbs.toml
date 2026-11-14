@@ -40,6 +40,8 @@ expected = ["selected_index=1"]
 [[appearance]]
 name = "breadcrumbs_default"
 size = "m"
+min_nodes = 6
+texts = ["Home", "›", "Projects", "›", "Current"]
 
 [accessibility]
 role = "Navigation"

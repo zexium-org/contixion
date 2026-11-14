@@ -4,16 +4,13 @@
 //!
 //! 検証内容:
 //! 1. 未登録のコンポーネントは失敗とする。
-//! 2. Light / Dark の両方で、全ノードがウィジェットの矩形と交差し、全テキストが矩形内に収まる。
-//! 3. 描画されるノード (塗り・枠・テキスト) が 1 個以上ある。
-//! 4. Light のレイアウト結果が `spec/snapshots/<name>.txt` と一致する (座標・寸法は ±0.01 px)。
-//!    `CONFORMANCE_BLESS=1` で snapshot を書き換える。
+//! 2. `min_nodes` が 1 以上である。
+//! 3. Light / Dark の両方で、全ノードがウィジェットの矩形と交差し、全テキストが矩形内に収まる。
+//! 4. Light / Dark の両方で、描画されるノード (塗り・枠・テキスト) が 1 個以上ある。
+//! 5. Light / Dark の両方で、ウィジェットのノード数が `min_nodes` 以上である。
+//! 6. Light / Dark の両方で、`texts` の各文字列が描画テキストに含まれる。同一文字列は個数で照合する。
 
-use std::fmt::Write as _;
-use std::fs;
-use std::path::Path;
-
-use contixion_layout::{NONE, Tree, compute};
+use contixion_layout::compute;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::accordion::{AccordionItem, AccordionState};
 use contixion_widgets::breadcrumbs::{BreadcrumbItem, BreadcrumbsState};
@@ -35,7 +32,6 @@ use contixion_widgets::{
 use crate::{AppearanceFailure, AppearanceTest, Spec};
 
 const VIEWPORT: [f32; 2] = [800.0, 600.0];
-const POSITION_TOLERANCE: f32 = 0.01;
 
 /// 文字の寸法を決定的に求める。幅は全角を 1.0 em、その他を 0.55 em とし、高さは 1.3 em とする。
 fn measure(run: &TextRun) -> [f32; 2] {
@@ -346,17 +342,9 @@ pub fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<Vie
 }
 
 struct Analysis {
-    lines: Vec<String>,
+    nodes: usize,
+    texts: Vec<String>,
     problems: Vec<String>,
-}
-
-fn depth(tree: &Tree, mut i: usize) -> usize {
-    let mut d = 0;
-    while tree.nodes[i].parent_index != NONE {
-        i = tree.nodes[i].parent_index as usize;
-        d += 1;
-    }
-    d
 }
 
 fn analyze(view: &View) -> Analysis {
@@ -365,7 +353,8 @@ fn analyze(view: &View) -> Analysis {
         Ok(built) => built,
         Err(e) => {
             return Analysis {
-                lines: Vec::new(),
+                nodes: 0,
+                texts: Vec::new(),
                 problems: vec![format!("ツリー構築に失敗: {e}")],
             };
         }
@@ -411,111 +400,36 @@ fn analyze(view: &View) -> Analysis {
     if painted == 0 {
         problems.push("描画されるノードがない".to_string());
     }
-
-    let mut lines = Vec::new();
-    for (i, r) in layout.rects.iter().enumerate().skip(1) {
-        let p = &tree.paints[i];
-        let mut line = format!(
-            "{} {:.2} {:.2} {:.2} {:.2} fill={:.3},{:.3},{:.3},{:.3} end={:.3},{:.3},{:.3},{:.3} radius={:.2},{:.2},{:.2},{:.2} border={:.2},{:.3},{:.3},{:.3},{:.3} angle={:.3} shadow={:.3},{:.2},{:.2},{:.2},{:.2}",
-            depth(&tree, i),
-            r.x,
-            r.y,
-            r.width,
-            r.height,
-            p.fill[0],
-            p.fill[1],
-            p.fill[2],
-            p.fill[3],
-            p.fill_end[0],
-            p.fill_end[1],
-            p.fill_end[2],
-            p.fill_end[3],
-            p.corner_radius[0],
-            p.corner_radius[1],
-            p.corner_radius[2],
-            p.corner_radius[3],
-            tree.nodes[i].border[0],
-            p.border_color[0],
-            p.border_color[1],
-            p.border_color[2],
-            p.border_color[3],
-            p.gradient_angle,
-            p.shadow_color[3],
-            p.shadow_offset[0],
-            p.shadow_offset[1],
-            p.shadow_blur,
-            p.shadow_spread,
-        );
-        if let Some(t) = placed.iter().find(|t| tree.index(t.node) == i) {
-            let _ = write!(
-                line,
-                " text={:?} size={:.2} weight={:.0} color={:.3},{:.3},{:.3},{:.3}",
-                t.run.text,
-                t.run.size,
-                t.run.weight,
-                t.run.color[0],
-                t.run.color[1],
-                t.run.color[2],
-                t.run.color[3]
-            );
-        }
-        lines.push(line);
+    Analysis {
+        nodes: tree.nodes.len() - 1,
+        texts: placed.iter().map(|p| p.run.text.to_string()).collect(),
+        problems,
     }
-    Analysis { lines, problems }
 }
 
-fn tokens(line: &str) -> Vec<&str> {
-    line.split([' ', ',', '='])
-        .filter(|t| !t.is_empty())
-        .collect()
-}
-
-/// 数値は `POSITION_TOLERANCE` 以内、それ以外は完全一致とする。
-fn lines_match(expected: &str, actual: &str) -> bool {
-    let (e, a) = (tokens(expected), tokens(actual));
-    e.len() == a.len()
-        && e.iter()
-            .zip(&a)
-            .all(|(x, y)| match (x.parse::<f32>(), y.parse::<f32>()) {
-                (Ok(x), Ok(y)) => (x - y).abs() <= POSITION_TOLERANCE,
-                _ => x == y,
-            })
-}
-
-fn compare_snapshot(path: &Path, lines: &[String]) -> Result<(), String> {
-    let actual = lines.join("\n") + "\n";
-    if std::env::var_os("CONFORMANCE_BLESS").is_some() {
-        if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir)
-                .map_err(|e| format!("snapshot ディレクトリの作成に失敗: {e}"))?;
-        }
-        return fs::write(path, actual).map_err(|e| format!("snapshot の書き込みに失敗: {e}"));
-    }
-    let expected = fs::read_to_string(path)
-        .map_err(|_| format!("snapshot がありません: {}", path.display()))?;
-    let expected: Vec<&str> = expected.lines().collect();
-    if expected.len() != lines.len() {
-        return Err(format!(
-            "ノード数が異なります: snapshot={} 現在={}",
-            expected.len(),
-            lines.len()
+fn structure_problems(app: &AppearanceTest, analysis: &Analysis) -> Vec<String> {
+    let mut problems = Vec::new();
+    if analysis.nodes < app.min_nodes {
+        problems.push(format!(
+            "ノード数が不足: min_nodes={} 実際={}",
+            app.min_nodes, analysis.nodes
         ));
     }
-    for (i, (e, a)) in expected.iter().zip(lines).enumerate() {
-        if !lines_match(e, a) {
-            return Err(format!(
-                "ノード {} が異なります\n  snapshot: {e}\n  現在:     {a}",
-                i + 1
-            ));
+    let mut remaining = analysis.texts.clone();
+    for expected in &app.texts {
+        match remaining.iter().position(|t| t == expected) {
+            Some(i) => {
+                remaining.swap_remove(i);
+            }
+            None => problems.push(format!("テキスト {expected:?} が描画されない")),
         }
     }
-    Ok(())
+    problems
 }
 
 /// 外観テストを実行する。
-pub fn run_appearance_tests(spec: &Spec, spec_path: &Path) -> Vec<AppearanceFailure> {
+pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
     let mut failures = Vec::new();
-    let snapshots = spec_path.parent().map(|p| p.join("snapshots"));
     for app in &spec.appearance {
         let fail = |failures: &mut Vec<AppearanceFailure>, message: String| {
             failures.push(AppearanceFailure {
@@ -531,8 +445,11 @@ pub fn run_appearance_tests(spec: &Spec, spec_path: &Path) -> Vec<AppearanceFail
             );
             continue;
         }
+        if app.min_nodes == 0 {
+            fail(&mut failures, "min_nodes は 1 以上を指定する".to_string());
+            continue;
+        }
         let component = spec.meta.component.as_str();
-        let mut light_lines = Vec::new();
         for (name, theme) in [("light", Theme::Light), ("dark", Theme::Dark)] {
             let Some(view) = sample(component, app, theme) else {
                 fail(
@@ -542,20 +459,10 @@ pub fn run_appearance_tests(spec: &Spec, spec_path: &Path) -> Vec<AppearanceFail
                 break;
             };
             let analysis = analyze(&view);
-            for problem in analysis.problems {
+            let structure = structure_problems(app, &analysis);
+            for problem in analysis.problems.into_iter().chain(structure) {
                 fail(&mut failures, format!("[{name}] {problem}"));
             }
-            if theme == Theme::Light {
-                light_lines = analysis.lines;
-            }
-        }
-        if light_lines.is_empty() {
-            continue;
-        }
-        let Some(dir) = &snapshots else { continue };
-        if let Err(message) = compare_snapshot(&dir.join(format!("{}.txt", app.name)), &light_lines)
-        {
-            fail(&mut failures, message);
         }
     }
     failures

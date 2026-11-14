@@ -121,6 +121,10 @@ pub struct AppearanceTest {
     #[serde(default)]
     pub treatment: String,
     #[serde(default)]
+    pub min_nodes: usize,
+    #[serde(default)]
+    pub texts: Vec<String>,
+    #[serde(default)]
     pub max_diff: Option<f32>,
 }
 
@@ -1198,7 +1202,7 @@ pub fn run_spec_conformance(spec_path: &Path) -> ComponentResult {
     let total_beh = spec.behaviors.len();
     let passed_beh = total_beh.saturating_sub(beh_failures.len());
 
-    let app_failures = run_appearance_tests(&spec, spec_path);
+    let app_failures = run_appearance_tests(&spec);
     let total_app = spec.appearance.len();
     let passed_app = total_app.saturating_sub(app_failures.len());
 

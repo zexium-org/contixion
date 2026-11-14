@@ -22,6 +22,7 @@ expected = ["value=0.5"]
 [[appearance]]
 name = "progress_circle_m"
 size = "m"
+min_nodes = 49
 max_diff = 0.001
 
 [accessibility]

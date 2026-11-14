@@ -50,6 +50,8 @@ expected = ["value=Apple"]
 [[appearance]]
 name = "combobox_default_m"
 size = "m"
+min_nodes = 8
+texts = ["Combobox"]
 max_diff = 0.001
 
 [accessibility]

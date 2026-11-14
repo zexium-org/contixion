@@ -78,6 +78,8 @@ expected = ["value=1.0"]
 [[appearance]]
 name = "slider_default_m"
 size = "m"
+min_nodes = 8
+texts = ["Slider", "40"]
 max_diff = 0.001
 
 [accessibility]

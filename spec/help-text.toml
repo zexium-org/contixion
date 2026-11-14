@@ -49,6 +49,8 @@ token = "disabled-content-color"
 [[appearance]]
 name = "help_text_m"
 size = "m"
+min_nodes = 2
+texts = ["Help text"]
 max_diff = 0.001
 
 [accessibility]

@@ -63,6 +63,8 @@ token = "informative-visual-color"
 name = "status_light_positive_m"
 size = "m"
 variant = "positive"
+min_nodes = 3
+texts = ["Status"]
 max_diff = 0.001
 
 [accessibility]

@@ -47,6 +47,7 @@ token = "gray-800"
 [[appearance]]
 name = "divider_m_horizontal"
 size = "m"
+min_nodes = 1
 max_diff = 0.001
 
 [accessibility]

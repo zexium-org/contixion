@@ -26,6 +26,7 @@ expected = ["selected=#00ff00"]
 [[appearance]]
 name = "swatch_group_default"
 size = "m"
+min_nodes = 4
 
 [accessibility]
 role = "Group"

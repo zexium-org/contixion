@@ -32,6 +32,7 @@ expected = ["value=0.75"]
 [[appearance]]
 name = "color_slider_default"
 size = "m"
+min_nodes = 8
 
 [accessibility]
 role = "Slider"

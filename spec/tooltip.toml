@@ -39,6 +39,8 @@ expected = ["open=true"]
 [[appearance]]
 name = "tooltip_default"
 size = "m"
+min_nodes = 2
+texts = ["Tooltip"]
 max_diff = 0.001
 
 [accessibility]

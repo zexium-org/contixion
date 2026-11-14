@@ -37,6 +37,8 @@ expected = ["selected=true"]
 [[appearance]]
 name = "card_default"
 size = "m"
+min_nodes = 4
+texts = ["Card title", "Subtitle"]
 
 [accessibility]
 role = "Group"

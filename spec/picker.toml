@@ -50,6 +50,8 @@ expected = ["selected=Option1"]
 [[appearance]]
 name = "picker_default_m"
 size = "m"
+min_nodes = 8
+texts = ["Option"]
 max_diff = 0.001
 
 [accessibility]

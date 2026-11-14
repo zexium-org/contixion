@@ -30,6 +30,8 @@ expected = ["open=false"]
 [[appearance]]
 name = "dialog_default"
 size = "m"
+min_nodes = 6
+texts = ["Dialog title", "×", "Dialog body"]
 max_diff = 0.001
 
 [accessibility]

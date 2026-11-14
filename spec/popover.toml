@@ -32,6 +32,8 @@ expected = ["open=true"]
 [[appearance]]
 name = "popover_default"
 size = "m"
+min_nodes = 2
+texts = ["Popover content"]
 max_diff = 0.001
 
 [accessibility]

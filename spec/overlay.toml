@@ -17,6 +17,7 @@ expected = ["open=true"]
 
 [[appearance]]
 name = "overlay_default"
+min_nodes = 1
 max_diff = 0.001
 
 [accessibility]

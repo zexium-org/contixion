@@ -32,6 +32,8 @@ expected = ["open=false"]
 [[appearance]]
 name = "toast_default"
 size = "m"
+min_nodes = 3
+texts = ["Toast message", "×"]
 max_diff = 0.001
 
 [accessibility]

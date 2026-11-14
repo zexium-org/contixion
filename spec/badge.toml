@@ -63,6 +63,8 @@ token = "negative-background-color-default"
 name = "badge_m_positive"
 size = "m"
 variant = "positive"
+min_nodes = 2
+texts = ["Badge"]
 max_diff = 0.001
 
 [accessibility]

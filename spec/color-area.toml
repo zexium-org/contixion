@@ -39,6 +39,7 @@ expected = ["x=0.5", "y=0.5"]
 [[appearance]]
 name = "color_area_default"
 size = "m"
+min_nodes = 4
 
 [accessibility]
 role = "Group"

@@ -32,6 +32,8 @@ expected = ["selected_index=1"]
 [[appearance]]
 name = "top_nav_default"
 size = "m"
+min_nodes = 13
+texts = ["Home", "Docs", "Blog"]
 
 [accessibility]
 role = "Navigation"

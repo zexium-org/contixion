@@ -567,6 +567,8 @@ name = "button_m_accent_fill"
 size = "m"
 variant = "accent"
 treatment = "fill"
+min_nodes = 2
+texts = ["Button"]
 max_diff = 0.001
 
 [[appearance]]
@@ -574,6 +576,8 @@ name = "button_s_outline"
 size = "s"
 variant = "secondary"
 treatment = "outline"
+min_nodes = 2
+texts = ["Button"]
 max_diff = 0.001
 
 [accessibility]

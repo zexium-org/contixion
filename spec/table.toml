@@ -53,6 +53,8 @@ expected = ["selected_rows=[1]"]
 [[appearance]]
 name = "table_default"
 size = "m"
+min_nodes = 25
+texts = ["Name", "Type", "Item 1", "Value", "Item 2", "Value", "Item 3", "Value"]
 
 [accessibility]
 role = "Table"

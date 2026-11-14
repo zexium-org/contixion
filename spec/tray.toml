@@ -25,6 +25,8 @@ expected = ["open=false"]
 [[appearance]]
 name = "tray_default"
 size = "m"
+min_nodes = 2
+texts = ["Tray content"]
 max_diff = 0.001
 
 [accessibility]

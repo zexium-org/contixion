@@ -32,6 +32,8 @@ expected = ["value=#ff0000"]
 [[appearance]]
 name = "color_field_default"
 size = "m"
+min_nodes = 3
+texts = ["#3366ff"]
 
 [accessibility]
 role = "TextInput"

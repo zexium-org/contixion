@@ -82,6 +82,8 @@ expected = ["checked=true"]
 [[appearance]]
 name = "radio_default_m"
 size = "m"
+min_nodes = 3
+texts = ["Radio"]
 max_diff = 0.001
 
 [accessibility]

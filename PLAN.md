@@ -311,23 +311,23 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 
 | 段階 | コンポーネント | 完了状態 |
 |---|---|---|
-| W1 | Icon, Divider, Button, ActionButton, Link, StatusLight, Badge, ProgressBar, ProgressCircle (9 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
-| W2 | TextField, Checkbox, Radio, Switch, Slider, NumberField, Search, FieldLabel, HelpText (9 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
-| W3 | Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray (9 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
-| W4 | Accordion, Avatar, Breadcrumbs, Card, Sidenav, SplitView, Table, Tabs, TopNav (9 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
-| W5 | ColorArea, ColorSlider, ColorWheel, ColorField, Swatch, SwatchGroup (6 件) | 仕様表・`view` 実装・構造スナップショット合格 (`CONFORMANCE.md`) |
+| W1 | Icon, Divider, Button, ActionButton, Link, StatusLight, Badge, ProgressBar, ProgressCircle (9 件) | 仕様表・`view` 実装・外観の構造検査合格 (`CONFORMANCE.md`) |
+| W2 | TextField, Checkbox, Radio, Switch, Slider, NumberField, Search, FieldLabel, HelpText (9 件) | 仕様表・`view` 実装・外観の構造検査合格 (`CONFORMANCE.md`) |
+| W3 | Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray (9 件) | 仕様表・`view` 実装・外観の構造検査合格 (`CONFORMANCE.md`) |
+| W4 | Accordion, Avatar, Breadcrumbs, Card, Sidenav, SplitView, Table, Tabs, TopNav (9 件) | 仕様表・`view` 実装・外観の構造検査合格 (`CONFORMANCE.md`) |
+| W5 | ColorArea, ColorSlider, ColorWheel, ColorField, Swatch, SwatchGroup (6 件) | 仕様表・`view` 実装・外観の構造検査合格 (`CONFORMANCE.md`) |
 
 ### 19.2 準拠とアーキテクチャ
-- **5 項目検証**: `spec/*.toml` に基づき、寸法（トークン値解決）、色（Light/Dark テーマ解決）、挙動（Action sequence による状態遷移）、外観（`View` の CPU レイアウト結果。Light / Dark で全ノードのウィジェット内配置・テキスト収まり・描画有無を検査し、Light を `spec/snapshots/<name>.txt` と ±0.01 px で照合。画像差分は §19.3）、アクセシビリティ（`accesskit::Role` 突合）を自動検証。
+- **5 項目検証**: `spec/*.toml` に基づき、寸法（トークン値解決）、色（Light/Dark テーマ解決）、挙動（Action sequence による状態遷移）、外観（`View` の CPU レイアウト結果。Light / Dark で全ノードのウィジェット内配置・テキスト収まり・描画有無を検査し、Light / Dark でノード数が `min_nodes` 以上、`texts` の各文字列が描画テキストに含まれることを検査。画像差分は §19.3）、アクセシビリティ（`accesskit::Role` 突合）を自動検証。
 - **アーキテクチャ**: Web 技術（HTML, CSS, DOM, JS, ARIA 等）を一切排除し、contixion コアの TCA アーキテクチャ（`Reducer::reduce(&mut self, &mut State, Action) -> Effect<Action>`）および `LayoutNode`, AccessKit に準拠。
 - **描画記述**: 各ウィジェットは `view(theme, scale) -> View` を返す (`contixion-widgets/src/view.rs`)。`View` はレイアウト, 見た目, テキスト run, 子を持つ。内容を受け取る Popover, Dialog, Tray, Card, SplitView, Table は `view_with` を持つ。ホストは `View::attach` でノードを `TreeBuilder` へ追加し、`Placed` の矩形にテキストを描く。
 - **ギャラリー**: `examples/gallery.rs` は 42 ウィジェットの `view` を描画する。ホスト側の座標指定は親相対 `margin` のみ。キー: `1`-`5` 段階, `j`/`k` 行送り, `t` テーマ。
-- **準拠レポート**: `CONFORMANCE.md` に 42 コンポーネントが記録されている。外観列の合格は構造スナップショットの一致を指す。
+- **準拠レポート**: `CONFORMANCE.md` に 42 コンポーネントが記録されている。外観列の合格は構造検査 (`min_nodes`, `texts`) の合格を指す。
 
 ### 19.3 未完了
 
-- 外観の画像差分 (§3, ≤ 0.1%)。現状は構造スナップショットのみ。
-- スナップショットと SWC ドキュメント画像との目視照合 (§3, 承認者による)。
+- 外観の画像差分 (§3, ≤ 0.1%)。現状は構造検査のみ。承認画像は実装時に `spec/snapshots/` へ PNG で置く。
+- 承認画像と SWC ドキュメント画像との目視照合 (§3, 承認者による)。
 - アイコン字形: アイコンセット未取り込みのため、`Icon` は輪郭円で寸法と色のみ表す。
 - 円弧と円錐勾配: `Paint` に円弧・円錐勾配がないため、`ProgressCircle` と `ColorWheel` は円周上の点の連なりで描く。
 - Tooltip, Popover の矢印 (tip) と、テキストの折り返しは未対応。

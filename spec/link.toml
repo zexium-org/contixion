@@ -50,6 +50,8 @@ expected = ["hovered=true"]
 [[appearance]]
 name = "link_primary"
 variant = "primary"
+min_nodes = 3
+texts = ["Link"]
 max_diff = 0.001
 
 [accessibility]

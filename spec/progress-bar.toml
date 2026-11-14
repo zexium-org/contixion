@@ -34,6 +34,8 @@ expected = ["value=0.75"]
 [[appearance]]
 name = "progress_bar_m"
 size = "m"
+min_nodes = 6
+texts = ["Loading", "60%"]
 max_diff = 0.001
 
 [accessibility]

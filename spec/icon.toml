@@ -41,6 +41,7 @@ token = "neutral-content-color-default"
 [[appearance]]
 name = "icon_m"
 size = "m"
+min_nodes = 2
 max_diff = 0.001
 
 [accessibility]

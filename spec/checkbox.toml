@@ -86,6 +86,8 @@ expected = ["checked=true"]
 [[appearance]]
 name = "checkbox_default_m"
 size = "m"
+min_nodes = 3
+texts = ["Checkbox"]
 max_diff = 0.001
 
 [accessibility]

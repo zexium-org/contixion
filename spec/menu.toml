@@ -29,6 +29,8 @@ expected = ["selected_index=1"]
 [[appearance]]
 name = "menu_default"
 size = "m"
+min_nodes = 8
+texts = ["Cut", "Copy", "✓", "Paste"]
 max_diff = 0.001
 
 [accessibility]

@@ -31,6 +31,8 @@ expected = ["position=0.5"]
 [[appearance]]
 name = "splitview_default"
 size = "m"
+min_nodes = 6
+texts = ["Pane 1", "Pane 2"]
 
 [accessibility]
 role = "Splitter"

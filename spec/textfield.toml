@@ -50,6 +50,8 @@ expected = ["text=hello"]
 [[appearance]]
 name = "textfield_default_m"
 size = "m"
+min_nodes = 2
+texts = ["Placeholder"]
 max_diff = 0.001
 
 [accessibility]

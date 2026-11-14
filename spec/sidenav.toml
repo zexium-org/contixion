@@ -32,6 +32,8 @@ expected = ["selected_index=1"]
 [[appearance]]
 name = "sidenav_default"
 size = "m"
+min_nodes = 7
+texts = ["Item 1", "Item 2", "Item 3"]
 
 [accessibility]
 role = "Navigation"

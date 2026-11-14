@@ -75,6 +75,8 @@ expected = ["disabled=true"]
 [[appearance]]
 name = "avatar_default"
 size = "500"
+min_nodes = 2
+texts = ["A"]
 
 [accessibility]
 role = "Image"

@@ -1,4 +1,8 @@
 //! CPU 参照実装。`contixion-gpu` の `layout` / `clip` パスと同一の演算順序で計算する。
+#![expect(
+    clippy::suboptimal_flops,
+    reason = "GPU パスと同一の演算順序を保つため、融合積和 (mul_add) を使わない"
+)]
 
 use crate::node::{AUTO, Align, Axis, ClipRect, Justify, LayoutKind, LayoutNode, LayoutRect, NONE};
 use crate::tree::Tree;
@@ -9,18 +13,20 @@ pub struct Layout {
     pub clips: Vec<ClipRect>,
 }
 
+#[must_use]
 pub fn compute(tree: &Tree, viewport: [f32; 2]) -> Layout {
     let rects = layout(tree, viewport);
     let clips = clip(tree, &rects, viewport);
     Layout { rects, clips }
 }
 
+#[must_use]
 pub fn layout(tree: &Tree, viewport: [f32; 2]) -> Vec<LayoutRect> {
     let nodes = &tree.nodes;
     let mut natural = vec![[0.0f32; 2]; nodes.len()];
     for level in tree.levels.iter().rev() {
-        for &i in &tree.order[level[0] as usize..(level[0] + level[1]) as usize] {
-            natural[i as usize] = measure(nodes, &tree.children, &natural, i as usize);
+        for &index in &tree.order[level[0] as usize..(level[0] + level[1]) as usize] {
+            natural[index as usize] = measure(nodes, &tree.children, &natural, index as usize);
         }
     }
     let mut rects = vec![
@@ -33,54 +39,56 @@ pub fn layout(tree: &Tree, viewport: [f32; 2]) -> Vec<LayoutRect> {
         nodes.len()
     ];
     for level in &tree.levels {
-        for &i in &tree.order[level[0] as usize..(level[0] + level[1]) as usize] {
-            if nodes[i as usize].parent_index == NONE {
-                let n = &nodes[i as usize];
-                let pick = |k: usize| {
-                    let v = if n.size[k] != AUTO {
-                        n.size[k]
+        for &index in &tree.order[level[0] as usize..(level[0] + level[1]) as usize] {
+            if nodes[index as usize].parent_index == NONE {
+                let node = &nodes[index as usize];
+                let pick = |axis: usize| {
+                    let extent = if node.size[axis] == AUTO {
+                        viewport[axis]
                     } else {
-                        viewport[k]
+                        node.size[axis]
                     };
-                    v.max(n.min[k]).min(n.max[k])
+                    extent.max(node.min[axis]).min(node.max[axis])
                 };
-                rects[i as usize] = LayoutRect {
+                rects[index as usize] = LayoutRect {
                     x: 0.0,
                     y: 0.0,
                     width: pick(0),
                     height: pick(1),
                 };
             }
-            place(nodes, &tree.children, &natural, &mut rects, i as usize);
+            place(nodes, &tree.children, &natural, &mut rects, index as usize);
         }
     }
     rects
 }
 
+#[must_use]
 pub fn clip(tree: &Tree, rects: &[LayoutRect], viewport: [f32; 2]) -> Vec<ClipRect> {
     let nodes = &tree.nodes;
     (0..nodes.len())
-        .map(|i| {
-            let mut c = [0.0, 0.0, viewport[0], viewport[1]];
-            let mut p = nodes[i].parent_index;
-            while p != NONE {
-                if nodes[p as usize].kind == LayoutKind::Clip as u32 {
-                    let r = &rects[p as usize];
-                    c[0] = c[0].max(r.x);
-                    c[1] = c[1].max(r.y);
-                    c[2] = c[2].min(r.x + r.width);
-                    c[3] = c[3].min(r.y + r.height);
+        .map(|index| {
+            let mut bounds = [0.0, 0.0, viewport[0], viewport[1]];
+            let mut ancestor = nodes[index].parent_index;
+            while ancestor != NONE {
+                if nodes[ancestor as usize].kind == LayoutKind::Clip as u32 {
+                    let rect = &rects[ancestor as usize];
+                    bounds[0] = bounds[0].max(rect.x);
+                    bounds[1] = bounds[1].max(rect.y);
+                    bounds[2] = bounds[2].min(rect.x + rect.width);
+                    bounds[3] = bounds[3].min(rect.y + rect.height);
                 }
-                p = nodes[p as usize].parent_index;
+                ancestor = nodes[ancestor as usize].parent_index;
             }
-            let b = tree.paints[i].bounds(&rects[i]);
-            let visible = b[2].min(c[2]) > b[0].max(c[0]) && b[3].min(c[3]) > b[1].max(c[1]);
+            let paint = tree.paints[index].bounds(&rects[index]);
+            let visible = paint[2].min(bounds[2]) > paint[0].max(bounds[0])
+                && paint[3].min(bounds[3]) > paint[1].max(bounds[1]);
             ClipRect {
-                x0: c[0],
-                y0: c[1],
-                x1: c[2],
-                y1: c[3],
-                visible: visible as u32,
+                x0: bounds[0],
+                y0: bounds[1],
+                x1: bounds[2],
+                y1: bounds[3],
+                visible: u32::from(visible),
             }
         })
         .collect()
@@ -94,75 +102,78 @@ fn children<'a>(
     let start = nodes[parent].child_start as usize;
     list[start..start + nodes[parent].child_count as usize]
         .iter()
-        .map(|&c| c as usize)
+        .map(|&child| child as usize)
 }
 
-fn base_main(n: &LayoutNode, natural: &[f32; 2], axis: usize) -> f32 {
-    if n.basis != AUTO {
-        n.basis.max(n.min[axis]).min(n.max[axis])
-    } else {
+fn base_main(node: &LayoutNode, natural: [f32; 2], axis: usize) -> f32 {
+    if node.basis == AUTO {
         natural[axis]
+    } else {
+        node.basis.max(node.min[axis]).min(node.max[axis])
     }
 }
 
-fn measure(nodes: &[LayoutNode], list: &[u32], natural: &[[f32; 2]], i: usize) -> [f32; 2] {
-    let n = &nodes[i];
+fn measure(nodes: &[LayoutNode], list: &[u32], natural: &[[f32; 2]], index: usize) -> [f32; 2] {
+    let node = &nodes[index];
     let mut content = [0.0f32; 2];
-    if n.kind == LayoutKind::Stack as u32 {
-        let a = n.axis as usize;
-        let b = 1 - a;
+    if node.kind == LayoutKind::Stack as u32 {
+        let main_axis = node.axis as usize;
+        let cross_axis = 1 - main_axis;
         let (mut sum, mut cross, mut count) = (0.0f32, 0.0f32, 0.0f32);
-        for c in children(nodes, list, i) {
-            let m = &nodes[c].margin;
-            sum += base_main(&nodes[c], &natural[c], a) + m[a] + m[a + 2];
-            cross = cross.max(natural[c][b] + m[b] + m[b + 2]);
+        for child in children(nodes, list, index) {
+            let margin = &nodes[child].margin;
+            sum += base_main(&nodes[child], natural[child], main_axis)
+                + margin[main_axis]
+                + margin[main_axis + 2];
+            cross =
+                cross.max(natural[child][cross_axis] + margin[cross_axis] + margin[cross_axis + 2]);
             count += 1.0;
         }
-        content[a] = if count > 0.0 {
-            sum + n.gap * (count - 1.0)
+        content[main_axis] = if count > 0.0 {
+            sum + node.gap * (count - 1.0)
         } else {
             0.0
         };
-        content[b] = cross;
+        content[cross_axis] = cross;
     } else {
-        for c in children(nodes, list, i) {
-            let m = &nodes[c].margin;
-            content[0] = content[0].max(natural[c][0] + m[0] + m[2]);
-            content[1] = content[1].max(natural[c][1] + m[1] + m[3]);
+        for child in children(nodes, list, index) {
+            let margin = &nodes[child].margin;
+            content[0] = content[0].max(natural[child][0] + margin[0] + margin[2]);
+            content[1] = content[1].max(natural[child][1] + margin[1] + margin[3]);
         }
     }
     let pad = [
-        n.padding[0] + n.padding[2] + n.border[0] + n.border[2],
-        n.padding[1] + n.padding[3] + n.border[1] + n.border[3],
+        node.padding[0] + node.padding[2] + node.border[0] + node.border[2],
+        node.padding[1] + node.padding[3] + node.border[1] + node.border[3],
     ];
-    let pick = |k: usize| {
-        let v = if n.size[k] != AUTO {
-            n.size[k]
+    let pick = |axis: usize| {
+        let extent = if node.size[axis] == AUTO {
+            content[axis] + pad[axis]
         } else {
-            content[k] + pad[k]
+            node.size[axis]
         };
-        v.max(n.min[k]).min(n.max[k])
+        extent.max(node.min[axis]).min(node.max[axis])
     };
     [pick(0), pick(1)]
 }
 
 fn main_size(
-    n: &LayoutNode,
-    natural: &[f32; 2],
-    a: usize,
+    node: &LayoutNode,
+    natural: [f32; 2],
+    axis: usize,
     free: f32,
     grow: f32,
     shrink_weight: f32,
 ) -> f32 {
-    let base = base_main(n, natural, a);
-    let s = if free > 0.0 && grow > 0.0 {
-        base + free * n.grow / grow
+    let base = base_main(node, natural, axis);
+    let size = if free > 0.0 && grow > 0.0 {
+        base + free * node.grow / grow
     } else if free < 0.0 && shrink_weight > 0.0 {
-        base + free * (n.shrink * base) / shrink_weight
+        base + free * (node.shrink * base) / shrink_weight
     } else {
         base
     };
-    s.max(n.min[a]).min(n.max[a])
+    size.max(node.min[axis]).min(node.max[axis])
 }
 
 fn place(
@@ -170,88 +181,123 @@ fn place(
     list: &[u32],
     natural: &[[f32; 2]],
     rects: &mut [LayoutRect],
-    i: usize,
+    index: usize,
 ) {
-    let n = &nodes[i];
-    let r = rects[i];
-    let ix = r.x + n.padding[0] + n.border[0];
-    let iy = r.y + n.padding[1] + n.border[1];
-    let iw = (r.width - (n.padding[0] + n.padding[2] + n.border[0] + n.border[2])).max(0.0);
-    let ih = (r.height - (n.padding[1] + n.padding[3] + n.border[1] + n.border[3])).max(0.0);
+    let node = &nodes[index];
+    let rect = rects[index];
+    let origin = [
+        rect.x + node.padding[0] + node.border[0],
+        rect.y + node.padding[1] + node.border[1],
+    ];
+    let inner = [
+        (rect.width - (node.padding[0] + node.padding[2] + node.border[0] + node.border[2]))
+            .max(0.0),
+        (rect.height - (node.padding[1] + node.padding[3] + node.border[1] + node.border[3]))
+            .max(0.0),
+    ];
 
-    if n.kind != LayoutKind::Stack as u32 {
-        for c in children(nodes, list, i) {
-            let m = &nodes[c].margin;
-            rects[c] = LayoutRect {
-                x: ix + m[0],
-                y: iy + m[1],
-                width: natural[c][0],
-                height: natural[c][1],
+    if node.kind != LayoutKind::Stack as u32 {
+        for child in children(nodes, list, index) {
+            let margin = &nodes[child].margin;
+            rects[child] = LayoutRect {
+                x: origin[0] + margin[0],
+                y: origin[1] + margin[1],
+                width: natural[child][0],
+                height: natural[child][1],
             };
         }
         return;
     }
 
-    let a = n.axis as usize;
-    let b = 1 - a;
-    let origin = [ix, iy];
-    let inner = [iw, ih];
+    place_stack(nodes, list, natural, rects, index, origin, inner);
+}
+
+fn place_stack(
+    nodes: &[LayoutNode],
+    list: &[u32],
+    natural: &[[f32; 2]],
+    rects: &mut [LayoutRect],
+    index: usize,
+    origin: [f32; 2],
+    inner: [f32; 2],
+) {
+    let node = &nodes[index];
+    let main_axis = node.axis as usize;
+    let cross_axis = 1 - main_axis;
     let (mut count, mut sum, mut grow, mut shrink_weight) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
-    for c in children(nodes, list, i) {
-        let base = base_main(&nodes[c], &natural[c], a);
-        let m = &nodes[c].margin;
-        sum += base + m[a] + m[a + 2];
-        grow += nodes[c].grow;
-        shrink_weight += nodes[c].shrink * base;
+    for child in children(nodes, list, index) {
+        let base = base_main(&nodes[child], natural[child], main_axis);
+        let margin = &nodes[child].margin;
+        sum += base + margin[main_axis] + margin[main_axis + 2];
+        grow += nodes[child].grow;
+        shrink_weight += nodes[child].shrink * base;
         count += 1.0;
     }
     let gaps = if count > 0.0 {
-        n.gap * (count - 1.0)
+        node.gap * (count - 1.0)
     } else {
         0.0
     };
-    let free = inner[a] - sum - gaps;
+    let free = inner[main_axis] - sum - gaps;
 
     let mut used = 0.0f32;
-    for c in children(nodes, list, i) {
-        let m = &nodes[c].margin;
-        used += main_size(&nodes[c], &natural[c], a, free, grow, shrink_weight) + m[a] + m[a + 2];
+    for child in children(nodes, list, index) {
+        let margin = &nodes[child].margin;
+        used += main_size(
+            &nodes[child],
+            natural[child],
+            main_axis,
+            free,
+            grow,
+            shrink_weight,
+        ) + margin[main_axis]
+            + margin[main_axis + 2];
     }
-    let leftover = (inner[a] - used - gaps).max(0.0);
+    let leftover = (inner[main_axis] - used - gaps).max(0.0);
     let (mut pos, mut extra) = (0.0f32, 0.0f32);
-    if n.justify == Justify::Center as u32 {
+    if node.justify == Justify::Center as u32 {
         pos = leftover / 2.0;
-    } else if n.justify == Justify::End as u32 {
+    } else if node.justify == Justify::End as u32 {
         pos = leftover;
-    } else if n.justify == Justify::SpaceBetween as u32 && count > 1.0 {
+    } else if node.justify == Justify::SpaceBetween as u32 && count > 1.0 {
         extra = leftover / (count - 1.0);
     }
 
-    for c in children(nodes, list, i) {
-        let cn = &nodes[c];
-        let m = &cn.margin;
-        let s = main_size(cn, &natural[c], a, free, grow, shrink_weight);
-        let avail = (inner[b] - m[b] - m[b + 2]).max(0.0);
-        let cross = if n.align == Align::Stretch as u32 && cn.size[b] == AUTO {
-            avail.max(cn.min[b]).min(cn.max[b])
+    for child in children(nodes, list, index) {
+        let child_node = &nodes[child];
+        let margin = &child_node.margin;
+        let main_extent = main_size(
+            child_node,
+            natural[child],
+            main_axis,
+            free,
+            grow,
+            shrink_weight,
+        );
+        let avail = (inner[cross_axis] - margin[cross_axis] - margin[cross_axis + 2]).max(0.0);
+        let cross = if node.align == Align::Stretch as u32 && child_node.size[cross_axis] == AUTO {
+            avail
+                .max(child_node.min[cross_axis])
+                .min(child_node.max[cross_axis])
         } else {
-            natural[c][b]
+            natural[child][cross_axis]
         };
-        let room = (inner[b] - (cross + m[b] + m[b + 2])).max(0.0);
-        let offset = if n.align == Align::Center as u32 {
+        let room =
+            (inner[cross_axis] - (cross + margin[cross_axis] + margin[cross_axis + 2])).max(0.0);
+        let offset = if node.align == Align::Center as u32 {
             room / 2.0
-        } else if n.align == Align::End as u32 {
+        } else if node.align == Align::End as u32 {
             room
         } else {
             0.0
         };
-        let main_pos = origin[a] + pos + m[a];
-        let cross_pos = origin[b] + offset + m[b];
-        rects[c] = if a == Axis::Row as usize {
+        let main_pos = origin[main_axis] + pos + margin[main_axis];
+        let cross_pos = origin[cross_axis] + offset + margin[cross_axis];
+        rects[child] = if main_axis == Axis::Row as usize {
             LayoutRect {
                 x: main_pos,
                 y: cross_pos,
-                width: s,
+                width: main_extent,
                 height: cross,
             }
         } else {
@@ -259,10 +305,10 @@ fn place(
                 x: cross_pos,
                 y: main_pos,
                 width: cross,
-                height: s,
+                height: main_extent,
             }
         };
-        pos += m[a] + s + m[a + 2] + n.gap + extra;
+        pos += margin[main_axis] + main_extent + margin[main_axis + 2] + node.gap + extra;
     }
 }
 
@@ -435,13 +481,14 @@ mod tests {
         assert_eq!(out.clips[2].visible, 0);
         assert_eq!(out.clips[3].visible, 1);
         assert_eq!(
-            [
-                out.clips[3].x0,
-                out.clips[3].y0,
-                out.clips[3].x1,
-                out.clips[3].y1
-            ],
-            [0.0, 0.0, 50.0, 50.0]
+            out.clips[3],
+            ClipRect {
+                x0: 0.0,
+                y0: 0.0,
+                x1: 50.0,
+                y1: 50.0,
+                visible: 1
+            }
         );
         assert_eq!(out.clips[1].visible, 1);
     }

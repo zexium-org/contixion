@@ -80,14 +80,11 @@ impl App {
         let Some((renderer, presenter)) = &mut self.gpu else {
             return;
         };
-        let scale = window.scale_factor() as f32;
+        let scale = f64_f32(window.scale_factor());
         let [w, h] = window.size();
         let state = self.store.state();
         let composition = state.composition();
-        let style = TextStyle {
-            size: 16.0 * scale,
-            ..TextStyle::default()
-        };
+        let style = text_style(scale);
         let Ok(line) = self
             .shaper
             .shape(&mut self.fonts, &composition.text, &style)
@@ -95,9 +92,9 @@ impl App {
             return;
         };
         let (fx, fy, fh, b) = (24.0 * scale, 24.0 * scale, 40.0 * scale, scale);
-        let fw = (w as f32 - 2.0 * fx).max(1.0);
+        let fw = 2.0f32.mul_add(-fx, u32_f32(w)).max(1.0);
         let inner = [fx + b, fy + b];
-        let origin_x = fx + 12.0 * scale;
+        let origin_x = 12.0f32.mul_add(scale, fx);
         let baseline = fy + (fh - line.ascent - line.descent) / 2.0 + line.ascent;
         let geometry = Geometry {
             field: [fx, fy, fx + fw, fy + fh],
@@ -110,7 +107,7 @@ impl App {
             margin: [(x - inner[0]).max(0.0), (y - inner[1]).max(0.0), 0.0, 0.0],
             ..LayoutNode::default()
         };
-        let (top, bottom) = (fy + 6.0 * scale, fy + fh - 6.0 * scale);
+        let (top, bottom) = (6.0f32.mul_add(scale, fy), 6.0f32.mul_add(-scale, fy + fh));
         let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(BACKGROUND));
         let root = tree.root();
         let field = tree.add(
@@ -127,25 +124,29 @@ impl App {
                 ..Paint::solid(WHITE)
             },
         );
-        let selection = state.selection();
-        let (sx0, sx1) = if composition.preedit.is_none() {
-            (geometry.x_of(selection.start), geometry.x_of(selection.end))
-        } else {
-            (0.0, 0.0)
-        };
+        let (sx0, sx1) =
+            selection_span(&geometry, state.selection(), composition.preedit.is_some());
         tree.add(
             field,
             child(sx0, top, sx1 - sx0, bottom - top),
             Paint::solid(SELECTION),
         );
         let range = |r: &Option<std::ops::Range<usize>>, thickness: f32| {
-            r.as_ref().map_or((child(0.0, 0.0, 0.0, 0.0), CLEAR), |r| {
-                let (x0, x1) = (geometry.x_of(r.start), geometry.x_of(r.end));
-                (
-                    child(x0, baseline + 3.0 * scale, x1 - x0, thickness * scale),
-                    BLACK,
-                )
-            })
+            r.as_ref().map_or_else(
+                || (child(0.0, 0.0, 0.0, 0.0), CLEAR),
+                |r| {
+                    let (x0, x1) = (geometry.x_of(r.start), geometry.x_of(r.end));
+                    (
+                        child(
+                            x0,
+                            3.0f32.mul_add(scale, baseline),
+                            x1 - x0,
+                            thickness * scale,
+                        ),
+                        BLACK,
+                    )
+                },
+            )
         };
         let (node, color) = range(&composition.preedit, 1.0);
         tree.add(field, node, Paint::solid(color));
@@ -153,11 +154,7 @@ impl App {
         tree.add(field, node, Paint::solid(color));
         let text = tree.add(field, child(0.0, 0.0, 0.0, 0.0), Paint::solid(CLEAR));
         let visible = caret_visible(self.last_input.elapsed());
-        let caret_x = composition
-            .caret
-            .filter(|_| visible)
-            .map(|c| geometry.x_of(c));
-        let (cx, cw) = caret_x.map_or((0.0, 0.0), |x| (x, 1.5 * scale));
+        let (cx, cw) = caret_span(&geometry, composition.caret, visible, scale);
         tree.add(field, child(cx, top, cw, bottom - top), Paint::solid(BLACK));
         let Ok(tree) = tree.build() else {
             return;
@@ -171,13 +168,13 @@ impl App {
             [origin_x, baseline],
             BLACK,
             clip,
-            tree.index(text) as u32,
+            u32::try_from(tree.index(text)).expect("ノード添字は u32 の範囲内"),
         );
         if pushed.is_err() {
             return;
         }
         renderer.load_with_text(&tree, [w, h], Some(&self.scene));
-        renderer.draw();
+        let _submission = renderer.draw();
         presenter.present(renderer);
 
         let anchor = geometry.x_of(composition.ime_anchor());
@@ -327,4 +324,48 @@ fn main() {
     if let Err(error) = result {
         eprintln!("{error}");
     }
+}
+
+fn selection_span(
+    geometry: &Geometry,
+    selection: std::ops::Range<usize>,
+    composing: bool,
+) -> (f32, f32) {
+    if composing {
+        (0.0, 0.0)
+    } else {
+        (geometry.x_of(selection.start), geometry.x_of(selection.end))
+    }
+}
+
+fn caret_span(geometry: &Geometry, caret: Option<usize>, visible: bool, scale: f32) -> (f32, f32) {
+    caret
+        .filter(|_| visible)
+        .map(|index| geometry.x_of(index))
+        .map_or((0.0, 0.0), |x| (x, 1.5 * scale))
+}
+
+fn text_style(scale: f32) -> TextStyle {
+    TextStyle {
+        size: 16.0 * scale,
+        ..TextStyle::default()
+    }
+}
+
+/// スケール係数は 1.0..=8.0 程度で、f32 の精度に収まる。
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "スケール係数は f32 の精度に収まる"
+)]
+const fn f64_f32(value: f64) -> f32 {
+    value as f32
+}
+
+/// ウィンドウ寸法は 2^24 以下。
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "ウィンドウ寸法は 2^24 以下で f32 が厳密に表せる"
+)]
+const fn u32_f32(value: u32) -> f32 {
+    value as f32
 }

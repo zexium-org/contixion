@@ -5,6 +5,10 @@
 //! - `text_input`: 1 行テキスト入力の Reducer (書記素単位の編集、IME のプリエディット)。
 //! - `accessibility`: `TextInputState` から AccessKit のツリーを生成。
 //! - `window`: winit のイベントループ、AccessKit アダプタ、`Store` の起床通知。
+#![allow(
+    clippy::multiple_crate_versions,
+    reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
+)]
 
 pub use accesskit;
 

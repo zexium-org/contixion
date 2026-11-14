@@ -71,6 +71,16 @@ contixion はモジュール化されたクレート群で構成されていま�
 | [`contixion-macros`](crates/contixion-macros) | TCA / 宣言的 UI サポート用マクロ |
 | [`contixion-conformance`](crates/contixion-conformance) | Spectrum Web Components v1.12.6 適合性テストスイート |
 
+## 初回セットアップ
+
+アイコンの SVG (`crates/contixion-icons/data/workflow/`) は git 管理外。クローン後、ビルド前に取得する。
+
+```bash
+tools/update-spectrum.sh icons "$(tools/update-spectrum.sh current icons)"
+```
+
+必要なコマンド: `curl`, `jq`, `perl`, `openssl`, `tar`。取得物は `source.toml` の `workflow_integrity` で検証する。
+
 ## サンプルの実行
 
 ### 全ウィジェット Showcase Gallery (`gallery`)
@@ -136,7 +146,7 @@ impl Reducer for Counter {
 cargo test --workspace
 
 # Clippy による静的解析（警告ゼロを維持）
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --all-targets --all-features --workspace -- -W clippy::all -W clippy::pedantic -W clippy::nursery -W clippy::cargo -D warnings
 
 # フォーマット検証
 cargo fmt --all -- --check

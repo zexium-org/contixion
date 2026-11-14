@@ -4,10 +4,12 @@ use std::num::NonZeroU64;
 use bytemuck::{Pod, Zeroable};
 use contixion_layout::{ClipRect, Layout, LayoutNode, LayoutRect, Paint, Tree};
 use contixion_text::{GlyphInstance, Scene};
+
+use crate::num::{u32_f32, usize_u32};
 use wgpu::util::DeviceExt as _;
 
 const TILE: u32 = 16;
-const FRAME_STRIDE: u64 = 256;
+const FRAME_STRIDE: usize = 256;
 const MIN_LIST_CAPACITY: u32 = 1 << 20;
 const LIST_ENTRIES_PER_NODE: u32 = 128;
 const WORKGROUP: u32 = 64;
@@ -81,6 +83,29 @@ struct Groups {
     raster: wgpu::BindGroup,
 }
 
+struct Resources {
+    node_count: u32,
+    tiles: [u32; 2],
+    frames: wgpu::Buffer,
+    nodes: wgpu::Buffer,
+    paints: wgpu::Buffer,
+    order: wgpu::Buffer,
+    children: wgpu::Buffer,
+    natural: wgpu::Buffer,
+    rects: wgpu::Buffer,
+    clips: wgpu::Buffer,
+    cmds: wgpu::Buffer,
+    slots: wgpu::Buffer,
+    atlas: wgpu::Texture,
+    atlas_view: wgpu::TextureView,
+    tile_count: wgpu::Buffer,
+    tile_start: wgpu::Buffer,
+    tile_list: wgpu::Buffer,
+    stats: wgpu::Buffer,
+    target: wgpu::Texture,
+    target_view: wgpu::TextureView,
+}
+
 struct State {
     size: [u32; 2],
     levels: Vec<[u32; 2]>,
@@ -122,7 +147,7 @@ fn pipeline(
         layout: None,
         module,
         entry_point: Some(entry),
-        compilation_options: Default::default(),
+        compilation_options: wgpu::PipelineCompilationOptions::default(),
         cache: None,
     })
 }
@@ -138,6 +163,37 @@ fn storage(
         size: bytes.max(4),
         usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | extra,
         mapped_at_creation: false,
+    })
+}
+
+fn texture(
+    device: &wgpu::Device,
+    label: &str,
+    size: [u32; 2],
+    format: wgpu::TextureFormat,
+    usage: wgpu::TextureUsages,
+) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(label),
+        size: wgpu::Extent3d {
+            width: size[0],
+            height: size[1],
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage,
+        view_formats: &[],
+    })
+}
+
+const fn frame_binding(frames: &wgpu::Buffer, slice: u64) -> wgpu::BindingResource<'_> {
+    wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+        buffer: frames,
+        offset: slice * FRAME_STRIDE as u64,
+        size: NonZeroU64::new(size_of::<Frame>() as u64),
     })
 }
 
@@ -160,11 +216,11 @@ fn group(
     })
 }
 
-fn groups_count(items: u32, per_group: u32) -> u32 {
+const fn groups_count(items: u32, per_group: u32) -> u32 {
     items.div_ceil(per_group)
 }
 
-fn glyph_cmd(g: &GlyphInstance) -> DrawCmd {
+const fn glyph_cmd(g: &GlyphInstance) -> DrawCmd {
     let bounds = [
         g.quad[0].max(g.clip[0]),
         g.quad[1].max(g.clip[1]),
@@ -175,7 +231,7 @@ fn glyph_cmd(g: &GlyphInstance) -> DrawCmd {
         bounds,
         rect: g.quad,
         clip: g.clip,
-        border: [g.atlas[0] as f32, g.atlas[1] as f32, 0.0, 0.0],
+        border: [u32_f32(g.atlas[0]), u32_f32(g.atlas[1]), 0.0, 0.0],
         radius: [0.0; 4],
         fill: g.color,
         fill_end: g.color,
@@ -188,6 +244,11 @@ fn glyph_cmd(g: &GlyphInstance) -> DrawCmd {
 
 /// 命令配列の配置。ノード `i` の命令は `slots[i]`、その直後に所属グリフが続く。
 /// 戻り値は (`slots`, ノードの穴を零で埋めたグリフ命令配列)。
+///
+/// # Panics
+///
+/// グリフの所属ノードが `node_count` 以上のとき panic する。
+#[must_use]
 pub fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec<DrawCmd>) {
     let mut counts = vec![0u32; node_count];
     for g in glyphs {
@@ -198,7 +259,7 @@ pub fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec
     let mut slots = Vec::with_capacity(node_count);
     let mut before = 0u32;
     for (i, c) in counts.iter().enumerate() {
-        slots.push(i as u32 + before);
+        slots.push(usize_u32(i) + before);
         before += c;
     }
     let mut next: Vec<u32> = slots.iter().map(|s| s + 1).collect();
@@ -212,6 +273,7 @@ pub fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec
 }
 
 impl Renderer {
+    #[must_use]
     pub fn new(device: wgpu::Device, queue: wgpu::Queue) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("contixion-gpu"),
@@ -247,7 +309,7 @@ impl Renderer {
     /// アトラスは `Atlas::revision`、グリフ命令は `Scene::glyph_revision` が前回の書き込みと異なるときだけ書き込む。
     pub fn load_with_text(&mut self, tree: &Tree, size: [u32; 2], text: Option<&Scene>) {
         let glyphs = text.map_or(&[][..], |t| t.glyphs());
-        let glyph_count = glyphs.len() as u32;
+        let glyph_count = usize_u32(glyphs.len());
         let atlas_side = text.map_or(1, |t| t.atlas().side());
         let reusable = self.state.as_ref().is_some_and(|s| {
             s.size == size
@@ -259,7 +321,9 @@ impl Renderer {
         if !reusable {
             self.state = Some(self.create_state(tree, size, [glyph_count, atlas_side]));
         }
-        let s = self.state.as_mut().expect("state is created above");
+        let Some(s) = self.state.as_mut() else {
+            return;
+        };
         self.queue
             .write_buffer(&s.nodes, 0, bytemuck::cast_slice(&tree.nodes));
         self.queue
@@ -305,10 +369,10 @@ impl Renderer {
         }
     }
 
-    fn create_state(&self, tree: &Tree, size: [u32; 2], text: [u32; 2]) -> State {
+    fn create_resources(&self, tree: &Tree, size: [u32; 2], text: [u32; 2]) -> Resources {
         let d = &self.device;
         let n = tree.nodes.len() as u64;
-        let node_count = tree.nodes.len() as u32;
+        let node_count = usize_u32(tree.nodes.len());
         let [glyph_count, atlas_side] = text;
         let cmd_count = node_count + glyph_count;
         let tiles = [size[0].div_ceil(TILE), size[1].div_ceil(TILE)];
@@ -331,46 +395,32 @@ impl Renderer {
             none,
         );
         let slots = storage(d, "slots", n * 4, none);
-        let atlas = d.create_texture(&wgpu::TextureDescriptor {
-            label: Some("atlas"),
-            size: wgpu::Extent3d {
-                width: atlas_side,
-                height: atlas_side,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::R8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
+        let atlas = texture(
+            d,
+            "atlas",
+            [atlas_side, atlas_side],
+            wgpu::TextureFormat::R8Unorm,
+            wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        );
         let atlas_view = atlas.create_view(&wgpu::TextureViewDescriptor::default());
         let tile_count = storage(d, "tile_count", tile_total * 4, copy_src);
         let tile_start = storage(d, "tile_start", tile_total * 4, none);
         let tile_list = storage(d, "tile_list", u64::from(list_capacity) * 4, none);
         let stats = storage(d, "stats", 4, copy_src);
-        let target = d.create_texture(&wgpu::TextureDescriptor {
-            label: Some("target"),
-            size: wgpu::Extent3d {
-                width: size[0].max(1),
-                height: size[1].max(1),
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8Unorm,
-            usage: wgpu::TextureUsages::STORAGE_BINDING
+        let target = texture(
+            d,
+            "target",
+            [size[0].max(1), size[1].max(1)],
+            wgpu::TextureFormat::Rgba8Unorm,
+            wgpu::TextureUsages::STORAGE_BINDING
                 | wgpu::TextureUsages::TEXTURE_BINDING
                 | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
-        });
+        );
         let target_view = target.create_view(&wgpu::TextureViewDescriptor::default());
 
         let base = Frame {
-            view_w: size[0] as f32,
-            view_h: size[1] as f32,
+            view_w: u32_f32(size[0]),
+            view_h: u32_f32(size[1]),
             node_count,
             tiles_x: tiles[0],
             tiles_y: tiles[1],
@@ -379,14 +429,14 @@ impl Renderer {
             level_count: 0,
             cmd_count,
         };
-        let mut frame_bytes = vec![0u8; (FRAME_STRIDE as usize) * (tree.levels.len() + 1)];
+        let mut frame_bytes = vec![0u8; FRAME_STRIDE * (tree.levels.len() + 1)];
         for slice in 0..=tree.levels.len() {
             let mut f = base;
             if slice > 0 {
                 f.level_start = tree.levels[slice - 1][0];
                 f.level_count = tree.levels[slice - 1][1];
             }
-            let at = slice * FRAME_STRIDE as usize;
+            let at = slice * FRAME_STRIDE;
             frame_bytes[at..at + size_of::<Frame>()].copy_from_slice(bytemuck::bytes_of(&f));
         }
         let frames = d.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -394,23 +444,54 @@ impl Renderer {
             contents: &frame_bytes,
             usage: wgpu::BufferUsages::UNIFORM,
         });
-        let frame_at = |slice: u64| {
-            wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                buffer: &frames,
-                offset: slice * FRAME_STRIDE,
-                size: NonZeroU64::new(size_of::<Frame>() as u64),
-            })
-        };
+        Resources {
+            node_count,
+            tiles,
+            frames,
+            nodes,
+            paints,
+            order,
+            children,
+            natural,
+            rects,
+            clips,
+            cmds,
+            slots,
+            atlas,
+            atlas_view,
+            tile_count,
+            tile_start,
+            tile_list,
+            stats,
+            target,
+            target_view,
+        }
+    }
 
+    fn create_level_groups(
+        &self,
+        resources: &Resources,
+        levels: usize,
+    ) -> (Vec<wgpu::BindGroup>, Vec<wgpu::BindGroup>) {
+        let d = &self.device;
+        let Resources {
+            frames,
+            nodes,
+            order,
+            children,
+            natural,
+            rects,
+            ..
+        } = resources;
         let p = &self.pipelines;
-        let level_count = tree.levels.len() as u64;
+        let level_count = levels as u64;
         let measure = (0..level_count)
             .map(|l| {
                 group(
                     d,
                     &p.measure,
                     &[
-                        (0, frame_at(l + 1)),
+                        (0, frame_binding(frames, l + 1)),
                         (1, nodes.as_entire_binding()),
                         (3, order.as_entire_binding()),
                         (13, children.as_entire_binding()),
@@ -425,7 +506,7 @@ impl Renderer {
                     d,
                     &p.place,
                     &[
-                        (0, frame_at(l + 1)),
+                        (0, frame_binding(frames, l + 1)),
                         (1, nodes.as_entire_binding()),
                         (3, order.as_entire_binding()),
                         (13, children.as_entire_binding()),
@@ -435,14 +516,37 @@ impl Renderer {
                 )
             })
             .collect();
-        let groups = Groups {
+        (measure, place)
+    }
+
+    fn create_groups(&self, resources: &Resources, levels: usize) -> Groups {
+        let d = &self.device;
+        let Resources {
+            frames,
+            nodes,
+            paints,
+            rects,
+            clips,
+            cmds,
+            slots,
+            atlas_view,
+            tile_count,
+            tile_start,
+            tile_list,
+            stats,
+            target_view,
+            ..
+        } = resources;
+        let p = &self.pipelines;
+        let (measure, place) = self.create_level_groups(resources, levels);
+        Groups {
             measure,
             place,
             clip: group(
                 d,
                 &p.clip,
                 &[
-                    (0, frame_at(0)),
+                    (0, frame_binding(frames, 0)),
                     (1, nodes.as_entire_binding()),
                     (2, paints.as_entire_binding()),
                     (5, rects.as_entire_binding()),
@@ -453,7 +557,7 @@ impl Renderer {
                 d,
                 &p.emit,
                 &[
-                    (0, frame_at(0)),
+                    (0, frame_binding(frames, 0)),
                     (1, nodes.as_entire_binding()),
                     (2, paints.as_entire_binding()),
                     (5, rects.as_entire_binding()),
@@ -466,7 +570,7 @@ impl Renderer {
                 d,
                 &p.bin_count,
                 &[
-                    (0, frame_at(0)),
+                    (0, frame_binding(frames, 0)),
                     (7, cmds.as_entire_binding()),
                     (8, tile_count.as_entire_binding()),
                 ],
@@ -475,7 +579,7 @@ impl Renderer {
                 d,
                 &p.scan,
                 &[
-                    (0, frame_at(0)),
+                    (0, frame_binding(frames, 0)),
                     (8, tile_count.as_entire_binding()),
                     (9, tile_start.as_entire_binding()),
                 ],
@@ -484,7 +588,7 @@ impl Renderer {
                 d,
                 &p.bin_fill,
                 &[
-                    (0, frame_at(0)),
+                    (0, frame_binding(frames, 0)),
                     (7, cmds.as_entire_binding()),
                     (8, tile_count.as_entire_binding()),
                     (9, tile_start.as_entire_binding()),
@@ -496,7 +600,7 @@ impl Renderer {
                 d,
                 &p.bin_sort,
                 &[
-                    (0, frame_at(0)),
+                    (0, frame_binding(frames, 0)),
                     (8, tile_count.as_entire_binding()),
                     (9, tile_start.as_entire_binding()),
                     (10, tile_list.as_entire_binding()),
@@ -506,17 +610,39 @@ impl Renderer {
                 d,
                 &p.raster,
                 &[
-                    (0, frame_at(0)),
+                    (0, frame_binding(frames, 0)),
                     (7, cmds.as_entire_binding()),
                     (8, tile_count.as_entire_binding()),
                     (9, tile_start.as_entire_binding()),
                     (10, tile_list.as_entire_binding()),
-                    (12, wgpu::BindingResource::TextureView(&target_view)),
-                    (14, wgpu::BindingResource::TextureView(&atlas_view)),
+                    (12, wgpu::BindingResource::TextureView(target_view)),
+                    (14, wgpu::BindingResource::TextureView(atlas_view)),
                 ],
             ),
-        };
+        }
+    }
 
+    fn create_state(&self, tree: &Tree, size: [u32; 2], text: [u32; 2]) -> State {
+        let [glyph_count, atlas_side] = text;
+        let resources = self.create_resources(tree, size, text);
+        let groups = self.create_groups(&resources, tree.levels.len());
+        let Resources {
+            node_count,
+            tiles,
+            cmds,
+            slots,
+            atlas,
+            nodes,
+            paints,
+            order,
+            children,
+            rects,
+            clips,
+            tile_count,
+            stats,
+            target,
+            ..
+        } = resources;
         State {
             size,
             levels: tree.levels.clone(),
@@ -543,6 +669,10 @@ impl Renderer {
     }
 
     /// 1 フレーム分のパスを発行する。`load` 済みであること。
+    /// # Panics
+    ///
+    /// `load` 済みでない場合 panic する。
+    #[must_use]
     pub fn draw(&self) -> wgpu::SubmissionIndex {
         let s = self
             .state
@@ -562,15 +692,15 @@ impl Renderer {
         self.queue.submit([encoder.finish()])
     }
 
-    fn encode_stage(&self, pass: &mut wgpu::ComputePass<'_>, s: &State, stage: &str) {
-        let p = &self.pipelines;
-        let per_node = groups_count(s.node_count, WORKGROUP);
-        let tile_total = s.tiles[0] * s.tiles[1];
-        let (pipe, g, x, y) = match stage {
+    fn encode_stage(&self, pass: &mut wgpu::ComputePass<'_>, state: &State, pass_name: &str) {
+        let pipelines = &self.pipelines;
+        let per_node = groups_count(state.node_count, WORKGROUP);
+        let tile_total = state.tiles[0] * state.tiles[1];
+        let (selected, bind_group, count_x, count_y) = match pass_name {
             "measure" => {
-                for (level, g) in s.levels.iter().zip(&s.groups.measure).rev() {
-                    pass.set_pipeline(&p.measure);
-                    pass.set_bind_group(0, g, &[]);
+                for (level, bind_group) in state.levels.iter().zip(&state.groups.measure).rev() {
+                    pass.set_pipeline(&pipelines.measure);
+                    pass.set_bind_group(0, bind_group, &[]);
                     pass.dispatch_workgroups(
                         level[1].min(MAX_GROUPS),
                         level[1].div_ceil(MAX_GROUPS),
@@ -580,9 +710,9 @@ impl Renderer {
                 return;
             }
             "place" => {
-                for (level, g) in s.levels.iter().zip(&s.groups.place) {
-                    pass.set_pipeline(&p.place);
-                    pass.set_bind_group(0, g, &[]);
+                for (level, bind_group) in state.levels.iter().zip(&state.groups.place) {
+                    pass.set_pipeline(&pipelines.place);
+                    pass.set_bind_group(0, bind_group, &[]);
                     pass.dispatch_workgroups(
                         level[1].min(MAX_GROUPS),
                         level[1].div_ceil(MAX_GROUPS),
@@ -591,37 +721,46 @@ impl Renderer {
                 }
                 return;
             }
-            "clip" => (&p.clip, &s.groups.clip, per_node, 1),
-            "emit" => (&p.emit, &s.groups.emit, per_node, 1),
+            "clip" => (&pipelines.clip, &state.groups.clip, per_node, 1),
+            "emit" => (&pipelines.emit, &state.groups.emit, per_node, 1),
             "bin_count" => (
-                &p.bin_count,
-                &s.groups.bin_count,
-                (s.node_count + s.glyph_count).min(MAX_GROUPS),
-                (s.node_count + s.glyph_count).div_ceil(MAX_GROUPS),
+                &pipelines.bin_count,
+                &state.groups.bin_count,
+                (state.node_count + state.glyph_count).min(MAX_GROUPS),
+                (state.node_count + state.glyph_count).div_ceil(MAX_GROUPS),
             ),
-            "scan" => (&p.scan, &s.groups.scan, 1, 1),
+            "scan" => (&pipelines.scan, &state.groups.scan, 1, 1),
             "bin_fill" => (
-                &p.bin_fill,
-                &s.groups.bin_fill,
-                (s.node_count + s.glyph_count).min(MAX_GROUPS),
-                (s.node_count + s.glyph_count).div_ceil(MAX_GROUPS),
+                &pipelines.bin_fill,
+                &state.groups.bin_fill,
+                (state.node_count + state.glyph_count).min(MAX_GROUPS),
+                (state.node_count + state.glyph_count).div_ceil(MAX_GROUPS),
             ),
             "bin_sort" => (
-                &p.bin_sort,
-                &s.groups.bin_sort,
+                &pipelines.bin_sort,
+                &state.groups.bin_sort,
                 groups_count(tile_total, WORKGROUP),
                 1,
             ),
-            "raster" => (&p.raster, &s.groups.raster, s.tiles[0], s.tiles[1]),
+            "raster" => (
+                &pipelines.raster,
+                &state.groups.raster,
+                state.tiles[0],
+                state.tiles[1],
+            ),
             _ => unreachable!("unknown stage"),
         };
-        pass.set_pipeline(pipe);
-        pass.set_bind_group(0, g, &[]);
-        pass.dispatch_workgroups(x, y, 1);
+        pass.set_pipeline(selected);
+        pass.set_bind_group(0, bind_group, &[]);
+        pass.dispatch_workgroups(count_x, count_y, 1);
     }
 
     /// 先頭 `count` 個のパスだけを発行して完了まで待つ。診断用。
     /// 連続した `count` の所要時間の差が、追加したパスの増分になる。
+    ///
+    /// # Panics
+    ///
+    /// `load` 済みでない場合、または `count` が `STAGES.len()` を超える場合 panic する。
     pub fn draw_prefix_and_wait(&self, count: usize) {
         let s = self
             .state
@@ -642,6 +781,9 @@ impl Renderer {
         self.wait();
     }
 
+    /// # Panics
+    ///
+    /// デバイスのポーリングに失敗すると panic する。
     pub fn wait(&self) {
         self.device
             .poll(wgpu::PollType::wait_indefinitely())
@@ -650,7 +792,7 @@ impl Renderer {
 
     /// `draw` を発行し完了まで待つ。
     pub fn draw_and_wait(&self) {
-        self.draw();
+        let _submission = self.draw();
         self.wait();
     }
 
@@ -680,6 +822,11 @@ impl Renderer {
     }
 
     /// `layout` と `clip` パスの出力を読み戻す。
+    ///
+    /// # Panics
+    ///
+    /// `load` 済みでない場合 panic する。
+    #[must_use]
     pub fn read_layout(&self) -> Layout {
         let s = self
             .state
@@ -695,6 +842,7 @@ impl Renderer {
     }
 
     /// 描画結果のテクスチャ (`Rgba8Unorm`)。`load` 前は `None`。
+    #[must_use]
     pub fn target_view(&self) -> Option<wgpu::TextureView> {
         self.state.as_ref().map(|s| {
             s.target
@@ -703,6 +851,11 @@ impl Renderer {
     }
 
     /// タイル別リストの容量超過で捨てた命令数。0 でなければ描画結果は欠落している。
+    ///
+    /// # Panics
+    ///
+    /// `load` 済みでない場合 panic する。
+    #[must_use]
     pub fn dropped_tile_entries(&self) -> u32 {
         let s = self
             .state
@@ -713,6 +866,11 @@ impl Renderer {
     }
 
     /// 描画結果 (RGBA8, premultiplied, 行詰め)。
+    ///
+    /// # Panics
+    ///
+    /// `load` 済みでない場合、またはバッファのマップに失敗した場合 panic する。
+    #[must_use]
     pub fn read_pixels(&self) -> Vec<u8> {
         let s = self
             .state

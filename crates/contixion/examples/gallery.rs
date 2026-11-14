@@ -13,7 +13,21 @@ use contixion::tokens::{Scale, Theme};
 use contixion::widgets::accordion::AccordionItem;
 use contixion::widgets::menu::MenuItemData;
 use contixion::widgets::view::{self, Measure};
-use contixion::widgets::*;
+use contixion::widgets::{
+    Accordion, AccordionAction, AccordionState, ActionButton, ActionButtonAction,
+    ActionButtonState, AvatarState, BadgeState, BreadcrumbItem, BreadcrumbsState, Button,
+    ButtonAction, ButtonState, Card, CardAction, CardState, Checkbox, CheckboxAction,
+    CheckboxState, ColorAreaState, ColorFieldState, ColorSlider, ColorSliderAction,
+    ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, ComboboxState, DialogState,
+    DividerState, FieldLabelState, HelpTextState, IconState, LinkState, MenuState, NumberField,
+    NumberFieldAction, NumberFieldState, OverlayState, PickerState, Popover, PopoverAction,
+    PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
+    ProgressCircleAction, ProgressCircleState, RadioState, SearchState, SidenavItem, SidenavState,
+    Slider, SliderAction, SliderState, SplitViewState, StatusLightState, Swatch, SwatchAction,
+    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
+    TableState, Tabs, TabsAction, TabsState, TextFieldState, TextRun, Toast, ToastAction,
+    ToastState, Tooltip, TooltipAction, TooltipState, TopNavItem, TopNavState, TrayState, View,
+};
 use std::cell::RefCell;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,7 +40,7 @@ enum Stage {
 }
 
 impl Stage {
-    fn next(self) -> Self {
+    const fn next(self) -> Self {
         match self {
             Self::W1 => Self::W2,
             Self::W2 => Self::W3,
@@ -36,7 +50,7 @@ impl Stage {
         }
     }
 
-    fn prev(self) -> Self {
+    const fn prev(self) -> Self {
         match self {
             Self::W1 => Self::W5,
             Self::W2 => Self::W1,
@@ -106,6 +120,8 @@ struct GalleryApp {
     swatch_group: SwatchGroupState,
 }
 
+type StageItem = (&'static str, &'static str, String, View);
+
 impl GalleryApp {
     fn new() -> Self {
         let mut app = Self::build();
@@ -141,7 +157,7 @@ impl GalleryApp {
         app
     }
 
-    fn set_stage(&mut self, stage: Stage) {
+    const fn set_stage(&mut self, stage: Stage) {
         self.stage = stage;
         self.row_offset = 0;
     }
@@ -253,29 +269,7 @@ impl GalleryApp {
         )
     }
 
-    fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<Tree> {
-        let (lw, lh) = (win_w as f32 / sf, win_h as f32 / sf);
-        let (bg, header_bg, footer_bg, card_bg, card_border, text, sub) = match self.theme {
-            Theme::Light => (
-                [0.96, 0.96, 0.97, 1.0],
-                [0.92, 0.93, 0.95, 1.0],
-                [0.90, 0.91, 0.93, 1.0],
-                [1.0, 1.0, 1.0, 1.0],
-                [0.85, 0.85, 0.88, 1.0],
-                [0.1, 0.1, 0.1, 1.0],
-                [0.45, 0.45, 0.48, 1.0],
-            ),
-            Theme::Dark => (
-                [0.12, 0.12, 0.14, 1.0],
-                [0.15, 0.15, 0.18, 1.0],
-                [0.10, 0.10, 0.12, 1.0],
-                [0.18, 0.18, 0.20, 1.0],
-                [0.28, 0.28, 0.32, 1.0],
-                [0.92, 0.92, 0.92, 1.0],
-                [0.65, 0.65, 0.70, 1.0],
-            ),
-        };
-
+    fn header(&self, lw: f32, header_bg: [f32; 4], text: [f32; 4]) -> View {
         let tab_w = (lw - 40.0) / 5.0;
         let mut header = View::row()
             .size(lw, 60.0)
@@ -314,9 +308,25 @@ impl GalleryApp {
                     )),
             );
         }
+        header
+    }
 
-        let columns = (((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor() as usize).max(1);
-        let card_w = (lw - 48.0 - 16.0 * (columns - 1) as f32) / columns as f32;
+    fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<Tree> {
+        let (lw, lh) = (u32_f32(win_w) / sf, u32_f32(win_h) / sf);
+        let Palette {
+            bg,
+            header_bg,
+            footer_bg,
+            card_bg,
+            card_border,
+            text,
+            sub,
+        } = Palette::of(self.theme);
+
+        let header = self.header(lw, header_bg, text);
+
+        let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
+        let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
         let items = self.current_stage_items();
         let mut content = View::column().pad(24.0, 76.0, 24.0, 0.0).gap(16.0);
         for chunk in items.chunks(columns).skip(self.row_offset) {
@@ -376,10 +386,10 @@ impl GalleryApp {
         };
         let measure: Measure<'_> = &measure;
         let (tree, placed, _) = page.build(measure).ok()?;
-        let layout = compute(&tree, [win_w as f32, win_h as f32]);
+        let layout = compute(&tree, [u32_f32(win_w), u32_f32(win_h)]);
 
         self.scene.clear();
-        let clip = [0.0, 0.0, win_w as f32, win_h as f32];
+        let clip = [0.0, 0.0, u32_f32(win_w), u32_f32(win_h)];
         let (fonts, shaper) = typesetter.into_inner();
         for p in &placed {
             let style = TextStyle {
@@ -398,7 +408,7 @@ impl GalleryApp {
                 [r.x, baseline],
                 p.run.color,
                 clip,
-                index as u32,
+                u32::try_from(index).expect("ノード添字は u32 の範囲内"),
             );
         }
 
@@ -407,316 +417,330 @@ impl GalleryApp {
 
     fn frame(&mut self, window: &Window) {
         let size = window.size();
-        let Some(tree) = self.compose(size, window.scale_factor() as f32) else {
+        let Some(tree) = self.compose(size, f64_f32(window.scale_factor())) else {
             return;
         };
         let Some((renderer, presenter)) = &mut self.gpu else {
             return;
         };
         renderer.load_with_text(&tree, size, Some(&self.scene));
-        renderer.draw();
+        let _submission = renderer.draw();
         presenter.present(renderer);
     }
 
-    fn current_stage_items(&self) -> Vec<(&'static str, &'static str, String, View)> {
+    fn current_stage_items(&self) -> Vec<StageItem> {
         match self.stage {
-            Stage::W1 => vec![
-                (
-                    "Button",
-                    "Button",
-                    format!("H: {:.0}px", self.button.height(self.scale)),
-                    self.button.view(self.theme, self.scale),
-                ),
-                (
-                    "ActionButton",
-                    "Button",
-                    format!("H: {:.0}px", self.action_button.height(self.scale)),
-                    self.action_button.view(self.theme, self.scale),
-                ),
-                (
-                    "Icon",
-                    "Image",
-                    format!("Dim: {:.0}px", self.icon.dimension(self.scale)),
-                    self.icon.view(self.theme, self.scale),
-                ),
-                (
-                    "Divider",
-                    "Splitter",
-                    format!("Thick: {:.0}px", self.divider.thickness(self.scale)),
-                    self.divider.view(self.theme, self.scale),
-                ),
-                (
-                    "Link",
-                    "Link",
-                    format!("href: {}", self.link.href),
-                    self.link.view(self.theme, self.scale),
-                ),
-                (
-                    "StatusLight",
-                    "Status",
-                    format!("Variant: {:?}", self.status_light.variant),
-                    self.status_light.view(self.theme, self.scale),
-                ),
-                (
-                    "Badge",
-                    "Status",
-                    format!("Variant: {:?}", self.badge.variant),
-                    self.badge.view(self.theme, self.scale),
-                ),
-                (
-                    "ProgressBar",
-                    "ProgressBar",
-                    format!(
-                        "Val: {:.0}%",
-                        self.progress_bar.value.unwrap_or(0.0) * 100.0
-                    ),
-                    self.progress_bar.view(self.theme, self.scale),
-                ),
-                (
-                    "ProgressCircle",
-                    "ProgressBar",
-                    format!(
-                        "Val: {:.0}%",
-                        self.progress_circle.value.unwrap_or(0.0) * 100.0
-                    ),
-                    self.progress_circle.view(self.theme, self.scale),
-                ),
-            ],
-            Stage::W2 => vec![
-                (
-                    "TextField",
-                    "TextInput",
-                    format!("Text: {}", self.text_field.input.text),
-                    self.text_field.view(self.theme, self.scale),
-                ),
-                (
-                    "Checkbox",
-                    "CheckBox",
-                    format!("Checked: {}", self.checkbox.checked),
-                    self.checkbox.view(self.theme, self.scale),
-                ),
-                (
-                    "Radio",
-                    "RadioButton",
-                    format!("Checked: {}", self.radio.checked),
-                    self.radio.view(self.theme, self.scale),
-                ),
-                (
-                    "Switch",
-                    "Switch",
-                    format!("Checked: {}", self.switch.checked),
-                    self.switch.view(self.theme, self.scale),
-                ),
-                (
-                    "Slider",
-                    "Slider",
-                    format!("Val: {:.1}", self.slider.value),
-                    self.slider.view(self.theme, self.scale),
-                ),
-                (
-                    "NumberField",
-                    "SpinButton",
-                    format!("Val: {:?}", self.number_field.value),
-                    self.number_field.view(self.theme, self.scale),
-                ),
-                (
-                    "Search",
-                    "TextInput",
-                    format!("Text: {}", self.search.input.text),
-                    self.search.view(self.theme, self.scale),
-                ),
-                (
-                    "FieldLabel",
-                    "Label",
-                    format!("label: {}", self.field_label.label),
-                    self.field_label.view(self.theme, self.scale),
-                ),
-                (
-                    "HelpText",
-                    "Label",
-                    format!("variant: {:?}", self.help_text.variant),
-                    self.help_text.view(self.theme, self.scale),
-                ),
-            ],
-            Stage::W3 => vec![
-                (
-                    "Overlay",
-                    "Window",
-                    format!("Open: {}", self.overlay.open),
-                    self.overlay.view(self.theme, self.scale),
-                ),
-                (
-                    "Popover",
-                    "Group",
-                    format!("Open: {}", self.popover.open),
-                    self.popover.view_with(
-                        self.theme,
-                        self.scale,
-                        vec![self.body("Popover content")],
-                    ),
-                ),
-                (
-                    "Tooltip",
-                    "Tooltip",
-                    format!("Open: {}", self.tooltip.open),
-                    self.tooltip.view(self.theme, self.scale),
-                ),
-                (
-                    "Menu",
-                    "Menu",
-                    format!("items: {}", self.menu.items.len()),
-                    self.menu.view(self.theme, self.scale),
-                ),
-                (
-                    "Picker",
-                    "ComboBox",
-                    format!("Selected: {:?}", self.picker.selected_value),
-                    self.picker.view(self.theme, self.scale),
-                ),
-                (
-                    "Combobox",
-                    "ComboBox",
-                    format!("Val: {}", self.combobox.value),
-                    self.combobox.view(self.theme, self.scale),
-                ),
-                (
-                    "Dialog",
-                    "Dialog",
-                    format!("Open: {}", self.dialog.open),
-                    self.dialog.view_with(
-                        self.theme,
-                        self.scale,
-                        vec![self.body("Dialog body text")],
-                    ),
-                ),
-                (
-                    "Toast",
-                    "Alert",
-                    format!("Open: {}", self.toast.open),
-                    self.toast.view(self.theme, self.scale),
-                ),
-                (
-                    "Tray",
-                    "Dialog",
-                    format!("Open: {}", self.tray.open),
-                    self.tray
-                        .view_with(self.theme, self.scale, vec![self.body("Tray content")]),
-                ),
-            ],
-            Stage::W4 => vec![
-                (
-                    "Accordion",
-                    "Region",
-                    format!("Items: {}", self.accordion.items.len()),
-                    self.accordion.view(self.theme, self.scale),
-                ),
-                (
-                    "Avatar",
-                    "Image",
-                    format!("Dim: {:.0}px", self.avatar.dimension(self.scale)),
-                    self.avatar.view(self.theme, self.scale),
-                ),
-                (
-                    "Breadcrumbs",
-                    "Navigation",
-                    format!("Height: {:.0}px", self.breadcrumbs.height(self.scale)),
-                    self.breadcrumbs.view(self.theme, self.scale),
-                ),
-                (
-                    "Card",
-                    "Group",
-                    format!("Selected: {}", self.card.selected),
-                    self.card.view_with(
-                        self.theme,
-                        self.scale,
-                        vec![view::disc(48.0, view::gray(200, self.theme, self.scale))],
-                    ),
-                ),
-                (
-                    "Sidenav",
-                    "Navigation",
-                    format!("Items: {}", self.sidenav.items.len()),
-                    self.sidenav.view(self.theme, self.scale),
-                ),
-                (
-                    "SplitView",
-                    "Splitter",
-                    format!("Pos: {:.2}", self.split_view.position),
-                    self.split_view.view_with(
-                        self.theme,
-                        self.scale,
-                        vec![self.body("Pane 1"), self.body("Pane 2")],
-                    ),
-                ),
-                (
-                    "Table",
-                    "Table",
-                    format!("Rows: {}", self.table.row_count),
-                    self.table.view_with(
-                        self.theme,
-                        self.scale,
-                        &["Name".to_string(), "Type".to_string()],
-                        &[
-                            vec!["Item 1".to_string(), "Value".to_string()],
-                            vec!["Item 2".to_string(), "Value".to_string()],
-                            vec!["Item 3".to_string(), "Value".to_string()],
-                            vec!["Item 4".to_string(), "Value".to_string()],
-                        ],
-                    ),
-                ),
-                (
-                    "Tabs",
-                    "TabList",
-                    format!("Selected: {}", self.tabs.selected_index),
-                    self.tabs.view(self.theme, self.scale),
-                ),
-                (
-                    "TopNav",
-                    "Navigation",
-                    format!("items: {}", self.top_nav.items.len()),
-                    self.top_nav.view(self.theme, self.scale),
-                ),
-            ],
-            Stage::W5 => vec![
-                (
-                    "ColorArea",
-                    "Group",
-                    format!("X: {:.2}, Y: {:.2}", self.color_area.x, self.color_area.y),
-                    self.color_area
-                        .view_with_hue(self.theme, self.scale, self.color_wheel.hue),
-                ),
-                (
-                    "ColorSlider",
-                    "Slider",
-                    format!("Val: {:.2}", self.color_slider.value),
-                    self.color_slider.view(self.theme, self.scale),
-                ),
-                (
-                    "ColorWheel",
-                    "Slider",
-                    format!("Hue: {:.0}°", self.color_wheel.hue),
-                    self.color_wheel.view(self.theme, self.scale),
-                ),
-                (
-                    "ColorField",
-                    "TextInput",
-                    format!("Val: {}", self.color_field.value),
-                    self.color_field.view(self.theme, self.scale),
-                ),
-                (
-                    "Swatch",
-                    "Button",
-                    format!("Selected: {}", self.swatch.selected),
-                    self.swatch.view(self.theme, self.scale),
-                ),
-                (
-                    "SwatchGroup",
-                    "Group",
-                    format!("Items: {}", self.swatch_group.items.len()),
-                    self.swatch_group.view(self.theme, self.scale),
-                ),
-            ],
+            Stage::W1 => self.stage_w1_items(),
+            Stage::W2 => self.stage_w2_items(),
+            Stage::W3 => self.stage_w3_items(),
+            Stage::W4 => self.stage_w4_items(),
+            Stage::W5 => self.stage_w5_items(),
         }
+    }
+
+    fn stage_w1_items(&self) -> Vec<StageItem> {
+        vec![
+            (
+                "Button",
+                "Button",
+                format!("H: {:.0}px", self.button.height(self.scale)),
+                self.button.view(self.theme, self.scale),
+            ),
+            (
+                "ActionButton",
+                "Button",
+                format!("H: {:.0}px", self.action_button.height(self.scale)),
+                self.action_button.view(self.theme, self.scale),
+            ),
+            (
+                "Icon",
+                "Image",
+                format!("Dim: {:.0}px", self.icon.dimension(self.scale)),
+                self.icon.view(self.theme, self.scale),
+            ),
+            (
+                "Divider",
+                "Splitter",
+                format!("Thick: {:.0}px", self.divider.thickness(self.scale)),
+                self.divider.view(self.theme, self.scale),
+            ),
+            (
+                "Link",
+                "Link",
+                format!("href: {}", self.link.href),
+                self.link.view(self.theme, self.scale),
+            ),
+            (
+                "StatusLight",
+                "Status",
+                format!("Variant: {:?}", self.status_light.variant),
+                self.status_light.view(self.theme, self.scale),
+            ),
+            (
+                "Badge",
+                "Status",
+                format!("Variant: {:?}", self.badge.variant),
+                self.badge.view(self.theme, self.scale),
+            ),
+            (
+                "ProgressBar",
+                "ProgressBar",
+                format!(
+                    "Val: {:.0}%",
+                    self.progress_bar.value.unwrap_or(0.0) * 100.0
+                ),
+                self.progress_bar.view(self.theme, self.scale),
+            ),
+            (
+                "ProgressCircle",
+                "ProgressBar",
+                format!(
+                    "Val: {:.0}%",
+                    self.progress_circle.value.unwrap_or(0.0) * 100.0
+                ),
+                self.progress_circle.view(self.theme, self.scale),
+            ),
+        ]
+    }
+
+    fn stage_w2_items(&self) -> Vec<StageItem> {
+        vec![
+            (
+                "TextField",
+                "TextInput",
+                format!("Text: {}", self.text_field.input.text),
+                self.text_field.view(self.theme, self.scale),
+            ),
+            (
+                "Checkbox",
+                "CheckBox",
+                format!("Checked: {}", self.checkbox.checked),
+                self.checkbox.view(self.theme, self.scale),
+            ),
+            (
+                "Radio",
+                "RadioButton",
+                format!("Checked: {}", self.radio.checked),
+                self.radio.view(self.theme, self.scale),
+            ),
+            (
+                "Switch",
+                "Switch",
+                format!("Checked: {}", self.switch.checked),
+                self.switch.view(self.theme, self.scale),
+            ),
+            (
+                "Slider",
+                "Slider",
+                format!("Val: {:.1}", self.slider.value),
+                self.slider.view(self.theme, self.scale),
+            ),
+            (
+                "NumberField",
+                "SpinButton",
+                format!("Val: {:?}", self.number_field.value),
+                self.number_field.view(self.theme, self.scale),
+            ),
+            (
+                "Search",
+                "TextInput",
+                format!("Text: {}", self.search.input.text),
+                self.search.view(self.theme, self.scale),
+            ),
+            (
+                "FieldLabel",
+                "Label",
+                format!("label: {}", self.field_label.label),
+                self.field_label.view(self.theme, self.scale),
+            ),
+            (
+                "HelpText",
+                "Label",
+                format!("variant: {:?}", self.help_text.variant),
+                self.help_text.view(self.theme, self.scale),
+            ),
+        ]
+    }
+
+    fn stage_w3_items(&self) -> Vec<StageItem> {
+        vec![
+            (
+                "Overlay",
+                "Window",
+                format!("Open: {}", self.overlay.open),
+                self.overlay.view(self.theme, self.scale),
+            ),
+            (
+                "Popover",
+                "Group",
+                format!("Open: {}", self.popover.open),
+                self.popover
+                    .view_with(self.theme, self.scale, vec![self.body("Popover content")]),
+            ),
+            (
+                "Tooltip",
+                "Tooltip",
+                format!("Open: {}", self.tooltip.open),
+                self.tooltip.view(self.theme, self.scale),
+            ),
+            (
+                "Menu",
+                "Menu",
+                format!("items: {}", self.menu.items.len()),
+                self.menu.view(self.theme, self.scale),
+            ),
+            (
+                "Picker",
+                "ComboBox",
+                format!("Selected: {:?}", self.picker.selected_value),
+                self.picker.view(self.theme, self.scale),
+            ),
+            (
+                "Combobox",
+                "ComboBox",
+                format!("Val: {}", self.combobox.value),
+                self.combobox.view(self.theme, self.scale),
+            ),
+            (
+                "Dialog",
+                "Dialog",
+                format!("Open: {}", self.dialog.open),
+                self.dialog
+                    .view_with(self.theme, self.scale, vec![self.body("Dialog body text")]),
+            ),
+            (
+                "Toast",
+                "Alert",
+                format!("Open: {}", self.toast.open),
+                self.toast.view(self.theme, self.scale),
+            ),
+            (
+                "Tray",
+                "Dialog",
+                format!("Open: {}", self.tray.open),
+                self.tray
+                    .view_with(self.theme, self.scale, vec![self.body("Tray content")]),
+            ),
+        ]
+    }
+
+    fn stage_w4_items(&self) -> Vec<StageItem> {
+        vec![
+            (
+                "Accordion",
+                "Region",
+                format!("Items: {}", self.accordion.items.len()),
+                self.accordion.view(self.theme, self.scale),
+            ),
+            (
+                "Avatar",
+                "Image",
+                format!("Dim: {:.0}px", self.avatar.dimension(self.scale)),
+                self.avatar.view(self.theme, self.scale),
+            ),
+            (
+                "Breadcrumbs",
+                "Navigation",
+                format!("Height: {:.0}px", self.breadcrumbs.height(self.scale)),
+                self.breadcrumbs.view(self.theme, self.scale),
+            ),
+            (
+                "Card",
+                "Group",
+                format!("Selected: {}", self.card.selected),
+                self.card.view_with(
+                    self.theme,
+                    self.scale,
+                    vec![view::disc(48.0, view::gray(200, self.theme, self.scale))],
+                ),
+            ),
+            (
+                "Sidenav",
+                "Navigation",
+                format!("Items: {}", self.sidenav.items.len()),
+                self.sidenav.view(self.theme, self.scale),
+            ),
+            (
+                "SplitView",
+                "Splitter",
+                format!("Pos: {:.2}", self.split_view.position),
+                self.split_view.view_with(
+                    self.theme,
+                    self.scale,
+                    vec![self.body("Pane 1"), self.body("Pane 2")],
+                ),
+            ),
+            (
+                "Table",
+                "Table",
+                format!("Rows: {}", self.table.row_count),
+                self.table.view_with(
+                    self.theme,
+                    self.scale,
+                    &["Name".to_string(), "Type".to_string()],
+                    &[
+                        vec!["Item 1".to_string(), "Value".to_string()],
+                        vec!["Item 2".to_string(), "Value".to_string()],
+                        vec!["Item 3".to_string(), "Value".to_string()],
+                        vec!["Item 4".to_string(), "Value".to_string()],
+                    ],
+                ),
+            ),
+            (
+                "Tabs",
+                "TabList",
+                format!("Selected: {}", self.tabs.selected_index),
+                self.tabs.view(self.theme, self.scale),
+            ),
+            (
+                "TopNav",
+                "Navigation",
+                format!("items: {}", self.top_nav.items.len()),
+                self.top_nav.view(self.theme, self.scale),
+            ),
+        ]
+    }
+
+    fn stage_w5_items(&self) -> Vec<StageItem> {
+        vec![
+            (
+                "ColorArea",
+                "Group",
+                format!("X: {:.2}, Y: {:.2}", self.color_area.x, self.color_area.y),
+                self.color_area
+                    .view_with_hue(self.theme, self.scale, self.color_wheel.hue),
+            ),
+            (
+                "ColorSlider",
+                "Slider",
+                format!("Val: {:.2}", self.color_slider.value),
+                self.color_slider.view(self.theme, self.scale),
+            ),
+            (
+                "ColorWheel",
+                "Slider",
+                format!("Hue: {:.0}°", self.color_wheel.hue),
+                self.color_wheel.view(self.theme, self.scale),
+            ),
+            (
+                "ColorField",
+                "TextInput",
+                format!("Val: {}", self.color_field.value),
+                self.color_field.view(self.theme, self.scale),
+            ),
+            (
+                "Swatch",
+                "Button",
+                format!("Selected: {}", self.swatch.selected),
+                self.swatch.view(self.theme, self.scale),
+            ),
+            (
+                "SwatchGroup",
+                "Group",
+                format!("Items: {}", self.swatch_group.items.len()),
+                self.swatch_group.view(self.theme, self.scale),
+            ),
+        ]
     }
 
     fn on_click(&mut self, _x: f32, _y: f32) {
@@ -808,12 +832,12 @@ impl Handler for GalleryApp {
                 ..
             } => {
                 let [x, y] = self.pointer;
-                let sf = window.scale_factor() as f32;
+                let sf = f64_f32(window.scale_factor());
                 if y <= 60.0 * sf {
                     let [win_w, _] = window.size();
-                    let tab_w = (win_w as f32 - 40.0 * sf) / 5.0;
-                    if x >= 20.0 * sf && x < 20.0 * sf + tab_w * 5.0 {
-                        let idx = ((x - 20.0 * sf) / tab_w) as usize;
+                    let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 5.0;
+                    if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 5.0) {
+                        let idx = f32_usize(20.0f32.mul_add(-sf, x) / tab_w);
                         self.set_stage(match idx {
                             0 => Stage::W1,
                             1 => Stage::W2,
@@ -859,4 +883,72 @@ fn main() {
         size: [1080, 720],
     };
     let _ = run(config, |_waker: Waker| GalleryApp::new());
+}
+
+struct Palette {
+    bg: [f32; 4],
+    header_bg: [f32; 4],
+    footer_bg: [f32; 4],
+    card_bg: [f32; 4],
+    card_border: [f32; 4],
+    text: [f32; 4],
+    sub: [f32; 4],
+}
+
+impl Palette {
+    const fn of(theme: Theme) -> Self {
+        match theme {
+            Theme::Light => Self {
+                bg: [0.96, 0.96, 0.97, 1.0],
+                header_bg: [0.92, 0.93, 0.95, 1.0],
+                footer_bg: [0.90, 0.91, 0.93, 1.0],
+                card_bg: [1.0, 1.0, 1.0, 1.0],
+                card_border: [0.85, 0.85, 0.88, 1.0],
+                text: [0.1, 0.1, 0.1, 1.0],
+                sub: [0.45, 0.45, 0.48, 1.0],
+            },
+            Theme::Dark => Self {
+                bg: [0.12, 0.12, 0.14, 1.0],
+                header_bg: [0.15, 0.15, 0.18, 1.0],
+                footer_bg: [0.10, 0.10, 0.12, 1.0],
+                card_bg: [0.18, 0.18, 0.20, 1.0],
+                card_border: [0.28, 0.28, 0.32, 1.0],
+                text: [0.92, 0.92, 0.92, 1.0],
+                sub: [0.65, 0.65, 0.70, 1.0],
+            },
+        }
+    }
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "スケール係数は f32 の精度に収まる"
+)]
+const fn f64_f32(value: f64) -> f32 {
+    value as f32
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "ウィンドウ寸法は 2^24 以下で f32 が厳密に表せる"
+)]
+const fn u32_f32(value: u32) -> f32 {
+    value as f32
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "要素数は 2^24 以下で f32 が厳密に表せる"
+)]
+const fn usize_f32(value: usize) -> f32 {
+    value as f32
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "`as` の float から整数への変換は飽和し、負値と NaN は 0 になる"
+)]
+const fn f32_usize(value: f32) -> usize {
+    value as usize
 }

@@ -19,6 +19,10 @@ members = [
 version = "0.1.0"
 edition = "2024"
 license = "LGPL-3.0-or-later"
+repository = "https://github.com/TeamNeoUtl/contixion"
+readme = "README.md"
+keywords = ["gui", "wgpu", "spectrum", "widgets", "tca"]
+categories = ["gui", "graphics"]
 
 [workspace.dependencies]
 contixion-core = { path = "crates/contixion-core" }

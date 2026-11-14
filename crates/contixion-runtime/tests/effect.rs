@@ -188,6 +188,6 @@ fn debounce_ids_are_independent() {
     h.run(Effect::run(async { 2 }).debounce(EffectId::with::<Slot>(2), MS(10)));
     h.advance(10);
     let mut out = h.out();
-    out.sort();
+    out.sort_unstable();
     assert_eq!(out, [1, 2]);
 }

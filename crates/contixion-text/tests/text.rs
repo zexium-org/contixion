@@ -47,8 +47,8 @@ fn right_to_left_run_is_in_visual_order() {
     let text = "abc \u{627}\u{644}\u{639}\u{631}\u{628}\u{64a}\u{629} def";
     let line = shape(&mut fonts, text, 16.0);
     let clusters: Vec<u32> = line.glyphs.iter().map(|g| g.cluster).collect();
-    let arabic_start = text.find('\u{627}').unwrap() as u32;
-    let arabic_end = text.find(" def").unwrap() as u32;
+    let arabic_start = u32::try_from(text.find('\u{627}').unwrap()).unwrap();
+    let arabic_end = u32::try_from(text.find(" def").unwrap()).unwrap();
     let arabic: Vec<u32> = clusters
         .iter()
         .copied()
@@ -111,7 +111,7 @@ fn wrap_breaks_between_japanese_characters() {
     let text = "日本語の文字を折り返す処理の確認";
     let lines = shaper.wrap(&mut fonts, text, &st, 16.0 * 6.0).unwrap();
     assert!(lines.len() >= 3);
-    assert!(lines.iter().all(|l| l.width <= 16.0 * 6.0 + 0.5));
+    assert!(lines.iter().all(|l| l.width <= 16.0f32.mul_add(6.0, 0.5)));
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn shape_cache_separates_size_and_weight() {
     let small = shaper.shape(&mut fonts, "Hamburg", &style(12.0)).unwrap();
     let large = shaper.shape(&mut fonts, "Hamburg", &style(24.0)).unwrap();
     assert!(large.width > small.width * 1.5);
-    assert_eq!(large.style.size, 24.0);
+    assert!((large.style.size - 24.0).abs() < f32::EPSILON);
     let again = shaper.shape(&mut fonts, "Hamburg", &style(12.0)).unwrap();
     assert_eq!(again, small);
 }

@@ -3,6 +3,10 @@
 use winit::event::{ElementState, Ime, MouseButton, WindowEvent};
 use winit::keyboard::{Key as WinitKey, ModifiersState, NamedKey};
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "4 つの修飾キーは独立した押下状態"
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Modifiers {
     pub shift: bool,
@@ -13,8 +17,9 @@ pub struct Modifiers {
 
 impl Modifiers {
     /// ショートカットの修飾キー。macOS は Command、他は Ctrl。
-    /// AltGr は Ctrl + Alt として届くため、Alt を伴う Ctrl は含めない。
-    pub fn command(self) -> bool {
+    /// `AltGr` は Ctrl + Alt として届くため、Alt を伴う Ctrl は含めない。
+    #[must_use]
+    pub const fn command(self) -> bool {
         if cfg!(target_os = "macos") {
             self.logo
         } else {
@@ -83,6 +88,7 @@ pub enum Input {
     },
 }
 
+#[must_use]
 pub fn modifiers_from(state: ModifiersState) -> Modifiers {
     Modifiers {
         shift: state.shift_key(),
@@ -92,6 +98,7 @@ pub fn modifiers_from(state: ModifiersState) -> Modifiers {
     }
 }
 
+#[must_use]
 pub fn ime_event(ime: &Ime) -> ImeEvent {
     match ime {
         Ime::Enabled => ImeEvent::Enabled,
@@ -104,7 +111,8 @@ pub fn ime_event(ime: &Ime) -> ImeEvent {
     }
 }
 
-pub fn pointer_button(button: MouseButton) -> Option<PointerButton> {
+#[must_use]
+pub const fn pointer_button(button: MouseButton) -> Option<PointerButton> {
     match button {
         MouseButton::Left => Some(PointerButton::Primary),
         MouseButton::Right => Some(PointerButton::Secondary),
@@ -113,7 +121,7 @@ pub fn pointer_button(button: MouseButton) -> Option<PointerButton> {
     }
 }
 
-fn named_key(key: NamedKey) -> Option<Key> {
+const fn named_key(key: NamedKey) -> Option<Key> {
     match key {
         NamedKey::ArrowLeft => Some(Key::ArrowLeft),
         NamedKey::ArrowRight => Some(Key::ArrowRight),
@@ -131,6 +139,7 @@ fn named_key(key: NamedKey) -> Option<Key> {
 /// 押下された 1 キーを入力へ変換する。`text` は修飾キーを除いた入力文字列。
 /// 名前付きキーは `Input::Key`。`command` 付きの文字キーは `Input::Key`。
 /// それ以外で制御文字を含まない `text` は `Input::Text`。
+#[must_use]
 pub fn key_input(logical: &WinitKey, text: Option<&str>, modifiers: Modifiers) -> Option<Input> {
     if let WinitKey::Named(named) = logical
         && let Some(key) = named_key(*named)
@@ -166,8 +175,8 @@ pub fn from_window_event(event: &WindowEvent, modifiers: &mut Modifiers) -> Opti
         }
         WindowEvent::Ime(ime) => Some(Input::Ime(ime_event(ime))),
         WindowEvent::CursorMoved { position, .. } => Some(Input::PointerMoved {
-            x: position.x as f32,
-            y: position.y as f32,
+            x: f64_f32(position.x),
+            y: f64_f32(position.y),
         }),
         WindowEvent::MouseInput { state, button, .. } => {
             pointer_button(*button).map(|button| Input::PointerButton {
@@ -183,6 +192,15 @@ pub fn from_window_event(event: &WindowEvent, modifiers: &mut Modifiers) -> Opti
         }),
         _ => None,
     }
+}
+
+/// ポインタ座標は画面ピクセルで、絶対値は 2^24 未満。
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "座標は 2^24 未満で f32 が厳密に表せる"
+)]
+const fn f64_f32(value: f64) -> f32 {
+    value as f32
 }
 
 #[cfg(test)]

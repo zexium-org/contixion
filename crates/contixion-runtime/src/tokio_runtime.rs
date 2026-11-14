@@ -8,11 +8,13 @@ use crate::Runtime;
 pub struct Tokio(Handle);
 
 impl Tokio {
-    pub fn new(handle: Handle) -> Self {
+    #[must_use]
+    pub const fn new(handle: Handle) -> Self {
         Self(handle)
     }
 
     /// 呼び出しスレッドが tokio のコンテキスト内にあるときだけ使える。
+    #[must_use]
     pub fn current() -> Self {
         Self(Handle::current())
     }

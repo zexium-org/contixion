@@ -20,6 +20,10 @@ pub struct Gpu {
 
 impl Gpu {
     /// 環境変数 (`WGPU_BACKEND` 等) を反映してアダプタとデバイスを取得する。
+    ///
+    /// # Errors
+    ///
+    /// アダプタまたはデバイスを取得できない場合 `GpuError` を返す。
     pub async fn request() -> Result<Self, GpuError> {
         let instance =
             wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
@@ -30,6 +34,10 @@ impl Gpu {
     }
 
     /// `target` (ウィンドウ) に表示できるアダプタを選び、`Presenter` を作る。`size` は物理 px。
+    ///
+    /// # Errors
+    ///
+    /// Surface の作成、アダプタまたはデバイスの取得に失敗した場合 `GpuError` を返す。
     pub async fn request_with_surface(
         target: impl Into<wgpu::SurfaceTarget<'static>>,
         size: [u32; 2],

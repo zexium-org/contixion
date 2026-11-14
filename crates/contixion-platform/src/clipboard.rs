@@ -35,7 +35,8 @@ impl ClipboardBackend for SystemClipboard {
 }
 
 /// `command` キー + C / X / V。
-pub fn clipboard_command(input: &Input) -> Option<ClipboardCommand> {
+#[must_use]
+pub const fn clipboard_command(input: &Input) -> Option<ClipboardCommand> {
     let Input::Key {
         key: Key::Character(c),
         modifiers,
@@ -55,6 +56,7 @@ pub fn clipboard_command(input: &Input) -> Option<ClipboardCommand> {
 }
 
 /// 1 行入力へ貼り付ける文字列。改行を空白へ、他の制御文字を削除する。
+#[must_use]
 pub fn sanitize_paste(text: &str) -> String {
     text.chars()
         .filter_map(|c| match c {

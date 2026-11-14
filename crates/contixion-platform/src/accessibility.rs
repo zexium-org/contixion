@@ -1,6 +1,6 @@
 //! `TextInputState` から AccessKit のツリーを生成し、スクリーンリーダーの要求を Action へ変換する。
 //!
-//! ツリー: Window → TextInput → TextRun。TextRun の文字は書記素クラスタ単位。
+//! ツリー: Window → `TextInput` → `TextRun`。`TextRun` の文字は書記素クラスタ単位。
 
 use accesskit::{
     Action, ActionData, ActionRequest, Node, NodeId, Rect, Role, TextPosition, TextSelection,
@@ -34,10 +34,14 @@ fn rect(bounds: [f32; 4]) -> Rect {
 fn character_lengths(text: &str) -> Vec<u8> {
     let mut out = Vec::new();
     for grapheme in text.graphemes(true) {
-        if grapheme.len() <= usize::from(u8::MAX) {
-            out.push(grapheme.len() as u8);
+        if let Ok(length) = u8::try_from(grapheme.len()) {
+            out.push(length);
         } else {
-            out.extend(grapheme.chars().map(|c| c.len_utf8() as u8));
+            out.extend(
+                grapheme
+                    .chars()
+                    .map(|c| u8::try_from(c.len_utf8()).expect("1..=4")),
+            );
         }
     }
     out
@@ -68,6 +72,7 @@ fn byte_offset(text: &str, character_index: usize) -> usize {
         .map_or(text.len(), |(start, _)| start)
 }
 
+#[must_use]
 pub fn text_field_tree(field: &TextField<'_>, state: &TextInputState) -> TreeUpdate {
     let bounds = rect(field.bounds);
 
@@ -106,6 +111,7 @@ pub fn text_field_tree(field: &TextField<'_>, state: &TextInputState) -> TreeUpd
 }
 
 /// スクリーンリーダーの要求を `TextInputAction` の列へ変換する。対象外の要求は空列。
+#[must_use]
 pub fn actions_for_request(
     request: &ActionRequest,
     state: &TextInputState,

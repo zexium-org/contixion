@@ -3,6 +3,7 @@
 //! ウィジェットは `View` を返す。ホストは `View::attach` でノードを `TreeBuilder` へ追加し、
 //! 返された `Placed` の矩形 (レイアウト結果) にテキストを描く。
 
+use crate::num::{f32_usize, usize_f32};
 use contixion_layout::{
     AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree, TreeBuilder, TreeError,
 };
@@ -28,7 +29,7 @@ pub struct View {
     pub layout: LayoutNode,
     pub paint: Paint,
     pub text: Option<TextRun>,
-    pub children: Vec<View>,
+    pub children: Vec<Self>,
 }
 
 /// テキストを持つノードと、そのテキスト。
@@ -67,19 +68,23 @@ impl View {
         }
     }
 
+    #[must_use]
     pub fn row() -> Self {
         Self::stack(Axis::Row)
     }
 
+    #[must_use]
     pub fn column() -> Self {
         Self::stack(Axis::Column)
     }
 
     /// 子を内側の原点 + `margin` へ重ねて置く。
+    #[must_use]
     pub fn boxed() -> Self {
         Self::with_kind(LayoutKind::Box, Axis::Row)
     }
 
+    #[must_use]
     pub fn empty() -> Self {
         Self::boxed().size(0.0, 0.0)
     }
@@ -95,111 +100,138 @@ impl View {
         v
     }
 
-    pub fn size(mut self, w: f32, h: f32) -> Self {
+    #[must_use]
+    pub const fn size(mut self, w: f32, h: f32) -> Self {
         self.layout.size = [w, h];
         self
     }
 
-    pub fn width(mut self, w: f32) -> Self {
+    #[must_use]
+    pub const fn width(mut self, w: f32) -> Self {
         self.layout.size[0] = w;
         self
     }
 
-    pub fn height(mut self, h: f32) -> Self {
+    #[must_use]
+    pub const fn height(mut self, h: f32) -> Self {
         self.layout.size[1] = h;
         self
     }
 
-    pub fn min_width(mut self, w: f32) -> Self {
+    #[must_use]
+    pub const fn min_width(mut self, w: f32) -> Self {
         self.layout.min[0] = w;
         self
     }
 
-    pub fn min_height(mut self, h: f32) -> Self {
+    #[must_use]
+    pub const fn min_height(mut self, h: f32) -> Self {
         self.layout.min[1] = h;
         self
     }
 
-    pub fn min_size(self, w: f32, h: f32) -> Self {
+    #[must_use]
+    pub const fn min_size(self, w: f32, h: f32) -> Self {
         self.min_width(w).min_height(h)
     }
 
-    pub fn max_width(mut self, w: f32) -> Self {
+    #[must_use]
+    pub const fn max_width(mut self, w: f32) -> Self {
         self.layout.max[0] = w;
         self
     }
 
-    pub fn pad(mut self, left: f32, top: f32, right: f32, bottom: f32) -> Self {
+    #[must_use]
+    pub const fn pad(mut self, left: f32, top: f32, right: f32, bottom: f32) -> Self {
         self.layout.padding = [left, top, right, bottom];
         self
     }
 
-    pub fn pad_x(self, p: f32) -> Self {
+    #[must_use]
+    pub const fn pad_x(self, p: f32) -> Self {
         let [_, t, _, b] = self.layout.padding;
         self.pad(p, t, p, b)
     }
 
-    pub fn pad_y(self, p: f32) -> Self {
+    #[must_use]
+    pub const fn pad_y(self, p: f32) -> Self {
         let [l, _, r, _] = self.layout.padding;
         self.pad(l, p, r, p)
     }
 
-    pub fn pad_all(self, p: f32) -> Self {
+    #[must_use]
+    pub const fn pad_all(self, p: f32) -> Self {
         self.pad(p, p, p, p)
     }
 
-    pub fn margin(mut self, left: f32, top: f32, right: f32, bottom: f32) -> Self {
+    #[must_use]
+    pub const fn margin(mut self, left: f32, top: f32, right: f32, bottom: f32) -> Self {
         self.layout.margin = [left, top, right, bottom];
         self
     }
 
     /// `boxed` の親の内側原点からの位置。
-    pub fn at(self, x: f32, y: f32) -> Self {
+    #[must_use]
+    pub const fn at(self, x: f32, y: f32) -> Self {
         self.margin(x, y, 0.0, 0.0)
     }
 
-    pub fn gap(mut self, g: f32) -> Self {
+    #[must_use]
+    pub const fn gap(mut self, g: f32) -> Self {
         self.layout.gap = g;
         self
     }
 
-    pub fn grow(mut self, g: f32) -> Self {
+    #[must_use]
+    pub const fn grow(mut self, g: f32) -> Self {
         self.layout.grow = g;
         self
     }
 
-    pub fn border(mut self, width: f32, color: [f32; 4]) -> Self {
+    #[must_use]
+    pub const fn border(mut self, width: f32, color: [f32; 4]) -> Self {
         self.layout.border = [width; 4];
         self.paint.border_color = color;
         self
     }
 
-    pub fn fill(mut self, color: [f32; 4]) -> Self {
+    #[must_use]
+    pub const fn fill(mut self, color: [f32; 4]) -> Self {
         self.paint.fill = color;
         self.paint.fill_end = color;
         self
     }
 
     /// `angle` (rad): 0 は左から右、π/2 は上から下。
-    pub fn gradient(mut self, from: [f32; 4], to: [f32; 4], angle: f32) -> Self {
+    #[must_use]
+    pub const fn gradient(mut self, from: [f32; 4], to: [f32; 4], angle: f32) -> Self {
         self.paint.fill = from;
         self.paint.fill_end = to;
         self.paint.gradient_angle = angle;
         self
     }
 
-    pub fn radius(mut self, r: f32) -> Self {
+    #[must_use]
+    pub const fn radius(mut self, r: f32) -> Self {
         self.paint.corner_radius = [r; 4];
         self
     }
 
     /// [左上, 右上, 右下, 左下]。
-    pub fn radii(mut self, r: [f32; 4]) -> Self {
+    #[must_use]
+    pub const fn radii(mut self, r: [f32; 4]) -> Self {
         self.paint.corner_radius = r;
         self
     }
 
-    pub fn shadow(mut self, color: [f32; 4], offset: [f32; 2], blur: f32, spread: f32) -> Self {
+    #[must_use]
+    pub const fn shadow(
+        mut self,
+        color: [f32; 4],
+        offset: [f32; 2],
+        blur: f32,
+        spread: f32,
+    ) -> Self {
         self.paint.shadow_color = color;
         self.paint.shadow_offset = offset;
         self.paint.shadow_blur = blur;
@@ -207,47 +239,56 @@ impl View {
         self
     }
 
-    pub fn align_center(mut self) -> Self {
+    #[must_use]
+    pub const fn align_center(mut self) -> Self {
         self.layout.align = Align::Center as u32;
         self
     }
 
-    pub fn align_end(mut self) -> Self {
+    #[must_use]
+    pub const fn align_end(mut self) -> Self {
         self.layout.align = Align::End as u32;
         self
     }
 
-    pub fn stretch(mut self) -> Self {
+    #[must_use]
+    pub const fn stretch(mut self) -> Self {
         self.layout.align = Align::Stretch as u32;
         self
     }
 
-    pub fn justify_center(mut self) -> Self {
+    #[must_use]
+    pub const fn justify_center(mut self) -> Self {
         self.layout.justify = Justify::Center as u32;
         self
     }
 
-    pub fn justify_end(mut self) -> Self {
+    #[must_use]
+    pub const fn justify_end(mut self) -> Self {
         self.layout.justify = Justify::End as u32;
         self
     }
 
-    pub fn between(mut self) -> Self {
+    #[must_use]
+    pub const fn between(mut self) -> Self {
         self.layout.justify = Justify::SpaceBetween as u32;
         self
     }
 
-    pub fn with(mut self, child: View) -> Self {
+    #[must_use]
+    pub fn with(mut self, child: Self) -> Self {
         self.children.push(child);
         self
     }
 
-    pub fn with_all(mut self, children: impl IntoIterator<Item = View>) -> Self {
+    #[must_use]
+    pub fn with_all(mut self, children: impl IntoIterator<Item = Self>) -> Self {
         self.children.extend(children);
         self
     }
 
     /// 全ての長さ・角丸・影・文字サイズを `k` 倍する (表示倍率)。
+    #[must_use]
     pub fn scaled(mut self, k: f32) -> Self {
         self.scale_in_place(k);
         self
@@ -316,6 +357,10 @@ impl View {
     }
 
     /// 透明な根の下へ展開した単独ツリーを返す。根の寸法は `viewport`。
+    ///
+    /// # Errors
+    ///
+    /// 展開したノードが `Tree` の検証に失敗した場合 `TreeError` を返す。
     pub fn build(&self, measure: Measure<'_>) -> Result<(Tree, Vec<Placed>, NodeId), TreeError> {
         let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(CLEAR));
         let root = tree.root();
@@ -325,20 +370,24 @@ impl View {
     }
 }
 
+#[must_use]
 pub fn token_len(name: &str, scale: Scale, fallback: f32) -> f32 {
     resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
 }
 
 /// テーマごとに値が異なる数値トークン (不透明度など)。
+#[must_use]
 pub fn token_number(name: &str, theme: Theme, scale: Scale, fallback: f32) -> f32 {
     resolve_length_or(token_by_name(name), theme, scale, fallback)
 }
 
+#[must_use]
 pub fn token_color(name: &str, theme: Theme, scale: Scale, fallback: [f32; 4]) -> [f32; 4] {
     resolve_color_or(token_by_name(name), theme, scale, fallback)
 }
 
 /// `Size` に対応するフォントサイズ。
+#[must_use]
 pub fn font(size: Size, scale: Scale) -> f32 {
     let (name, fallback) = match size {
         Size::S => ("font-size-75", 12.0),
@@ -349,6 +398,7 @@ pub fn font(size: Size, scale: Scale) -> f32 {
     token_len(name, scale, fallback)
 }
 
+#[must_use]
 pub fn content_color(theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
     if disabled {
         token_color(
@@ -367,6 +417,7 @@ pub fn content_color(theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
     }
 }
 
+#[must_use]
 pub fn subdued_color(theme: Theme, scale: Scale) -> [f32; 4] {
     token_color(
         "neutral-subdued-content-color-default",
@@ -376,22 +427,27 @@ pub fn subdued_color(theme: Theme, scale: Scale) -> [f32; 4] {
     )
 }
 
+#[must_use]
 pub fn accent_color(theme: Theme, scale: Scale) -> [f32; 4] {
     token_color("accent-color-900", theme, scale, [0.35, 0.3, 0.95, 1.0])
 }
 
+#[must_use]
 pub fn gray(step: u32, theme: Theme, scale: Scale) -> [f32; 4] {
     token_color(&format!("gray-{step}"), theme, scale, [0.5, 0.5, 0.5, 1.0])
 }
 
+#[must_use]
 pub fn white(theme: Theme, scale: Scale) -> [f32; 4] {
     token_color("white", theme, scale, [1.0; 4])
 }
 
+#[must_use]
 pub fn disc(d: f32, color: [f32; 4]) -> View {
     View::boxed().size(d, d).radius(d / 2.0).fill(color)
 }
 
+#[must_use]
 pub fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
     View::boxed()
         .size(d, d)
@@ -407,11 +463,12 @@ pub enum Direction {
 }
 
 /// 底辺 `size` の二等辺三角形。フォントに依存しないよう、細い棒を積んで描く。
+#[must_use]
 pub fn triangle(direction: Direction, size: f32, color: [f32; 4]) -> View {
-    let steps = (size / 2.0).ceil().max(1.0) as usize;
-    let thickness = size / 2.0 / steps as f32;
+    let steps = f32_usize((size / 2.0).ceil().max(1.0));
+    let thickness = size / 2.0 / usize_f32(steps);
     let bars = (0..steps).map(|i| {
-        let length = size * (1.0 - i as f32 / steps as f32);
+        let length = size * (1.0 - usize_f32(i) / usize_f32(steps));
         match direction {
             Direction::Down | Direction::Up => View::boxed().size(length, thickness).fill(color),
             Direction::Right => View::boxed().size(thickness, length).fill(color),
@@ -425,6 +482,7 @@ pub fn triangle(direction: Direction, size: f32, color: [f32; 4]) -> View {
 }
 
 /// アイコン字形。アイコンセットを持たないため、寸法と色のみを反映する輪郭円。
+#[must_use]
 pub fn glyph(d: f32, color: [f32; 4]) -> View {
     let inner = d * 0.75;
     let t = (d / 12.0).max(1.0);
@@ -435,11 +493,12 @@ pub fn glyph(d: f32, color: [f32; 4]) -> View {
 
 /// 一辺 `box_d` の正方形内で、中心から `radius` の円周上、上から時計回りに `turn` 周の位置へ
 /// 直径 `dot` の `v` を置く。
+#[must_use]
 pub fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View {
     let theta = turn * std::f32::consts::TAU;
     v.at(
-        box_d / 2.0 + radius * theta.sin() - dot / 2.0,
-        box_d / 2.0 - radius * theta.cos() - dot / 2.0,
+        radius.mul_add(theta.sin(), box_d / 2.0) - dot / 2.0,
+        radius.mul_add(-theta.cos(), box_d / 2.0) - dot / 2.0,
     )
 }
 
@@ -455,13 +514,14 @@ pub fn arc_dots(
 ) -> Vec<View> {
     (0..=count)
         .map(|i| {
-            let turn = from + sweep * i as f32 / count.max(1) as f32;
+            let turn = from + sweep * usize_f32(i) / usize_f32(count.max(1));
             on_circle(box_d, radius, turn, dot, disc(dot, color(turn)))
         })
         .collect()
 }
 
 /// 浮かせる面 (Popover, Menu, Dialog, Tray の土台)。
+#[must_use]
 pub fn surface(theme: Theme, scale: Scale) -> View {
     View::column()
         .fill(token_color(
@@ -491,7 +551,8 @@ pub struct FieldStyle {
     pub pill: bool,
 }
 
-/// 入力欄の外枠 (Textfield, Search, NumberField, Picker, Combobox, ColorField)。
+/// 入力欄の外枠 (Textfield, Search, `NumberField`, Picker, Combobox, `ColorField`)。
+#[must_use]
 pub fn field(theme: Theme, scale: Scale, s: &FieldStyle) -> View {
     let (border_name, border_width) = if s.disabled {
         ("disabled-border-color", 1.0)
@@ -534,6 +595,7 @@ pub fn field(theme: Theme, scale: Scale, s: &FieldStyle) -> View {
 }
 
 /// 入力欄の文字。空なら `placeholder` を薄い色で返す。
+#[must_use]
 pub fn field_text(
     value: &str,
     placeholder: &str,

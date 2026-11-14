@@ -56,286 +56,375 @@ fn label(text: &str) -> View {
     View::text(text, 14.0, 400.0, [0.2, 0.2, 0.2, 1.0])
 }
 
+fn sample_accordion(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = AccordionState::new();
+    for (title, content) in [("Section A", "Content A"), ("Section B", "Content B")] {
+        v.items.push(AccordionItem {
+            title: title.into(),
+            content: content.into(),
+        });
+    }
+    v.open_indexes = vec![0];
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_action_button(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = ActionButtonState::new().with_label("Action");
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_avatar(theme: Theme, scale: Scale) -> View {
+    let mut v = AvatarState::new();
+    v.alt_text = "Avatar".into();
+    v.view(theme, scale)
+}
+
+fn sample_badge(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
+    let variant = if app.variant == "positive" {
+        BadgeVariant::Positive
+    } else {
+        BadgeVariant::Neutral
+    };
+    BadgeState::new("Badge")
+        .with_variant(variant)
+        .with_size(size)
+        .view(theme, scale)
+}
+
+fn sample_breadcrumbs(theme: Theme, scale: Scale) -> View {
+    let mut v = BreadcrumbsState::new();
+    for name in ["Home", "Projects", "Current"] {
+        v.items.push(BreadcrumbItem {
+            label: name.into(),
+            href: None,
+        });
+    }
+    v.view(theme, scale)
+}
+
+fn sample_button(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = ButtonState::new("Button");
+    v.size = size;
+    if app.variant == "secondary" {
+        v.variant = ButtonVariant::Secondary;
+    }
+    if app.treatment == "outline" {
+        v.treatment = ButtonTreatment::Outline;
+    }
+    v.view(theme, scale)
+}
+
+fn sample_card(theme: Theme, scale: Scale) -> View {
+    let mut v = CardState::new("Card title");
+    v.subtitle = Some("Subtitle".into());
+    v.view(theme, scale)
+}
+
+fn sample_checkbox(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = CheckboxState::new("Checkbox");
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_color_area(theme: Theme, scale: Scale) -> View {
+    let mut v = ColorAreaState::new();
+    v.x = 0.6;
+    v.y = 0.4;
+    v.view(theme, scale)
+}
+
+fn sample_color_field(theme: Theme, scale: Scale) -> View {
+    let mut v = ColorFieldState::new();
+    v.value = "#3366ff".into();
+    v.view(theme, scale)
+}
+
+fn sample_color_slider(theme: Theme, scale: Scale) -> View {
+    let mut v = ColorSliderState::new();
+    v.value = 0.3;
+    v.view(theme, scale)
+}
+
+fn sample_color_wheel(theme: Theme, scale: Scale) -> View {
+    let mut v = ColorWheelState::new();
+    v.hue = 120.0;
+    v.view(theme, scale)
+}
+
+fn sample_combobox(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = ComboboxState::new();
+    v.size = size;
+    v.value = "Combobox".into();
+    v.view(theme, scale)
+}
+
+fn sample_dialog(theme: Theme, scale: Scale) -> View {
+    let mut v = DialogState::new("Dialog title");
+    v.open = true;
+    v.dismissable = true;
+    v.view_with(theme, scale, vec![label("Dialog body")])
+}
+
+fn sample_divider(size: Size, theme: Theme, scale: Scale) -> View {
+    DividerState::new().with_size(size).view(theme, scale)
+}
+
+fn sample_field_label(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = FieldLabelState::new("Label");
+    v.size = size;
+    v.required = true;
+    v.view(theme, scale)
+}
+
+fn sample_help_text(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = HelpTextState::new("Help text");
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_icon(size: Size, theme: Theme, scale: Scale) -> View {
+    IconState::new("test").with_size(size).view(theme, scale)
+}
+
+fn sample_link(theme: Theme, scale: Scale) -> View {
+    LinkState::new("Link", "https://example.invalid").view(theme, scale)
+}
+
+fn sample_menu(theme: Theme, scale: Scale) -> View {
+    let mut v = MenuState::new();
+    for (i, name) in ["Cut", "Copy", "Paste"].into_iter().enumerate() {
+        v.items.push(MenuItemData {
+            label: name.into(),
+            disabled: false,
+            selected: i == 1,
+        });
+    }
+    v.view(theme, scale)
+}
+
+fn sample_number_field(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = NumberFieldState::new(Some(12.0));
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_overlay(theme: Theme, scale: Scale) -> View {
+    let mut v = OverlayState::new();
+    v.open = true;
+    v.view(theme, scale)
+}
+
+fn sample_picker(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = PickerState::new();
+    v.size = size;
+    v.selected_value = Some("Option".into());
+    v.view(theme, scale)
+}
+
+fn sample_popover(theme: Theme, scale: Scale) -> View {
+    let mut v = PopoverState::new();
+    v.open = true;
+    v.view_with(theme, scale, vec![label("Popover content")])
+}
+
+fn sample_progress_bar(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = ProgressBarState::new().with_value(0.6);
+    v.size = size;
+    v.label = Some("Loading".into());
+    v.show_value_label = true;
+    v.view(theme, scale)
+}
+
+fn sample_progress_circle(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = ProgressCircleState::new().with_value(0.6);
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_radio(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = RadioState::new("Radio");
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_search(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = SearchState::new("");
+    v.size = size;
+    v.placeholder = "Search".into();
+    v.view(theme, scale)
+}
+
+fn sample_sidenav(theme: Theme, scale: Scale) -> View {
+    let mut v = SidenavState::new();
+    for (name, value) in [("Item 1", "1"), ("Item 2", "2"), ("Item 3", "3")] {
+        v.items.push(SidenavItem {
+            label: name.into(),
+            value: value.into(),
+        });
+    }
+    v.selected_index = Some(0);
+    v.view(theme, scale)
+}
+
+fn sample_slider(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = SliderState::new("Slider");
+    v.size = size;
+    v.value = 40.0;
+    v.view(theme, scale)
+}
+
+fn sample_split_view(theme: Theme, scale: Scale) -> View {
+    SplitViewState::new().view_with(theme, scale, vec![label("Pane 1"), label("Pane 2")])
+}
+
+fn sample_status_light(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
+    let variant = if app.variant == "positive" {
+        StatusLightVariant::Positive
+    } else {
+        StatusLightVariant::Neutral
+    };
+    StatusLightState::new("Status")
+        .with_variant(variant)
+        .with_size(size)
+        .view(theme, scale)
+}
+
+fn sample_swatch(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = SwatchState::new([0.2, 0.4, 1.0, 1.0]);
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_swatch_group(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = SwatchGroupState::new();
+    for (value, color) in [
+        ("a", [1.0, 0.2, 0.2, 1.0]),
+        ("b", [0.2, 0.8, 0.3, 1.0]),
+        ("c", [0.2, 0.4, 1.0, 1.0]),
+    ] {
+        v.items.push(SwatchGroupItem {
+            value: value.into(),
+            color,
+        });
+    }
+    v.selected = Some("a".into());
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_switch(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = SwitchState::new("Switch");
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_table(theme: Theme, scale: Scale) -> View {
+    let mut v = TableState::new(3);
+    v.selected_rows = vec![1];
+    let header = ["Name".to_string(), "Type".to_string()];
+    let cells: Vec<Vec<String>> = (1..=3)
+        .map(|r| vec![format!("Item {r}"), "Value".to_string()])
+        .collect();
+    v.view_with(theme, scale, &header, &cells)
+}
+
+fn sample_tabs(theme: Theme, scale: Scale) -> View {
+    let mut v = TabsState::new();
+    for name in ["Tab 1", "Tab 2", "Tab 3"] {
+        v.items.push(TabItem {
+            label: name.into(),
+            disabled: false,
+        });
+    }
+    v.selected_index = 0;
+    v.view(theme, scale)
+}
+
+fn sample_text_field(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = TextFieldState::new("");
+    v.size = size;
+    v.placeholder = "Placeholder".into();
+    v.view(theme, scale)
+}
+
+fn sample_toast(theme: Theme, scale: Scale) -> View {
+    let mut v = ToastState::new("Toast message");
+    v.open = true;
+    v.view(theme, scale)
+}
+
+fn sample_tooltip(theme: Theme, scale: Scale) -> View {
+    let mut v = TooltipState::new("Tooltip");
+    v.open = true;
+    v.view(theme, scale)
+}
+
+fn sample_top_nav(theme: Theme, scale: Scale) -> View {
+    let mut v = TopNavState::new();
+    for name in ["Home", "Docs", "Blog"] {
+        v.items.push(TopNavItem {
+            label: name.into(),
+            href: None,
+        });
+    }
+    v.selected_index = Some(0);
+    v.view(theme, scale)
+}
+
+fn sample_tray(theme: Theme, scale: Scale) -> View {
+    let mut v = TrayState::new();
+    v.open = true;
+    v.view_with(theme, scale, vec![label("Tray content")])
+}
+
 /// 仕様表の外観行に対応する標準内容。未登録のコンポーネントは `None`。
 pub fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
-    let s = Scale::Desktop;
     let size = parse_size(&app.size);
     let view = match component {
-        "Accordion" => {
-            let mut v = AccordionState::new();
-            for (title, content) in [("Section A", "Content A"), ("Section B", "Content B")] {
-                v.items.push(AccordionItem {
-                    title: title.into(),
-                    content: content.into(),
-                });
-            }
-            v.open_indexes = vec![0];
-            v.size = size;
-            v.view(theme, s)
-        }
-        "ActionButton" => {
-            let mut v = ActionButtonState::new().with_label("Action");
-            v.size = size;
-            v.view(theme, s)
-        }
-        "Avatar" => {
-            let mut v = AvatarState::new();
-            v.alt_text = "Avatar".into();
-            v.view(theme, s)
-        }
-        "Badge" => {
-            let variant = if app.variant == "positive" {
-                BadgeVariant::Positive
-            } else {
-                BadgeVariant::Neutral
-            };
-            BadgeState::new("Badge")
-                .with_variant(variant)
-                .with_size(size)
-                .view(theme, s)
-        }
-        "Breadcrumbs" => {
-            let mut v = BreadcrumbsState::new();
-            for name in ["Home", "Projects", "Current"] {
-                v.items.push(BreadcrumbItem {
-                    label: name.into(),
-                    href: None,
-                });
-            }
-            v.view(theme, s)
-        }
-        "Button" => {
-            let mut v = ButtonState::new("Button");
-            v.size = size;
-            if app.variant == "secondary" {
-                v.variant = ButtonVariant::Secondary;
-            }
-            if app.treatment == "outline" {
-                v.treatment = ButtonTreatment::Outline;
-            }
-            v.view(theme, s)
-        }
-        "Card" => {
-            let mut v = CardState::new("Card title");
-            v.subtitle = Some("Subtitle".into());
-            v.view(theme, s)
-        }
-        "Checkbox" => {
-            let mut v = CheckboxState::new("Checkbox");
-            v.size = size;
-            v.view(theme, s)
-        }
-        "ColorArea" => {
-            let mut v = ColorAreaState::new();
-            v.x = 0.6;
-            v.y = 0.4;
-            v.view(theme, s)
-        }
-        "ColorField" => {
-            let mut v = ColorFieldState::new();
-            v.value = "#3366ff".into();
-            v.view(theme, s)
-        }
-        "ColorSlider" => {
-            let mut v = ColorSliderState::new();
-            v.value = 0.3;
-            v.view(theme, s)
-        }
-        "ColorWheel" => {
-            let mut v = ColorWheelState::new();
-            v.hue = 120.0;
-            v.view(theme, s)
-        }
-        "Combobox" => {
-            let mut v = ComboboxState::new();
-            v.size = size;
-            v.value = "Combobox".into();
-            v.view(theme, s)
-        }
-        "Dialog" => {
-            let mut v = DialogState::new("Dialog title");
-            v.open = true;
-            v.dismissable = true;
-            v.view_with(theme, s, vec![label("Dialog body")])
-        }
-        "Divider" => DividerState::new().with_size(size).view(theme, s),
-        "FieldLabel" => {
-            let mut v = FieldLabelState::new("Label");
-            v.size = size;
-            v.required = true;
-            v.view(theme, s)
-        }
-        "HelpText" => {
-            let mut v = HelpTextState::new("Help text");
-            v.size = size;
-            v.view(theme, s)
-        }
-        "Icon" => IconState::new("test").with_size(size).view(theme, s),
-        "Link" => LinkState::new("Link", "https://example.invalid").view(theme, s),
-        "Menu" => {
-            let mut v = MenuState::new();
-            for (i, name) in ["Cut", "Copy", "Paste"].into_iter().enumerate() {
-                v.items.push(MenuItemData {
-                    label: name.into(),
-                    disabled: false,
-                    selected: i == 1,
-                });
-            }
-            v.view(theme, s)
-        }
-        "NumberField" => {
-            let mut v = NumberFieldState::new(Some(12.0));
-            v.size = size;
-            v.view(theme, s)
-        }
-        "Overlay" => {
-            let mut v = OverlayState::new();
-            v.open = true;
-            v.view(theme, s)
-        }
-        "Picker" => {
-            let mut v = PickerState::new();
-            v.size = size;
-            v.selected_value = Some("Option".into());
-            v.view(theme, s)
-        }
-        "Popover" => {
-            let mut v = PopoverState::new();
-            v.open = true;
-            v.view_with(theme, s, vec![label("Popover content")])
-        }
-        "ProgressBar" => {
-            let mut v = ProgressBarState::new().with_value(0.6);
-            v.size = size;
-            v.label = Some("Loading".into());
-            v.show_value_label = true;
-            v.view(theme, s)
-        }
-        "ProgressCircle" => {
-            let mut v = ProgressCircleState::new().with_value(0.6);
-            v.size = size;
-            v.view(theme, s)
-        }
-        "Radio" => {
-            let mut v = RadioState::new("Radio");
-            v.size = size;
-            v.view(theme, s)
-        }
-        "Search" => {
-            let mut v = SearchState::new("");
-            v.size = size;
-            v.placeholder = "Search".into();
-            v.view(theme, s)
-        }
-        "Sidenav" => {
-            let mut v = SidenavState::new();
-            for (name, value) in [("Item 1", "1"), ("Item 2", "2"), ("Item 3", "3")] {
-                v.items.push(SidenavItem {
-                    label: name.into(),
-                    value: value.into(),
-                });
-            }
-            v.selected_index = Some(0);
-            v.view(theme, s)
-        }
-        "Slider" => {
-            let mut v = SliderState::new("Slider");
-            v.size = size;
-            v.value = 40.0;
-            v.view(theme, s)
-        }
-        "SplitView" => {
-            SplitViewState::new().view_with(theme, s, vec![label("Pane 1"), label("Pane 2")])
-        }
-        "StatusLight" => {
-            let variant = if app.variant == "positive" {
-                StatusLightVariant::Positive
-            } else {
-                StatusLightVariant::Neutral
-            };
-            StatusLightState::new("Status")
-                .with_variant(variant)
-                .with_size(size)
-                .view(theme, s)
-        }
-        "Swatch" => {
-            let mut v = SwatchState::new([0.2, 0.4, 1.0, 1.0]);
-            v.size = size;
-            v.view(theme, s)
-        }
-        "SwatchGroup" => {
-            let mut v = SwatchGroupState::new();
-            for (value, color) in [
-                ("a", [1.0, 0.2, 0.2, 1.0]),
-                ("b", [0.2, 0.8, 0.3, 1.0]),
-                ("c", [0.2, 0.4, 1.0, 1.0]),
-            ] {
-                v.items.push(SwatchGroupItem {
-                    value: value.into(),
-                    color,
-                });
-            }
-            v.selected = Some("a".into());
-            v.size = size;
-            v.view(theme, s)
-        }
-        "Switch" => {
-            let mut v = SwitchState::new("Switch");
-            v.size = size;
-            v.view(theme, s)
-        }
-        "Table" => {
-            let mut v = TableState::new(3);
-            v.selected_rows = vec![1];
-            let header = ["Name".to_string(), "Type".to_string()];
-            let cells: Vec<Vec<String>> = (1..=3)
-                .map(|r| vec![format!("Item {r}"), "Value".to_string()])
-                .collect();
-            v.view_with(theme, s, &header, &cells)
-        }
-        "Tabs" => {
-            let mut v = TabsState::new();
-            for name in ["Tab 1", "Tab 2", "Tab 3"] {
-                v.items.push(TabItem {
-                    label: name.into(),
-                    disabled: false,
-                });
-            }
-            v.selected_index = 0;
-            v.view(theme, s)
-        }
-        "TextField" => {
-            let mut v = TextFieldState::new("");
-            v.size = size;
-            v.placeholder = "Placeholder".into();
-            v.view(theme, s)
-        }
-        "Toast" => {
-            let mut v = ToastState::new("Toast message");
-            v.open = true;
-            v.view(theme, s)
-        }
-        "Tooltip" => {
-            let mut v = TooltipState::new("Tooltip");
-            v.open = true;
-            v.view(theme, s)
-        }
-        "TopNav" => {
-            let mut v = TopNavState::new();
-            for name in ["Home", "Docs", "Blog"] {
-                v.items.push(TopNavItem {
-                    label: name.into(),
-                    href: None,
-                });
-            }
-            v.selected_index = Some(0);
-            v.view(theme, s)
-        }
-        "Tray" => {
-            let mut v = TrayState::new();
-            v.open = true;
-            v.view_with(theme, s, vec![label("Tray content")])
-        }
+        "Accordion" => sample_accordion(size, theme, Scale::Desktop),
+        "ActionButton" => sample_action_button(size, theme, Scale::Desktop),
+        "Avatar" => sample_avatar(theme, Scale::Desktop),
+        "Badge" => sample_badge(app, size, theme, Scale::Desktop),
+        "Breadcrumbs" => sample_breadcrumbs(theme, Scale::Desktop),
+        "Button" => sample_button(app, size, theme, Scale::Desktop),
+        "Card" => sample_card(theme, Scale::Desktop),
+        "Checkbox" => sample_checkbox(size, theme, Scale::Desktop),
+        "ColorArea" => sample_color_area(theme, Scale::Desktop),
+        "ColorField" => sample_color_field(theme, Scale::Desktop),
+        "ColorSlider" => sample_color_slider(theme, Scale::Desktop),
+        "ColorWheel" => sample_color_wheel(theme, Scale::Desktop),
+        "Combobox" => sample_combobox(size, theme, Scale::Desktop),
+        "Dialog" => sample_dialog(theme, Scale::Desktop),
+        "Divider" => sample_divider(size, theme, Scale::Desktop),
+        "FieldLabel" => sample_field_label(size, theme, Scale::Desktop),
+        "HelpText" => sample_help_text(size, theme, Scale::Desktop),
+        "Icon" => sample_icon(size, theme, Scale::Desktop),
+        "Link" => sample_link(theme, Scale::Desktop),
+        "Menu" => sample_menu(theme, Scale::Desktop),
+        "NumberField" => sample_number_field(size, theme, Scale::Desktop),
+        "Overlay" => sample_overlay(theme, Scale::Desktop),
+        "Picker" => sample_picker(size, theme, Scale::Desktop),
+        "Popover" => sample_popover(theme, Scale::Desktop),
+        "ProgressBar" => sample_progress_bar(size, theme, Scale::Desktop),
+        "ProgressCircle" => sample_progress_circle(size, theme, Scale::Desktop),
+        "Radio" => sample_radio(size, theme, Scale::Desktop),
+        "Search" => sample_search(size, theme, Scale::Desktop),
+        "Sidenav" => sample_sidenav(theme, Scale::Desktop),
+        "Slider" => sample_slider(size, theme, Scale::Desktop),
+        "SplitView" => sample_split_view(theme, Scale::Desktop),
+        "StatusLight" => sample_status_light(app, size, theme, Scale::Desktop),
+        "Swatch" => sample_swatch(size, theme, Scale::Desktop),
+        "SwatchGroup" => sample_swatch_group(size, theme, Scale::Desktop),
+        "Switch" => sample_switch(size, theme, Scale::Desktop),
+        "Table" => sample_table(theme, Scale::Desktop),
+        "Tabs" => sample_tabs(theme, Scale::Desktop),
+        "TextField" => sample_text_field(size, theme, Scale::Desktop),
+        "Toast" => sample_toast(theme, Scale::Desktop),
+        "Tooltip" => sample_tooltip(theme, Scale::Desktop),
+        "TopNav" => sample_top_nav(theme, Scale::Desktop),
+        "Tray" => sample_tray(theme, Scale::Desktop),
         _ => return None,
     };
     Some(view)
@@ -402,7 +491,7 @@ fn analyze(view: &View) -> Analysis {
     }
     Analysis {
         nodes: tree.nodes.len() - 1,
-        texts: placed.iter().map(|p| p.run.text.to_string()).collect(),
+        texts: placed.iter().map(|p| p.run.text.clone()).collect(),
         problems,
     }
 }
@@ -428,6 +517,7 @@ fn structure_problems(app: &AppearanceTest, analysis: &Analysis) -> Vec<String> 
 }
 
 /// 外観テストを実行する。
+#[must_use]
 pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
     let mut failures = Vec::new();
     for app in &spec.appearance {

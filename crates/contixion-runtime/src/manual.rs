@@ -93,10 +93,12 @@ pub struct Manual {
 }
 
 impl Manual {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn now(&self) -> Duration {
         lock(&self.shared).now
     }

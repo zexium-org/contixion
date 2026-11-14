@@ -1,6 +1,6 @@
-//! text/shape_1000_lines (41-48 ms) と text/shape_1000_lines_keep (21 ms) の差の要因を分解する。
+//! `text/shape_1000_lines` (41-48 ms) と `text/shape_1000_lines_keep` (21 ms) の差の要因を分解する。
 //! 要因: 結果の保持 (破棄 / 保持)、`Shaper` の破棄位置 (計測内 / 外)、プロセス内の実行位置。
-//! 変種: discard_inside = text/shape_1000_lines, keep_outside = text/shape_1000_lines_keep。
+//! 変種: `discard_inside` = `text/shape_1000_lines`, `keep_outside` = `text/shape_1000_lines_keep`。
 //! 実行: `cargo bench -p contixion-text --bench shape_order -- all [rounds]`
 //!       `cargo bench -p contixion-text --bench shape_order -- <変種名> [samples]` (プロセス内の最初に 1 変種のみ)
 //! 各試行で、実時間、スレッドの CPU 時間、実行待ち時間、マイナーページフォルト数、確保回数を記録する。
@@ -132,15 +132,21 @@ impl Probe {
         let (cpu_ns, wait_ns, minflt) = thread_counters();
         Sample {
             wall_ms,
-            cpu_ms: (cpu_ns - self.cpu_ns) as f64 / 1e6,
-            wait_ms: (wait_ns - self.wait_ns) as f64 / 1e6,
-            minflt: (minflt - self.minflt) as f64,
-            allocs: allocs as f64,
-            reallocs: reallocs as f64,
-            frees: frees as f64,
-            mib: bytes as f64 / (1024.0 * 1024.0),
+            cpu_ms: counter(cpu_ns - self.cpu_ns) / 1e6,
+            wait_ms: counter(wait_ns - self.wait_ns) / 1e6,
+            minflt: counter(minflt - self.minflt),
+            allocs: counter(allocs),
+            reallocs: counter(reallocs),
+            frees: counter(frees),
+            mib: counter(bytes) / (1024.0 * 1024.0),
         }
     }
+}
+
+/// 計測カウンタを `f64` へ変換する。値は 2^52 未満。
+#[expect(clippy::cast_precision_loss, reason = "計測カウンタは 2^52 未満")]
+const fn counter(value: u64) -> f64 {
+    value as f64
 }
 
 #[derive(Clone, Copy)]
@@ -155,12 +161,12 @@ struct Sample {
     mib: f64,
 }
 
-fn run(v: Variant, fonts: &mut FontSystem, texts: &[String], style: &TextStyle) -> Sample {
+fn run(v: Variant, fonts: &mut FontSystem, texts: &[String], style: TextStyle) -> Sample {
     let probe = Probe::start();
     let mut shaper = Shaper::new();
     let mut kept = Vec::with_capacity(if v.keep { texts.len() } else { 0 });
     for t in texts {
-        let line = shaper.shape(fonts, t, style).unwrap();
+        let line = shaper.shape(fonts, t, &style).unwrap();
         black_box(&line);
         if v.keep {
             kept.push(line);
@@ -224,7 +230,7 @@ fn main() {
             .find(|v| v.name == mode)
             .unwrap_or_else(|| panic!("unknown variant: {mode}"));
         let samples: Vec<Sample> = (0..count)
-            .map(|_| run(v, &mut fonts, &texts, &style))
+            .map(|_| run(v, &mut fonts, &texts, style))
             .collect();
         for (i, s) in samples.iter().take(5).enumerate() {
             println!(
@@ -242,7 +248,7 @@ fn main() {
     for round in 0..count {
         for (position, samples) in by_position.iter_mut().enumerate() {
             let index = (round + position) % VARIANTS.len();
-            let s = run(VARIANTS[index], &mut fonts, &texts, &style);
+            let s = run(VARIANTS[index], &mut fonts, &texts, style);
             by_variant[index].push(s);
             samples.push(s.wall_ms);
         }
@@ -255,10 +261,10 @@ fn main() {
     for (p, w) in by_position.iter().enumerate() {
         println!("position {p}: wall_ms med {:.3}", median(w.iter().copied()));
     }
-    let discard = (wall[0] + wall[1]) / 2.0;
-    let keep = (wall[2] + wall[3]) / 2.0;
-    let inside = (wall[0] + wall[2]) / 2.0;
-    let outside = (wall[1] + wall[3]) / 2.0;
+    let discard = f64::midpoint(wall[0], wall[1]);
+    let keep = f64::midpoint(wall[2], wall[3]);
+    let inside = f64::midpoint(wall[0], wall[2]);
+    let outside = f64::midpoint(wall[1], wall[3]);
     println!("effect_discard_minus_keep_ms: {:.3}", discard - keep);
     println!("effect_inside_minus_outside_ms: {:.3}", inside - outside);
     println!(

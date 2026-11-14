@@ -5,9 +5,14 @@
 //! - グリフ: CPU でラスタライズし R8 アトラスへ詰める。位置は 1/4 px、`wght` は 1/16 に量子化してキャッシュする。
 //!   2 方式の測定結果は PLAN.md §16 に記録する。
 //! - アイコン: `contixion-icons` のパスを CPU でラスタライズし、グリフと同じアトラスへ詰める。
+#![allow(
+    clippy::multiple_crate_versions,
+    reason = "read-fonts 0.41 (fontique) と 0.46 (swash) の重複は上流依存で、本 crate では解消できない"
+)]
 
 mod fonts;
 mod icon;
+mod num;
 mod scene;
 mod shape;
 

@@ -52,6 +52,9 @@ impl<P, C> Prism<P, C> {
         Self { extract, embed }
     }
 
+    /// # Errors
+    ///
+    /// `parent` が子の `Action` でない場合、`parent` を返す。
     pub fn extract(&self, parent: P) -> Result<C, P> {
         (self.extract)(parent)
     }
@@ -77,7 +80,7 @@ pub struct Scope<PS, PA, C: Reducer> {
 }
 
 impl<PS, PA, C: Reducer> Scope<PS, PA, C> {
-    pub fn new(child: C, state: Lens<PS, C::State>, action: Prism<PA, C::Action>) -> Self {
+    pub const fn new(child: C, state: Lens<PS, C::State>, action: Prism<PA, C::Action>) -> Self {
         Self {
             child,
             state,
@@ -205,8 +208,7 @@ mod tests {
                     other => Err(other),
                 },
                 |c| match c {
-                    CounterAction::Add(n) => ParentAction::Right(n),
-                    CounterAction::AddLater(n) => ParentAction::Right(n),
+                    CounterAction::Add(n) | CounterAction::AddLater(n) => ParentAction::Right(n),
                 },
             ),
         )

@@ -6,14 +6,16 @@ use std::time::Duration;
 pub const HALF_PERIOD: Duration = Duration::from_millis(530);
 
 /// 最後の入力から `elapsed` 後にカーソルを表示するか。入力直後は表示する。
-pub fn caret_visible(elapsed: Duration) -> bool {
+#[must_use]
+pub const fn caret_visible(elapsed: Duration) -> bool {
     (elapsed.as_millis() / HALF_PERIOD.as_millis()).is_multiple_of(2)
 }
 
 /// 次に表示が切り替わるまでの時間。
+#[must_use]
 pub fn until_toggle(elapsed: Duration) -> Duration {
     let half = HALF_PERIOD.as_millis();
-    Duration::from_millis((half - elapsed.as_millis() % half) as u64)
+    Duration::from_millis(u64::try_from(half - elapsed.as_millis() % half).unwrap_or(0))
 }
 
 #[cfg(test)]

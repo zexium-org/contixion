@@ -55,6 +55,7 @@ pub struct Composition {
 
 impl Composition {
     /// 候補ウィンドウの基準位置。カーソル、なければプリエディットの先頭。
+    #[must_use]
     pub fn ime_anchor(&self) -> usize {
         self.caret
             .or_else(|| self.preedit.as_ref().map(|r| r.start))
@@ -63,16 +64,19 @@ impl Composition {
 }
 
 impl TextInputState {
+    #[must_use]
     pub fn selection(&self) -> Range<usize> {
         let start = self.text.floor_char_boundary(self.anchor.min(self.cursor));
         let end = self.text.floor_char_boundary(self.anchor.max(self.cursor));
         start..end
     }
 
+    #[must_use]
     pub fn selected_text(&self) -> &str {
         &self.text[self.selection()]
     }
 
+    #[must_use]
     pub fn composition(&self) -> Composition {
         let Some(preedit) = &self.preedit else {
             return Composition {
@@ -111,7 +115,7 @@ impl TextInputState {
         self.selection().is_empty()
     }
 
-    fn move_to(&mut self, index: usize, extend: bool) {
+    const fn move_to(&mut self, index: usize, extend: bool) {
         self.cursor = index;
         if !extend {
             self.anchor = index;
@@ -146,7 +150,10 @@ impl TextInputState {
 
     /// プリエディット中は IME が入力を所有するため、IME 以外の Action を無視する。
     fn apply(&mut self, action: TextInputAction) {
-        use TextInputAction::*;
+        use TextInputAction::{
+            DeleteBackward, DeleteForward, Ime, Insert, MoveEnd, MoveHome, MoveLeft, MoveRight,
+            SelectAll, SetCursor,
+        };
         if let Ime(event) = action {
             return self.apply_ime(event);
         }
@@ -192,7 +199,7 @@ impl TextInputState {
                 self.cursor = self.text.len();
             }
             SetCursor { index, extend } => {
-                self.move_to(boundary_at_or_before(&self.text, index), extend)
+                self.move_to(boundary_at_or_before(&self.text, index), extend);
             }
             Ime(_) => unreachable!("handled above"),
         }
@@ -200,6 +207,7 @@ impl TextInputState {
 }
 
 /// `index` 以前で最大の書記素クラスタ境界。
+#[must_use]
 pub fn boundary_at_or_before(text: &str, index: usize) -> usize {
     if index >= text.len() {
         return text.len();
@@ -228,8 +236,12 @@ fn next_boundary(text: &str, index: usize) -> usize {
 }
 
 /// 入力を Action へ変換する。`ImeEvent` はそのまま、`Key`・`Text` は編集操作へ。
+#[must_use]
 pub fn action_for(input: &Input) -> Option<TextInputAction> {
-    use TextInputAction::*;
+    use TextInputAction::{
+        DeleteBackward, DeleteForward, Ime, Insert, MoveEnd, MoveHome, MoveLeft, MoveRight,
+        SelectAll,
+    };
     match input {
         Input::Ime(event) => Some(Ime(event.clone())),
         Input::Text(text) => Some(Insert(text.clone())),

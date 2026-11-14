@@ -6,12 +6,13 @@ use swash::scale::{Render, ScaleContext, Source};
 use swash::zeno::{Format, Vector};
 
 use crate::fonts::{FontError, FontId, FontSystem};
+use crate::num::{f32_i32, f32_u32, i32_f32, u32_f32};
 use crate::shape::{ShapedGlyph, ShapedLine};
 
 /// (描画矩形 [x0, y0, x1, y1], アトラス上の位置 [x, y])。
 type Placement = ([f32; 4], [u32; 2]);
 
-const SUBPIXEL_STEPS: f32 = 4.0;
+const SUBPIXEL_STEPS: u8 = 4;
 const SIZE_STEPS: f32 = 64.0;
 const WEIGHT_STEPS: f32 = 16.0;
 const SHELF_ALIGN: u32 = 8;
@@ -58,6 +59,7 @@ pub struct Atlas {
 }
 
 impl Atlas {
+    #[must_use]
     pub fn new(side: u32) -> Self {
         Self {
             side,
@@ -68,17 +70,20 @@ impl Atlas {
         }
     }
 
-    pub fn side(&self) -> u32 {
+    #[must_use]
+    pub const fn side(&self) -> u32 {
         self.side
     }
 
+    #[must_use]
     pub fn pixels(&self) -> &[u8] {
         &self.pixels
     }
 
     /// 画素を書き換えるたびにプロセス内で一意な新しい値になる。
     /// 同じ `Atlas` で値が等しい間は画素が同一。別の `Atlas` と値が重なることはない。
-    pub fn revision(&self) -> u64 {
+    #[must_use]
+    pub const fn revision(&self) -> u64 {
         self.revision
     }
 
@@ -143,7 +148,7 @@ pub struct Scene {
 }
 
 fn quantize(value: f32, steps: f32) -> u32 {
-    (value * steps).round() as u32
+    f32_u32((value * steps).round())
 }
 
 fn glyph_id(glyph: u32) -> Result<u16, FontError> {
@@ -151,6 +156,7 @@ fn glyph_id(glyph: u32) -> Result<u16, FontError> {
 }
 
 impl Scene {
+    #[must_use]
     pub fn new(atlas_side: u32) -> Self {
         Self {
             glyphs: Vec::new(),
@@ -162,17 +168,20 @@ impl Scene {
         }
     }
 
+    #[must_use]
     pub fn glyphs(&self) -> &[GlyphInstance] {
         &self.glyphs
     }
 
-    pub fn atlas(&self) -> &Atlas {
+    #[must_use]
+    pub const fn atlas(&self) -> &Atlas {
         &self.atlas
     }
 
     /// `push_line` と `clear` のたびにプロセス内で一意な新しい値になる。
     /// 同じ `Scene` で値が等しい間は `glyphs()` が同一。
-    pub fn glyph_revision(&self) -> u64 {
+    #[must_use]
+    pub const fn glyph_revision(&self) -> u64 {
         self.glyph_revision
     }
 
@@ -184,6 +193,10 @@ impl Scene {
 
     /// `origin` はアイコン左上 (デバイス px)。`size` は一辺 (デバイス px、四捨五入して整数 px にする)。
     /// 同じ `(name, 整数 size)` のラスタライズ結果はキャッシュする。
+    ///
+    /// # Errors
+    ///
+    /// アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
     pub fn push_icon(
         &mut self,
         name: IconName,
@@ -193,23 +206,22 @@ impl Scene {
         clip: [f32; 4],
         node: u32,
     ) -> Result<(), SceneError> {
-        let px = size.round() as u32;
+        let px = f32_u32(size.round());
         if px == 0 {
             return Ok(());
         }
         self.glyph_revision = next_revision();
-        let entry = match self.icon_cache.get(&(name, px)) {
-            Some(e) => *e,
-            None => {
-                let e = self.rasterize_icon(name, px)?;
-                self.icon_cache.insert((name, px), e);
-                e
-            }
+        let entry = if let Some(&cached) = self.icon_cache.get(&(name, px)) {
+            cached
+        } else {
+            let rasterized = self.rasterize_icon(name, px)?;
+            self.icon_cache.insert((name, px), rasterized);
+            rasterized
         };
         if let Some(e) = entry {
             let [x0, y0] = [origin[0].round(), origin[1].round()];
             self.glyphs.push(GlyphInstance {
-                quad: [x0, y0, x0 + px as f32, y0 + px as f32],
+                quad: [x0, y0, x0 + u32_f32(px), y0 + u32_f32(px)],
                 clip,
                 color,
                 atlas: [e.x, e.y],
@@ -244,6 +256,10 @@ impl Scene {
     }
 
     /// `origin` は行のベースライン左端 (デバイス px)。`node` は所属ノードの添字。
+    ///
+    /// # Errors
+    ///
+    /// フォントを読み込めない場合 `SceneError::Font`、アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
     pub fn push_line(
         &mut self,
         fonts: &FontSystem,
@@ -278,10 +294,12 @@ impl Scene {
         x: f32,
         y: f32,
     ) -> Result<Option<Placement>, SceneError> {
-        let steps = (x.fract() * SUBPIXEL_STEPS).round() as i32;
-        let ix = x.floor() as i32 + steps.div_euclid(SUBPIXEL_STEPS as i32);
-        let sub = steps.rem_euclid(SUBPIXEL_STEPS as i32) as u8;
-        let iy = y.round() as i32;
+        let subpixel_steps = i32::from(SUBPIXEL_STEPS);
+        let steps = f32_i32((x.fract() * f32::from(SUBPIXEL_STEPS)).round());
+        let ix = f32_i32(x.floor()) + steps.div_euclid(subpixel_steps);
+        let sub = u8::try_from(steps.rem_euclid(subpixel_steps))
+            .expect("rem_euclid の結果は SUBPIXEL_STEPS 未満");
+        let iy = f32_i32(y.round());
         let key = AtlasKey {
             font: g.font,
             glyph: g.glyph,
@@ -289,18 +307,17 @@ impl Scene {
             weight: quantize(line.style.weight, WEIGHT_STEPS),
             sub,
         };
-        let entry = match self.atlas_cache.get(&key) {
-            Some(e) => *e,
-            None => {
-                let e = self.rasterize(fonts, line, g, sub)?;
-                self.atlas_cache.insert(key, e);
-                e
-            }
+        let entry = if let Some(&cached) = self.atlas_cache.get(&key) {
+            cached
+        } else {
+            let rasterized = self.rasterize(fonts, line, g, sub)?;
+            self.atlas_cache.insert(key, rasterized);
+            rasterized
         };
         Ok(entry.map(|e| {
-            let x0 = (ix + e.left) as f32;
-            let y0 = (iy - e.top) as f32;
-            ([x0, y0, x0 + e.w as f32, y0 + e.h as f32], [e.x, e.y])
+            let x0 = i32_f32(ix + e.left);
+            let y0 = i32_f32(iy - e.top);
+            ([x0, y0, x0 + u32_f32(e.w), y0 + u32_f32(e.h)], [e.x, e.y])
         }))
     }
 
@@ -323,7 +340,7 @@ impl Scene {
             .build();
         let image = Render::new(&[Source::Outline])
             .format(Format::Alpha)
-            .offset(Vector::new(f32::from(sub) / SUBPIXEL_STEPS, 0.0))
+            .offset(Vector::new(f32::from(sub) / f32::from(SUBPIXEL_STEPS), 0.0))
             .render(&mut scaler, glyph_id(g.glyph)?);
         let Some(image) = image else {
             return Ok(None);

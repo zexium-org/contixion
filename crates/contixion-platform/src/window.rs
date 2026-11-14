@@ -34,11 +34,13 @@ pub struct Window(Arc<winit::window::Window>);
 
 impl Window {
     /// 内側の物理 px。
+    #[must_use]
     pub fn size(&self) -> [u32; 2] {
         let size = self.0.inner_size();
         [size.width, size.height]
     }
 
+    #[must_use]
     pub fn scale_factor(&self) -> f64 {
         self.0.scale_factor()
     }
@@ -96,6 +98,7 @@ impl Waker {
     }
 
     /// `Store::with_waker` へ渡す形式。
+    #[must_use]
     pub fn into_fn(self) -> Arc<dyn Fn() + Send + Sync> {
         Arc::new(move || self.wake())
     }
@@ -186,10 +189,11 @@ impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        event_loop.set_control_flow(match self.handler.deadline() {
-            Some(at) => ControlFlow::WaitUntil(at),
-            None => ControlFlow::Wait,
-        });
+        event_loop.set_control_flow(
+            self.handler
+                .deadline()
+                .map_or(ControlFlow::Wait, ControlFlow::WaitUntil),
+        );
     }
 
     fn user_event(&mut self, _: &ActiveEventLoop, event: UserEvent) {
@@ -216,6 +220,10 @@ impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
 }
 
 /// ウィンドウを作成してイベントループを実行する。`make` はウィンドウ作成前に 1 回呼ばれる。
+///
+/// # Errors
+///
+/// イベントループまたはウィンドウの作成に失敗した場合 `PlatformError` を返す。
 pub fn run<H: Handler>(
     config: WindowConfig,
     make: impl FnOnce(Waker) -> H,

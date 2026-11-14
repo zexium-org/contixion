@@ -1,3 +1,22 @@
+macro_rules! assert_close {
+    ($left:expr, $right:expr) => {{
+        let (left, right) = (f64::from($left), f64::from($right));
+        assert!((left - right).abs() < 1e-4, "{left} != {right}");
+    }};
+}
+
+macro_rules! assert_array_close {
+    ($left:expr, $right:expr) => {{
+        let (left, right) = ($left, $right);
+        assert!(
+            left.iter()
+                .zip(right)
+                .all(|(a, b)| (f64::from(*a) - f64::from(b)).abs() < 1e-4),
+            "{left:?} != {right:?}"
+        );
+    }};
+}
+
 use contixion_core::Reducer;
 use contixion_platform::text_input::TextInputAction;
 use contixion_tokens::{Scale, Theme};
@@ -29,10 +48,10 @@ fn button_reducer_and_layout() {
     let mut btn = Button;
     let mut state = ButtonState::new("Submit");
 
-    assert_eq!(state.height(Scale::Desktop), 32.0);
-    assert_eq!(state.height(Scale::Mobile), 40.0);
-    assert_eq!(state.corner_radius(Scale::Desktop), 16.0);
-    assert_eq!(state.border_width(), 2.0);
+    assert_close!(state.height(Scale::Desktop), 32.0);
+    assert_close!(state.height(Scale::Mobile), 40.0);
+    assert_close!(state.corner_radius(Scale::Desktop), 16.0);
+    assert_close!(state.border_width(), 2.0);
 
     assert!(!state.hovered);
     assert!(!state.active);
@@ -49,7 +68,7 @@ fn button_reducer_and_layout() {
     state.disabled = false;
     state.treatment = ButtonTreatment::Outline;
     let bg = state.background_color(Theme::Light, Scale::Desktop);
-    assert_eq!(bg, [0.0, 0.0, 0.0, 0.0]);
+    assert_array_close!(bg, [0.0, 0.0, 0.0, 0.0]);
 }
 
 #[test]
@@ -68,8 +87,8 @@ fn action_button_reducer_and_selection() {
 #[test]
 fn icon_dimensions_and_roles() {
     let mut icon = IconState::new("edit").with_size(Size::S);
-    assert_eq!(icon.dimension(Scale::Desktop), 16.0);
-    assert_eq!(icon.dimension(Scale::Mobile), 18.0);
+    assert_close!(icon.dimension(Scale::Desktop), 16.0);
+    assert_close!(icon.dimension(Scale::Mobile), 18.0);
     assert_eq!(icon.accesskit_role(), accesskit::Role::GenericContainer);
 
     icon = icon.with_label("Edit item");
@@ -79,12 +98,12 @@ fn icon_dimensions_and_roles() {
 #[test]
 fn divider_thickness_and_orientation() {
     let h = DividerState::new().with_size(Size::S);
-    assert_eq!(h.thickness(Scale::Desktop), 1.0);
+    assert_close!(h.thickness(Scale::Desktop), 1.0);
     assert_eq!(h.orientation, DividerOrientation::Horizontal);
     assert_eq!(h.accesskit_role(), accesskit::Role::Splitter);
 
     let v = DividerState::vertical().with_size(Size::M);
-    assert_eq!(v.thickness(Scale::Desktop), 2.0);
+    assert_close!(v.thickness(Scale::Desktop), 2.0);
     assert_eq!(v.orientation, DividerOrientation::Vertical);
 }
 
@@ -97,7 +116,12 @@ fn link_reducer_and_colors() {
     link.reduce(&mut state, LinkAction::SetHovered(true));
     assert!(state.hovered);
     let hover_color = state.text_color(Theme::Light, Scale::Desktop);
-    assert_ne!(default_color, hover_color);
+    assert!(
+        default_color
+            .iter()
+            .zip(hover_color)
+            .any(|(a, b)| a.to_bits() != b.to_bits())
+    );
 }
 
 #[test]
@@ -114,7 +138,7 @@ fn badge_properties() {
         .with_size(Size::S)
         .with_variant(BadgeVariant::Positive);
     assert_eq!(b.accesskit_role(), accesskit::Role::Status);
-    assert_eq!(b.height(Scale::Desktop), 24.0);
+    assert_close!(b.height(Scale::Desktop), 24.0);
 }
 
 #[test]
@@ -122,12 +146,12 @@ fn progress_bar_reducer_and_ratio() {
     let mut pb = ProgressBar;
     let mut state = ProgressBarState::new().with_value(0.5);
 
-    assert_eq!(state.progress_ratio(), 0.5);
+    assert_close!(state.progress_ratio(), 0.5);
     assert!(!state.is_indeterminate());
 
     pb.reduce(&mut state, ProgressBarAction::SetValue(Some(0.8)));
     assert_eq!(state.value, Some(0.8));
-    assert_eq!(state.progress_ratio(), 0.8);
+    assert_close!(state.progress_ratio(), 0.8);
 
     pb.reduce(&mut state, ProgressBarAction::SetValue(None));
     assert!(state.is_indeterminate());
@@ -148,8 +172,8 @@ fn checkbox_reducer_and_properties() {
     let mut cb = Checkbox;
     let mut state = CheckboxState::new("Accept");
     assert_eq!(state.role(), accesskit::Role::CheckBox);
-    assert_eq!(state.height(Scale::Desktop), 32.0);
-    assert_eq!(state.control_size(Scale::Desktop), 16.0);
+    assert_close!(state.height(Scale::Desktop), 32.0);
+    assert_close!(state.control_size(Scale::Desktop), 16.0);
 
     assert!(!state.checked);
     cb.reduce(&mut state, CheckboxAction::Toggle);
@@ -167,8 +191,8 @@ fn radio_reducer_and_properties() {
     let mut radio = Radio;
     let mut state = RadioState::new("Option A");
     assert_eq!(state.role(), accesskit::Role::RadioButton);
-    assert_eq!(state.height(Scale::Desktop), 32.0);
-    assert_eq!(state.control_size(Scale::Desktop), 14.0);
+    assert_close!(state.height(Scale::Desktop), 32.0);
+    assert_close!(state.control_size(Scale::Desktop), 14.0);
 
     assert!(!state.checked);
     radio.reduce(&mut state, RadioAction::Select);
@@ -180,9 +204,9 @@ fn switch_reducer_and_properties() {
     let mut sw = Switch;
     let mut state = SwitchState::new("Wi-Fi");
     assert_eq!(state.role(), accesskit::Role::Switch);
-    assert_eq!(state.min_height(Scale::Desktop), 32.0);
-    assert_eq!(state.control_width(Scale::Desktop), 26.0);
-    assert_eq!(state.control_height(Scale::Desktop), 16.0);
+    assert_close!(state.min_height(Scale::Desktop), 32.0);
+    assert_close!(state.control_width(Scale::Desktop), 26.0);
+    assert_close!(state.control_height(Scale::Desktop), 16.0);
 
     assert!(!state.checked);
     sw.reduce(&mut state, SwitchAction::Toggle);
@@ -194,17 +218,17 @@ fn slider_reducer_and_clamping() {
     let mut sl = Slider;
     let mut state = SliderState::new("Volume");
     assert_eq!(state.role(), accesskit::Role::Slider);
-    assert_eq!(state.handle_size(Scale::Desktop), 16.0);
-    assert_eq!(state.control_height(Scale::Desktop), 16.0);
+    assert_close!(state.handle_size(Scale::Desktop), 16.0);
+    assert_close!(state.control_height(Scale::Desktop), 16.0);
 
     sl.reduce(&mut state, SliderAction::SetValue(50.0));
-    assert_eq!(state.value, 50.0);
+    assert_close!(state.value, 50.0);
 
     sl.reduce(&mut state, SliderAction::StepUp);
-    assert_eq!(state.value, 51.0);
+    assert_close!(state.value, 51.0);
 
     sl.reduce(&mut state, SliderAction::SetValue(150.0));
-    assert_eq!(state.value, 100.0);
+    assert_close!(state.value, 100.0);
 }
 
 #[test]
@@ -212,7 +236,7 @@ fn text_field_reducer_and_ime() {
     let mut tf = TextField;
     let mut state = TextFieldState::new("hello");
     assert_eq!(state.role(), accesskit::Role::TextInput);
-    assert_eq!(state.height(Scale::Desktop), 32.0);
+    assert_close!(state.height(Scale::Desktop), 32.0);
 
     tf.reduce(
         &mut state,
@@ -229,7 +253,7 @@ fn search_reducer_and_clear() {
     let mut search = Search;
     let mut state = SearchState::new("query");
     assert_eq!(state.role(), accesskit::Role::Search);
-    assert_eq!(state.height(Scale::Desktop), 32.0);
+    assert_close!(state.height(Scale::Desktop), 32.0);
 
     search.reduce(&mut state, SearchAction::Clear);
     assert!(state.input.text.is_empty());
@@ -240,7 +264,7 @@ fn number_field_reducer_and_steps() {
     let mut nf = NumberField;
     let mut state = NumberFieldState::new(Some(10.0));
     assert_eq!(state.role(), accesskit::Role::SpinButton);
-    assert_eq!(state.height(Scale::Desktop), 32.0);
+    assert_close!(state.height(Scale::Desktop), 32.0);
 
     nf.reduce(&mut state, NumberFieldAction::StepUp);
     assert_eq!(state.value, Some(11.0));
@@ -254,7 +278,7 @@ fn field_label_and_help_text_properties() {
     let mut fl_reducer = FieldLabel;
     let mut fl = FieldLabelState::new("Username");
     assert_eq!(fl.role(), accesskit::Role::Label);
-    assert_eq!(fl.min_height(Scale::Desktop), 24.0);
+    assert_close!(fl.min_height(Scale::Desktop), 24.0);
 
     fl_reducer.reduce(
         &mut fl,
@@ -266,7 +290,7 @@ fn field_label_and_help_text_properties() {
     let mut ht =
         HelpTextState::new("Must be at least 6 characters").with_variant(HelpTextVariant::Negative);
     assert_eq!(ht.role(), accesskit::Role::Paragraph);
-    assert_eq!(ht.min_height(Scale::Desktop), 24.0);
+    assert_close!(ht.min_height(Scale::Desktop), 24.0);
 
     ht_reducer.reduce(
         &mut ht,
@@ -288,8 +312,8 @@ fn overlay_and_popover_reducers() {
     let mut pop = Popover;
     let mut pop_state = PopoverState::new();
     assert_eq!(pop_state.role(), accesskit::Role::Group);
-    assert_eq!(pop_state.tip_height(Scale::Desktop), 8.0);
-    assert_eq!(pop_state.tip_width(Scale::Desktop), 16.0);
+    assert_close!(pop_state.tip_height(Scale::Desktop), 8.0);
+    assert_close!(pop_state.tip_width(Scale::Desktop), 16.0);
 
     pop.reduce(&mut pop_state, PopoverAction::Toggle);
     assert!(pop_state.open);
@@ -300,8 +324,8 @@ fn tooltip_and_menu_reducers() {
     let mut tt = Tooltip;
     let mut tt_state = TooltipState::new("Tooltip hint");
     assert_eq!(tt_state.role(), accesskit::Role::Tooltip);
-    assert_eq!(tt_state.max_width(Scale::Desktop), 160.0);
-    assert_eq!(tt_state.tip_height(Scale::Desktop), 5.0);
+    assert_close!(tt_state.max_width(Scale::Desktop), 160.0);
+    assert_close!(tt_state.tip_height(Scale::Desktop), 5.0);
 
     tt.reduce(&mut tt_state, TooltipAction::Open);
     assert!(tt_state.open);
@@ -309,7 +333,7 @@ fn tooltip_and_menu_reducers() {
     let mut menu = Menu;
     let mut menu_state = MenuState::new();
     assert_eq!(menu_state.role(), accesskit::Role::Menu);
-    assert_eq!(menu_state.item_height(Scale::Desktop), 32.0);
+    assert_close!(menu_state.item_height(Scale::Desktop), 32.0);
 
     menu.reduce(&mut menu_state, MenuAction::AddItem("Item 1".to_string()));
     menu.reduce(&mut menu_state, MenuAction::AddItem("Item 2".to_string()));
@@ -323,7 +347,7 @@ fn picker_and_combobox_reducers() {
     let mut pk = Picker;
     let mut pk_state = PickerState::new();
     assert_eq!(pk_state.role(), accesskit::Role::ComboBox);
-    assert_eq!(pk_state.height(Scale::Desktop), 32.0);
+    assert_close!(pk_state.height(Scale::Desktop), 32.0);
 
     pk.reduce(&mut pk_state, PickerAction::Select("Option1".to_string()));
     assert_eq!(pk_state.selected_value, Some("Option1".to_string()));
@@ -331,7 +355,7 @@ fn picker_and_combobox_reducers() {
     let mut cb = Combobox;
     let mut cb_state = ComboboxState::new();
     assert_eq!(cb_state.role(), accesskit::Role::ComboBox);
-    assert_eq!(cb_state.height(Scale::Desktop), 32.0);
+    assert_close!(cb_state.height(Scale::Desktop), 32.0);
 
     cb.reduce(&mut cb_state, ComboboxAction::SetValue("Apple".to_string()));
     assert_eq!(cb_state.value, "Apple");
@@ -342,8 +366,8 @@ fn dialog_toast_and_tray_reducers() {
     let mut dlg = Dialog;
     let mut dlg_state = DialogState::new("Confirm");
     assert_eq!(dlg_state.role(), accesskit::Role::Dialog);
-    assert_eq!(dlg_state.min_width(Scale::Desktop), 288.0);
-    assert_eq!(dlg_state.max_width(Scale::Desktop), 480.0);
+    assert_close!(dlg_state.min_width(Scale::Desktop), 288.0);
+    assert_close!(dlg_state.max_width(Scale::Desktop), 480.0);
     assert!(dlg_state.open);
 
     dlg.reduce(&mut dlg_state, DialogAction::Dismiss);
@@ -352,8 +376,8 @@ fn dialog_toast_and_tray_reducers() {
     let mut toast = Toast;
     let mut toast_state = ToastState::new("Saved");
     assert_eq!(toast_state.role(), accesskit::Role::Alert);
-    assert_eq!(toast_state.height(Scale::Desktop), 52.0);
-    assert_eq!(toast_state.max_width(Scale::Desktop), 336.0);
+    assert_close!(toast_state.height(Scale::Desktop), 52.0);
+    assert_close!(toast_state.max_width(Scale::Desktop), 336.0);
     assert!(toast_state.open);
 
     toast.reduce(&mut toast_state, ToastAction::Close);
@@ -362,7 +386,7 @@ fn dialog_toast_and_tray_reducers() {
     let mut tray = Tray;
     let mut tray_state = TrayState::new();
     assert_eq!(tray_state.role(), accesskit::Role::Dialog);
-    assert_eq!(tray_state.top_to_content_area(Scale::Desktop), 4.0);
+    assert_close!(tray_state.top_to_content_area(Scale::Desktop), 4.0);
     assert!(tray_state.open);
 
     tray.reduce(&mut tray_state, TrayAction::Close);
@@ -380,10 +404,10 @@ fn accordion_reducer_and_properties() {
         .items
         .push(AccordionItem::new("Section 2", "Content 2"));
 
-    assert_eq!(state.header_height(Scale::Desktop), 32.0);
-    assert_eq!(state.header_height(Scale::Mobile), 40.0);
-    assert_eq!(state.corner_radius(Scale::Desktop), 4.0);
-    assert_eq!(state.divider_thickness(Scale::Desktop), 1.0);
+    assert_close!(state.header_height(Scale::Desktop), 32.0);
+    assert_close!(state.header_height(Scale::Mobile), 40.0);
+    assert_close!(state.corner_radius(Scale::Desktop), 4.0);
+    assert_close!(state.divider_thickness(Scale::Desktop), 1.0);
 
     assert!(state.open_indexes.is_empty());
     accordion.reduce(&mut state, AccordionAction::Toggle(0));
@@ -399,12 +423,12 @@ fn avatar_reducer_and_dimensions() {
     let mut avatar = Avatar;
     let mut state = AvatarState::new();
 
-    assert_eq!(state.dimension(Scale::Desktop), 40.0);
-    assert_eq!(state.dimension(Scale::Mobile), 44.0);
+    assert_close!(state.dimension(Scale::Desktop), 40.0);
+    assert_close!(state.dimension(Scale::Mobile), 44.0);
 
     state.size = AvatarSize::Size50;
-    assert_eq!(state.dimension(Scale::Desktop), 16.0);
-    assert_eq!(state.dimension(Scale::Mobile), 20.0);
+    assert_close!(state.dimension(Scale::Desktop), 16.0);
+    assert_close!(state.dimension(Scale::Mobile), 20.0);
 
     assert!(!state.disabled);
     avatar.reduce(&mut state, AvatarAction::SetDisabled(true));
@@ -418,13 +442,13 @@ fn breadcrumbs_reducer_and_compact() {
     state.items.push(BreadcrumbItem::new("Home"));
     state.items.push(BreadcrumbItem::new("Library"));
 
-    assert_eq!(state.height(Scale::Desktop), 40.0);
-    assert_eq!(state.height(Scale::Mobile), 50.0);
-    assert_eq!(state.start_edge_to_text(Scale::Desktop), 9.0);
+    assert_close!(state.height(Scale::Desktop), 40.0);
+    assert_close!(state.height(Scale::Mobile), 50.0);
+    assert_close!(state.start_edge_to_text(Scale::Desktop), 9.0);
 
     bc.reduce(&mut state, BreadcrumbsAction::SetCompact(true));
-    assert_eq!(state.height(Scale::Desktop), 32.0);
-    assert_eq!(state.height(Scale::Mobile), 40.0);
+    assert_close!(state.height(Scale::Desktop), 32.0);
+    assert_close!(state.height(Scale::Mobile), 40.0);
 
     bc.reduce(&mut state, BreadcrumbsAction::Select(1));
     assert_eq!(state.selected_index, Some(1));
@@ -435,9 +459,9 @@ fn card_reducer_and_properties() {
     let mut card = Card;
     let mut state = CardState::new("Test Card");
 
-    assert_eq!(state.min_width(Scale::Desktop), 100.0);
-    assert_eq!(state.corner_radius(Scale::Desktop), 4.0);
-    assert_eq!(state.border_width(Scale::Desktop), 1.0);
+    assert_close!(state.min_width(Scale::Desktop), 100.0);
+    assert_close!(state.corner_radius(Scale::Desktop), 4.0);
+    assert_close!(state.border_width(Scale::Desktop), 1.0);
 
     assert!(!state.selected);
     card.reduce(&mut state, CardAction::ToggleSelected);
@@ -453,9 +477,9 @@ fn sidenav_reducer_and_selection() {
     state.items.push(SidenavItem::new("Item 1", "val1"));
     state.items.push(SidenavItem::new("Item 2", "val2"));
 
-    assert_eq!(state.item_height(Scale::Desktop), 32.0);
-    assert_eq!(state.item_height(Scale::Mobile), 40.0);
-    assert_eq!(state.corner_radius(Scale::Desktop), 4.0);
+    assert_close!(state.item_height(Scale::Desktop), 32.0);
+    assert_close!(state.item_height(Scale::Mobile), 40.0);
+    assert_close!(state.corner_radius(Scale::Desktop), 4.0);
 
     assert_eq!(state.selected_index, None);
     sn.reduce(&mut state, SidenavAction::Select(1));
@@ -467,15 +491,15 @@ fn split_view_reducer_and_position() {
     let mut sv = SplitView;
     let mut state = SplitViewState::new();
 
-    assert_eq!(state.border_width_200(Scale::Desktop), 2.0);
-    assert_eq!(state.border_width_400(Scale::Desktop), 4.0);
+    assert_close!(state.border_width_200(Scale::Desktop), 2.0);
+    assert_close!(state.border_width_400(Scale::Desktop), 4.0);
 
-    assert_eq!(state.position, 0.5);
+    assert_close!(state.position, 0.5);
     sv.reduce(&mut state, SplitViewAction::SetPosition(0.75));
-    assert_eq!(state.position, 0.75);
+    assert_close!(state.position, 0.75);
 
     sv.reduce(&mut state, SplitViewAction::SetPosition(1.5));
-    assert_eq!(state.position, 1.0);
+    assert_close!(state.position, 1.0);
 }
 
 #[test]
@@ -483,16 +507,16 @@ fn table_reducer_and_selection() {
     let mut table = Table;
     let mut state = TableState::new(10);
 
-    assert_eq!(state.row_height(Scale::Desktop), 40.0);
-    assert_eq!(state.row_height(Scale::Mobile), 50.0);
-    assert_eq!(state.divider_width(Scale::Desktop), 1.0);
+    assert_close!(state.row_height(Scale::Desktop), 40.0);
+    assert_close!(state.row_height(Scale::Mobile), 50.0);
+    assert_close!(state.divider_width(Scale::Desktop), 1.0);
 
     state.size = Size::S;
-    assert_eq!(state.row_height(Scale::Desktop), 32.0);
+    assert_close!(state.row_height(Scale::Desktop), 32.0);
     state.size = Size::L;
-    assert_eq!(state.row_height(Scale::Desktop), 48.0);
+    assert_close!(state.row_height(Scale::Desktop), 48.0);
     state.size = Size::XL;
-    assert_eq!(state.row_height(Scale::Desktop), 56.0);
+    assert_close!(state.row_height(Scale::Desktop), 56.0);
 
     assert!(state.selected_rows.is_empty());
     table.reduce(&mut state, TableAction::SelectRow(2));
@@ -512,12 +536,12 @@ fn tabs_reducer_and_selection() {
     state.items.push(TabItem::new("Tab 1"));
     state.items.push(TabItem::new("Tab 2"));
 
-    assert_eq!(state.item_height(Scale::Desktop), 48.0);
-    assert_eq!(state.item_height(Scale::Mobile), 60.0);
-    assert_eq!(state.indicator_thickness(Scale::Desktop), 2.0);
+    assert_close!(state.item_height(Scale::Desktop), 48.0);
+    assert_close!(state.item_height(Scale::Mobile), 60.0);
+    assert_close!(state.indicator_thickness(Scale::Desktop), 2.0);
 
     state.compact = true;
-    assert_eq!(state.item_height(Scale::Desktop), 32.0);
+    assert_close!(state.item_height(Scale::Desktop), 32.0);
 
     assert_eq!(state.selected_index, 0);
     tabs.reduce(&mut state, TabsAction::SelectTab(1));
@@ -531,9 +555,9 @@ fn top_nav_reducer_and_selection() {
     state.items.push(TopNavItem::new("Home"));
     state.items.push(TopNavItem::new("About"));
 
-    assert_eq!(state.item_height(Scale::Desktop), 48.0);
-    assert_eq!(state.item_height(Scale::Mobile), 60.0);
-    assert_eq!(state.indicator_thickness(Scale::Desktop), 2.0);
+    assert_close!(state.item_height(Scale::Desktop), 48.0);
+    assert_close!(state.item_height(Scale::Mobile), 60.0);
+    assert_close!(state.indicator_thickness(Scale::Desktop), 2.0);
 
     assert_eq!(state.selected_index, None);
     tn.reduce(&mut state, TopNavAction::Select(1));
@@ -545,21 +569,21 @@ fn color_area_reducer_and_properties() {
     let mut area = ColorArea;
     let mut state = ColorAreaState::new();
 
-    assert_eq!(state.width(Scale::Desktop), 192.0);
-    assert_eq!(state.width(Scale::Mobile), 240.0);
-    assert_eq!(state.height(Scale::Desktop), 192.0);
-    assert_eq!(state.height(Scale::Mobile), 240.0);
-    assert_eq!(state.border_width(Scale::Desktop), 1.0);
+    assert_close!(state.width(Scale::Desktop), 192.0);
+    assert_close!(state.width(Scale::Mobile), 240.0);
+    assert_close!(state.height(Scale::Desktop), 192.0);
+    assert_close!(state.height(Scale::Mobile), 240.0);
+    assert_close!(state.border_width(Scale::Desktop), 1.0);
 
-    assert_eq!(state.x, 0.0);
-    assert_eq!(state.y, 0.0);
+    assert_close!(state.x, 0.0);
+    assert_close!(state.y, 0.0);
     area.reduce(&mut state, ColorAreaAction::SetCoordinates(0.5, 0.75));
-    assert_eq!(state.x, 0.5);
-    assert_eq!(state.y, 0.75);
+    assert_close!(state.x, 0.5);
+    assert_close!(state.y, 0.75);
 
     area.reduce(&mut state, ColorAreaAction::SetCoordinates(1.5, -0.5));
-    assert_eq!(state.x, 1.0);
-    assert_eq!(state.y, 0.0);
+    assert_close!(state.x, 1.0);
+    assert_close!(state.y, 0.0);
 }
 
 #[test]
@@ -567,16 +591,16 @@ fn color_slider_reducer_and_properties() {
     let mut slider = ColorSlider;
     let mut state = ColorSliderState::new();
 
-    assert_eq!(state.track_width(Scale::Desktop), 24.0);
-    assert_eq!(state.track_width(Scale::Mobile), 30.0);
-    assert_eq!(state.border_width(Scale::Desktop), 1.0);
+    assert_close!(state.track_width(Scale::Desktop), 24.0);
+    assert_close!(state.track_width(Scale::Mobile), 30.0);
+    assert_close!(state.border_width(Scale::Desktop), 1.0);
 
-    assert_eq!(state.value, 0.0);
+    assert_close!(state.value, 0.0);
     slider.reduce(&mut state, ColorSliderAction::SetValue(0.75));
-    assert_eq!(state.value, 0.75);
+    assert_close!(state.value, 0.75);
 
     slider.reduce(&mut state, ColorSliderAction::SetValue(1.5));
-    assert_eq!(state.value, 1.0);
+    assert_close!(state.value, 1.0);
 }
 
 #[test]
@@ -584,16 +608,16 @@ fn color_wheel_reducer_and_properties() {
     let mut wheel = ColorWheel;
     let mut state = ColorWheelState::new();
 
-    assert_eq!(state.width(Scale::Desktop), 192.0);
-    assert_eq!(state.width(Scale::Mobile), 240.0);
-    assert_eq!(state.area_margin(Scale::Desktop), 12.0);
+    assert_close!(state.width(Scale::Desktop), 192.0);
+    assert_close!(state.width(Scale::Mobile), 240.0);
+    assert_close!(state.area_margin(Scale::Desktop), 12.0);
 
-    assert_eq!(state.hue, 0.0);
+    assert_close!(state.hue, 0.0);
     wheel.reduce(&mut state, ColorWheelAction::SetHue(180.0));
-    assert_eq!(state.hue, 180.0);
+    assert_close!(state.hue, 180.0);
 
     wheel.reduce(&mut state, ColorWheelAction::SetHue(400.0));
-    assert_eq!(state.hue, 40.0);
+    assert_close!(state.hue, 40.0);
 }
 
 #[test]
@@ -601,9 +625,9 @@ fn color_field_reducer_and_properties() {
     let mut field = ColorField;
     let mut state = ColorFieldState::new();
 
-    assert_eq!(state.height(Scale::Desktop), 32.0);
-    assert_eq!(state.height(Scale::Mobile), 40.0);
-    assert_eq!(state.corner_radius(Scale::Desktop), 4.0);
+    assert_close!(state.height(Scale::Desktop), 32.0);
+    assert_close!(state.height(Scale::Mobile), 40.0);
+    assert_close!(state.corner_radius(Scale::Desktop), 4.0);
 
     assert_eq!(state.value, "");
     field.reduce(
@@ -618,13 +642,13 @@ fn swatch_reducer_and_properties() {
     let mut swatch = Swatch;
     let mut state = SwatchState::new([1.0, 0.0, 0.0, 1.0]);
 
-    assert_eq!(state.size_dimension(Scale::Desktop), 32.0);
-    assert_eq!(state.size_dimension(Scale::Mobile), 40.0);
+    assert_close!(state.size_dimension(Scale::Desktop), 32.0);
+    assert_close!(state.size_dimension(Scale::Mobile), 40.0);
 
     state.size = Size::S;
-    assert_eq!(state.size_dimension(Scale::Desktop), 24.0);
+    assert_close!(state.size_dimension(Scale::Desktop), 24.0);
     state.size = Size::L;
-    assert_eq!(state.size_dimension(Scale::Desktop), 40.0);
+    assert_close!(state.size_dimension(Scale::Desktop), 40.0);
 
     assert!(!state.selected);
     swatch.reduce(&mut state, SwatchAction::ToggleSelected);
@@ -642,8 +666,8 @@ fn swatch_group_reducer_and_properties() {
         .items
         .push(SwatchGroupItem::new("#00ff00", [0.0, 1.0, 0.0, 1.0]));
 
-    assert_eq!(state.swatch_size(Scale::Desktop), 32.0);
-    assert_eq!(state.swatch_size(Scale::Mobile), 40.0);
+    assert_close!(state.swatch_size(Scale::Desktop), 32.0);
+    assert_close!(state.swatch_size(Scale::Mobile), 40.0);
 
     assert_eq!(state.selected, None);
     group.reduce(&mut state, SwatchGroupAction::Select("#00ff00".to_string()));

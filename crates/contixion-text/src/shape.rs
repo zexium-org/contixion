@@ -7,6 +7,7 @@ use unicode_bidi::BidiInfo;
 use unicode_linebreak::{BreakOpportunity, linebreaks};
 
 use crate::fonts::{FontError, FontId, FontSystem};
+use crate::num::{i32_f32, usize_u32};
 
 const CACHE_LINES: usize = 4096;
 
@@ -167,7 +168,7 @@ fn split(fonts: &mut FontSystem, text: &str, run: Range<usize>) -> Vec<(Range<us
             }
         }
     }
-    let font = current.map_or(fonts.default_font(), |c| c.1);
+    let font = current.map_or_else(|| fonts.default_font(), |(_, font)| font);
     out.push((start..run.end, font));
     out
 }
@@ -194,11 +195,16 @@ fn items(fonts: &mut FontSystem, text: &str) -> Vec<Item> {
 }
 
 impl Shaper {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// 1 行をシェーピングする。`text` は改行を含まない。改行は `wrap` が処理する。
+    ///
+    /// # Errors
+    ///
+    /// フォントを読み込めない場合 `TextError::Font`、シェーピングに失敗した場合 `TextError::Shape` を返す。
     pub fn shape(
         &mut self,
         fonts: &mut FontSystem,
@@ -209,7 +215,7 @@ impl Shaper {
         if let Some(line) = self.cache.get(fonts.id(), key, text) {
             return Ok(line);
         }
-        let line = self.shape_uncached(fonts, text, style)?;
+        let line = self.shape_uncached(fonts, text, *style)?;
         self.cache.insert(key, text, line.clone());
         Ok(line)
     }
@@ -218,7 +224,7 @@ impl Shaper {
         &mut self,
         fonts: &mut FontSystem,
         text: &str,
-        style: &TextStyle,
+        style: TextStyle,
     ) -> Result<ShapedLine, TextError> {
         let mut glyphs = Vec::new();
         let mut pen = 0.0f32;
@@ -243,21 +249,21 @@ impl Shaper {
                 .iter()
                 .zip(self.buffer.glyph_positions())
             {
-                let advance = pos.x_advance as f32 * scale;
+                let advance = i32_f32(pos.x_advance) * scale;
                 glyphs.push(ShapedGlyph {
                     font: item.font,
                     glyph: info.glyph_id,
-                    x: pen + pos.x_offset as f32 * scale,
-                    y: -(pos.y_offset as f32) * scale,
+                    x: i32_f32(pos.x_offset).mul_add(scale, pen),
+                    y: -i32_f32(pos.y_offset) * scale,
                     advance,
-                    cluster: (item.range.start + info.cluster as usize) as u32,
+                    cluster: usize_u32(item.range.start + info.cluster as usize),
                 });
                 pen += advance;
             }
         }
         let (data, index) = fonts.data(fonts.default_font())?;
         let metrics = swash::FontRef::from_index(data.as_ref(), index as usize)
-            .ok_or(FontError::Unreadable(fonts.default_font()))?
+            .ok_or_else(|| FontError::Unreadable(fonts.default_font()))?
             .metrics(&[])
             .scale(style.size);
         Ok(ShapedLine {
@@ -266,13 +272,17 @@ impl Shaper {
             ascent: metrics.ascent,
             descent: metrics.descent,
             leading: metrics.leading,
-            style: *style,
+            style,
             range: 0..text.len(),
         })
     }
 
     /// UAX #14 の改行機会で `max_width` 以内に折り返す。
     /// 区間の幅は区間単独のシェーピングで求め、区間境界をまたぐカーニングは含めない。
+    ///
+    /// # Errors
+    ///
+    /// フォントを読み込めない場合 `TextError::Font`、シェーピングに失敗した場合 `TextError::Shape` を返す。
     pub fn wrap(
         &mut self,
         fonts: &mut FontSystem,
@@ -289,20 +299,20 @@ impl Shaper {
             let fit = self.shape(fonts, segment.trim_end(), style)?.width;
             let full = self.shape(fonts, segment, style)?.width;
             if used + fit > max_width && seg_start > line_start {
-                lines.push(self.line(fonts, text, line_start..seg_start, style)?);
+                lines.push(self.line(fonts, text, line_start..seg_start, *style)?);
                 line_start = seg_start;
                 used = 0.0;
             }
             used += full;
             seg_start = end;
             if opportunity == BreakOpportunity::Mandatory && end < text.len() {
-                lines.push(self.line(fonts, text, line_start..end, style)?);
+                lines.push(self.line(fonts, text, line_start..end, *style)?);
                 line_start = end;
                 used = 0.0;
             }
         }
         if line_start < text.len() {
-            lines.push(self.line(fonts, text, line_start..text.len(), style)?);
+            lines.push(self.line(fonts, text, line_start..text.len(), *style)?);
         }
         Ok(lines)
     }
@@ -312,13 +322,13 @@ impl Shaper {
         fonts: &mut FontSystem,
         text: &str,
         range: Range<usize>,
-        style: &TextStyle,
+        style: TextStyle,
     ) -> Result<ShapedLine, TextError> {
         let trimmed = text[range.clone()].trim_end();
         let end = range.start + trimmed.len();
-        let mut line = self.shape(fonts, trimmed, style)?;
+        let mut line = self.shape(fonts, trimmed, &style)?;
         for g in &mut line.glyphs {
-            g.cluster += range.start as u32;
+            g.cluster += usize_u32(range.start);
         }
         line.range = range.start..end;
         Ok(line)

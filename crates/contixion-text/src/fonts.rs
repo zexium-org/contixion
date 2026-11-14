@@ -51,11 +51,18 @@ fn script_of(ch: char) -> Script {
 }
 
 impl FontSystem {
+    /// # Errors
+    ///
+    /// 既定フォントを列挙できない場合 `FontError::NoFont`、読み込めない場合 `FontError::Unreadable` を返す。
     pub fn system() -> Result<Self, FontError> {
         Self::with_default_family(None)
     }
 
     /// `family` を既定フォントにする。`None` は `sans-serif`。
+    ///
+    /// # Errors
+    ///
+    /// 既定フォントを列挙できない場合 `FontError::NoFont`、読み込めない場合 `FontError::Unreadable` を返す。
     pub fn with_default_family(family: Option<&str>) -> Result<Self, FontError> {
         let mut collection = Collection::new(CollectionOptions {
             system_fonts: true,
@@ -115,11 +122,13 @@ impl FontSystem {
     }
 
     /// プロセス内で一意な識別子。`FontId` はこの値が等しい `FontSystem` の間でのみ有効。
-    pub fn id(&self) -> u64 {
+    #[must_use]
+    pub const fn id(&self) -> u64 {
         self.id
     }
 
-    pub fn default_font(&self) -> FontId {
+    #[must_use]
+    pub const fn default_font(&self) -> FontId {
         self.default
     }
 
@@ -133,12 +142,20 @@ impl FontSystem {
     }
 
     /// 面のバイト列と面番号。
+    ///
+    /// # Errors
+    ///
+    /// `id` が登録されていない場合 `FontError::Unreadable` を返す。
     pub fn data(&self, id: FontId) -> Result<(Blob<u8>, u32), FontError> {
         let face = self.face(id)?;
         Ok((face.blob.clone(), face.index))
     }
 
     /// `wght` 軸を設定したフォント。軸を持たないフォントは既定位置のまま。
+    ///
+    /// # Errors
+    ///
+    /// `id` が登録されていない場合 `FontError::Unreadable` を返す。
     pub fn instance(&mut self, id: FontId, weight: f32) -> Result<&Font, FontError> {
         let key = (id, weight.to_bits());
         if !self.instances.contains_key(&key) {
@@ -153,6 +170,7 @@ impl FontSystem {
         Ok(&self.instances[&key])
     }
 
+    #[must_use]
     pub fn has_glyph(&self, id: FontId, ch: char) -> bool {
         self.face(id)
             .ok()

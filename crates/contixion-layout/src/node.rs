@@ -144,7 +144,8 @@ impl Default for Paint {
 }
 
 impl Paint {
-    pub fn solid(color: [f32; 4]) -> Self {
+    #[must_use]
+    pub const fn solid(color: [f32; 4]) -> Self {
         Self {
             fill: color,
             fill_end: color,
@@ -159,6 +160,7 @@ impl Paint {
     }
 
     /// 矩形・影を含む描画範囲 [x0, y0, x1, y1]。
+    #[must_use]
     pub fn bounds(&self, rect: &LayoutRect) -> [f32; 4] {
         let mut b = [rect.x, rect.y, rect.x + rect.width, rect.y + rect.height];
         if self.shadow_color[3] > 0.0 {
@@ -176,6 +178,16 @@ impl Paint {
 mod tests {
     use super::*;
 
+    fn assert_bounds(actual: [f32; 4], expected: [f32; 4]) {
+        assert!(
+            actual
+                .iter()
+                .zip(expected)
+                .all(|(left, right)| (left - right).abs() < f32::EPSILON),
+            "{actual:?} != {expected:?}"
+        );
+    }
+
     #[test]
     fn bounds_without_shadow_equals_rect() {
         let r = LayoutRect {
@@ -184,7 +196,7 @@ mod tests {
             width: 3.0,
             height: 4.0,
         };
-        assert_eq!(Paint::solid([1.0; 4]).bounds(&r), [1.0, 2.0, 4.0, 6.0]);
+        assert_bounds(Paint::solid([1.0; 4]).bounds(&r), [1.0, 2.0, 4.0, 6.0]);
     }
 
     #[test]
@@ -202,6 +214,6 @@ mod tests {
             shadow_spread: 1.0,
             ..Paint::default()
         };
-        assert_eq!(p.bounds(&r), [7.0, 8.0, 27.0, 28.0]);
+        assert_bounds(p.bounds(&r), [7.0, 8.0, 27.0, 28.0]);
     }
 }

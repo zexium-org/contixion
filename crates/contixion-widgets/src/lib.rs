@@ -1,11 +1,21 @@
 //! contixion-widgets: Spectrum Web Components 準拠ウィジェット。
 //!
 //! 実装順序 (§10):
-//!   W1: Icon, Divider, Button, ActionButton, Link, StatusLight, Badge, ProgressBar, ProgressCircle
-//!   W2: TextField, Checkbox, Radio, Switch, Slider, NumberField, Search, FieldLabel, HelpText
+//!   W1: Icon, Divider, Button, `ActionButton`, Link, `StatusLight`, Badge, `ProgressBar`, `ProgressCircle`
+//!   W2: `TextField`, Checkbox, Radio, Switch, Slider, `NumberField`, Search, `FieldLabel`, `HelpText`
 //!   W3: Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray
-//!   W4: Tabs, Accordion, Sidenav, TopNav, Breadcrumbs, SplitView, Table, Card, Avatar
-//!   W5: ColorArea, ColorSlider, ColorWheel, ColorField, Swatch, SwatchGroup
+//!   W4: Tabs, Accordion, Sidenav, `TopNav`, Breadcrumbs, `SplitView`, Table, Card, Avatar
+//!   W5: `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorField`, Swatch, `SwatchGroup`
+#![allow(
+    clippy::multiple_crate_versions,
+    reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
+)]
+#![expect(
+    clippy::struct_excessive_bools,
+    reason = "ウィジェット状態の disabled / hovered / pressed / focused 等は独立した真偽値"
+)]
+
+mod num;
 
 pub mod action_button;
 pub mod badge;

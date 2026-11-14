@@ -9,9 +9,28 @@ const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
 const BLUE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
+/// テスト座標は i16 の範囲内。
+fn exact<T: TryInto<i16>>(value: T) -> f32 {
+    f32::from(value.try_into().unwrap_or_else(|_| panic!("i16 の範囲外")))
+}
+
+/// 小数部を切り捨てる。テスト座標は i32 の範囲内。
+#[expect(clippy::cast_possible_truncation, reason = "テスト座標は i32 の範囲内")]
+const fn floor_i32(value: f32) -> i32 {
+    value as i32
+}
+
+fn signed(value: u32) -> i32 {
+    i32::try_from(value).unwrap_or_else(|_| panic!("i32 の範囲外"))
+}
+
+fn index<T: TryInto<usize>>(value: T) -> usize {
+    value.try_into().unwrap_or_else(|_| panic!("負の添字"))
+}
+
 fn root() -> LayoutNode {
     LayoutNode {
-        size: [VIEW[0] as f32, VIEW[1] as f32],
+        size: [exact(VIEW[0]), exact(VIEW[1])],
         ..LayoutNode::default()
     }
 }
@@ -45,14 +64,14 @@ fn render(r: &mut Renderer, tree: &Tree, scene: &Scene) -> Vec<u8> {
 }
 
 fn at(px: &[u8], x: i32, y: i32) -> [u8; 4] {
-    let i = (y as usize * VIEW[0] as usize + x as usize) * 4;
+    let i = (index(y) * index(VIEW[0]) + index(x)) * 4;
     px[i..i + 4].try_into().unwrap()
 }
 
 fn coverage(scene: &Scene, g: &GlyphInstance, dx: i32, dy: i32) -> u8 {
     let side = scene.atlas().side() as usize;
     scene.atlas().pixels()
-        [(g.atlas[1] as usize + dy as usize) * side + g.atlas[0] as usize + dx as usize]
+        [(g.atlas[1] as usize + index(dy)) * side + g.atlas[0] as usize + index(dx)]
 }
 
 #[test]
@@ -63,20 +82,20 @@ fn text_matches_cpu_composite_of_atlas() {
         size: 12.0,
         ..TextStyle::default()
     };
-    let scene = sample::dense_scene(&mut fonts, 40, [VIEW[0] as f32, VIEW[1] as f32], &style);
+    let scene = sample::dense_scene(&mut fonts, 40, [exact(VIEW[0]), exact(VIEW[1])], &style);
     let tree = TreeBuilder::new(root(), Paint::solid([1.0; 4]))
         .build()
         .unwrap();
     let px = render(&mut r, &tree, &scene);
     let mut expected = vec![1.0f32; (VIEW[0] * VIEW[1]) as usize];
     for g in scene.glyphs() {
-        let (x0, y0) = (g.quad[0] as i32, g.quad[1] as i32);
-        for dy in 0..(g.quad[3] - g.quad[1]) as i32 {
-            for dx in 0..(g.quad[2] - g.quad[0]) as i32 {
+        let (x0, y0) = (floor_i32(g.quad[0]), floor_i32(g.quad[1]));
+        for dy in 0..floor_i32(g.quad[3] - g.quad[1]) {
+            for dx in 0..floor_i32(g.quad[2] - g.quad[0]) {
                 let (x, y) = (x0 + dx, y0 + dy);
-                if (0..VIEW[0] as i32).contains(&x) && (0..VIEW[1] as i32).contains(&y) {
+                if (0..signed(VIEW[0])).contains(&x) && (0..signed(VIEW[1])).contains(&y) {
                     let cov = f32::from(coverage(&scene, g, dx, dy)) / 255.0;
-                    expected[(y as u32 * VIEW[0] + x as u32) as usize] *= 1.0 - cov;
+                    expected[index(y) * index(VIEW[0]) + index(x)] *= 1.0 - cov;
                 }
             }
         }
@@ -122,12 +141,12 @@ fn glyphs_paint_between_their_node_and_the_next_node() {
     let px = render(&mut r, &tree, &scene);
     let (mut over_red, mut under_blue) = (0, 0);
     for g in scene.glyphs() {
-        for dy in 0..(g.quad[3] - g.quad[1]) as i32 {
-            for dx in 0..(g.quad[2] - g.quad[0]) as i32 {
+        for dy in 0..floor_i32(g.quad[3] - g.quad[1]) {
+            for dx in 0..floor_i32(g.quad[2] - g.quad[0]) {
                 if coverage(&scene, g, dx, dy) != 255 {
                     continue;
                 }
-                let (x, y) = (g.quad[0] as i32 + dx, g.quad[1] as i32 + dy);
+                let (x, y) = (floor_i32(g.quad[0]) + dx, floor_i32(g.quad[1]) + dy);
                 if !(0..120).contains(&y) {
                     continue;
                 }
@@ -182,9 +201,9 @@ fn glyphs_of_later_node_paint_above_earlier_node() {
     let px = render(&mut r, &tree, &scene);
     let mut checked = 0;
     for g in scene.glyphs() {
-        for dy in 0..(g.quad[3] - g.quad[1]) as i32 {
-            for dx in 0..(g.quad[2] - g.quad[0]) as i32 {
-                let (x, y) = (g.quad[0] as i32 + dx, g.quad[1] as i32 + dy);
+        for dy in 0..floor_i32(g.quad[3] - g.quad[1]) {
+            for dx in 0..floor_i32(g.quad[2] - g.quad[0]) {
+                let (x, y) = (floor_i32(g.quad[0]) + dx, floor_i32(g.quad[1]) + dy);
                 if coverage(&scene, g, dx, dy) == 255
                     && (0..120).contains(&y)
                     && (100..300).contains(&x)

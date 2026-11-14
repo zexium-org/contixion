@@ -26,6 +26,7 @@ pub struct Tree {
 }
 
 impl Tree {
+    #[must_use]
     pub fn index(&self, id: NodeId) -> usize {
         self.index_of[id.0 as usize] as usize
     }
@@ -38,6 +39,7 @@ pub struct TreeBuilder {
 }
 
 impl TreeBuilder {
+    #[must_use]
     pub fn new(root: LayoutNode, paint: Paint) -> Self {
         Self {
             nodes: vec![root],
@@ -46,26 +48,33 @@ impl TreeBuilder {
         }
     }
 
-    pub fn root(&self) -> NodeId {
+    #[must_use]
+    pub const fn root(&self) -> NodeId {
         NodeId(0)
     }
 
+    /// # Panics
+    ///
+    /// ノード数が `u32::MAX` を超えると panic する。
     pub fn add(&mut self, parent: NodeId, node: LayoutNode, paint: Paint) -> NodeId {
         self.nodes.push(node);
         self.paints.push(paint);
         self.parents.push(parent.0);
-        NodeId(self.nodes.len() as u32 - 1)
+        NodeId(to_u32(self.nodes.len()) - 1)
     }
 
+    /// # Errors
+    ///
+    /// 未対応の `kind` または不正な値を持つノードがある場合、そのノードの添字を含む `TreeError` を返す。
     pub fn build(self) -> Result<Tree, TreeError> {
         for (i, n) in self.nodes.iter().enumerate() {
-            validate(i as u32, n)?;
+            validate(to_u32(i), n)?;
         }
         let count = self.nodes.len();
         let mut children = vec![Vec::new(); count];
         for (id, &p) in self.parents.iter().enumerate() {
             if p != NONE {
-                children[p as usize].push(id as u32);
+                children[p as usize].push(to_u32(id));
             }
         }
 
@@ -74,7 +83,7 @@ impl TreeBuilder {
         let mut depth_of = Vec::with_capacity(count);
         let mut stack = vec![(0u32, 0u32)];
         while let Some((id, depth)) = stack.pop() {
-            index_of[id as usize] = sequence.len() as u32;
+            index_of[id as usize] = to_u32(sequence.len());
             sequence.push(id);
             depth_of.push(depth);
             for &c in children[id as usize].iter().rev() {
@@ -92,8 +101,8 @@ impl TreeBuilder {
                 NONE => NONE,
                 p => index_of[p as usize],
             };
-            n.child_start = child_list.len() as u32;
-            n.child_count = kids.len() as u32;
+            n.child_start = to_u32(child_list.len());
+            n.child_count = to_u32(kids.len());
             child_list.extend(kids.iter().map(|&c| index_of[c as usize]));
             nodes.push(n);
             paints.push(self.paints[id as usize]);
@@ -112,7 +121,7 @@ impl TreeBuilder {
         let mut cursor: Vec<u32> = levels.iter().map(|l| l[0]).collect();
         let mut order = vec![0u32; count];
         for (index, &d) in depth_of.iter().enumerate() {
-            order[cursor[d as usize] as usize] = index as u32;
+            order[cursor[d as usize] as usize] = to_u32(index);
             cursor[d as usize] += 1;
         }
 
@@ -125,6 +134,11 @@ impl TreeBuilder {
             index_of,
         })
     }
+}
+
+/// ノード数は `TreeBuilder::add` が `u32` の範囲に制限する。添字の変換はすべてこの範囲内で行う。
+fn to_u32(value: usize) -> u32 {
+    u32::try_from(value).expect("ノード数が u32 の範囲を超えた")
 }
 
 fn finite_all(values: &[f32]) -> bool {

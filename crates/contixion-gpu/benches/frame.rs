@@ -12,8 +12,13 @@ fn clip_paint(t: usize) -> Paint {
         shadow_color: [0.0, 0.0, 0.0, 0.3],
         shadow_blur: 1.5,
         fill_end: [0.2, 0.4, 0.9, 1.0],
-        ..Paint::solid([0.9, 0.3 + (t % 7) as f32 * 0.1, 0.2, 1.0])
+        ..Paint::solid([0.9, exact(t % 7).mul_add(0.1, 0.3), 0.2, 1.0])
     }
+}
+
+/// 値は i16 の範囲内 (ベンチ入力は 0..=100 程度)。
+fn exact<T: TryInto<i16>>(value: T) -> f32 {
+    f32::from(value.try_into().unwrap_or_else(|_| panic!("i16 の範囲外")))
 }
 
 fn timeline(tracks: usize, clips: usize) -> Tree {
@@ -34,7 +39,7 @@ fn timeline(tracks: usize, clips: usize) -> Tree {
         let tr = b.add(b.root(), track, Paint::solid([0.9, 0.9, 0.9, 1.0]));
         for c in 0..clips {
             let node = LayoutNode {
-                size: [6.0 + (c % 5) as f32, 7.0],
+                size: [6.0 + exact(c % 5), 7.0],
                 ..LayoutNode::default()
             };
             b.add(tr, node, clip_paint(t));
@@ -63,20 +68,20 @@ fn flat(count: usize) -> Tree {
 fn bench(c: &mut Criterion) {
     let gpu = pollster::block_on(Gpu::request()).expect("no GPU adapter");
     eprintln!("adapter: {:?}", gpu.adapter_info);
-    let mut r = Renderer::new(gpu.device.clone(), gpu.queue.clone());
+    let mut r = Renderer::new(gpu.device.clone(), gpu.queue);
     for (name, tree) in [
         ("timeline_100x100", timeline(100, 100)),
         ("flat_10000", flat(10_000)),
     ] {
         r.load(&tree, [1920, 1080]);
         c.bench_function(&format!("frame/{name}/draw"), |b| {
-            b.iter(|| r.draw_and_wait())
+            b.iter(|| r.draw_and_wait());
         });
         c.bench_function(&format!("frame/{name}/load_and_draw"), |b| {
             b.iter(|| {
                 r.load(&tree, [1920, 1080]);
                 r.draw_and_wait();
-            })
+            });
         });
         assert_eq!(r.dropped_tile_entries(), 0);
         let mut previous = 0.0;

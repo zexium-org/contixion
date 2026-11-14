@@ -43,7 +43,7 @@ impl<R: Reducer> Store<R> {
         }
     }
 
-    pub fn state(&self) -> &R::State {
+    pub const fn state(&self) -> &R::State {
         &self.state
     }
 

@@ -8,6 +8,11 @@ use contixion_layout::{
 };
 use proptest::prelude::*;
 
+/// 値は i16 の範囲内 (テスト入力は 0..=100 程度)。
+fn exact<T: TryInto<i16>>(value: T) -> f32 {
+    f32::from(value.try_into().unwrap_or_else(|_| panic!("i16 の範囲外")))
+}
+
 fn gpu() -> Option<&'static Gpu> {
     static GPU: OnceLock<Option<Gpu>> = OnceLock::new();
     GPU.get_or_init(|| match pollster::block_on(Gpu::request()) {
@@ -277,7 +282,7 @@ fn timeline(tracks: usize, clips: usize) -> Tree {
         let tr = b.add(b.root(), track, Paint::solid([0.9, 0.9, 0.9, 1.0]));
         for c in 0..clips {
             let node = LayoutNode {
-                size: [6.0 + (c % 5) as f32, 7.0],
+                size: [6.0 + exact(c % 5), 7.0],
                 ..LayoutNode::default()
             };
             let paint = Paint {
@@ -285,7 +290,7 @@ fn timeline(tracks: usize, clips: usize) -> Tree {
                 shadow_color: [0.0, 0.0, 0.0, 0.3],
                 shadow_blur: 1.5,
                 fill_end: [0.2, 0.4, 0.9, 1.0],
-                ..Paint::solid([0.9, 0.3 + (t % 7) as f32 * 0.1, 0.2, 1.0])
+                ..Paint::solid([0.9, exact(t % 7).mul_add(0.1, 0.3), 0.2, 1.0])
             };
             b.add(tr, node, paint);
         }
@@ -408,7 +413,7 @@ fn build(specs: &[Spec]) -> Tree {
             justify: s.justify,
             size: s.size.map(|v| v.map_or(AUTO, f)),
             min: s.min.map(f),
-            max: [0, 1].map(|k| s.max[k].map_or(f32::MAX, |m| m as f32 + s.min[k] as f32)),
+            max: [0, 1].map(|k| s.max[k].map_or(f32::MAX, |m| f32::from(m) + f32::from(s.min[k]))),
             margin: arr(s.margin),
             padding: arr(s.padding),
             border: arr(s.border),
@@ -452,7 +457,7 @@ proptest! {
         let tree = build(&specs);
         r.load(&tree, [view.0, view.1]);
         r.draw_and_wait();
-        assert_layout_eq(&tree, &r.read_layout(), [view.0 as f32, view.1 as f32]);
+        assert_layout_eq(&tree, &r.read_layout(), [exact(view.0), exact(view.1)]);
     }
 }
 
@@ -508,9 +513,9 @@ fn wide_stack_matches_cpu_for_shrink_and_grow() {
         let mut b = TreeBuilder::new(root, Paint::default());
         for c in 0..count {
             let node = LayoutNode {
-                size: [1.0 + (c % 7) as f32, 5.0],
+                size: [1.0 + exact(c % 7), 5.0],
                 margin: [0.25, 0.0, 0.25, 0.0],
-                grow: grow * (1 + c % 3) as f32,
+                grow: grow * exact(1 + c % 3),
                 ..LayoutNode::default()
             };
             b.add(b.root(), node, Paint::solid(RED));

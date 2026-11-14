@@ -6,6 +6,7 @@ use std::time::Duration;
 use futures::stream::{self, BoxStream, Stream, StreamExt};
 
 /// 取り消し対象の識別子。型 `K` と実体番号の組。
+#[must_use]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EffectId {
     kind: TypeId,
@@ -13,11 +14,11 @@ pub struct EffectId {
 }
 
 impl EffectId {
-    pub fn of<K: 'static>() -> Self {
+    pub const fn of<K: 'static>() -> Self {
         Self::with::<K>(0)
     }
 
-    pub fn with<K: 'static>(instance: u64) -> Self {
+    pub const fn with<K: 'static>(instance: u64) -> Self {
         Self {
             kind: TypeId::of::<K>(),
             instance,
@@ -29,22 +30,23 @@ impl EffectId {
 pub enum Effect<A> {
     None,
     Stream(BoxStream<'static, A>),
-    Merge(Vec<Effect<A>>),
-    Concat(Vec<Effect<A>>),
+    Merge(Vec<Self>),
+    Concat(Vec<Self>),
     Cancellable {
         id: EffectId,
-        effect: Box<Effect<A>>,
+        effect: Box<Self>,
     },
     Debounce {
         id: EffectId,
         delay: Duration,
-        effect: Box<Effect<A>>,
+        effect: Box<Self>,
     },
     Cancel(EffectId),
 }
 
 impl<A: Send + 'static> Effect<A> {
-    pub fn none() -> Self {
+    #[must_use]
+    pub const fn none() -> Self {
         Self::None
     }
 
@@ -68,6 +70,7 @@ impl<A: Send + 'static> Effect<A> {
     }
 
     /// `cancel(id)` で取り消せるようにする。
+    #[must_use]
     pub fn cancellable(self, id: EffectId) -> Self {
         Self::Cancellable {
             id,
@@ -76,6 +79,7 @@ impl<A: Send + 'static> Effect<A> {
     }
 
     /// 同じ `id` の待機中・実行中の Effect を取り消し、`delay` 後に実行する。`cancel(id)` で取り消せる。
+    #[must_use]
     pub fn debounce(self, id: EffectId, delay: Duration) -> Self {
         Self::Debounce {
             id,
@@ -85,7 +89,8 @@ impl<A: Send + 'static> Effect<A> {
     }
 
     /// `id` で登録された全 Effect を取り消す。
-    pub fn cancel(id: EffectId) -> Self {
+    #[must_use]
+    pub const fn cancel(id: EffectId) -> Self {
         Self::Cancel(id)
     }
 

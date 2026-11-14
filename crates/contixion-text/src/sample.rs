@@ -30,6 +30,7 @@ const AR: [&str; 8] = [
 ];
 
 /// 各行に日本語 2 語、英語 2 語、アラビア語 1 語を並べる。同じ `count` なら同じ結果になる。
+#[must_use]
 pub fn mixed_lines(count: usize) -> Vec<String> {
     let mut state = 0x9e37_79b9u32;
     let mut next = |n: usize| {
@@ -50,9 +51,14 @@ pub fn mixed_lines(count: usize) -> Vec<String> {
         .collect()
 }
 
+use crate::num::{f32_usize, usize_f32};
 use crate::{FontSystem, Scene, Shaper, TextStyle};
 
 /// `count` 行を `view` に列優先で隙間なく並べたシーン。黒い文字、クリップは `view` 全体、所属ノードは 0。
+///
+/// # Panics
+///
+/// シェーピングまたは配置に失敗すると panic する。
 pub fn dense_scene(
     fonts: &mut FontSystem,
     count: usize,
@@ -65,13 +71,13 @@ pub fn dense_scene(
         .map(|t| shaper.shape(fonts, t, style).expect("shape"))
         .collect();
     let height = (lines[0].ascent + lines[0].descent).ceil();
-    let rows = (view[1] / height).floor() as usize;
-    let column = view[0] / count.div_ceil(rows) as f32;
+    let rows = f32_usize((view[1] / height).floor());
+    let column = view[0] / usize_f32(count.div_ceil(rows));
     let mut scene = Scene::new(2048);
     for (i, line) in lines.iter().enumerate() {
         let origin = [
-            (i / rows) as f32 * column + 2.0,
-            (i % rows) as f32 * height + lines[0].ascent.round(),
+            usize_f32(i / rows).mul_add(column, 2.0),
+            usize_f32(i % rows).mul_add(height, lines[0].ascent.round()),
         ];
         scene
             .push_line(

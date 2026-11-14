@@ -19,7 +19,7 @@ pub fn derive_lens(input: TokenStream) -> TokenStream {
 }
 
 /// 単一の無名フィールドを持つ enum の各 variant に、`<variant>_prism() -> Prism<Self, T>` を生成する。
-/// variant 名は snake_case に変換する。それ以外の variant は対象外。可視性は enum と同じ。
+/// variant 名は `snake_case` に変換する。それ以外の variant は対象外。可視性は enum と同じ。
 #[proc_macro_derive(Prism)]
 pub fn derive_prism(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);

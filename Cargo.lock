@@ -777,6 +777,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "contixion-icons"
+version = "0.1.0"
+dependencies = [
+ "roxmltree",
+]
+
+[[package]]
 name = "contixion-layout"
 version = "0.1.0"
 dependencies = [
@@ -821,6 +828,7 @@ dependencies = [
 name = "contixion-text"
 version = "0.1.0"
 dependencies = [
+ "contixion-icons",
  "contixion-text",
  "fontique",
  "harfrust",

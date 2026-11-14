@@ -322,13 +322,13 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 - **アーキテクチャ**: Web 技術（HTML, CSS, DOM, JS, ARIA 等）を一切排除し、contixion コアの TCA アーキテクチャ（`Reducer::reduce(&mut self, &mut State, Action) -> Effect<Action>`）および `LayoutNode`, AccessKit に準拠。
 - **描画記述**: 各ウィジェットは `view(theme, scale) -> View` を返す (`contixion-widgets/src/view.rs`)。`View` はレイアウト, 見た目, テキスト run, 子を持つ。内容を受け取る Popover, Dialog, Tray, Card, SplitView, Table は `view_with` を持つ。ホストは `View::attach` でノードを `TreeBuilder` へ追加し、`Placed` の矩形にテキストを描く。
 - **ギャラリー**: `examples/gallery.rs` は 42 ウィジェットの `view` を描画する。ホスト側の座標指定は親相対 `margin` のみ。キー: `1`-`5` 段階, `j`/`k` 行送り, `t` テーマ。
+- **アイコン**: `contixion-icons` が SWC `icons-workflow` 1.12.6 の Spectrum 2 アイコン 393 件を `IconName` として持つ。`build.rs` が `data/workflow/*.svg` を変換し、`contixion-text` の `Scene::push_icon` が `swash::zeno` で R8 へラスタライズしてグリフと同じアトラスへ詰める。取り込みは `tools/update-spectrum.sh icons <版数>`。
 - **準拠レポート**: `CONFORMANCE.md` に 42 コンポーネントが記録されている。外観列の合格は構造検査 (`min_nodes`, `texts`) の合格を指す。
 
 ### 19.3 未完了
 
 - 外観の画像差分 (§3, ≤ 0.1%)。現状は構造検査のみ。承認画像は実装時に `spec/snapshots/` へ PNG で置く。
 - 承認画像と SWC ドキュメント画像との目視照合 (§3, 承認者による)。
-- アイコン字形: アイコンセット未取り込みのため、`Icon` は輪郭円で寸法と色のみ表す。
 - 円弧と円錐勾配: `Paint` に円弧・円錐勾配がないため、`ProgressCircle` と `ColorWheel` は円周上の点の連なりで描く。
 - Tooltip, Popover の矢印 (tip) と、テキストの折り返しは未対応。
 - ギャラリーでウェイト 700 が太字に見えない。フォントの軸指定を未検証。

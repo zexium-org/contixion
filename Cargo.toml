@@ -3,6 +3,7 @@ resolver = "3"
 members = [
   "crates/contixion",
   "crates/contixion-core",
+  "crates/contixion-icons",
   "crates/contixion-macros",
   "crates/contixion-runtime",
   "crates/contixion-layout",
@@ -21,6 +22,7 @@ license = "LGPL-3.0-or-later"
 
 [workspace.dependencies]
 contixion-core = { path = "crates/contixion-core" }
+contixion-icons = { path = "crates/contixion-icons" }
 contixion-macros = { path = "crates/contixion-macros" }
 contixion-runtime = { path = "crates/contixion-runtime" }
 contixion-layout = { path = "crates/contixion-layout" }
@@ -43,6 +45,7 @@ proc-macro2 = "1"
 proptest = "1"
 quote = "1"
 raw-window-handle = "0.6"
+roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 swash = "0.2"

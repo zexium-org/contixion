@@ -39,7 +39,7 @@
 | HelpText | W2 | 4/4 合格 | 3/3 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Icon | W1 | 4/4 合格 | 1/1 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | IconsUi | Extended | - | - | - | - | - | 未実装 |
-| IconsWorkflow | Extended | - | - | - | - | - | 未実装 |
+| IconsWorkflow | W1 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 0/0 合格 | **合格** |
 | Icons | Extended | - | - | - | - | - | 未実装 |
 | Iconset | Extended | - | - | - | - | - | 未実装 |
 | IllustratedMessage | Extended | - | - | - | - | - | 未実装 |

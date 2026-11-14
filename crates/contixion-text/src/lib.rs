@@ -4,8 +4,10 @@
 //! - シェーピング: UAX #9 (unicode-bidi) → スクリプト・フォント単位の分割 → harfrust。行分割は UAX #14。
 //! - グリフ: CPU でラスタライズし R8 アトラスへ詰める。位置は 1/4 px、`wght` は 1/16 に量子化してキャッシュする。
 //!   2 方式の測定結果は PLAN.md §16 に記録する。
+//! - アイコン: `contixion-icons` のパスを CPU でラスタライズし、グリフと同じアトラスへ詰める。
 
 mod fonts;
+mod icon;
 mod scene;
 mod shape;
 

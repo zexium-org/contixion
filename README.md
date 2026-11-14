@@ -7,7 +7,7 @@
 <p align="center">
     <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.80%2B-black.svg?style=for-the-badge" alt="Rust"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-LGPL--3.0--or--later-black.svg?style=for-the-badge" alt="License: LGPL-3.0-or-later"></a>
-    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum%20v1.12.6-39%2F39%20Passed-black.svg?style=for-the-badge" alt="Spectrum Conformance"></a>
+    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum%20v1.12.6-40%2F40%20Passed-black.svg?style=for-the-badge" alt="Spectrum Conformance"></a>
 </p>
 
 **contixion** は、予測可能性・高速描画・高アクセシビリティを追求した、Rust 製の宣言的 GUI フレームワークです。

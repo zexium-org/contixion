@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use contixion_icons::IconName;
 use swash::scale::{Render, ScaleContext, Source};
 use swash::zeno::{Format, Vector};
 
@@ -136,6 +137,7 @@ pub struct Scene {
     glyphs: Vec<GlyphInstance>,
     atlas: Atlas,
     atlas_cache: HashMap<AtlasKey, Option<AtlasEntry>>,
+    icon_cache: HashMap<(IconName, u32), Option<AtlasEntry>>,
     scale: ScaleContext,
     glyph_revision: u64,
 }
@@ -154,6 +156,7 @@ impl Scene {
             glyphs: Vec::new(),
             atlas: Atlas::new(atlas_side),
             atlas_cache: HashMap::new(),
+            icon_cache: HashMap::new(),
             scale: ScaleContext::new(),
             glyph_revision: next_revision(),
         }
@@ -177,6 +180,67 @@ impl Scene {
     pub fn clear(&mut self) {
         self.glyph_revision = next_revision();
         self.glyphs.clear();
+    }
+
+    /// `origin` はアイコン左上 (デバイス px)。`size` は一辺 (デバイス px、四捨五入して整数 px にする)。
+    /// 同じ `(name, 整数 size)` のラスタライズ結果はキャッシュする。
+    pub fn push_icon(
+        &mut self,
+        name: IconName,
+        size: f32,
+        origin: [f32; 2],
+        color: [f32; 4],
+        clip: [f32; 4],
+        node: u32,
+    ) -> Result<(), SceneError> {
+        let px = size.round() as u32;
+        if px == 0 {
+            return Ok(());
+        }
+        self.glyph_revision = next_revision();
+        let entry = match self.icon_cache.get(&(name, px)) {
+            Some(e) => *e,
+            None => {
+                let e = self.rasterize_icon(name, px)?;
+                self.icon_cache.insert((name, px), e);
+                e
+            }
+        };
+        if let Some(e) = entry {
+            let [x0, y0] = [origin[0].round(), origin[1].round()];
+            self.glyphs.push(GlyphInstance {
+                quad: [x0, y0, x0 + px as f32, y0 + px as f32],
+                clip,
+                color,
+                atlas: [e.x, e.y],
+                node,
+            });
+        }
+        Ok(())
+    }
+
+    fn rasterize_icon(
+        &mut self,
+        name: IconName,
+        px: u32,
+    ) -> Result<Option<AtlasEntry>, SceneError> {
+        let data = crate::icon::rasterize(name, px);
+        if data.iter().all(|&c| c == 0) {
+            return Ok(None);
+        }
+        let (x, y) = self
+            .atlas
+            .alloc(px, px)
+            .ok_or(SceneError::AtlasFull(self.atlas.side))?;
+        self.atlas.write(x, y, px, px, &data);
+        Ok(Some(AtlasEntry {
+            x,
+            y,
+            w: px,
+            h: px,
+            left: 0,
+            top: 0,
+        }))
     }
 
     /// `origin` は行のベースライン左端 (デバイス px)。`node` は所属ノードの添字。

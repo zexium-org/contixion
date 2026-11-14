@@ -28,11 +28,11 @@
 
 | 項目 | 値 |
 |---|---|
-| 要素 | path 994, circle 80, rect 32, g 8, polygon 2, ellipse 1, linearGradient 2, radialGradient 1 |
+| 要素 | path 990, circle 80, rect 32, g 8, polygon 2, ellipse 1 |
 | パスコマンド | m c l s h v z / M H V L S C (円弧 0 件) |
 | viewBox | 20×20 |
 | `opacity` 属性 | 24 ファイル 49 箇所 (値: .35, .2, .5, .3, .12, .6) |
-| グラデーション使用 | `Gradient`, `GradientHorizontal`, `GradientRadial` |
+| グラデーション | SWC 版は 0 件 (全塗りが `currentColor`) |
 | `transform` | `GradientHorizontal` の 1 箇所 |
 
 UI アイコン 49 件: viewBox 13 種 (5×5 から 24×2)。パスに円弧コマンド (`a`) を含む。
@@ -48,7 +48,7 @@ UI アイコン 49 件: viewBox 13 種 (5×5 から 24×2)。パスに円弧コ�
 | D5 | 識別子 = 生成列挙 `IconName` (442 variant)。`Option<String>` と `IconState.name: String` を廃止 | `contixion-tokens` の `TokenName` と同形式。削除された名称はコンパイルエラーで検出する |
 | D6 | `IconName` の綴りは `.js` のファイル名 (例: `ABC.js` → `Abc`) から生成する | 先頭が数字の名称は SWC に存在しない |
 | D7 | `opacity` はレイヤーごとの係数としてマスクへ合成する | 単色 + 係数で 24 ファイルの半透明レイヤーを表現できる |
-| D8 | グラデーション 3 件は単色 + 係数に平坦化する | `Paint` にパス用の放射・線形グラデーションがない |
+| D8 | `transform` は `Layer.matrix` に保持し、ラスタライズ時に適用する | SWC 版で 1 箇所 (`GradientHorizontal`)。SWC 版にグラデーションの定義はない (全塗りが `currentColor`) |
 | D9 | 寸法 = トークン値 (16/20/22/26 px デスクトップ、18/24/28/30 px モバイル) × デバイススケール。viewBox を拡縮する | `spec/icon.toml` の値。ヒンティングは行わない |
 | D10 | Apache-2.0 の全文と Adobe の著作権表示を `crates/contixion-icons/` に同梱する | 帰属表示の要件。LGPL-3.0-or-later への組み込みは可能 |
 
@@ -71,7 +71,7 @@ crates/contixion-icons/
 
 ```rust
 pub enum IconName { Abc, Accessibility, /* ... */ }
-pub struct Layer { pub d: &'static str, pub opacity: f32 }
+pub struct Layer { pub d: &'static str, pub opacity: f32, pub matrix: [f32; 6] }
 pub struct IconData { pub view_box: [f32; 2], pub layers: &'static [Layer] }
 pub fn data(name: IconName) -> &'static IconData;
 pub fn icon_by_name(name: &str) -> Option<IconName>;
@@ -85,8 +85,8 @@ pub fn icon_by_name(name: &str) -> Option<IconName>;
 | `circle`, `ellipse`, `rect`, `polygon` | パスデータへ変換 |
 | `g` + `transform` | 子の座標へ適用し、パスデータへ変換 |
 | `opacity` (自身または祖先) | `Layer.opacity` |
-| `fill="url(#…)"` | `Layer.opacity = 1.0` (D8) |
-| `<defs>` | 無視 |
+| `transform` (自身または祖先) | `Layer.matrix` (translate, scale, rotate, matrix) |
+| 上記以外の要素・属性・塗り | `build.rs` が panic |
 
 ## 4. 実装手順
 
@@ -140,6 +140,5 @@ I0 → I1 → I2 → I3 → I4 → I5 → I6 は順次。I7 は I1 の後に着�
 | SWC に `3D`, `3DAsset`, `3DMaterial` が無い (3 件) | Spectrum 2 のアイコン 396 件中 3 件が使えない | 採用範囲を 393 件とする。必要になった場合は `spectrum-css-workflow-icons` から該当 3 件を追加する |
 | 16 px 描画で線が滲む (ヒンティングなし) | 外観差 | 外観の承認時に 16 px と 18 px を確認する。差が出る場合、`zeno` のサブピクセル位置を整数へ丸める |
 | `zeno` が円弧や SVG 文字列を扱えない | I0 不合格 | `svgtypes` を追加し、`Command` 列を渡す。依存 1 件の追加 |
-| グラデーション 3 件の塗りが原図と異なる | 外観差 3 件 | `spec/icons-workflow.toml` に `flattened = ["Gradient", "GradientHorizontal", "GradientRadial"]` を記録する |
 | 上流が名称を変更 (例: `Unlink`) | コンパイルエラー | 手順 C の `removed` で検知し、`IconName` を置換する |
 | `perl` が CI に無い | 抽出が失敗 | `ubuntu-latest` は `perl` を含む。`update-spectrum.sh` の冒頭コメントに必要コマンドとして `perl` を追記する |

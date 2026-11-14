@@ -1,12 +1,3 @@
-#!/usr/bin/env bash
-# Spectrum の版数管理。必要なコマンド: curl, tar, openssl, jq, git, sed。
-#   current tokens|swc            記録済みの版数を表示
-#   latest  tokens|swc            registry の dist-tags.latest を表示
-#   tokens  <版数>                tokens の JSON と版数記録を更新し、差分件数を表示
-#   swc     <版数>                SWC 入力が変化していない spec を <版数> に更新し、結果を表示
-#   swc-accept <版数> <spec名>    確認済みの spec を <版数> に更新
-#     表示形式: updated <spec> / pending <spec>: <変更ファイル数> / tools <名前> / new <パッケージ名>
-#     new: 旧版数から追加され、CONFORMANCE.toml に未登録のパッケージ
 set -euo pipefail
 shopt -s nullglob
 
@@ -42,6 +33,43 @@ update_tokens() {
   sed -i.bak -E "s/^tokens_version = \"$esc\"/tokens_version = \"$new\"/; s|(spectrum-tokens/v/)$esc|\1$new|" "$root"/spec/*.toml "$manifest"
   sed -i.bak -E "/Tokens/s/v$esc/v$new/g" "$root/README.md"
   rm -f "$source_toml.bak" "$root"/spec/*.bak "$manifest.bak" "$root/README.md.bak"
+}
+
+icons_dir=$root/crates/contixion-icons/data
+icons_source=$icons_dir/source.toml
+icons_package=@spectrum-web-components/icons-workflow
+
+update_icons() {
+  local new=$1 old meta integrity actual tmp js name before after
+  old=$(toml_value "$icons_source" workflow_version)
+  meta=$(curl -fsS "$registry/$icons_package/$new")
+  integrity=$(jq -r .dist.integrity <<<"$meta")
+  tmp=$(mktemp -d)
+  trap "rm -rf '$tmp'" EXIT
+  curl -fsS "$(jq -r .dist.tarball <<<"$meta")" -o "$tmp/t.tgz"
+  actual=sha512-$(openssl dgst -sha512 -binary "$tmp/t.tgz" | base64 | tr -d '\n')
+  [ "$actual" = "$integrity" ] || { echo "integrity 不一致: $actual" >&2; exit 1; }
+  tar -xzf "$tmp/t.tgz" -C "$tmp" --wildcards 'package/src/icons-s2/*.js'
+  mkdir -p "$tmp/svg" "$icons_dir/workflow"
+  for js in "$tmp"/package/src/icons-s2/*.js; do
+    name=$(basename "$js" .js)
+    perl -0777 -ne 'if (/`<svg\b[^>]*?viewBox="([^"]*)"[^>]*>\s*(.*?)\s*<\/svg>`/s) { print "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"$1\">\n  $2\n</svg>\n" } else { exit 1 }' "$js" >"$tmp/svg/$name.svg" \
+      || { echo "$name: svg を抽出できない" >&2; exit 1; }
+    ! grep -q '\${' "$tmp/svg/$name.svg" || { echo "$name: 置換記号が残っている" >&2; exit 1; }
+  done
+  before=$(cd "$icons_dir/workflow" && ls | sort)
+  after=$(cd "$tmp/svg" && ls | sort)
+  echo "icons $old -> $new: $(jq -nc --arg b "$before" --arg a "$after" --arg d1 "$icons_dir/workflow" --arg d2 "$tmp/svg" '
+    {added: ([$a / "\n" | .[] | select(. != "")] - [$b / "\n" | .[] | select(. != "")] | length),
+     removed: ([$b / "\n" | .[] | select(. != "")] - [$a / "\n" | .[] | select(. != "")] | length)}') changed: $(
+    for f in $(comm -12 <(echo "$before") <(echo "$after")); do cmp -s "$icons_dir/workflow/$f" "$tmp/svg/$f" || echo "$f"; done | wc -l)"
+  rm -f "$icons_dir"/workflow/*.svg
+  cp "$tmp"/svg/*.svg "$icons_dir/workflow/"
+  local esc=${old//./\\.}
+  sed -i.bak -E "s/^workflow_version = \"$esc\"/workflow_version = \"$new\"/; s|^workflow_integrity = \".*\"|workflow_integrity = \"$integrity\"|" "$icons_source"
+  sed -i.bak -E "/^name = \"IconsWorkflow\"/,/^version = /s/^version = \".*\"/version = \"$new\"/" "$manifest"
+  sed -i.bak -E "s/^swc_version = \".*\"/swc_version = \"$new\"/; s#/tree/gen1-[^/]+/#/tree/gen1-$new/#" "$root/spec/icons-workflow.toml"
+  rm -f "$icons_source.bak" "$manifest.bak" "$root/spec/icons-workflow.toml.bak"
 }
 
 swc_repo=${SWC_REPO:-https://github.com/adobe/spectrum-web-components}
@@ -147,14 +175,17 @@ case ${1:-} in
     case ${2:-} in
       tokens) toml_value "$source_toml" version ;;
       swc) toml_value "$manifest" swc_version ;;
+      icons) toml_value "$icons_source" workflow_version ;;
       *) exit 2 ;;
     esac ;;
   latest)
     case ${2:-} in
       tokens) latest @adobe/spectrum-tokens ;;
       swc) latest @spectrum-web-components/button ;;
+      icons) latest "$icons_package" ;;
       *) exit 2 ;;
     esac ;;
+  icons) update_icons "${2:?版数}" ;;
   tokens) update_tokens "${2:?版数}" ;;
   swc) update_swc "${2:?版数}" ;;
   swc-accept) accept_swc "${2:?版数}" "${3:?spec名}" ;;

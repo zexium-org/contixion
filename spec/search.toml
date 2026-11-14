@@ -50,8 +50,9 @@ expected = ["text="]
 [[appearance]]
 name = "search_default_m"
 size = "m"
-min_nodes = 4
+min_nodes = 3
 texts = ["Search"]
+icons = ["Search"]
 max_diff = 0.001
 
 [accessibility]

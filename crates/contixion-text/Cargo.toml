@@ -9,6 +9,7 @@ description = "contixion テキスト"
 sample = []
 
 [dependencies]
+contixion-icons.workspace = true
 fontique = { workspace = true, features = ["fontconfig-dlopen"] }
 harfrust.workspace = true
 swash.workspace = true

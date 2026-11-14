@@ -1,0 +1,57 @@
+name: spectrum-update
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          echo "current=$(tools/update-spectrum.sh current tokens)" >> "$GITHUB_OUTPUT"
+          echo "latest=$(tools/update-spectrum.sh latest tokens)" >> "$GITHUB_OUTPUT"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        run: tools/update-spectrum.sh tokens "${{ steps.v.outputs.latest }}" | tee "$RUNNER_TEMP/summary.txt"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        uses: dtolnay/rust-toolchain@stable
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        id: test
+        run: |
+          if cargo test --workspace; then ok=true; else ok=false; fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "cargo test --workspace: $ok" >> "$RUNNER_TEMP/summary.txt"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: spectrum-tokens-${{ steps.v.outputs.latest }}
+          title: "@adobe/spectrum-tokens ${{ steps.v.outputs.latest }}"
+          commit-message: "@adobe/spectrum-tokens ${{ steps.v.outputs.latest }}"
+          body-path: ${{ runner.temp }}/summary.txt
+          draft: ${{ steps.test.outputs.ok != 'true' }}
+
+  swc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          echo "current=$(tools/update-spectrum.sh current swc)" >> "$GITHUB_OUTPUT"
+          echo "latest=$(tools/update-spectrum.sh latest swc)" >> "$GITHUB_OUTPUT"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="SWC ${{ steps.v.outputs.latest }}"
+          [ "$(gh issue list --state all --search "\"$title\" in:title" --json number --jq length)" = 0 ] || exit 0
+          tools/update-spectrum.sh swc-changes "${{ steps.v.outputs.current }}" "${{ steps.v.outputs.latest }}" > "$RUNNER_TEMP/changes.txt"
+          { echo "${{ steps.v.outputs.current }} -> ${{ steps.v.outputs.latest }} で変更された対象:"; sed 's/^/- /' "$RUNNER_TEMP/changes.txt"; } > "$RUNNER_TEMP/body.md"
+          gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"

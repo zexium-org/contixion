@@ -1,6 +1,6 @@
 [meta]
 component = "Picker"
-source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/picker"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/picker"
 source_css = "spectrum-picker.css"
 swc_version = "1.12.6"
 tokens_version = "15.6.0"

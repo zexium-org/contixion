@@ -1,6 +1,6 @@
 [meta]
 component = "Checkbox"
-source_url = "https://github.com/adobe/spectrum-web-components/tree/v1.12.6/packages/checkbox"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/checkbox"
 source_css = "spectrum-checkbox.css"
 swc_version = "1.12.6"
 tokens_version = "15.6.0"

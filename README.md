@@ -144,6 +144,24 @@ cargo fmt --all -- --check
 
 コンポーネントごとの詳細な適合性マトリックスや実装ステータスについては、[CONFORMANCE.md](CONFORMANCE.md) をご覧ください。
 
-## ライセンス
+## ライセンスと帰属表示
 
-This project is licensed under the **[GNU Lesser General Public License v3.0](LICENSE) or later**.
+### contixion のライセンス
+
+本プロジェクトは **[GNU Lesser General Public License v3.0 (LGPL-3.0-or-later)](LICENSE)** のもとで公開されています。
+
+### Adobe Spectrum 2 および関連資産のライセンス
+
+contixion が参照・準拠している Adobe のデザインシステムおよび関連パッケージのライセンスは以下の通りです。
+
+- **Adobe Spectrum Web Components & Spectrum Tokens**
+  - ライセンス: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)**
+  - 著作権表示: Copyright Adobe. All rights reserved.
+- **Spectrum 2 アイコン (Workflow Icons / UI Icons)**
+  - ライセンス: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)** (`@spectrum-web-components/icons-workflow` および `@spectrum-web-components/icons-ui`)
+  - 著作権表示: Copyright Adobe. All rights reserved.
+
+### 商標に関する帰属表示
+
+- Adobe、Spectrum、および Spectrum 2 は、米国およびその他の国における Adobe の商標または登録商標です。
+- contixion は独立したオープンソースプロジェクトであり、Adobe Inc. による公式な製品、提携、承認、後援を受けたものではありません。

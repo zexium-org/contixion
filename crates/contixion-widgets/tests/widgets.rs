@@ -256,7 +256,7 @@ fn search_reducer_and_clear() {
     assert_close!(state.height(Scale::Desktop), 32.0);
 
     search.reduce(&mut state, SearchAction::Clear);
-    assert!(state.input.text.is_empty());
+    assert_eq!(state.input.text, "");
 }
 
 #[test]
@@ -409,7 +409,7 @@ fn accordion_reducer_and_properties() {
     assert_close!(state.corner_radius(Scale::Desktop), 4.0);
     assert_close!(state.divider_thickness(Scale::Desktop), 1.0);
 
-    assert!(state.open_indexes.is_empty());
+    assert_eq!(state.open_indexes, Vec::<usize>::new());
     accordion.reduce(&mut state, AccordionAction::Toggle(0));
     assert_eq!(state.open_indexes, vec![0]);
     accordion.reduce(&mut state, AccordionAction::Toggle(1));
@@ -518,7 +518,7 @@ fn table_reducer_and_selection() {
     state.size = Size::XL;
     assert_close!(state.row_height(Scale::Desktop), 56.0);
 
-    assert!(state.selected_rows.is_empty());
+    assert_eq!(state.selected_rows, Vec::<usize>::new());
     table.reduce(&mut state, TableAction::SelectRow(2));
     assert_eq!(state.selected_rows, vec![2]);
     table.reduce(&mut state, TableAction::SelectRow(0));
@@ -526,7 +526,7 @@ fn table_reducer_and_selection() {
     table.reduce(&mut state, TableAction::DeselectRow(2));
     assert_eq!(state.selected_rows, vec![0]);
     table.reduce(&mut state, TableAction::ClearSelection);
-    assert!(state.selected_rows.is_empty());
+    assert_eq!(state.selected_rows, Vec::<usize>::new());
 }
 
 #[test]

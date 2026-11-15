@@ -13,7 +13,7 @@ pub struct MenuItemData {
     pub selected: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MenuState {
     pub items: Vec<MenuItemData>,
     pub selected_index: Option<usize>,

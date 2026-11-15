@@ -1,4 +1,4 @@
-//! SplitView ウィジェット。
+//! `SplitView` ウィジェット。
 
 use crate::common::resolve_color_or;
 use accesskit::Role;
@@ -25,10 +25,12 @@ impl Default for SplitViewState {
 }
 
 impl SplitViewState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn border_width_200(&self, scale: Scale) -> f32 {
         match resolve(TokenName::BorderWidth200, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -36,6 +38,7 @@ impl SplitViewState {
         }
     }
 
+    #[must_use]
     pub fn border_width_400(&self, scale: Scale) -> f32 {
         match resolve(TokenName::BorderWidth400, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -43,6 +46,7 @@ impl SplitViewState {
         }
     }
 
+    #[must_use]
     pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
@@ -52,7 +56,8 @@ impl SplitViewState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Splitter
     }
 }
@@ -75,13 +80,12 @@ impl Reducer for SplitView {
                 if state.resizable {
                     state.position = pos.clamp(0.0, 1.0);
                 }
-                Effect::none()
             }
             SplitViewAction::SetFocused(f) => {
                 state.focused = f;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
@@ -89,6 +93,7 @@ use crate::view::{self, View};
 
 impl SplitViewState {
     /// `panes` の先頭 2 要素を 2 つのペインへ入れる。`horizontal` が真ならペインを縦に積む。
+    #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, panes: Vec<View>) -> View {
         const LENGTH: f32 = 320.0;
         const BREADTH: f32 = 120.0;
@@ -128,6 +133,7 @@ impl SplitViewState {
         ))
     }
 
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with(theme, scale, Vec::new())
     }

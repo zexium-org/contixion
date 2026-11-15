@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToastState {
     pub message: String,
     pub open: bool,
@@ -24,6 +24,7 @@ impl Default for ToastState {
 }
 
 impl ToastState {
+    #[must_use]
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
@@ -31,6 +32,7 @@ impl ToastState {
         }
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::ToastHeight),
@@ -43,6 +45,7 @@ impl ToastState {
         )
     }
 
+    #[must_use]
     pub fn max_width(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::ToastMaximumWidth),
@@ -55,6 +58,7 @@ impl ToastState {
         )
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorDefault),
@@ -64,12 +68,13 @@ impl ToastState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Alert
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ToastAction {
     Close,
     Open,
@@ -86,19 +91,19 @@ impl Reducer for Toast {
         match action {
             ToastAction::Close => {
                 state.open = false;
-                Effect::none()
             }
             ToastAction::Open => {
                 state.open = true;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl ToastState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         if !self.open {
             return View::empty();

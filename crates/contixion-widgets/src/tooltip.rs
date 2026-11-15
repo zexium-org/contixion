@@ -15,7 +15,7 @@ pub enum TooltipPlacement {
     Right,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TooltipState {
     pub label: String,
     pub open: bool,
@@ -33,6 +33,7 @@ impl Default for TooltipState {
 }
 
 impl TooltipState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -40,6 +41,7 @@ impl TooltipState {
         }
     }
 
+    #[must_use]
     pub fn max_width(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::TooltipMaximumWidth),
@@ -52,6 +54,7 @@ impl TooltipState {
         )
     }
 
+    #[must_use]
     pub fn tip_height(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::TooltipTipHeight),
@@ -64,6 +67,7 @@ impl TooltipState {
         )
     }
 
+    #[must_use]
     pub fn tip_width(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::TooltipTipWidth),
@@ -76,6 +80,7 @@ impl TooltipState {
         )
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorDefault),
@@ -85,12 +90,13 @@ impl TooltipState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Tooltip
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TooltipAction {
     Open,
     Close,
@@ -109,27 +115,25 @@ impl Reducer for Tooltip {
         match action {
             TooltipAction::Open => {
                 state.open = true;
-                Effect::none()
             }
             TooltipAction::Close => {
                 state.open = false;
-                Effect::none()
             }
             TooltipAction::Toggle => {
                 state.open = !state.open;
-                Effect::none()
             }
             TooltipAction::SetLabel(lbl) => {
                 state.label = lbl;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl TooltipState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         if !self.open {
             return View::empty();

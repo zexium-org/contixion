@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenuItemData {
     pub label: String,
     pub disabled: bool,
@@ -20,10 +20,12 @@ pub struct MenuState {
 }
 
 impl MenuState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn item_height(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::ComponentHeight100),
@@ -36,6 +38,7 @@ impl MenuState {
         )
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorDefault),
@@ -45,12 +48,13 @@ impl MenuState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Menu
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuAction {
     Select(usize),
     AddItem(String),
@@ -74,7 +78,6 @@ impl Reducer for Menu {
                 } else if state.items.is_empty() {
                     state.selected_index = Some(idx);
                 }
-                Effect::none()
             }
             MenuAction::AddItem(label) => {
                 state.items.push(MenuItemData {
@@ -82,15 +85,16 @@ impl Reducer for Menu {
                     disabled: false,
                     selected: false,
                 });
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl MenuState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let item_height = self.item_height(scale);
         let fs = view::font(crate::common::Size::M, scale);

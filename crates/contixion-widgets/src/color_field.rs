@@ -1,4 +1,4 @@
-//! ColorField ウィジェット。
+//! `ColorField` ウィジェット。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::common::resolve_color_or;
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ColorFieldState {
     pub value: String,
     pub disabled: bool,
@@ -14,10 +14,12 @@ pub struct ColorFieldState {
 }
 
 impl ColorFieldState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ComponentHeight100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -25,6 +27,7 @@ impl ColorFieldState {
         }
     }
 
+    #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
         match resolve(TokenName::CornerRadius100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -32,6 +35,7 @@ impl ColorFieldState {
         }
     }
 
+    #[must_use]
     pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorDefault),
@@ -41,7 +45,8 @@ impl ColorFieldState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::TextInput
     }
 }
@@ -65,17 +70,15 @@ impl Reducer for ColorField {
                 if !state.disabled {
                     state.value = c;
                 }
-                Effect::none()
             }
             ColorFieldAction::SetFocused(f) => {
                 state.focused = f;
-                Effect::none()
             }
             ColorFieldAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
@@ -95,6 +98,7 @@ fn parse_hex(value: &str) -> Option<[f32; 4]> {
 }
 
 impl ColorFieldState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let h = self.height(scale);
         let style = view::FieldStyle {

@@ -5,6 +5,7 @@ use contixion_core::{Effect, Reducer};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::num::f64_f32;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SliderState {
@@ -36,6 +37,7 @@ impl Default for SliderState {
 }
 
 impl SliderState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -43,6 +45,7 @@ impl SliderState {
         }
     }
 
+    #[must_use]
     pub fn handle_size(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::SliderHandleSizeSmall,
@@ -63,6 +66,7 @@ impl SliderState {
         )
     }
 
+    #[must_use]
     pub fn control_height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::SliderControlHeightSmall,
@@ -83,6 +87,7 @@ impl SliderState {
         )
     }
 
+    #[must_use]
     pub fn label_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -101,7 +106,8 @@ impl SliderState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Slider
     }
 }
@@ -130,35 +136,31 @@ impl Reducer for Slider {
         match action {
             SliderAction::SetValue(val) => {
                 state.value = val.clamp(state.min, state.max);
-                Effect::none()
             }
             SliderAction::StepUp => {
                 state.value = (state.value + state.step).clamp(state.min, state.max);
-                Effect::none()
             }
             SliderAction::StepDown => {
                 state.value = (state.value - state.step).clamp(state.min, state.max);
-                Effect::none()
             }
             SliderAction::Hover(h) => {
                 state.hovered = h;
-                Effect::none()
             }
             SliderAction::Focus(f) => {
                 state.focused = f;
-                Effect::none()
             }
             SliderAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl SliderState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         const WIDTH: f32 = 192.0;
         let hs = self.handle_size(scale);
@@ -166,7 +168,7 @@ impl SliderState {
         let t = view::token_len("slider-track-thickness", scale, 4.0);
         let span = self.max - self.min;
         let ratio = if span > 0.0 {
-            ((self.value - self.min) / span).clamp(0.0, 1.0) as f32
+            f64_f32(((self.value - self.min) / span).clamp(0.0, 1.0))
         } else {
             0.0
         };

@@ -14,6 +14,7 @@ pub struct AccordionItem {
 }
 
 impl AccordionItem {
+    #[must_use]
     pub fn new(title: impl Into<String>, content: impl Into<String>) -> Self {
         Self {
             title: title.into(),
@@ -22,7 +23,7 @@ impl AccordionItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccordionState {
     pub items: Vec<AccordionItem>,
     pub open_indexes: Vec<usize>,
@@ -42,10 +43,12 @@ impl Default for AccordionState {
 }
 
 impl AccordionState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn header_height(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ComponentHeight100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -53,6 +56,7 @@ impl AccordionState {
         }
     }
 
+    #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
         match resolve(TokenName::CornerRadius100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -60,6 +64,7 @@ impl AccordionState {
         }
     }
 
+    #[must_use]
     pub fn divider_thickness(&self, scale: Scale) -> f32 {
         match resolve(TokenName::DividerThicknessSmall, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -67,6 +72,7 @@ impl AccordionState {
         }
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorDefault),
@@ -76,6 +82,7 @@ impl AccordionState {
         )
     }
 
+    #[must_use]
     pub fn hover_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorHover),
@@ -85,7 +92,8 @@ impl AccordionState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Region
     }
 }
@@ -113,19 +121,19 @@ impl Reducer for Accordion {
                         state.open_indexes.sort_unstable();
                     }
                 }
-                Effect::none()
             }
             AccordionAction::SetDisabled(disabled) => {
                 state.disabled = disabled;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl AccordionState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(self.size, scale);
         let fg = self.content_color(theme, scale);

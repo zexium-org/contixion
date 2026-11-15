@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SwitchState {
     pub label: String,
     pub size: Size,
@@ -32,6 +32,7 @@ impl Default for SwitchState {
 }
 
 impl SwitchState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -39,6 +40,7 @@ impl SwitchState {
         }
     }
 
+    #[must_use]
     pub fn min_height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -59,6 +61,7 @@ impl SwitchState {
         )
     }
 
+    #[must_use]
     pub fn control_width(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::SwitchControlWidthSmall,
@@ -79,6 +82,7 @@ impl SwitchState {
         )
     }
 
+    #[must_use]
     pub fn control_height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::SwitchControlHeightSmall,
@@ -99,6 +103,7 @@ impl SwitchState {
         )
     }
 
+    #[must_use]
     pub fn label_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -117,6 +122,7 @@ impl SwitchState {
         }
     }
 
+    #[must_use]
     pub fn track_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -146,12 +152,13 @@ impl SwitchState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Switch
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SwitchAction {
     Toggle,
     SetChecked(bool),
@@ -174,31 +181,28 @@ impl Reducer for Switch {
         match action {
             SwitchAction::Toggle => {
                 state.checked = !state.checked;
-                Effect::none()
             }
             SwitchAction::SetChecked(c) => {
                 state.checked = c;
-                Effect::none()
             }
             SwitchAction::Hover(h) => {
                 state.hovered = h;
-                Effect::none()
             }
             SwitchAction::Focus(f) => {
                 state.focused = f;
-                Effect::none()
             }
             SwitchAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl SwitchState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let (w, h) = (self.control_width(scale), self.control_height(scale));
         let thumb = h - 4.0;

@@ -1,8 +1,19 @@
 use contixion_icons::{IconName, data, icon_by_name};
 
 #[test]
-fn count_is_393() {
-    assert_eq!(IconName::ALL.len(), 393);
+fn count_matches_svg_files() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/workflow");
+    let files = std::fs::read_dir(dir)
+        .unwrap()
+        .filter(|e| {
+            e.as_ref()
+                .unwrap()
+                .path()
+                .extension()
+                .is_some_and(|x| x == "svg")
+        })
+        .count();
+    assert_eq!(IconName::ALL.len(), files);
 }
 
 #[test]

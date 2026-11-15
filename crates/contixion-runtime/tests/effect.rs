@@ -57,7 +57,7 @@ fn none_emits_nothing_and_registers_nothing() {
     let h = Harness::new();
     h.run(Effect::none());
     h.advance(1000);
-    assert!(h.out().is_empty());
+    assert_eq!(h.out(), Vec::<i32>::new());
     assert_eq!(h.executor.in_flight(), 0);
 }
 
@@ -115,7 +115,7 @@ fn cancel_stops_effects_registered_under_the_id() {
     h.advance(50);
     h.run(Effect::cancel(id));
     h.advance(100);
-    assert!(h.out().is_empty());
+    assert_eq!(h.out(), Vec::<i32>::new());
     assert_eq!(h.executor.in_flight(), 0);
 }
 
@@ -153,7 +153,7 @@ fn debounce_emits_only_the_last_effect_after_the_delay() {
     h.advance(30);
     h.run(Effect::run(async { 3 }).debounce(id, MS(100)));
     h.advance(99);
-    assert!(h.out().is_empty());
+    assert_eq!(h.out(), Vec::<i32>::new());
     h.advance(1);
     assert_eq!(h.out(), [3]);
     assert_eq!(h.executor.in_flight(), 0);
@@ -178,7 +178,7 @@ fn debounce_can_be_cancelled_while_waiting() {
     h.advance(50);
     h.run(Effect::cancel(id));
     h.advance(100);
-    assert!(h.out().is_empty());
+    assert_eq!(h.out(), Vec::<i32>::new());
 }
 
 #[test]

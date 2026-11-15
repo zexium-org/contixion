@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CheckboxState {
     pub label: String,
     pub size: Size,
@@ -36,6 +36,7 @@ impl Default for CheckboxState {
 }
 
 impl CheckboxState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -43,6 +44,7 @@ impl CheckboxState {
         }
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -63,6 +65,7 @@ impl CheckboxState {
         )
     }
 
+    #[must_use]
     pub fn control_size(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::CheckboxControlSizeSmall,
@@ -83,6 +86,7 @@ impl CheckboxState {
         )
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -101,6 +105,7 @@ impl CheckboxState {
         }
     }
 
+    #[must_use]
     pub fn box_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -137,12 +142,13 @@ impl CheckboxState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::CheckBox
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckboxAction {
     Toggle,
     SetChecked(bool),
@@ -171,36 +177,32 @@ impl Reducer for Checkbox {
                 } else {
                     state.checked = !state.checked;
                 }
-                Effect::none()
             }
             CheckboxAction::SetChecked(val) => {
                 state.checked = val;
                 state.indeterminate = false;
-                Effect::none()
             }
             CheckboxAction::SetIndeterminate(val) => {
                 state.indeterminate = val;
-                Effect::none()
             }
             CheckboxAction::Hover(h) => {
                 state.hovered = h;
-                Effect::none()
             }
             CheckboxAction::Focus(f) => {
                 state.focused = f;
-                Effect::none()
             }
             CheckboxAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl CheckboxState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let c = self.control_size(scale);
         let color = self.box_color(theme, scale);

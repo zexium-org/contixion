@@ -1,4 +1,4 @@
-//! FieldLabel ウィジェット (SWC 準拠)。
+//! `FieldLabel` ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -14,7 +14,7 @@ pub enum SideAligned {
     End,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldLabelState {
     pub label: String,
     pub size: Size,
@@ -36,6 +36,7 @@ impl Default for FieldLabelState {
 }
 
 impl FieldLabelState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -43,6 +44,7 @@ impl FieldLabelState {
         }
     }
 
+    #[must_use]
     pub fn min_height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S | Size::M => TokenName::ComponentHeight75,
@@ -61,6 +63,7 @@ impl FieldLabelState {
         )
     }
 
+    #[must_use]
     pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -79,12 +82,13 @@ impl FieldLabelState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Label
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FieldLabelAction {
     SetLabel(String),
     SetDisabled(bool),
@@ -102,23 +106,22 @@ impl Reducer for FieldLabel {
         match action {
             FieldLabelAction::SetLabel(label) => {
                 state.label = label;
-                Effect::none()
             }
             FieldLabelAction::SetDisabled(disabled) => {
                 state.disabled = disabled;
-                Effect::none()
             }
             FieldLabelAction::SetRequired(required) => {
                 state.required = required;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl FieldLabelState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(self.size, scale);
         let mut v = View::row()

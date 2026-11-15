@@ -1,10 +1,11 @@
-//! ColorSlider ウィジェット。
+//! `ColorSlider` ウィジェット。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::common::resolve_color_or;
+use crate::num::usize_f32;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorSliderState {
@@ -26,10 +27,12 @@ impl Default for ColorSliderState {
 }
 
 impl ColorSliderState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn track_width(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ColorControlTrackWidth, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -37,6 +40,7 @@ impl ColorSliderState {
         }
     }
 
+    #[must_use]
     pub fn border_width(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ColorSliderBorderWidth, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -44,6 +48,7 @@ impl ColorSliderState {
         }
     }
 
+    #[must_use]
     pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
@@ -53,7 +58,8 @@ impl ColorSliderState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Slider
     }
 }
@@ -77,77 +83,97 @@ impl Reducer for ColorSlider {
                 if !state.disabled {
                     state.value = v.clamp(0.0, 1.0);
                 }
-                Effect::none()
             }
             ColorSliderAction::SetFocused(f) => {
                 state.focused = f;
-                Effect::none()
             }
             ColorSliderAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl ColorSliderState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         const LENGTH: f32 = 192.0;
-        let t = self.track_width(scale);
+        let thickness = self.track_width(scale);
         let segment = LENGTH / 6.0;
-        let r = t / 2.0;
+        let radius = thickness / 2.0;
         let mut track = if self.vertical {
-            View::boxed().size(t, LENGTH)
+            View::boxed().size(thickness, LENGTH)
         } else {
-            View::boxed().size(LENGTH, t)
+            View::boxed().size(LENGTH, thickness)
         };
-        for i in 0..6 {
-            let from = crate::color_wheel::hue_color(i as f32 * 60.0);
-            let to = crate::color_wheel::hue_color((i + 1) as f32 * 60.0);
-            let (radii, angle, x, y, w, h) = match (self.vertical, i) {
-                (false, 0) => ([r, 0.0, 0.0, r], 0.0, 0.0, 0.0, segment, t),
-                (false, 5) => ([0.0, r, r, 0.0], 0.0, 5.0 * segment, 0.0, segment, t),
-                (false, _) => ([0.0; 4], 0.0, i as f32 * segment, 0.0, segment, t),
+        for i in 0..6_usize {
+            let from = crate::color_wheel::hue_color(usize_f32(i) * 60.0);
+            let to = crate::color_wheel::hue_color(usize_f32(i + 1) * 60.0);
+            let (radii, angle, x, y, width, height) = match (self.vertical, i) {
+                (false, 0) => (
+                    [radius, 0.0, 0.0, radius],
+                    0.0,
+                    0.0,
+                    0.0,
+                    segment,
+                    thickness,
+                ),
+                (false, 5) => (
+                    [0.0, radius, radius, 0.0],
+                    0.0,
+                    5.0 * segment,
+                    0.0,
+                    segment,
+                    thickness,
+                ),
+                (false, _) => (
+                    [0.0; 4],
+                    0.0,
+                    usize_f32(i) * segment,
+                    0.0,
+                    segment,
+                    thickness,
+                ),
                 (true, 0) => (
-                    [r, r, 0.0, 0.0],
+                    [radius, radius, 0.0, 0.0],
                     std::f32::consts::FRAC_PI_2,
                     0.0,
                     0.0,
-                    t,
+                    thickness,
                     segment,
                 ),
                 (true, 5) => (
-                    [0.0, 0.0, r, r],
+                    [0.0, 0.0, radius, radius],
                     std::f32::consts::FRAC_PI_2,
                     0.0,
                     5.0 * segment,
-                    t,
+                    thickness,
                     segment,
                 ),
                 (true, _) => (
                     [0.0; 4],
                     std::f32::consts::FRAC_PI_2,
                     0.0,
-                    i as f32 * segment,
-                    t,
+                    usize_f32(i) * segment,
+                    thickness,
                     segment,
                 ),
             };
             track = track.with(
                 View::boxed()
-                    .size(w, h)
+                    .size(width, height)
                     .at(x, y)
                     .radii(radii)
                     .gradient(from, to, angle),
             );
         }
-        let along = self.value.clamp(0.0, 1.0) * (LENGTH - t);
+        let along = self.value.clamp(0.0, 1.0) * (LENGTH - thickness);
         let handle = View::boxed()
-            .size(t, t)
-            .radius(r)
+            .size(thickness, thickness)
+            .radius(radius)
             .fill(crate::color_wheel::hue_color(
                 self.value.clamp(0.0, 1.0) * 360.0,
             ))

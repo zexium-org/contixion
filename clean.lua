@@ -10,10 +10,13 @@ local EXCLUDE_DIRS = {
     ".idea", ".vscode", "slang", "sdk", "wiki", "aviutl2_sdk_mirror", "i18n"
 }
 
+local DOC_LINES = { "///", "//!" }
+local DOC_BLOCKS = { "/**", "/*!" }
+
 local FAMILIES = {
-    c_like = { quotes = {'"', "'"}, line = "//", block_open = "/*", block_close = "*/" },
-    rust   = { quotes = {'"'}, line = "//", block_open = "/*", block_close = "*/", raw = true, doc_comment = true },
-    hash   = { quotes = {'"', "'"}, line = "#" },
+    c_like = { quotes = {'"', "'"}, line = "//", block_open = "/*", block_close = "*/", doc_lines = DOC_LINES, doc_blocks = DOC_BLOCKS },
+    rust   = { quotes = {'"'}, line = "//", block_open = "/*", block_close = "*/", raw = true, doc_lines = DOC_LINES, doc_blocks = DOC_BLOCKS },
+    hash   = { quotes = {'"', "'"}, line = "#", shebang = true },
     sql    = { quotes = {"'"}, line = "--", block_open = "/*", block_close = "*/" },
     html   = { quotes = {'"', "'"}, block_open = "<!--", block_close = "-->" },
     ini    = { quotes = {'"'}, line = ";" },
@@ -104,9 +107,58 @@ local function skip_raw_string(content, len, i)
     return i + 1
 end
 
+local function starts_with(content, i, prefix)
+    return string_sub(content, i, i + #prefix - 1) == prefix
+end
+
+local function is_doc_line(content, i, fam)
+    for _, prefix in ipairs(fam.doc_lines or {}) do
+        if starts_with(content, i, prefix) then
+            return not (prefix == "///" and string_byte(content, i + 3) == 47)
+        end
+    end
+    return false
+end
+
+local function is_doc_block(content, i, fam)
+    for _, prefix in ipairs(fam.doc_blocks or {}) do
+        if starts_with(content, i, prefix) then
+            if prefix ~= "/**" then return true end
+            local b = string_byte(content, i + 3)
+            return b ~= 47 and b ~= 42
+        end
+    end
+    return false
+end
+
+local function cut_line_comment(content, len, i, last_pos, result, r_idx)
+    local j = i - 1
+    while j >= last_pos do
+        local b = string_byte(content, j)
+        if b ~= 32 and b ~= 9 then break end
+        j = j - 1
+    end
+    local _, e = string_find(content, "\n", i, true)
+    local resume
+    if j == 0 or string_byte(content, j) == 10 then
+        resume = e and (e + 1) or (len + 1)
+    elseif e and e - 1 >= i and string_byte(content, e - 1) == 13 then
+        resume = e - 1
+    else
+        resume = e or (len + 1)
+    end
+    result[r_idx] = string_sub(content, last_pos, j)
+    return resume, r_idx + 1
+end
+
 local function clean_generic(content, fam)
     local len = #content
     local result, r_idx, last_pos, i = {}, 1, 1, 1
+
+    if fam.shebang and starts_with(content, 1, "#!") then
+        local _, e = string_find(content, "\n", 1, true)
+        i = e and (e + 1) or (len + 1)
+    end
 
     while i <= len do
         local next_idx = string_find(content, fam.jump, i)
@@ -124,30 +176,24 @@ local function clean_generic(content, fam)
         end
 
         if not is_quote then
-            if fam.raw and b1 == 114 then                 i = skip_raw_string(content, len, i)
-            elseif fam.block_open and string_sub(content, i, i + #fam.block_open - 1) == fam.block_open then
-                result[r_idx] = string_sub(content, last_pos, i - 1)
-                r_idx = r_idx + 1
-                local _, e = string_find(content, fam.block_close, i + #fam.block_open, true)
-                i = e and (e + 1) or (len + 1)
-                last_pos = i
-            elseif fam.line and string_sub(content, i, i + #fam.line - 1) == fam.line then
-                local is_doc = false
-                if fam.doc_comment then
-                    local next_b = string_byte(content, i + 2)
-                    if next_b == 47 or next_b == 33 then                         is_doc = true
-                    end
-                end
-
-                if is_doc then
-                                        local _, e = string_find(content, "\n", i + #fam.line, true)
-                    i = e and (e + 1) or (len + 1)
-                else
+            if fam.raw and b1 == 114 then
+                i = skip_raw_string(content, len, i)
+            elseif fam.block_open and starts_with(content, i, fam.block_open) then
+                local keep = is_doc_block(content, i, fam)
+                if not keep then
                     result[r_idx] = string_sub(content, last_pos, i - 1)
                     r_idx = r_idx + 1
+                end
+                local _, e = string_find(content, fam.block_close, i + #fam.block_open, true)
+                i = e and (e + 1) or (len + 1)
+                if not keep then last_pos = i end
+            elseif fam.line and starts_with(content, i, fam.line) then
+                if is_doc_line(content, i, fam) then
                     local _, e = string_find(content, "\n", i + #fam.line, true)
                     i = e and (e + 1) or (len + 1)
-                    last_pos = i
+                else
+                    last_pos, r_idx = cut_line_comment(content, len, i, last_pos, result, r_idx)
+                    i = last_pos
                 end
             else
                 i = i + 1
@@ -182,16 +228,23 @@ local function clean_lua(content)
                 i = i + 1
             end
         elseif b1 == 45 then             if string_byte(content, i + 1) == 45 then
-                result[r_idx] = string_sub(content, last_pos, i - 1)
-                r_idx = r_idx + 1
-                if string_sub(content, i + 2, i + 3) == '[[' then
+                local b3 = string_byte(content, i + 2)
+                if string_sub(content, i + 2, i + 5) == "[[--" then
+                    local _, e = string_find(content, "]]", i + 6, true)
+                    i = e and (e + 2) or (len + 1)
+                elseif b3 == 45 and string_byte(content, i + 3) ~= 45 then
+                    local _, e = string_find(content, "\n", i + 3, true)
+                    i = e and (e + 1) or (len + 1)
+                elseif string_sub(content, i + 2, i + 3) == "[[" then
+                    result[r_idx] = string_sub(content, last_pos, i - 1)
+                    r_idx = r_idx + 1
                     local _, e = string_find(content, "]]", i + 4, true)
                     i = e and (e + 2) or (len + 1)
+                    last_pos = i
                 else
-                    local _, e = string_find(content, "\n", i + 2, true)
-                    i = e and (e + 1) or (len + 1)
+                    last_pos, r_idx = cut_line_comment(content, len, i, last_pos, result, r_idx)
+                    i = last_pos
                 end
-                last_pos = i
             else
                 i = i + 1
             end

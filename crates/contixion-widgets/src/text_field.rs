@@ -1,4 +1,4 @@
-//! TextField ウィジェット (SWC 準拠)。
+//! `TextField` ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -7,7 +7,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TextFieldState {
     pub input: TextInputState,
     pub placeholder: String,
@@ -39,6 +39,7 @@ impl Default for TextFieldState {
 }
 
 impl TextFieldState {
+    #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         let text = text.into();
         let len = text.len();
@@ -54,6 +55,7 @@ impl TextFieldState {
         }
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -74,6 +76,7 @@ impl TextFieldState {
         )
     }
 
+    #[must_use]
     pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -92,7 +95,8 @@ impl TextFieldState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         if self.multiline {
             Role::MultilineTextInput
         } else {
@@ -101,7 +105,7 @@ impl TextFieldState {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TextFieldAction {
     Input(TextInputAction),
     SetText(String),
@@ -128,11 +132,11 @@ impl Reducer for TextField {
         }
         match action {
             TextFieldAction::Input(input_act) => {
-                if !state.readonly {
+                if state.readonly {
+                    Effect::none()
+                } else {
                     let eff = TextInput.reduce(&mut state.input, input_act);
                     eff.map(TextFieldAction::Input)
-                } else {
-                    Effect::none()
                 }
             }
             TextFieldAction::SetText(text) => {
@@ -182,6 +186,7 @@ impl Reducer for TextField {
 use crate::view::{self, View};
 
 impl TextFieldState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let style = view::FieldStyle {
             size: self.size,

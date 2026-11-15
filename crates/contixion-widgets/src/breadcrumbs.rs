@@ -12,6 +12,7 @@ pub struct BreadcrumbItem {
 }
 
 impl BreadcrumbItem {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -19,6 +20,7 @@ impl BreadcrumbItem {
         }
     }
 
+    #[must_use]
     pub fn with_href(label: impl Into<String>, href: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -27,7 +29,7 @@ impl BreadcrumbItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BreadcrumbsState {
     pub items: Vec<BreadcrumbItem>,
     pub selected_index: Option<usize>,
@@ -36,10 +38,12 @@ pub struct BreadcrumbsState {
 }
 
 impl BreadcrumbsState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let tok = if self.compact {
             TokenName::BreadcrumbsHeightCompact
@@ -52,6 +56,7 @@ impl BreadcrumbsState {
         }
     }
 
+    #[must_use]
     pub fn start_edge_to_text(&self, scale: Scale) -> f32 {
         match resolve(TokenName::BreadcrumbsStartEdgeToText, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -59,6 +64,7 @@ impl BreadcrumbsState {
         }
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralSubduedContentColorDefault),
@@ -68,7 +74,8 @@ impl BreadcrumbsState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Navigation
     }
 }
@@ -91,19 +98,19 @@ impl Reducer for Breadcrumbs {
                 if !state.disabled {
                     state.selected_index = Some(idx);
                 }
-                Effect::none()
             }
             BreadcrumbsAction::SetCompact(compact) => {
                 state.compact = compact;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl BreadcrumbsState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(crate::common::Size::M, scale);
         let current = self.content_color(theme, scale);

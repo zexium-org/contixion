@@ -10,6 +10,20 @@ manifest=$root/CONFORMANCE.toml
 toml_value() { sed -nE "s/^$2 = \"(.*)\"\$/\1/p" "$1" | head -n1; }
 latest() { curl -fsS "$registry/$1" | jq -r '."dist-tags".latest'; }
 
+token_report() {
+  local spec_file stem refs
+  for spec_file in "$root"/spec/*.toml; do
+    stem=$(basename "$spec_file" .toml)
+    refs=$(sed -nE 's/^(token|formula) = "(calc: )?(.*)"$/\3/p' "$spec_file" | tr -cs 'a-z0-9-' '\n' | sort -u)
+    jq -nr --arg stem "$stem" --arg refs "$refs" --slurpfile a "$1" --slurpfile b "$2" '
+      ($refs / "\n") as $r | $a[0] as $x | $b[0] as $y
+      | ($r[] | select($x[.] != null and $y[.] == null) | "token \(.) removed spec/\($stem).toml"),
+        ($r[] | select($x[.] != null and $y[.] != null and $x[.] != $y[.]) | "token \(.) changed spec/\($stem).toml"),
+        ($y | keys[] | . as $k | select(startswith($stem + "-") and $x[$k] == null and ($r | index($k)) == null)
+          | "token \(.) added spec/\($stem).toml")'
+  done
+}
+
 update_tokens() {
   local new=$1 old meta tarball integrity actual tmp
   old=$(toml_value "$source_toml" version)
@@ -27,6 +41,7 @@ update_tokens() {
     ($a[0] | keys) as $x | ($b[0] | keys) as $y
     | {added: ($y - $x | length), removed: ($x - $y | length),
        changed: ([$x[] | select($b[0][.] != null and $a[0][.] != $b[0][.])] | length)}')"
+  token_report "$data_json" "$next"
   cp "$next" "$data_json"
   local esc=${old//./\\.}
   sed -i.bak -E "s/^version = \"$esc\"/version = \"$new\"/; s|^integrity = \".*\"|integrity = \"$integrity\"|" "$source_toml"
@@ -40,7 +55,7 @@ icons_source=$icons_dir/source.toml
 icons_package=@spectrum-web-components/icons-workflow
 
 update_icons() {
-  local new=$1 old meta integrity actual tmp js name before after
+  local new=$1 old meta integrity actual tmp js name before after count
   old=$(toml_value "$icons_source" workflow_version)
   meta=$(curl -fsS "$registry/$icons_package/$new")
   integrity=$(jq -r .dist.integrity <<<"$meta")
@@ -63,13 +78,15 @@ update_icons() {
     {added: ([$a / "\n" | .[] | select(. != "")] - [$b / "\n" | .[] | select(. != "")] | length),
      removed: ([$b / "\n" | .[] | select(. != "")] - [$a / "\n" | .[] | select(. != "")] | length)}') changed: $(
     for f in $(comm -12 <(echo "$before") <(echo "$after")); do cmp -s "$icons_dir/workflow/$f" "$tmp/svg/$f" || echo "$f"; done | wc -l)"
+  count=$(ls "$tmp/svg" | wc -l)
   rm -f "$icons_dir"/workflow/*.svg
   cp "$tmp"/svg/*.svg "$icons_dir/workflow/"
   local esc=${old//./\\.}
   sed -i.bak -E "s/^workflow_version = \"$esc\"/workflow_version = \"$new\"/; s|^workflow_integrity = \".*\"|workflow_integrity = \"$integrity\"|" "$icons_source"
   sed -i.bak -E "/^name = \"IconsWorkflow\"/,/^version = /s/^version = \".*\"/version = \"$new\"/" "$manifest"
-  sed -i.bak -E "s/^swc_version = \".*\"/swc_version = \"$new\"/; s#/tree/gen1-[^/]+/#/tree/gen1-$new/#" "$root/spec/icons-workflow.toml"
+  sed -i.bak -E "s/^swc_version = \".*\"/swc_version = \"$new\"/; s#/tree/gen1-[^/]+/#/tree/gen1-$new/#; s/^(min_nodes|min_icons) = .*/\1 = $count/" "$root/spec/icons-workflow.toml"
   rm -f "$icons_source.bak" "$manifest.bak" "$root/spec/icons-workflow.toml.bak"
+  sync_swc_root
 }
 
 swc_repo=${SWC_REPO:-https://github.com/adobe/spectrum-web-components}
@@ -137,6 +154,7 @@ update_swc() {
     spec=spec/$(basename "$spec_file")
     old=$(toml_value "$spec_file" swc_version)
     [ "$old" != "$new" ] || continue
+    [ "$(spec_package "$spec_file")" != icons-workflow ] || { echo "skip $spec: tools/update-spectrum.sh icons"; continue; }
     if [ ! -f "$tmp/changed-$old" ]; then
       git -C "$tmp" fetch -q --depth 1 origin tag "gen1-$old"
       git -C "$tmp" diff --name-only "gen1-$old" "gen1-$new" -- 1st-gen/packages 1st-gen/tools \
@@ -165,9 +183,20 @@ accept_swc() {
   tmp=$(mktemp -d)
   trap "rm -rf '$tmp'" EXIT
   [ -f "$root/spec/$name.toml" ] || { echo "spec/$name.toml が存在しない" >&2; exit 1; }
+  [ "$(spec_package "$root/spec/$name.toml")" != icons-workflow ] || { echo "icons-workflow は tools/update-spectrum.sh icons を使う" >&2; exit 1; }
   echo "spec/$name.toml" >"$tmp/list"
   bump_specs "$new" "$tmp/list"
   sync_swc_root
+}
+
+review() {
+  local kind=$1 new=$2 lines
+  lines=$(grep -E '^(pending|tools|new|token) ' "$3" || true)
+  [ -n "$lines" ] || return 0
+  echo "確認対象 (pending: spec の SWC 入力に変更あり、tools: 共通部品の変更、new: 未登録の新パッケージ、token: spec が参照するトークンの変更・削除と、spec 名を前綴りに持つ追加):"
+  sed 's/^/- /' <<<"$lines"
+  echo
+  [ "$kind" != swc ] || echo "確認後: tools/update-spectrum.sh swc-accept $new <spec名>"
 }
 
 case ${1:-} in
@@ -189,5 +218,6 @@ case ${1:-} in
   tokens) update_tokens "${2:?版数}" ;;
   swc) update_swc "${2:?版数}" ;;
   swc-accept) accept_swc "${2:?版数}" "${3:?spec名}" ;;
-  *) sed -n 2,6p "$0" >&2; exit 2 ;;
+  review) review "${2:?種別}" "${3:?版数}" "${4:?summary}" ;;
+  *) echo "usage: $0 {current|latest} {tokens|swc|icons} | {tokens|swc|icons} <版> | swc-accept <版> <spec名> | review <種別> <版> <summary>" >&2; exit 2 ;;
 esac

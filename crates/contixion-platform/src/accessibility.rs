@@ -330,7 +330,10 @@ mod tests {
             target_node: WINDOW,
             data: Some(ActionData::Value("x".into())),
         };
-        assert!(actions_for_request(&focus, &state("", 0, 0)).is_empty());
-        assert!(actions_for_request(&other_node, &state("", 0, 0)).is_empty());
+        assert_eq!(actions_for_request(&focus, &state("", 0, 0)), Vec::new());
+        assert_eq!(
+            actions_for_request(&other_node, &state("", 0, 0)),
+            Vec::new()
+        );
     }
 }

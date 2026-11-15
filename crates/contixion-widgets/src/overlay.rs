@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::resolve_color_or;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OverlayState {
     pub open: bool,
     pub modal: bool,
@@ -24,10 +24,12 @@ impl Default for OverlayState {
 }
 
 impl OverlayState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::OverlayColor),
@@ -37,12 +39,13 @@ impl OverlayState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Window
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OverlayAction {
     Open,
     Close,
@@ -60,23 +63,22 @@ impl Reducer for Overlay {
         match action {
             OverlayAction::Open => {
                 state.open = true;
-                Effect::none()
             }
             OverlayAction::Close => {
                 state.open = false;
-                Effect::none()
             }
             OverlayAction::Toggle => {
                 state.open = !state.open;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl OverlayState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         if !self.open {
             return View::empty();

@@ -13,7 +13,8 @@ pub enum Size {
 }
 
 impl Size {
-    pub fn as_str(&self) -> &'static str {
+    #[must_use]
+    pub const fn as_str(&self) -> &'static str {
         match self {
             Self::S => "s",
             Self::M => "m",
@@ -24,6 +25,7 @@ impl Size {
 }
 
 /// `TokenValue::Color` を RGBA `[f32; 4]` (0.0..=1.0) に変換する。
+#[must_use]
 pub fn color_to_rgba(val: TokenValue) -> [f32; 4] {
     match val {
         TokenValue::Color(r, g, b, a) => [
@@ -37,6 +39,7 @@ pub fn color_to_rgba(val: TokenValue) -> [f32; 4] {
 }
 
 /// トークンを解決して RGBA `[f32; 4]` を返す。未解決時はフォールバックを返す。
+#[must_use]
 pub fn resolve_color_or(
     name: Option<TokenName>,
     theme: Theme,
@@ -44,11 +47,11 @@ pub fn resolve_color_or(
     fallback: [f32; 4],
 ) -> [f32; 4] {
     name.and_then(|tn| resolve(tn, theme, scale))
-        .map(color_to_rgba)
-        .unwrap_or(fallback)
+        .map_or(fallback, color_to_rgba)
 }
 
 /// トークンを解決して長さを返す。未解決時はフォールバックを返す。
+#[must_use]
 pub fn resolve_length_or(
     name: Option<TokenName>,
     theme: Theme,

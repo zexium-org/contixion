@@ -16,7 +16,7 @@ pub enum BadgeVariant {
     Subdued,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BadgeState {
     pub label: String,
     pub variant: BadgeVariant,
@@ -36,6 +36,7 @@ impl Default for BadgeState {
 }
 
 impl BadgeState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -43,16 +44,19 @@ impl BadgeState {
         }
     }
 
-    pub fn with_variant(mut self, variant: BadgeVariant) -> Self {
+    #[must_use]
+    pub const fn with_variant(mut self, variant: BadgeVariant) -> Self {
         self.variant = variant;
         self
     }
 
-    pub fn with_size(mut self, size: Size) -> Self {
+    #[must_use]
+    pub const fn with_size(mut self, size: Size) -> Self {
         self.size = size;
         self
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -63,6 +67,7 @@ impl BadgeState {
         resolve_length_or(Some(token), Theme::Light, scale, 24.0)
     }
 
+    #[must_use]
     pub fn font_size(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::FontSize75,
@@ -73,10 +78,12 @@ impl BadgeState {
         resolve_length_or(Some(token), Theme::Light, scale, 12.0)
     }
 
+    #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
         resolve_length_or(token_by_name("corner-radius-100"), Theme::Light, scale, 4.0)
     }
 
+    #[must_use]
     pub fn padding_inline(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::ComponentEdgeToText75,
@@ -87,6 +94,7 @@ impl BadgeState {
         resolve_length_or(Some(token), Theme::Light, scale, 8.0)
     }
 
+    #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         let token_str = match self.variant {
             BadgeVariant::Neutral | BadgeVariant::Subdued => {
@@ -101,11 +109,13 @@ impl BadgeState {
         resolve_color_or(token_by_name(token_str), theme, scale, [0.2, 0.4, 0.8, 1.0])
     }
 
+    #[must_use]
     pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0])
     }
 
-    pub fn accesskit_role(&self) -> Role {
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
         Role::Status
     }
 }
@@ -113,6 +123,7 @@ impl BadgeState {
 use crate::view::{self, View};
 
 impl BadgeState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = self.font_size(scale);
         let fg = self.text_color(theme, scale);

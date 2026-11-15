@@ -1,10 +1,11 @@
-//! ProgressCircle ウィジェット (SWC 準拠)。
+//! `ProgressCircle` ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::num::f32_usize;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProgressCircleState {
@@ -24,15 +25,18 @@ impl Default for ProgressCircleState {
 }
 
 impl ProgressCircleState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
-    pub fn with_value(mut self, value: f32) -> Self {
+    #[must_use]
+    pub const fn with_value(mut self, value: f32) -> Self {
         self.value = Some(value.clamp(0.0, 1.0));
         self
     }
 
+    #[must_use]
     pub fn indeterminate() -> Self {
         Self {
             value: None,
@@ -40,10 +44,12 @@ impl ProgressCircleState {
         }
     }
 
-    pub fn is_indeterminate(&self) -> bool {
+    #[must_use]
+    pub const fn is_indeterminate(&self) -> bool {
         self.value.is_none()
     }
 
+    #[must_use]
     pub fn diameter(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => token_by_name("progress-circle-size-small"),
@@ -53,6 +59,7 @@ impl ProgressCircleState {
         resolve_length_or(token, Theme::Light, scale, 32.0)
     }
 
+    #[must_use]
     pub fn thickness(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => token_by_name("progress-circle-thickness-small"),
@@ -62,6 +69,7 @@ impl ProgressCircleState {
         resolve_length_or(token, Theme::Light, scale, 3.0)
     }
 
+    #[must_use]
     pub fn track_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.over_background {
             resolve_color_or(
@@ -80,6 +88,7 @@ impl ProgressCircleState {
         }
     }
 
+    #[must_use]
     pub fn fill_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.over_background {
             resolve_color_or(
@@ -98,7 +107,8 @@ impl ProgressCircleState {
         }
     }
 
-    pub fn accesskit_role(&self) -> Role {
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
         Role::ProgressIndicator
     }
 }
@@ -128,15 +138,18 @@ impl Reducer for ProgressCircle {
 use crate::view::{self, View};
 
 impl ProgressCircleState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let d = self.diameter(scale);
         let t = self.thickness(scale);
         let r = (d - t) / 2.0;
         let sweep = self.value.map_or(0.25, |v| v.clamp(0.0, 1.0));
         let fill = self.fill_color(theme, scale);
-        let count = ((std::f32::consts::TAU * r * sweep) / (t * 0.4))
-            .ceil()
-            .max(1.0) as usize;
+        let count = f32_usize(
+            ((std::f32::consts::TAU * r * sweep) / (t * 0.4))
+                .ceil()
+                .max(1.0),
+        );
         View::boxed()
             .size(d, d)
             .with(view::ring(d, t, self.track_color(theme, scale)))

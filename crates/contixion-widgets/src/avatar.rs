@@ -18,7 +18,7 @@ pub enum AvatarSize {
     Size700,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AvatarState {
     pub image_url: Option<String>,
     pub alt_text: String,
@@ -38,11 +38,13 @@ impl Default for AvatarState {
 }
 
 impl AvatarState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
-    pub fn size_token(&self) -> TokenName {
+    #[must_use]
+    pub const fn size_token(&self) -> TokenName {
         match self.size {
             AvatarSize::Size50 => TokenName::AvatarSize50,
             AvatarSize::Size100 => TokenName::AvatarSize100,
@@ -55,6 +57,7 @@ impl AvatarState {
         }
     }
 
+    #[must_use]
     pub fn dimension(&self, scale: Scale) -> f32 {
         match resolve(self.size_token(), Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -62,6 +65,7 @@ impl AvatarState {
         }
     }
 
+    #[must_use]
     pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
@@ -71,7 +75,8 @@ impl AvatarState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Image
     }
 }
@@ -92,19 +97,19 @@ impl Reducer for Avatar {
         match action {
             AvatarAction::SetDisabled(disabled) => {
                 state.disabled = disabled;
-                Effect::none()
             }
             AvatarAction::SetImageUrl(url) => {
                 state.image_url = url;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl AvatarState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let d = self.dimension(scale);
         let initial: String = self

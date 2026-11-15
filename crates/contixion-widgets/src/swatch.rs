@@ -27,6 +27,7 @@ impl Default for SwatchState {
 }
 
 impl SwatchState {
+    #[must_use]
     pub fn new(color: [f32; 4]) -> Self {
         Self {
             color,
@@ -34,6 +35,7 @@ impl SwatchState {
         }
     }
 
+    #[must_use]
     pub fn size_dimension(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::SwatchSizeSmall,
@@ -46,6 +48,7 @@ impl SwatchState {
         }
     }
 
+    #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::SwatchBorderColor),
@@ -55,7 +58,8 @@ impl SwatchState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Button
     }
 }
@@ -79,25 +83,24 @@ impl Reducer for Swatch {
                 if !state.disabled {
                     state.selected = !state.selected;
                 }
-                Effect::none()
             }
             SwatchAction::SetSelected(s) => {
                 if !state.disabled {
                     state.selected = s;
                 }
-                Effect::none()
             }
             SwatchAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl SwatchState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let d = self.size_dimension(scale);
         let (width, color) = if self.selected {

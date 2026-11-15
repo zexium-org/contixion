@@ -23,6 +23,7 @@ impl Default for IconState {
 }
 
 impl IconState {
+    #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         Self {
             name: name.into(),
@@ -30,16 +31,19 @@ impl IconState {
         }
     }
 
-    pub fn with_size(mut self, size: Size) -> Self {
+    #[must_use]
+    pub const fn with_size(mut self, size: Size) -> Self {
         self.size = size;
         self
     }
 
+    #[must_use]
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
         self
     }
 
+    #[must_use]
     pub fn dimension(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::WorkflowIconSize75,
@@ -50,6 +54,7 @@ impl IconState {
         resolve_length_or(Some(token), Theme::Light, scale, 20.0)
     }
 
+    #[must_use]
     pub fn fill_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             contixion_tokens::token_by_name("neutral-content-color-default"),
@@ -59,7 +64,8 @@ impl IconState {
         )
     }
 
-    pub fn accesskit_role(&self) -> Role {
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
         if self.label.is_some() {
             Role::Image
         } else {
@@ -71,6 +77,7 @@ impl IconState {
 use crate::view::{self, View};
 
 impl IconState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         view::glyph(self.dimension(scale), self.fill_color(theme, scale))
     }

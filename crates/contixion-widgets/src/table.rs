@@ -15,7 +15,7 @@ pub enum TableDensity {
     Spacious,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TableState {
     pub size: Size,
     pub density: TableDensity,
@@ -35,6 +35,7 @@ impl Default for TableState {
 }
 
 impl TableState {
+    #[must_use]
     pub fn new(row_count: usize) -> Self {
         Self {
             row_count,
@@ -42,6 +43,7 @@ impl TableState {
         }
     }
 
+    #[must_use]
     pub fn row_height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::TableRowHeightSmall,
@@ -55,6 +57,7 @@ impl TableState {
         }
     }
 
+    #[must_use]
     pub fn divider_width(&self, scale: Scale) -> f32 {
         match resolve(TokenName::TableBorderDividerWidth, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -62,6 +65,7 @@ impl TableState {
         }
     }
 
+    #[must_use]
     pub fn row_hover_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::TableRowHoverColor),
@@ -71,7 +75,8 @@ impl TableState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Table
     }
 }
@@ -96,17 +101,15 @@ impl Reducer for Table {
                     state.selected_rows.push(idx);
                     state.selected_rows.sort_unstable();
                 }
-                Effect::none()
             }
             TableAction::DeselectRow(idx) => {
                 state.selected_rows.retain(|&r| r != idx);
-                Effect::none()
             }
             TableAction::ClearSelection => {
                 state.selected_rows.clear();
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
@@ -114,6 +117,7 @@ use crate::view::{self, View};
 
 impl TableState {
     /// `header` と `cells` (行 × 列) の文字を描く。`cells` が `row_count` に満たない行は空にする。
+    #[must_use]
     pub fn view_with(
         &self,
         theme: Theme,
@@ -159,6 +163,7 @@ impl TableState {
         v
     }
 
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with(theme, scale, &[], &[])
     }

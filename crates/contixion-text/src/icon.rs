@@ -26,7 +26,7 @@ pub fn rasterize(name: IconName, px: u32) -> Vec<u8> {
         debug_assert_eq!((placement.width, placement.height), (px, px));
         for (dst, &src) in coverage.iter_mut().zip(&mask) {
             let source = f32::from(src) / 255.0 * layer.opacity;
-            *dst += source * (1.0 - *dst);
+            *dst = source.mul_add(1.0 - *dst, *dst);
         }
     }
     coverage.into_iter().map(unit_u8).collect()

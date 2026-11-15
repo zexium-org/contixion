@@ -12,6 +12,7 @@ pub struct TabItem {
 }
 
 impl TabItem {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -20,7 +21,7 @@ impl TabItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TabsState {
     pub items: Vec<TabItem>,
     pub selected_index: usize,
@@ -30,10 +31,12 @@ pub struct TabsState {
 }
 
 impl TabsState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn item_height(&self, scale: Scale) -> f32 {
         let tok = if self.compact {
             TokenName::TabItemCompactHeightMedium
@@ -46,6 +49,7 @@ impl TabsState {
         }
     }
 
+    #[must_use]
     pub fn indicator_thickness(&self, scale: Scale) -> f32 {
         match resolve(
             TokenName::TabSelectionIndicatorThickness,
@@ -57,6 +61,7 @@ impl TabsState {
         }
     }
 
+    #[must_use]
     pub fn accent_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::AccentContentColorDefault),
@@ -66,7 +71,8 @@ impl TabsState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::TabList
     }
 }
@@ -87,19 +93,19 @@ impl Reducer for Tabs {
         match action {
             TabsAction::SelectTab(idx) => {
                 state.selected_index = idx;
-                Effect::none()
             }
             TabsAction::SetCompact(c) => {
                 state.compact = c;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl TabsState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(crate::common::Size::M, scale);
         let accent = self.accent_color(theme, scale);

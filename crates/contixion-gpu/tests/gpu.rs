@@ -455,7 +455,7 @@ proptest! {
     ) {
         let Some(mut r) = renderer() else { return Ok(()) };
         let tree = build(&specs);
-        r.load(&tree, [view.0, view.1]);
+        r.load(&tree, <[u32; 2]>::from(view));
         r.draw_and_wait();
         assert_layout_eq(&tree, &r.read_layout(), [exact(view.0), exact(view.1)]);
     }

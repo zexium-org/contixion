@@ -13,7 +13,7 @@ pub enum LinkVariant {
     Secondary,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LinkState {
     pub text: String,
     pub href: String,
@@ -41,6 +41,7 @@ impl Default for LinkState {
 }
 
 impl LinkState {
+    #[must_use]
     pub fn new(text: impl Into<String>, href: impl Into<String>) -> Self {
         Self {
             text: text.into(),
@@ -49,6 +50,7 @@ impl LinkState {
         }
     }
 
+    #[must_use]
     pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             return resolve_color_or(
@@ -92,7 +94,8 @@ impl LinkState {
         )
     }
 
-    pub fn accesskit_role(&self) -> Role {
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
         Role::Link
     }
 }
@@ -131,6 +134,7 @@ impl Reducer for Link {
 use crate::view::{self, View};
 
 impl LinkState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let color = self.text_color(theme, scale);
         let underline = if self.quiet && !self.hovered {

@@ -1,4 +1,4 @@
-//! ColorArea ウィジェット。
+//! `ColorArea` ウィジェット。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -26,10 +26,12 @@ impl Default for ColorAreaState {
 }
 
 impl ColorAreaState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn width(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ColorAreaWidth, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -37,6 +39,7 @@ impl ColorAreaState {
         }
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ColorAreaHeight, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -44,6 +47,7 @@ impl ColorAreaState {
         }
     }
 
+    #[must_use]
     pub fn border_width(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ColorAreaBorderWidth, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -51,6 +55,7 @@ impl ColorAreaState {
         }
     }
 
+    #[must_use]
     pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
@@ -60,7 +65,8 @@ impl ColorAreaState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Group
     }
 }
@@ -85,17 +91,15 @@ impl Reducer for ColorArea {
                     state.x = x.clamp(0.0, 1.0);
                     state.y = y.clamp(0.0, 1.0);
                 }
-                Effect::none()
             }
             ColorAreaAction::SetFocused(f) => {
                 state.focused = f;
-                Effect::none()
             }
             ColorAreaAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
@@ -103,6 +107,7 @@ use crate::view::{self, View};
 
 impl ColorAreaState {
     /// `hue` は度。面の色相。
+    #[must_use]
     pub fn view_with_hue(&self, theme: Theme, scale: Scale, hue: f32) -> View {
         let (w, h) = (self.width(scale), self.height(scale));
         let r = view::token_len("corner-radius-100", scale, 8.0);
@@ -120,8 +125,8 @@ impl ColorAreaState {
             .with(
                 view::ring(handle, 2.0, white)
                     .at(
-                        self.x.clamp(0.0, 1.0) * w - handle / 2.0,
-                        (1.0 - self.y.clamp(0.0, 1.0)) * h - handle / 2.0,
+                        self.x.clamp(0.0, 1.0).mul_add(w, -(handle / 2.0)),
+                        (1.0 - self.y.clamp(0.0, 1.0)).mul_add(h, -(handle / 2.0)),
                     )
                     .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0),
             );
@@ -131,6 +136,7 @@ impl ColorAreaState {
         v
     }
 
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with_hue(theme, scale, 0.0)
     }

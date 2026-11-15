@@ -1,4 +1,4 @@
-//! ActionButton ウィジェット (SWC 準拠)。
+//! `ActionButton` ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionButtonState {
     pub label: Option<String>,
     pub icon: Option<String>,
@@ -38,20 +38,24 @@ impl Default for ActionButtonState {
 }
 
 impl ActionButtonState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
         self
     }
 
+    #[must_use]
     pub fn with_icon(mut self, icon: impl Into<String>) -> Self {
         self.icon = Some(icon.into());
         self
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -62,6 +66,7 @@ impl ActionButtonState {
         resolve_length_or(Some(token), Theme::Light, scale, 32.0)
     }
 
+    #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => token_by_name("corner-radius-75"),
@@ -72,11 +77,13 @@ impl ActionButtonState {
         resolve_length_or(token, Theme::Light, scale, 4.0)
     }
 
+    #[must_use]
     pub fn border_width(&self) -> f32 {
         let token = token_by_name("border-width-100");
         resolve_length_or(token, Theme::Light, Scale::Desktop, 1.0)
     }
 
+    #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             return if self.quiet {
@@ -99,14 +106,13 @@ impl ActionButtonState {
                     scale,
                     [0.15, 0.45, 0.9, 1.0],
                 );
-            } else {
-                return resolve_color_or(
-                    token_by_name("gray-300"),
-                    theme,
-                    scale,
-                    [0.8, 0.8, 0.8, 1.0],
-                );
             }
+            return resolve_color_or(
+                token_by_name("gray-300"),
+                theme,
+                scale,
+                [0.8, 0.8, 0.8, 1.0],
+            );
         }
 
         if self.quiet && !self.hovered && !self.active && !self.focused {
@@ -129,6 +135,7 @@ impl ActionButtonState {
         )
     }
 
+    #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.quiet || self.disabled {
             return [0.0, 0.0, 0.0, 0.0];
@@ -143,6 +150,7 @@ impl ActionButtonState {
         resolve_color_or(token_by_name(token_str), theme, scale, [0.6, 0.6, 0.6, 1.0])
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             return resolve_color_or(
@@ -165,7 +173,8 @@ impl ActionButtonState {
         )
     }
 
-    pub fn accesskit_role(&self) -> Role {
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
         Role::Button
     }
 }
@@ -206,6 +215,7 @@ impl Reducer for ActionButton {
 use crate::view::{self, View};
 
 impl ActionButtonState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let h = self.height(scale);
         let fs = view::font(self.size, scale);

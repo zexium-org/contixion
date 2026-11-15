@@ -1,4 +1,4 @@
-//! NumberField ウィジェット (SWC 準拠)。
+//! `NumberField` ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -36,6 +36,7 @@ impl Default for NumberFieldState {
 }
 
 impl NumberFieldState {
+    #[must_use]
     pub fn new(val: Option<f64>) -> Self {
         Self {
             value: val,
@@ -43,6 +44,7 @@ impl NumberFieldState {
         }
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -63,6 +65,7 @@ impl NumberFieldState {
         )
     }
 
+    #[must_use]
     pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -81,7 +84,8 @@ impl NumberFieldState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::SpinButton
     }
 }
@@ -129,49 +133,37 @@ impl Reducer for NumberField {
                     }
                     clamped
                 });
-                Effect::none()
             }
             NumberFieldAction::StepUp => {
                 let current = state.value.unwrap_or(0.0);
                 let next = current + state.step;
-                let clamped = if let Some(max) = state.max {
-                    next.min(max)
-                } else {
-                    next
-                };
+                let clamped = state.max.map_or(next, |max| next.min(max));
                 state.value = Some(clamped);
-                Effect::none()
             }
             NumberFieldAction::StepDown => {
                 let current = state.value.unwrap_or(0.0);
                 let next = current - state.step;
-                let clamped = if let Some(min) = state.min {
-                    next.max(min)
-                } else {
-                    next
-                };
+                let clamped = state.min.map_or(next, |min| next.max(min));
                 state.value = Some(clamped);
-                Effect::none()
             }
             NumberFieldAction::Hover(h) => {
                 state.hovered = h;
-                Effect::none()
             }
             NumberFieldAction::Focus(f) => {
                 state.focused = f;
-                Effect::none()
             }
             NumberFieldAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl NumberFieldState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let style = view::FieldStyle {
             size: self.size,

@@ -5,7 +5,7 @@ use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CardState {
     pub title: String,
     pub subtitle: Option<String>,
@@ -16,6 +16,7 @@ pub struct CardState {
 }
 
 impl CardState {
+    #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         Self {
             title: title.into(),
@@ -23,6 +24,7 @@ impl CardState {
         }
     }
 
+    #[must_use]
     pub fn min_width(&self, scale: Scale) -> f32 {
         match resolve(TokenName::CardMinimumWidth, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -30,6 +32,7 @@ impl CardState {
         }
     }
 
+    #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
         match resolve(TokenName::CornerRadius100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -37,6 +40,7 @@ impl CardState {
         }
     }
 
+    #[must_use]
     pub fn border_width(&self, scale: Scale) -> f32 {
         match resolve(TokenName::BorderWidth100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -44,6 +48,7 @@ impl CardState {
         }
     }
 
+    #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::BackgroundBaseColor),
@@ -53,7 +58,8 @@ impl CardState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Group
     }
 }
@@ -77,25 +83,24 @@ impl Reducer for Card {
                 if !state.disabled {
                     state.selected = !state.selected;
                 }
-                Effect::none()
             }
             CardAction::SetSelected(s) => {
                 if !state.disabled {
                     state.selected = s;
                 }
-                Effect::none()
             }
             CardAction::SetQuiet(q) => {
                 state.quiet = q;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl CardState {
+    #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
         let fs = view::font(crate::common::Size::M, scale);
         let (width, color) = if self.selected {
@@ -135,6 +140,7 @@ impl CardState {
             .with(body)
     }
 
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with(theme, scale, Vec::new())
     }

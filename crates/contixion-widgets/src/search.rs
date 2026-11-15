@@ -7,7 +7,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchState {
     pub input: TextInputState,
     pub placeholder: String,
@@ -31,6 +31,7 @@ impl Default for SearchState {
 }
 
 impl SearchState {
+    #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         let text = text.into();
         let len = text.len();
@@ -46,6 +47,7 @@ impl SearchState {
         }
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -66,6 +68,7 @@ impl SearchState {
         )
     }
 
+    #[must_use]
     pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -84,12 +87,13 @@ impl SearchState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Search
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SearchAction {
     Input(TextInputAction),
     Clear,
@@ -154,6 +158,7 @@ impl Reducer for Search {
 use crate::view::{self, View};
 
 impl SearchState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let style = view::FieldStyle {
             size: self.size,

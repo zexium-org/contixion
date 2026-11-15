@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RadioState {
     pub label: String,
     pub size: Size,
@@ -34,6 +34,7 @@ impl Default for RadioState {
 }
 
 impl RadioState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -41,6 +42,7 @@ impl RadioState {
         }
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -61,6 +63,7 @@ impl RadioState {
         )
     }
 
+    #[must_use]
     pub fn control_size(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::RadioButtonControlSizeSmall,
@@ -81,6 +84,7 @@ impl RadioState {
         )
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -99,6 +103,7 @@ impl RadioState {
         }
     }
 
+    #[must_use]
     pub fn button_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -128,12 +133,13 @@ impl RadioState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::RadioButton
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RadioAction {
     Select,
     Hover(bool),
@@ -155,27 +161,25 @@ impl Reducer for Radio {
         match action {
             RadioAction::Select => {
                 state.checked = true;
-                Effect::none()
             }
             RadioAction::Hover(h) => {
                 state.hovered = h;
-                Effect::none()
             }
             RadioAction::Focus(f) => {
                 state.focused = f;
-                Effect::none()
             }
             RadioAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl RadioState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let c = self.control_size(scale);
         let thickness = if self.checked { c * 0.3 } else { 2.0 };

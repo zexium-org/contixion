@@ -11,16 +11,31 @@ permissions:
   issues: write
 
 jobs:
-  tokens:
+  update:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: tokens
+            title: "@adobe/spectrum-tokens"
+          - kind: swc
+            title: SWC
+          - kind: icons
+            title: SWC icons-workflow
+    env:
+      KIND: ${{ matrix.kind }}
+      TITLE: ${{ matrix.title }}
     steps:
       - uses: actions/checkout@v4
       - id: v
         run: |
-          echo "current=$(tools/update-spectrum.sh current tokens)" >> "$GITHUB_OUTPUT"
-          echo "latest=$(tools/update-spectrum.sh latest tokens)" >> "$GITHUB_OUTPUT"
+          echo "current=$(tools/update-spectrum.sh current "$KIND")" >> "$GITHUB_OUTPUT"
+          echo "latest=$(tools/update-spectrum.sh latest "$KIND")" >> "$GITHUB_OUTPUT"
       - if: steps.v.outputs.current != steps.v.outputs.latest
-        run: tools/update-spectrum.sh tokens "${{ steps.v.outputs.latest }}" | tee "$RUNNER_TEMP/summary.txt"
+        env:
+          LATEST: ${{ steps.v.outputs.latest }}
+        run: tools/update-spectrum.sh "$KIND" "$LATEST" | tee "$RUNNER_TEMP/summary.txt"
       - if: steps.v.outputs.current != steps.v.outputs.latest
         uses: dtolnay/rust-toolchain@stable
       - if: steps.v.outputs.current != steps.v.outputs.latest
@@ -32,44 +47,18 @@ jobs:
       - if: steps.v.outputs.current != steps.v.outputs.latest
         uses: peter-evans/create-pull-request@v7
         with:
-          branch: spectrum-tokens-${{ steps.v.outputs.latest }}
-          title: "@adobe/spectrum-tokens ${{ steps.v.outputs.latest }}"
-          commit-message: "@adobe/spectrum-tokens ${{ steps.v.outputs.latest }}"
-          body-path: ${{ runner.temp }}/summary.txt
-          draft: ${{ steps.test.outputs.ok != 'true' }}
-
-  swc:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - id: v
-        run: |
-          echo "current=$(tools/update-spectrum.sh current swc)" >> "$GITHUB_OUTPUT"
-          echo "latest=$(tools/update-spectrum.sh latest swc)" >> "$GITHUB_OUTPUT"
-      - if: steps.v.outputs.current != steps.v.outputs.latest
-        run: tools/update-spectrum.sh swc "${{ steps.v.outputs.latest }}" | tee "$RUNNER_TEMP/summary.txt"
-      - if: steps.v.outputs.current != steps.v.outputs.latest
-        uses: dtolnay/rust-toolchain@stable
-      - if: steps.v.outputs.current != steps.v.outputs.latest
-        id: test
-        run: |
-          if cargo test --workspace; then ok=true; else ok=false; fi
-          echo "ok=$ok" >> "$GITHUB_OUTPUT"
-          echo "cargo test --workspace: $ok" >> "$RUNNER_TEMP/summary.txt"
-      - if: steps.v.outputs.current != steps.v.outputs.latest
-        uses: peter-evans/create-pull-request@v7
-        with:
-          branch: spectrum-swc-${{ steps.v.outputs.latest }}
-          title: "SWC ${{ steps.v.outputs.latest }}"
-          commit-message: "SWC ${{ steps.v.outputs.latest }}"
+          branch: spectrum-${{ matrix.kind }}-${{ steps.v.outputs.latest }}
+          title: "${{ matrix.title }} ${{ steps.v.outputs.latest }}"
+          commit-message: "${{ matrix.title }} ${{ steps.v.outputs.latest }}"
           body-path: ${{ runner.temp }}/summary.txt
           draft: ${{ steps.test.outputs.ok != 'true' }}
       - if: steps.v.outputs.current != steps.v.outputs.latest
         env:
           GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.v.outputs.latest }}
         run: |
-          title="SWC ${{ steps.v.outputs.latest }}"
-          grep -qE '^(pending|tools|new) ' "$RUNNER_TEMP/summary.txt" || exit 0
+          title="$TITLE $LATEST"
+          tools/update-spectrum.sh review "$KIND" "$LATEST" "$RUNNER_TEMP/summary.txt" > "$RUNNER_TEMP/body.md"
+          [ -s "$RUNNER_TEMP/body.md" ] || exit 0
           [ "$(gh issue list --state all --search "\"$title\" in:title" --json number --jq length)" = 0 ] || exit 0
-          { echo "確認対象 (pending: spec の SWC 入力に変更あり、tools: 共通部品の変更、new: 未登録の新パッケージ):"; grep -E '^(pending|tools|new) ' "$RUNNER_TEMP/summary.txt" | sed 's/^/- /'; echo; echo "確認後: tools/update-spectrum.sh swc-accept ${{ steps.v.outputs.latest }} <spec名>"; } > "$RUNNER_TEMP/body.md"
           gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"

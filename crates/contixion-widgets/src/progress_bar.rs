@@ -1,4 +1,4 @@
-//! ProgressBar ウィジェット (SWC 準拠)。
+//! `ProgressBar` ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -30,15 +30,18 @@ impl Default for ProgressBarState {
 }
 
 impl ProgressBarState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
-    pub fn with_value(mut self, value: f32) -> Self {
+    #[must_use]
+    pub const fn with_value(mut self, value: f32) -> Self {
         self.value = Some(value.clamp(self.min, self.max));
         self
     }
 
+    #[must_use]
     pub fn indeterminate() -> Self {
         Self {
             value: None,
@@ -46,10 +49,12 @@ impl ProgressBarState {
         }
     }
 
-    pub fn is_indeterminate(&self) -> bool {
+    #[must_use]
+    pub const fn is_indeterminate(&self) -> bool {
         self.value.is_none()
     }
 
+    #[must_use]
     pub fn progress_ratio(&self) -> f32 {
         self.value.map_or(0.0, |v| {
             if (self.max - self.min).abs() < f32::EPSILON {
@@ -60,6 +65,7 @@ impl ProgressBarState {
         })
     }
 
+    #[must_use]
     pub fn thickness(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => token_by_name("progress-bar-thickness-small"),
@@ -70,6 +76,7 @@ impl ProgressBarState {
         resolve_length_or(token, Theme::Light, scale, 4.0)
     }
 
+    #[must_use]
     pub fn min_width(&self, scale: Scale) -> f32 {
         resolve_length_or(
             token_by_name("progress-bar-minimum-width"),
@@ -79,6 +86,7 @@ impl ProgressBarState {
         )
     }
 
+    #[must_use]
     pub fn max_width(&self, scale: Scale) -> f32 {
         resolve_length_or(
             token_by_name("progress-bar-maximum-width"),
@@ -88,6 +96,7 @@ impl ProgressBarState {
         )
     }
 
+    #[must_use]
     pub fn track_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             token_by_name("gray-300"),
@@ -97,6 +106,7 @@ impl ProgressBarState {
         )
     }
 
+    #[must_use]
     pub fn fill_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             token_by_name("accent-background-color-default"),
@@ -106,7 +116,8 @@ impl ProgressBarState {
         )
     }
 
-    pub fn accesskit_role(&self) -> Role {
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
         Role::ProgressIndicator
     }
 }
@@ -136,6 +147,7 @@ impl Reducer for ProgressBar {
 use crate::view::{self, View};
 
 impl ProgressBarState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let w = 192.0_f32.clamp(
             self.min_width(scale),

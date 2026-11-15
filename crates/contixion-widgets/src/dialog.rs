@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DialogState {
     pub headline: String,
     pub open: bool,
@@ -24,6 +24,7 @@ impl Default for DialogState {
 }
 
 impl DialogState {
+    #[must_use]
     pub fn new(headline: impl Into<String>) -> Self {
         Self {
             headline: headline.into(),
@@ -31,6 +32,7 @@ impl DialogState {
         }
     }
 
+    #[must_use]
     pub fn min_width(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::AlertDialogMinimumWidth),
@@ -40,6 +42,7 @@ impl DialogState {
         )
     }
 
+    #[must_use]
     pub fn max_width(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::AlertDialogMaximumWidth),
@@ -49,6 +52,7 @@ impl DialogState {
         )
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorDefault),
@@ -58,12 +62,13 @@ impl DialogState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Dialog
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DialogAction {
     Dismiss,
     Open,
@@ -82,19 +87,19 @@ impl Reducer for Dialog {
                 if state.dismissable {
                     state.open = false;
                 }
-                Effect::none()
             }
             DialogAction::Open => {
                 state.open = true;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl DialogState {
+    #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
         if !self.open {
             return View::empty();
@@ -126,6 +131,7 @@ impl DialogState {
             .with_all(content)
     }
 
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with(theme, scale, Vec::new())
     }

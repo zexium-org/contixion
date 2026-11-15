@@ -12,6 +12,7 @@ pub struct SidenavItem {
 }
 
 impl SidenavItem {
+    #[must_use]
     pub fn new(label: impl Into<String>, value: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -20,7 +21,7 @@ impl SidenavItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SidenavState {
     pub items: Vec<SidenavItem>,
     pub selected_index: Option<usize>,
@@ -28,10 +29,12 @@ pub struct SidenavState {
 }
 
 impl SidenavState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn item_height(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ComponentHeight100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -39,6 +42,7 @@ impl SidenavState {
         }
     }
 
+    #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
         match resolve(TokenName::CornerRadius100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -46,6 +50,7 @@ impl SidenavState {
         }
     }
 
+    #[must_use]
     pub fn hover_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorHover),
@@ -55,7 +60,8 @@ impl SidenavState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Navigation
     }
 }
@@ -77,15 +83,16 @@ impl Reducer for Sidenav {
                 if !state.disabled {
                     state.selected_index = Some(idx);
                 }
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl SidenavState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(crate::common::Size::M, scale);
         let mut v = View::column().min_width(200.0).stretch();

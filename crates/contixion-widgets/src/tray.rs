@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrayState {
     pub open: bool,
 }
@@ -18,10 +18,12 @@ impl Default for TrayState {
 }
 
 impl TrayState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn top_to_content_area(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::TrayTopToContentArea),
@@ -34,6 +36,7 @@ impl TrayState {
         )
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralContentColorDefault),
@@ -43,12 +46,13 @@ impl TrayState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Dialog
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrayAction {
     Close,
     Open,
@@ -65,19 +69,19 @@ impl Reducer for Tray {
         match action {
             TrayAction::Close => {
                 state.open = false;
-                Effect::none()
             }
             TrayAction::Open => {
                 state.open = true;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl TrayState {
+    #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
         if !self.open {
             return View::empty();
@@ -90,6 +94,7 @@ impl TrayState {
             .with_all(content)
     }
 
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with(theme, scale, Vec::new())
     }

@@ -28,7 +28,7 @@ pub enum ButtonStaticColor {
     Black,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ButtonState {
     pub label: String,
     pub variant: ButtonVariant,
@@ -62,6 +62,7 @@ impl Default for ButtonState {
 }
 
 impl ButtonState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -69,6 +70,7 @@ impl ButtonState {
         }
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -79,6 +81,7 @@ impl ButtonState {
         resolve_length_or(Some(token), Theme::Light, scale, 32.0)
     }
 
+    #[must_use]
     pub fn font_size(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::FontSize75,
@@ -89,15 +92,18 @@ impl ButtonState {
         resolve_length_or(Some(token), Theme::Light, scale, 14.0)
     }
 
+    #[must_use]
     pub fn border_width(&self) -> f32 {
         let token = token_by_name("border-width-200");
         resolve_length_or(token, Theme::Light, Scale::Desktop, 2.0)
     }
 
+    #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
         self.height(scale) / 2.0
     }
 
+    #[must_use]
     pub fn min_width(&self, scale: Scale) -> f32 {
         let multiplier = resolve_length_or(
             token_by_name("button-minimum-width-multiplier"),
@@ -108,6 +114,7 @@ impl ButtonState {
         self.height(scale) * multiplier
     }
 
+    #[must_use]
     pub fn padding_inline(&self, scale: Scale) -> f32 {
         let bw = self.border_width();
         match self.size {
@@ -147,6 +154,7 @@ impl ButtonState {
         }
     }
 
+    #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.treatment == ButtonTreatment::Outline {
             return [0.0, 0.0, 0.0, 0.0];
@@ -205,6 +213,7 @@ impl ButtonState {
         )
     }
 
+    #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.treatment == ButtonTreatment::Fill {
             return [0.0, 0.0, 0.0, 0.0];
@@ -228,6 +237,7 @@ impl ButtonState {
         resolve_color_or(token_by_name(token_str), theme, scale, [0.5, 0.5, 0.5, 1.0])
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             return resolve_color_or(
@@ -254,7 +264,8 @@ impl ButtonState {
         resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0])
     }
 
-    pub fn accesskit_role(&self) -> Role {
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
         Role::Button
     }
 }
@@ -293,6 +304,7 @@ impl Reducer for Button {
 use crate::view::{self, View};
 
 impl ButtonState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = self.font_size(scale);
         let fg = self.content_color(theme, scale);

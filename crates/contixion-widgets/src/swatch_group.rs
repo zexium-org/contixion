@@ -1,4 +1,4 @@
-//! SwatchGroup ウィジェット。
+//! `SwatchGroup` ウィジェット。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -14,6 +14,7 @@ pub struct SwatchGroupItem {
 }
 
 impl SwatchGroupItem {
+    #[must_use]
     pub fn new(value: impl Into<String>, color: [f32; 4]) -> Self {
         Self {
             value: value.into(),
@@ -42,10 +43,12 @@ impl Default for SwatchGroupState {
 }
 
 impl SwatchGroupState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn swatch_size(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::SwatchSizeSmall,
@@ -58,6 +61,7 @@ impl SwatchGroupState {
         }
     }
 
+    #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::SwatchBorderColor),
@@ -67,7 +71,8 @@ impl SwatchGroupState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Group
     }
 }
@@ -90,15 +95,14 @@ impl Reducer for SwatchGroup {
                 if !state.disabled {
                     state.selected = Some(val);
                 }
-                Effect::none()
             }
             SwatchGroupAction::ClearSelection => {
                 if !state.disabled {
                     state.selected = None;
                 }
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
@@ -106,6 +110,7 @@ use crate::swatch::SwatchState;
 use crate::view::View;
 
 impl SwatchGroupState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         View::row().gap(8.0).with_all(self.items.iter().map(|item| {
             SwatchState {

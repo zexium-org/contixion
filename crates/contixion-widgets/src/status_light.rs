@@ -1,4 +1,4 @@
-//! StatusLight ウィジェット (SWC 準拠)。
+//! `StatusLight` ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
@@ -24,7 +24,7 @@ pub enum StatusLightVariant {
     Seafoam,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StatusLightState {
     pub label: String,
     pub variant: StatusLightVariant,
@@ -44,6 +44,7 @@ impl Default for StatusLightState {
 }
 
 impl StatusLightState {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -51,16 +52,19 @@ impl StatusLightState {
         }
     }
 
-    pub fn with_variant(mut self, variant: StatusLightVariant) -> Self {
+    #[must_use]
+    pub const fn with_variant(mut self, variant: StatusLightVariant) -> Self {
         self.variant = variant;
         self
     }
 
-    pub fn with_size(mut self, size: Size) -> Self {
+    #[must_use]
+    pub const fn with_size(mut self, size: Size) -> Self {
         self.size = size;
         self
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -71,6 +75,7 @@ impl StatusLightState {
         resolve_length_or(Some(token), Theme::Light, scale, 32.0)
     }
 
+    #[must_use]
     pub fn dot_size(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => token_by_name("status-light-dot-size-small"),
@@ -81,6 +86,7 @@ impl StatusLightState {
         resolve_length_or(token, Theme::Light, scale, 8.0)
     }
 
+    #[must_use]
     pub fn gap(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::TextToVisual75,
@@ -91,6 +97,7 @@ impl StatusLightState {
         resolve_length_or(Some(token), Theme::Light, scale, 8.0)
     }
 
+    #[must_use]
     pub fn dot_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             return resolve_color_or(
@@ -121,7 +128,8 @@ impl StatusLightState {
         resolve_color_or(token_by_name(token_str), theme, scale, [0.2, 0.6, 0.2, 1.0])
     }
 
-    pub fn accesskit_role(&self) -> Role {
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
         Role::Status
     }
 }
@@ -129,6 +137,7 @@ impl StatusLightState {
 use crate::view::{self, View};
 
 impl StatusLightState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         View::row()
             .min_height(self.height(scale))

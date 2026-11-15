@@ -6,7 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PickerState {
     pub selected_value: Option<String>,
     pub size: Size,
@@ -32,10 +32,12 @@ impl Default for PickerState {
 }
 
 impl PickerState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S => TokenName::ComponentHeight75,
@@ -56,6 +58,7 @@ impl PickerState {
         )
     }
 
+    #[must_use]
     pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -74,12 +77,13 @@ impl PickerState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::ComboBox
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PickerAction {
     Select(String),
     ToggleOpen,
@@ -103,31 +107,28 @@ impl Reducer for Picker {
             PickerAction::Select(val) => {
                 state.selected_value = Some(val);
                 state.open = false;
-                Effect::none()
             }
             PickerAction::ToggleOpen => {
                 state.open = !state.open;
-                Effect::none()
             }
             PickerAction::Hover(h) => {
                 state.hovered = h;
-                Effect::none()
             }
             PickerAction::Focus(f) => {
                 state.focused = f;
-                Effect::none()
             }
             PickerAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl PickerState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let style = view::FieldStyle {
             size: self.size,

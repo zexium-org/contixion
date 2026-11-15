@@ -1,10 +1,11 @@
-//! ColorWheel ウィジェット。
+//! `ColorWheel` ウィジェット。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::common::resolve_color_or;
+use crate::num::f32_u32;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorWheelState {
@@ -24,10 +25,12 @@ impl Default for ColorWheelState {
 }
 
 impl ColorWheelState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn width(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ColorWheelWidth, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -35,6 +38,7 @@ impl ColorWheelState {
         }
     }
 
+    #[must_use]
     pub fn area_margin(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ColorWheelColorAreaMargin, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -42,6 +46,7 @@ impl ColorWheelState {
         }
     }
 
+    #[must_use]
     pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
@@ -51,7 +56,8 @@ impl ColorWheelState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Slider
     }
 }
@@ -75,38 +81,38 @@ impl Reducer for ColorWheel {
                 if !state.disabled {
                     state.hue = h.rem_euclid(360.0);
                 }
-                Effect::none()
             }
             ColorWheelAction::SetFocused(f) => {
                 state.focused = f;
-                Effect::none()
             }
             ColorWheelAction::SetDisabled(d) => {
                 state.disabled = d;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 /// 色相 (度) から不透明な RGBA を返す。彩度・明度は最大。
+#[must_use]
 pub fn hue_color(hue: f32) -> [f32; 4] {
-    let h = hue.rem_euclid(360.0) / 60.0;
-    let x = 1.0 - (h % 2.0 - 1.0).abs();
-    let (r, g, b) = match h as u32 {
-        0 => (1.0, x, 0.0),
-        1 => (x, 1.0, 0.0),
-        2 => (0.0, 1.0, x),
-        3 => (0.0, x, 1.0),
-        4 => (x, 0.0, 1.0),
-        _ => (1.0, 0.0, x),
+    let sector = hue.rem_euclid(360.0) / 60.0;
+    let ramp = 1.0 - (sector % 2.0 - 1.0).abs();
+    let (r, g, b) = match f32_u32(sector) {
+        0 => (1.0, ramp, 0.0),
+        1 => (ramp, 1.0, 0.0),
+        2 => (0.0, 1.0, ramp),
+        3 => (0.0, ramp, 1.0),
+        4 => (ramp, 0.0, 1.0),
+        _ => (1.0, 0.0, ramp),
     };
     [r, g, b, 1.0]
 }
 
 impl ColorWheelState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         const DOTS: usize = 120;
         let d = self.width(scale);

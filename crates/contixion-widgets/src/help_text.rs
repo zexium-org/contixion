@@ -1,4 +1,4 @@
-//! HelpText ウィジェット (SWC 準拠)。
+//! `HelpText` ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -13,7 +13,7 @@ pub enum HelpTextVariant {
     Negative,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HelpTextState {
     pub text: String,
     pub variant: HelpTextVariant,
@@ -35,6 +35,7 @@ impl Default for HelpTextState {
 }
 
 impl HelpTextState {
+    #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
@@ -42,11 +43,13 @@ impl HelpTextState {
         }
     }
 
-    pub fn with_variant(mut self, variant: HelpTextVariant) -> Self {
+    #[must_use]
+    pub const fn with_variant(mut self, variant: HelpTextVariant) -> Self {
         self.variant = variant;
         self
     }
 
+    #[must_use]
     pub fn min_height(&self, scale: Scale) -> f32 {
         let tok = match self.size {
             Size::S | Size::M => TokenName::ComponentHeight75,
@@ -65,6 +68,7 @@ impl HelpTextState {
         )
     }
 
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
@@ -91,12 +95,13 @@ impl HelpTextState {
         }
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Paragraph
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HelpTextAction {
     SetText(String),
     SetVariant(HelpTextVariant),
@@ -114,23 +119,22 @@ impl Reducer for HelpText {
         match action {
             HelpTextAction::SetText(text) => {
                 state.text = text;
-                Effect::none()
             }
             HelpTextAction::SetVariant(v) => {
                 state.variant = v;
-                Effect::none()
             }
             HelpTextAction::SetDisabled(disabled) => {
                 state.disabled = disabled;
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl HelpTextState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(self.size, scale) - 2.0;
         let color = self.content_color(theme, scale);

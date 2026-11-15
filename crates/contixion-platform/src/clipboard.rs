@@ -229,8 +229,14 @@ mod tests {
     fn paste_of_empty_clipboard_changes_nothing() {
         let state = selected("ab", 0, 2);
         let mut clipboard = Memory(Some("\u{7}".into()));
-        assert!(run_command(ClipboardCommand::Paste, &state, &mut clipboard).is_empty());
-        assert!(run_command(ClipboardCommand::Paste, &state, &mut Memory::default()).is_empty());
+        assert_eq!(
+            run_command(ClipboardCommand::Paste, &state, &mut clipboard),
+            Vec::new()
+        );
+        assert_eq!(
+            run_command(ClipboardCommand::Paste, &state, &mut Memory::default()),
+            Vec::new()
+        );
     }
 
     #[test]
@@ -246,7 +252,7 @@ mod tests {
             ClipboardCommand::Cut,
             ClipboardCommand::Paste,
         ] {
-            assert!(run_command(command, &state, &mut clipboard).is_empty());
+            assert_eq!(run_command(command, &state, &mut clipboard), Vec::new());
         }
         assert_eq!(clipboard.0.as_deref(), Some("v"));
     }

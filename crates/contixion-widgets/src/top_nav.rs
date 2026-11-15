@@ -1,4 +1,4 @@
-//! TopNav ウィジェット。
+//! `TopNav` ウィジェット。
 
 use crate::common::resolve_color_or;
 use accesskit::Role;
@@ -12,6 +12,7 @@ pub struct TopNavItem {
 }
 
 impl TopNavItem {
+    #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -19,6 +20,7 @@ impl TopNavItem {
         }
     }
 
+    #[must_use]
     pub fn with_href(label: impl Into<String>, href: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -27,7 +29,7 @@ impl TopNavItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TopNavState {
     pub items: Vec<TopNavItem>,
     pub selected_index: Option<usize>,
@@ -35,10 +37,12 @@ pub struct TopNavState {
 }
 
 impl TopNavState {
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
+    #[must_use]
     pub fn item_height(&self, scale: Scale) -> f32 {
         match resolve(TokenName::TabItemHeightMedium, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -46,6 +50,7 @@ impl TopNavState {
         }
     }
 
+    #[must_use]
     pub fn indicator_thickness(&self, scale: Scale) -> f32 {
         match resolve(
             TokenName::TabSelectionIndicatorThickness,
@@ -57,6 +62,7 @@ impl TopNavState {
         }
     }
 
+    #[must_use]
     pub fn accent_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::AccentContentColorDefault),
@@ -66,7 +72,8 @@ impl TopNavState {
         )
     }
 
-    pub fn role(&self) -> Role {
+    #[must_use]
+    pub const fn role(&self) -> Role {
         Role::Navigation
     }
 }
@@ -86,15 +93,16 @@ impl Reducer for TopNav {
         match action {
             TopNavAction::Select(idx) => {
                 state.selected_index = Some(idx);
-                Effect::none()
             }
         }
+        Effect::none()
     }
 }
 
 use crate::view::{self, View};
 
 impl TopNavState {
+    #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(crate::common::Size::M, scale);
         let accent = self.accent_color(theme, scale);

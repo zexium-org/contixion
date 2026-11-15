@@ -82,7 +82,7 @@ impl ButtonState {
     }
 
     #[must_use]
-    pub fn font_size(&self, scale: Scale) -> f32 {
+    pub(crate) fn font_size(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::FontSize75,
             Size::M => TokenName::FontSize100,
@@ -115,7 +115,7 @@ impl ButtonState {
     }
 
     #[must_use]
-    pub fn padding_inline(&self, scale: Scale) -> f32 {
+    pub(crate) fn padding_inline(&self, scale: Scale) -> f32 {
         let bw = self.border_width();
         match self.size {
             Size::S => resolve_length_or(

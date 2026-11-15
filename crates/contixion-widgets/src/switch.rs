@@ -104,7 +104,7 @@ impl SwitchState {
     }
 
     #[must_use]
-    pub fn label_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn label_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),
@@ -123,7 +123,7 @@ impl SwitchState {
     }
 
     #[must_use]
-    pub fn track_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn track_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),

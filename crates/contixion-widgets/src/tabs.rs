@@ -62,7 +62,7 @@ impl TabsState {
     }
 
     #[must_use]
-    pub fn accent_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn accent_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::AccentContentColorDefault),
             theme,
@@ -108,7 +108,7 @@ impl TabsState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(crate::common::Size::M, scale);
-        let accent = self.accent_color(theme, scale);
+        let accent = Self::accent_color(theme, scale);
         let thickness = self.indicator_thickness(scale);
         let mut list = if self.vertical {
             View::column()

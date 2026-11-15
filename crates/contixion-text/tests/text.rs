@@ -1,4 +1,5 @@
-use contixion_text::{FontSystem, Scene, ShapedLine, Shaper, TextStyle, sample};
+use contixion_fixtures::mixed_lines;
+use contixion_text::{FontSystem, Scene, ShapedLine, Shaper, TextStyle};
 
 const CLIP: [f32; 4] = [0.0, 0.0, 4096.0, 4096.0];
 const WHITE: [f32; 4] = [1.0; 4];
@@ -183,7 +184,7 @@ fn mixed_sample_lines_shape_without_notdef() {
     let mut shaper = Shaper::new();
     let st = style(12.0);
     let mut missing = 0usize;
-    for text in sample::mixed_lines(50) {
+    for text in mixed_lines(50) {
         let line = shaper.shape(&mut fonts, &text, &st).unwrap();
         missing += line.glyphs.iter().filter(|g| g.glyph == 0).count();
     }

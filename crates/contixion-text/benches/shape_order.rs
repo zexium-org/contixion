@@ -10,7 +10,8 @@ use std::hint::black_box;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
 
-use contixion_text::{FontSystem, Shaper, TextStyle, sample};
+use contixion_fixtures::mixed_lines;
+use contixion_text::{FontSystem, Shaper, TextStyle};
 
 const LINES: usize = 1000;
 
@@ -222,7 +223,7 @@ fn main() {
         size: 12.0,
         ..TextStyle::default()
     };
-    let texts = sample::mixed_lines(LINES);
+    let texts = mixed_lines(LINES);
 
     if mode != "all" {
         let v = *VARIANTS

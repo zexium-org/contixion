@@ -14,4 +14,6 @@ mod renderer;
 
 pub use context::{Gpu, GpuError};
 pub use present::Presenter;
-pub use renderer::{DrawCmd, Frame, Renderer, STAGES, interleave};
+pub use renderer::Renderer;
+#[cfg(feature = "test")]
+pub use renderer::{DrawCmd, STAGES, interleave};

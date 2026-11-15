@@ -19,14 +19,6 @@ impl BreadcrumbItem {
             href: None,
         }
     }
-
-    #[must_use]
-    pub fn with_href(label: impl Into<String>, href: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            href: Some(href.into()),
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

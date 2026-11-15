@@ -731,6 +731,7 @@ version = "0.1.0"
 dependencies = [
  "contixion-core",
  "contixion-gpu",
+ "contixion-input",
  "contixion-layout",
  "contixion-macros",
  "contixion-platform",
@@ -763,10 +764,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "contixion-fixtures"
+version = "0.1.0"
+dependencies = [
+ "contixion-text",
+]
+
+[[package]]
 name = "contixion-gpu"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "contixion-fixtures",
+ "contixion-gpu",
  "contixion-layout",
  "contixion-text",
  "criterion",
@@ -781,6 +791,14 @@ name = "contixion-icons"
 version = "0.1.0"
 dependencies = [
  "roxmltree",
+]
+
+[[package]]
+name = "contixion-input"
+version = "0.1.0"
+dependencies = [
+ "contixion-core",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -809,6 +827,7 @@ dependencies = [
  "accesskit_winit",
  "arboard",
  "contixion-core",
+ "contixion-input",
  "raw-window-handle",
  "thiserror 2.0.21",
  "unicode-segmentation",
@@ -828,8 +847,8 @@ dependencies = [
 name = "contixion-text"
 version = "0.1.0"
 dependencies = [
+ "contixion-fixtures",
  "contixion-icons",
- "contixion-text",
  "fontique",
  "harfrust",
  "swash",
@@ -853,8 +872,8 @@ version = "0.1.0"
 dependencies = [
  "accesskit",
  "contixion-core",
+ "contixion-input",
  "contixion-layout",
- "contixion-platform",
  "contixion-tokens",
 ]
 

@@ -16,9 +16,6 @@ mod num;
 mod scene;
 mod shape;
 
-#[cfg(feature = "sample")]
-pub mod sample;
-
 pub use fonts::{FontError, FontId, FontSystem};
 pub use scene::{Atlas, GlyphInstance, Scene, SceneError};
 pub use shape::{ShapedGlyph, ShapedLine, Shaper, TextError, TextStyle};

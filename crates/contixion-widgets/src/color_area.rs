@@ -2,9 +2,9 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
+use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
-use crate::common::resolve_color_or;
+use crate::common::{resolve_color_or, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorAreaState {
@@ -56,7 +56,7 @@ impl ColorAreaState {
     }
 
     #[must_use]
-    pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn focus_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
             theme,
@@ -110,7 +110,7 @@ impl ColorAreaState {
     #[must_use]
     pub fn view_with_hue(&self, theme: Theme, scale: Scale, hue: f32) -> View {
         let (w, h) = (self.width(scale), self.height(scale));
-        let r = view::token_len("corner-radius-100", scale, 8.0);
+        let r = resolve_length_or(token_by_name("corner-radius-100"), Theme::Light, scale, 8.0);
         let handle = 16.0;
         let layer = || View::boxed().size(w, h).radius(r);
         let white = view::white(theme, scale);
@@ -131,7 +131,7 @@ impl ColorAreaState {
                     .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0),
             );
         if self.focused {
-            v = v.border(2.0, self.focus_color(theme, scale));
+            v = v.border(2.0, Self::focus_color(theme, scale));
         }
         v
     }

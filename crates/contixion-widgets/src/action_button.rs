@@ -50,12 +50,6 @@ impl ActionButtonState {
     }
 
     #[must_use]
-    pub fn with_icon(mut self, icon: impl Into<String>) -> Self {
-        self.icon = Some(icon.into());
-        self
-    }
-
-    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => TokenName::ComponentHeight75,

@@ -49,7 +49,7 @@ impl ColorSliderState {
     }
 
     #[must_use]
-    pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn focus_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
             theme,
@@ -186,7 +186,7 @@ impl ColorSliderState {
         };
         let v = track.with(handle);
         if self.focused {
-            v.border(2.0, self.focus_color(theme, scale))
+            v.border(2.0, Self::focus_color(theme, scale))
         } else {
             v
         }

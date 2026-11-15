@@ -106,7 +106,7 @@ impl CheckboxState {
     }
 
     #[must_use]
-    pub fn box_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn box_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),

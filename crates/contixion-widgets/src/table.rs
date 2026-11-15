@@ -1,6 +1,5 @@
 //! Table ウィジェット。
 
-use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
@@ -63,16 +62,6 @@ impl TableState {
             Some(TokenValue::Length(v)) => v,
             _ => 1.0,
         }
-    }
-
-    #[must_use]
-    pub fn row_hover_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        resolve_color_or(
-            Some(TokenName::TableRowHoverColor),
-            theme,
-            scale,
-            [0.07, 0.07, 0.07, 1.0],
-        )
     }
 
     #[must_use]

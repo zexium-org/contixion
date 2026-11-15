@@ -97,7 +97,7 @@ impl ProgressBarState {
     }
 
     #[must_use]
-    pub fn track_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn track_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             token_by_name("gray-300"),
             theme,
@@ -107,7 +107,7 @@ impl ProgressBarState {
     }
 
     #[must_use]
-    pub fn fill_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn fill_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             token_by_name("accent-background-color-default"),
             theme,
@@ -176,12 +176,12 @@ impl ProgressBarState {
             View::boxed()
                 .height(t)
                 .radius(t / 2.0)
-                .fill(self.track_color(theme, scale))
+                .fill(Self::track_color(theme, scale))
                 .with(
                     View::boxed()
                         .size(w * ratio, t)
                         .radius(t / 2.0)
-                        .fill(self.fill_color(theme, scale)),
+                        .fill(Self::fill_color(theme, scale)),
                 ),
         )
     }

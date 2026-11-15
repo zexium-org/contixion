@@ -51,14 +51,16 @@ contixion/
     contixion-layout      UI ツリー, レイアウト入力 (GPU バッファ形式), CPU 参照実装
     contixion-gpu         wgpu, Compute Shader, 描画パイプライン
     contixion-text        システムフォント解決, シェーピング, グリフ
-    contixion-platform    ウィンドウ, 入力, IME, AccessKit 接続
+    contixion-input       入力型, 1 行テキスト入力 (ウィンドウ系の依存なし)
+    contixion-platform    ウィンドウ, IME, AccessKit 接続
     contixion-tokens      トークン (生成コード)
     contixion-widgets     SWC 準拠ウィジェット
     contixion-conformance 仕様表の読み込みと検証 (公開しない)
+    contixion-fixtures    tests と benches の共有データ (公開しない)
     contixion             上記の再エクスポート
 ```
 
-- 依存方向: `widgets → {core, layout, text, tokens}`、`gpu → {layout, text}`、`platform → core`、`runtime → core`。`core` と `macros` は互いに依存しない (`macros` の dev 依存に `core`)。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
+- 依存方向: `widgets → {core, input, layout, text, tokens}`、`gpu → {layout, text}`、`input → core`、`platform → input`、`runtime → core`。`core` と `macros` は互いに依存しない (`macros` の dev 依存に `core`)。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
 
 ## 5. 実行モデル
 
@@ -286,11 +288,12 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 | クレート | 追加 | 件数 |
 |---|---|---|
 | core | `Store::with_waker` (Effect が Action を返すたびに起床関数を呼ぶ) | テスト 1 |
-| platform | `input` (入力型, winit 変換), `text_input` (`TextInput` Reducer, `Composition`), `accessibility` (AccessKit ツリー, スクリーンリーダー要求の変換), `window` (イベントループ, `Waker`, `Handler`, 再描画時刻 `deadline`), `clipboard` (コピー・切り取り・貼り付け, arboard), `blink` (カーソル点滅) | テスト 47 |
+| input | `input` (入力型), `text_input` (`TextInput` Reducer, `Composition`) | (platform から移動、テスト数は platform に含む) |
+| platform | `input` (winit 変換), `accessibility` (AccessKit ツリー, スクリーンリーダー要求の変換), `window` (イベントループ, `Waker`, `Handler`, 再描画時刻 `deadline`), `clipboard` (コピー・切り取り・貼り付け, arboard), `blink` (カーソル点滅) | テスト 47 |
 | gpu | `Presenter` (Surface への転送), `Gpu::request_with_surface`, `Renderer::target_view` | 実 Surface の自動テストなし |
 | contixion | `examples/textfield.rs` (`required-features = ["gpu", "platform"]`) | 手動確認 |
 
-- 依存方向は §4 のとおり。`platform` は `core` のみに依存する。`Window` が `HasWindowHandle` と `HasDisplayHandle` を実装し、`Gpu::request_with_surface` が `wgpu::SurfaceTarget` として受け取る。
+- 依存方向は §4 のとおり。`platform` は `input` に依存し、`widgets` は `platform` に依存しない。`Window` が `HasWindowHandle` と `HasDisplayHandle` を実装し、`Gpu::request_with_surface` が `wgpu::SurfaceTarget` として受け取る。
 - `TextInput` の規則: カーソル移動と削除は書記素クラスタ単位。`Commit` は選択範囲を置換する。空の `Commit` は選択範囲を削除しない。プリエディット中は IME 以外の Action を無視する。`Ime::Disabled` はプリエディットを破棄する。
 - AccessKit 0.25 は `word_lengths` を持たず `word_starts` (`u8`) を持つ。255 文字を超える単語境界は出力しない。
 - クリップボード: `command` + C / X / V。貼り付けは改行を空白へ、他の制御文字を削除する。プリエディット中と選択なしの切り取りは何もしない。OS 実装は `arboard` (Linux は x11 と wayland-data-control)。

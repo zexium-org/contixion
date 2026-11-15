@@ -2,7 +2,7 @@ use crate::Effect;
 
 /// `State` の変更経路。`Action` の型は enum を想定する。
 pub trait Reducer {
-    type State: Clone + PartialEq;
+    type State;
     type Action: Send + 'static;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action>;
@@ -92,7 +92,6 @@ impl<PS, PA, C: Reducer> Scope<PS, PA, C> {
 impl<PS, PA, C> Reducer for Scope<PS, PA, C>
 where
     C: Reducer,
-    PS: Clone + PartialEq,
     PA: Send + 'static,
 {
     type State = PS;

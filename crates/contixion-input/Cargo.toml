@@ -1,0 +1,14 @@
+[package]
+name = "contixion-input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "contixion 入力 (入力型、1 行テキスト入力の Reducer)"
+
+[dependencies]
+contixion-core.workspace = true
+unicode-segmentation.workspace = true

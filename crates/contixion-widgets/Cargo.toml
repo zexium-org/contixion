@@ -13,5 +13,5 @@ description = "contixion ウィジェット (SWC 準拠)"
 accesskit.workspace = true
 contixion-core.workspace = true
 contixion-layout.workspace = true
-contixion-platform.workspace = true
+contixion-input.workspace = true
 contixion-tokens.workspace = true

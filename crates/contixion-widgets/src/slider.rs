@@ -2,7 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName};
+use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::num::f64_f32;
@@ -88,7 +88,7 @@ impl SliderState {
     }
 
     #[must_use]
-    pub fn label_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn label_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),
@@ -165,7 +165,12 @@ impl SliderState {
         const WIDTH: f32 = 192.0;
         let hs = self.handle_size(scale);
         let ch = self.control_height(scale).max(hs);
-        let t = view::token_len("slider-track-thickness", scale, 4.0);
+        let t = resolve_length_or(
+            token_by_name("slider-track-thickness"),
+            Theme::Light,
+            scale,
+            4.0,
+        );
         let span = self.max - self.min;
         let ratio = if span > 0.0 {
             f64_f32(((self.value - self.min) / span).clamp(0.0, 1.0))

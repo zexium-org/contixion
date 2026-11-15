@@ -1,6 +1,6 @@
 //! ウィジェットの描画記述。
 //!
-//! ウィジェットは `View` を返す。ホストは `View::attach` でノードを `TreeBuilder` へ追加し、
+//! ウィジェットは `View` を返す。ホストは `View::build` で `Tree` を構築し、
 //! 返された `Placed` の矩形 (レイアウト結果) にテキストを描く。
 
 use crate::num::{f32_usize, usize_f32};
@@ -14,7 +14,7 @@ use crate::common::{Size, resolve_color_or, resolve_length_or};
 pub const CLEAR: [f32; 4] = [0.0; 4];
 
 /// オーバーレイ系ウィジェットのプレビュー寸法 (論理 px)。
-pub const PREVIEW: [f32; 2] = [240.0, 140.0];
+pub(crate) const PREVIEW: [f32; 2] = [240.0, 140.0];
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextRun {
@@ -131,7 +131,7 @@ impl View {
     }
 
     #[must_use]
-    pub const fn min_size(self, w: f32, h: f32) -> Self {
+    pub(crate) const fn min_size(self, w: f32, h: f32) -> Self {
         self.min_width(w).min_height(h)
     }
 
@@ -219,7 +219,7 @@ impl View {
 
     /// [左上, 右上, 右下, 左下]。
     #[must_use]
-    pub const fn radii(mut self, r: [f32; 4]) -> Self {
+    pub(crate) const fn radii(mut self, r: [f32; 4]) -> Self {
         self.paint.corner_radius = r;
         self
     }
@@ -246,12 +246,6 @@ impl View {
     }
 
     #[must_use]
-    pub const fn align_end(mut self) -> Self {
-        self.layout.align = Align::End as u32;
-        self
-    }
-
-    #[must_use]
     pub const fn stretch(mut self) -> Self {
         self.layout.align = Align::Stretch as u32;
         self
@@ -264,13 +258,13 @@ impl View {
     }
 
     #[must_use]
-    pub const fn justify_end(mut self) -> Self {
+    pub(crate) const fn justify_end(mut self) -> Self {
         self.layout.justify = Justify::End as u32;
         self
     }
 
     #[must_use]
-    pub const fn between(mut self) -> Self {
+    pub(crate) const fn between(mut self) -> Self {
         self.layout.justify = Justify::SpaceBetween as u32;
         self
     }
@@ -326,7 +320,7 @@ impl View {
 
     /// ノードを `parent` の子として追加する。テキストを持つノードは `measure` の値で
     /// 未指定 (`AUTO`) の寸法を決め、`placed` へ記録する。
-    pub fn attach(
+    pub(crate) fn attach(
         &self,
         tree: &mut TreeBuilder,
         parent: NodeId,
@@ -370,22 +364,6 @@ impl View {
     }
 }
 
-#[must_use]
-pub fn token_len(name: &str, scale: Scale, fallback: f32) -> f32 {
-    resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
-}
-
-/// テーマごとに値が異なる数値トークン (不透明度など)。
-#[must_use]
-pub fn token_number(name: &str, theme: Theme, scale: Scale, fallback: f32) -> f32 {
-    resolve_length_or(token_by_name(name), theme, scale, fallback)
-}
-
-#[must_use]
-pub fn token_color(name: &str, theme: Theme, scale: Scale, fallback: [f32; 4]) -> [f32; 4] {
-    resolve_color_or(token_by_name(name), theme, scale, fallback)
-}
-
 /// `Size` に対応するフォントサイズ。
 #[must_use]
 pub fn font(size: Size, scale: Scale) -> f32 {
@@ -395,21 +373,21 @@ pub fn font(size: Size, scale: Scale) -> f32 {
         Size::L => ("font-size-200", 16.0),
         Size::XL => ("font-size-300", 18.0),
     };
-    token_len(name, scale, fallback)
+    resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
 }
 
 #[must_use]
 pub fn content_color(theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
     if disabled {
-        token_color(
-            "disabled-content-color",
+        resolve_color_or(
+            token_by_name("disabled-content-color"),
             theme,
             scale,
             [0.55, 0.55, 0.55, 1.0],
         )
     } else {
-        token_color(
-            "neutral-content-color-default",
+        resolve_color_or(
+            token_by_name("neutral-content-color-default"),
             theme,
             scale,
             [0.15, 0.15, 0.15, 1.0],
@@ -418,9 +396,9 @@ pub fn content_color(theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
 }
 
 #[must_use]
-pub fn subdued_color(theme: Theme, scale: Scale) -> [f32; 4] {
-    token_color(
-        "neutral-subdued-content-color-default",
+pub(crate) fn subdued_color(theme: Theme, scale: Scale) -> [f32; 4] {
+    resolve_color_or(
+        token_by_name("neutral-subdued-content-color-default"),
         theme,
         scale,
         [0.4, 0.4, 0.4, 1.0],
@@ -428,18 +406,28 @@ pub fn subdued_color(theme: Theme, scale: Scale) -> [f32; 4] {
 }
 
 #[must_use]
-pub fn accent_color(theme: Theme, scale: Scale) -> [f32; 4] {
-    token_color("accent-color-900", theme, scale, [0.35, 0.3, 0.95, 1.0])
+pub(crate) fn accent_color(theme: Theme, scale: Scale) -> [f32; 4] {
+    resolve_color_or(
+        token_by_name("accent-color-900"),
+        theme,
+        scale,
+        [0.35, 0.3, 0.95, 1.0],
+    )
 }
 
 #[must_use]
 pub fn gray(step: u32, theme: Theme, scale: Scale) -> [f32; 4] {
-    token_color(&format!("gray-{step}"), theme, scale, [0.5, 0.5, 0.5, 1.0])
+    resolve_color_or(
+        token_by_name(&format!("gray-{step}")),
+        theme,
+        scale,
+        [0.5, 0.5, 0.5, 1.0],
+    )
 }
 
 #[must_use]
-pub fn white(theme: Theme, scale: Scale) -> [f32; 4] {
-    token_color("white", theme, scale, [1.0; 4])
+pub(crate) fn white(theme: Theme, scale: Scale) -> [f32; 4] {
+    resolve_color_or(token_by_name("white"), theme, scale, [1.0; 4])
 }
 
 #[must_use]
@@ -448,7 +436,7 @@ pub fn disc(d: f32, color: [f32; 4]) -> View {
 }
 
 #[must_use]
-pub fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
+pub(crate) fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
     View::boxed()
         .size(d, d)
         .radius(d / 2.0)
@@ -464,7 +452,7 @@ pub enum Direction {
 
 /// 底辺 `size` の二等辺三角形。フォントに依存しないよう、細い棒を積んで描く。
 #[must_use]
-pub fn triangle(direction: Direction, size: f32, color: [f32; 4]) -> View {
+pub(crate) fn triangle(direction: Direction, size: f32, color: [f32; 4]) -> View {
     let steps = f32_usize((size / 2.0).ceil().max(1.0));
     let thickness = size / 2.0 / usize_f32(steps);
     let bars = (0..steps).map(|i| {
@@ -494,7 +482,7 @@ pub fn glyph(d: f32, color: [f32; 4]) -> View {
 /// 一辺 `box_d` の正方形内で、中心から `radius` の円周上、上から時計回りに `turn` 周の位置へ
 /// 直径 `dot` の `v` を置く。
 #[must_use]
-pub fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View {
+pub(crate) fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View {
     let theta = turn * std::f32::consts::TAU;
     v.at(
         radius.mul_add(theta.sin(), box_d / 2.0) - dot / 2.0,
@@ -503,7 +491,7 @@ pub fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View 
 }
 
 /// 円周上の `from` 周から `from + sweep` 周まで、直径 `dot` の点を `count + 1` 個置く。
-pub fn arc_dots(
+pub(crate) fn arc_dots(
     box_d: f32,
     radius: f32,
     dot: f32,
@@ -524,17 +512,22 @@ pub fn arc_dots(
 #[must_use]
 pub fn surface(theme: Theme, scale: Scale) -> View {
     View::column()
-        .fill(token_color(
-            "background-layer-2-color",
+        .fill(resolve_color_or(
+            token_by_name("background-layer-2-color"),
             theme,
             scale,
             [1.0; 4],
         ))
         .border(
-            token_len("border-width-100", scale, 1.0),
+            resolve_length_or(token_by_name("border-width-100"), Theme::Light, scale, 1.0),
             gray(300, theme, scale),
         )
-        .radius(token_len("corner-radius-100", scale, 8.0))
+        .radius(resolve_length_or(
+            token_by_name("corner-radius-100"),
+            Theme::Light,
+            scale,
+            8.0,
+        ))
         .shadow([0.0, 0.0, 0.0, 0.2], [0.0, 2.0], 8.0, 0.0)
 }
 
@@ -565,23 +558,28 @@ pub fn field(theme: Theme, scale: Scale, s: &FieldStyle) -> View {
     } else {
         ("gray-500", 1.0)
     };
-    let border = token_color(border_name, theme, scale, [0.5, 0.5, 0.5, 1.0]);
+    let border = resolve_color_or(
+        token_by_name(border_name),
+        theme,
+        scale,
+        [0.5, 0.5, 0.5, 1.0],
+    );
     let fill = if s.quiet {
         CLEAR
     } else if s.disabled {
-        token_color(
-            "disabled-background-color",
+        resolve_color_or(
+            token_by_name("disabled-background-color"),
             theme,
             scale,
             [0.9, 0.9, 0.9, 1.0],
         )
     } else {
-        token_color("gray-50", theme, scale, [1.0; 4])
+        resolve_color_or(token_by_name("gray-50"), theme, scale, [1.0; 4])
     };
     let radius = if s.pill {
         s.height / 2.0
     } else {
-        token_len("corner-radius-100", scale, 8.0)
+        resolve_length_or(token_by_name("corner-radius-100"), Theme::Light, scale, 8.0)
     };
     View::row()
         .height(s.height)
@@ -596,7 +594,7 @@ pub fn field(theme: Theme, scale: Scale, s: &FieldStyle) -> View {
 
 /// 入力欄の文字。空なら `placeholder` を薄い色で返す。
 #[must_use]
-pub fn field_text(
+pub(crate) fn field_text(
     value: &str,
     placeholder: &str,
     size: Size,

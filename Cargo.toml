@@ -4,9 +4,11 @@ members = [
   "crates/contixion",
   "crates/contixion-core",
   "crates/contixion-icons",
+  "crates/contixion-input",
   "crates/contixion-macros",
   "crates/contixion-runtime",
   "crates/contixion-layout",
+  "crates/contixion-fixtures",
   "crates/contixion-gpu",
   "crates/contixion-text",
   "crates/contixion-platform",
@@ -27,9 +29,11 @@ categories = ["gui", "graphics"]
 [workspace.dependencies]
 contixion-core = { path = "crates/contixion-core" }
 contixion-icons = { path = "crates/contixion-icons" }
+contixion-input = { path = "crates/contixion-input" }
 contixion-macros = { path = "crates/contixion-macros" }
 contixion-runtime = { path = "crates/contixion-runtime" }
 contixion-layout = { path = "crates/contixion-layout" }
+contixion-fixtures = { path = "crates/contixion-fixtures" }
 contixion-gpu = { path = "crates/contixion-gpu" }
 contixion-text = { path = "crates/contixion-text" }
 contixion-platform = { path = "crates/contixion-platform" }

@@ -11,6 +11,7 @@ description = "Rust 製 GUI クレート (Spectrum Web Components 仕様準拠)"
 
 [dependencies]
 contixion-core.workspace = true
+contixion-input.workspace = true
 contixion-layout.workspace = true
 contixion-macros.workspace = true
 contixion-runtime.workspace = true

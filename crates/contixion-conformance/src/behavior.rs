@@ -1,0 +1,769 @@
+//! 挙動テスト。仕様表の操作列をウィジェットの Reducer へ適用し、状態を照合する。
+
+use contixion_core::Reducer;
+use contixion_widgets::{
+    Accordion, AccordionAction, AccordionState, ActionButton, ActionButtonAction,
+    ActionButtonState, Avatar, AvatarAction, AvatarState, Breadcrumbs, BreadcrumbsAction,
+    BreadcrumbsState, Button, ButtonAction, ButtonState, Card, CardAction, CardState, Checkbox,
+    CheckboxAction, CheckboxState, ColorArea, ColorAreaAction, ColorAreaState, ColorField,
+    ColorFieldAction, ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState,
+    ColorWheel, ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, Dialog,
+    DialogAction, DialogState, Link, LinkAction, LinkState, Menu, MenuAction, MenuState,
+    NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Picker,
+    PickerAction, PickerState, Popover, PopoverAction, PopoverState, ProgressBar,
+    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
+    Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Sidenav, SidenavAction,
+    SidenavState, Slider, SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState,
+    Swatch, SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupState, SwatchState, Switch,
+    SwitchAction, SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState,
+    TextField, TextFieldAction, TextFieldState, Toast, ToastAction, ToastState, Tooltip,
+    TooltipAction, TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState,
+};
+
+use crate::schema::{BehaviorFailure, BehaviorTest, Spec};
+
+fn behavior_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut btn = Button;
+    let mut state = ButtonState::new("Test");
+    if let Some(d) = b.initial.get("disabled")
+        && d == "true"
+    {
+        state.disabled = true;
+    }
+
+    for action_str in &b.sequence {
+        match action_str.as_str() {
+            "SetHovered(true)" => {
+                btn.reduce(&mut state, ButtonAction::SetHovered(true));
+            }
+            "SetHovered(false)" => {
+                btn.reduce(&mut state, ButtonAction::SetHovered(false));
+            }
+            "SetActive(true)" => {
+                btn.reduce(&mut state, ButtonAction::SetActive(true));
+            }
+            "SetActive(false)" => {
+                btn.reduce(&mut state, ButtonAction::SetActive(false));
+            }
+            "Click" => {
+                btn.reduce(&mut state, ButtonAction::Click);
+            }
+            _ => {}
+        }
+    }
+
+    for exp in &b.expected {
+        if exp == "hovered=true" && !state.hovered {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: hovered=true, 実際: false".to_string(),
+            });
+        }
+        if exp == "hovered=false" && state.hovered {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: hovered=false, 実際: true".to_string(),
+            });
+        }
+        if exp == "active=false" && state.active {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: active=false, 実際: true".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_action_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut ab = ActionButton;
+    let mut state = ActionButtonState::new();
+    for action_str in &b.sequence {
+        if action_str == "ToggleSelected" {
+            ab.reduce(&mut state, ActionButtonAction::ToggleSelected);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected=true" && !state.selected {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: selected=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_link(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut link = Link;
+    let mut state = LinkState::new("Test", "/");
+    for action_str in &b.sequence {
+        if action_str == "SetHovered(true)" {
+            link.reduce(&mut state, LinkAction::SetHovered(true));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "hovered=true" && !state.hovered {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: hovered=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_progress_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut pb = ProgressBar;
+    let mut state = ProgressBarState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetValue(Some(0.75))" {
+            pb.reduce(&mut state, ProgressBarAction::SetValue(Some(0.75)));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "value=0.75" && state.value != Some(0.75) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: value=0.75, 実際: {:?}", state.value),
+            });
+        }
+    }
+}
+
+fn behavior_progress_circle(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut pc = ProgressCircle;
+    let mut state = ProgressCircleState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetValue(Some(0.5))" {
+            pc.reduce(&mut state, ProgressCircleAction::SetValue(Some(0.5)));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "value=0.5" && state.value != Some(0.5) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: value=0.5, 実際: {:?}", state.value),
+            });
+        }
+    }
+}
+
+fn behavior_checkbox(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut cb = Checkbox;
+    let mut state = CheckboxState::new("Test");
+    for action_str in &b.sequence {
+        if action_str == "Toggle" {
+            cb.reduce(&mut state, CheckboxAction::Toggle);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "checked=true" && !state.checked {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: checked=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_radio(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut radio = Radio;
+    let mut state = RadioState::new("Test");
+    for action_str in &b.sequence {
+        if action_str == "Select" {
+            radio.reduce(&mut state, RadioAction::Select);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "checked=true" && !state.checked {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: checked=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_switch(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut sw = Switch;
+    let mut state = SwitchState::new("Test");
+    for action_str in &b.sequence {
+        if action_str == "Toggle" {
+            sw.reduce(&mut state, SwitchAction::Toggle);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "checked=true" && !state.checked {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: checked=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut sl = Slider;
+    let mut state = SliderState::new("Test");
+    for action_str in &b.sequence {
+        if action_str == "StepUp" {
+            sl.reduce(&mut state, SliderAction::StepUp);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "value=1.0" && (state.value - 1.0).abs() > 0.001 {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: value=1.0, 実際: {}", state.value),
+            });
+        }
+    }
+}
+
+fn behavior_text_field(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut tf = TextField;
+    let mut state = TextFieldState::new("");
+    for action_str in &b.sequence {
+        if action_str == "SetText(hello)" {
+            tf.reduce(&mut state, TextFieldAction::SetText("hello".to_string()));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "text=hello" && state.input.text != "hello" {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: text=hello, 実際: {}", state.input.text),
+            });
+        }
+    }
+}
+
+fn behavior_search(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut s = Search;
+    let mut state = SearchState::new("");
+    for action_str in &b.sequence {
+        if action_str == "SetText(test)" {
+            s.reduce(&mut state, SearchAction::SetText("test".to_string()));
+        } else if action_str == "Clear" {
+            s.reduce(&mut state, SearchAction::Clear);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "text=" && !state.input.text.is_empty() {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: text=, 実際: {}", state.input.text),
+            });
+        }
+    }
+}
+
+fn behavior_number_field(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut nf = NumberField;
+    let mut state = NumberFieldState::new(Some(0.0));
+    for action_str in &b.sequence {
+        if action_str == "StepUp" {
+            nf.reduce(&mut state, NumberFieldAction::StepUp);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "value=1.0" && state.value != Some(1.0) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: value=1.0, 実際: {:?}", state.value),
+            });
+        }
+    }
+}
+
+fn behavior_overlay(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut overlay = Overlay;
+    let mut state = OverlayState::new();
+    for action_str in &b.sequence {
+        if action_str == "Open" {
+            overlay.reduce(&mut state, OverlayAction::Open);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "open=true" && !state.open {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: open=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_popover(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut popover = Popover;
+    let mut state = PopoverState::new();
+    for action_str in &b.sequence {
+        if action_str == "Open" {
+            popover.reduce(&mut state, PopoverAction::Open);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "open=true" && !state.open {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: open=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_tooltip(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut tooltip = Tooltip;
+    let mut state = TooltipState::new("Tip");
+    for action_str in &b.sequence {
+        if action_str == "Open" {
+            tooltip.reduce(&mut state, TooltipAction::Open);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "open=true" && !state.open {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: open=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_menu(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut menu = Menu;
+    let mut state = MenuState::new();
+    for action_str in &b.sequence {
+        if action_str == "Select(1)" {
+            menu.reduce(&mut state, MenuAction::Select(1));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected_index=1" && state.selected_index != Some(1) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: selected_index=1, 実際: {:?}", state.selected_index),
+            });
+        }
+    }
+}
+
+fn behavior_picker(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut picker = Picker;
+    let mut state = PickerState::new();
+    for action_str in &b.sequence {
+        if action_str == "Select(Option1)" {
+            picker.reduce(&mut state, PickerAction::Select("Option1".to_string()));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected=Option1" && state.selected_value.as_deref() != Some("Option1") {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: selected=Option1, 実際: {:?}", state.selected_value),
+            });
+        }
+    }
+}
+
+fn behavior_combobox(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut combobox = Combobox;
+    let mut state = ComboboxState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetValue(Apple)" {
+            combobox.reduce(&mut state, ComboboxAction::SetValue("Apple".to_string()));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "value=Apple" && state.value != "Apple" {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: value=Apple, 実際: {}", state.value),
+            });
+        }
+    }
+}
+
+fn behavior_dialog(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut dialog = Dialog;
+    let mut state = DialogState::new("Title");
+    state.open = true;
+    for action_str in &b.sequence {
+        if action_str == "Dismiss" {
+            dialog.reduce(&mut state, DialogAction::Dismiss);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "open=false" && state.open {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: open=false, 実際: true".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_toast(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut toast = Toast;
+    let mut state = ToastState::new("Message");
+    state.open = true;
+    for action_str in &b.sequence {
+        if action_str == "Close" {
+            toast.reduce(&mut state, ToastAction::Close);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "open=false" && state.open {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: open=false, 実際: true".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_tray(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut tray = Tray;
+    let mut state = TrayState::new();
+    state.open = true;
+    for action_str in &b.sequence {
+        if action_str == "Close" {
+            tray.reduce(&mut state, TrayAction::Close);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "open=false" && state.open {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: open=false, 実際: true".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_accordion(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut accordion = Accordion;
+    let mut state = AccordionState::new();
+    for action_str in &b.sequence {
+        if action_str == "Toggle(0)" {
+            accordion.reduce(&mut state, AccordionAction::Toggle(0));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "open_index=0" && state.open_indexes != vec![0] {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: open_index=0, 実際: {:?}", state.open_indexes),
+            });
+        }
+    }
+}
+
+fn behavior_avatar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut avatar = Avatar;
+    let mut state = AvatarState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetDisabled(true)" {
+            avatar.reduce(&mut state, AvatarAction::SetDisabled(true));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "disabled=true" && !state.disabled {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: disabled=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_breadcrumbs(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut bc = Breadcrumbs;
+    let mut state = BreadcrumbsState::new();
+    for action_str in &b.sequence {
+        if action_str == "Select(1)" {
+            bc.reduce(&mut state, BreadcrumbsAction::Select(1));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected_index=1" && state.selected_index != Some(1) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: selected_index=1, 実際: {:?}", state.selected_index),
+            });
+        }
+    }
+}
+
+fn behavior_card(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut card = Card;
+    let mut state = CardState::new("Test");
+    for action_str in &b.sequence {
+        if action_str == "ToggleSelected" {
+            card.reduce(&mut state, CardAction::ToggleSelected);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected=true" && !state.selected {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: selected=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_sidenav(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut sn = Sidenav;
+    let mut state = SidenavState::new();
+    for action_str in &b.sequence {
+        if action_str == "Select(1)" {
+            sn.reduce(&mut state, SidenavAction::Select(1));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected_index=1" && state.selected_index != Some(1) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: selected_index=1, 実際: {:?}", state.selected_index),
+            });
+        }
+    }
+}
+
+fn behavior_split_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut sv = SplitView;
+    let mut state = SplitViewState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetPosition(0.5)" {
+            sv.reduce(&mut state, SplitViewAction::SetPosition(0.5));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "position=0.5" && (state.position - 0.5).abs() > 0.001 {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: position=0.5, 実際: {}", state.position),
+            });
+        }
+    }
+}
+
+fn behavior_table(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut table = Table;
+    let mut state = TableState::new(5);
+    for action_str in &b.sequence {
+        if action_str == "SelectRow(1)" {
+            table.reduce(&mut state, TableAction::SelectRow(1));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected_rows=[1]" && state.selected_rows != vec![1] {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: selected_rows=[1], 実際: {:?}", state.selected_rows),
+            });
+        }
+    }
+}
+
+fn behavior_tabs(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut tabs = Tabs;
+    let mut state = TabsState::new();
+    for action_str in &b.sequence {
+        if action_str == "SelectTab(1)" {
+            tabs.reduce(&mut state, TabsAction::SelectTab(1));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected_index=1" && state.selected_index != 1 {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: selected_index=1, 実際: {}", state.selected_index),
+            });
+        }
+    }
+}
+
+fn behavior_top_nav(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut tn = TopNav;
+    let mut state = TopNavState::new();
+    for action_str in &b.sequence {
+        if action_str == "Select(1)" {
+            tn.reduce(&mut state, TopNavAction::Select(1));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected_index=1" && state.selected_index != Some(1) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: selected_index=1, 実際: {:?}", state.selected_index),
+            });
+        }
+    }
+}
+
+fn behavior_color_area(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut area = ColorArea;
+    let mut state = ColorAreaState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetCoordinates(0.5, 0.5)" {
+            area.reduce(&mut state, ColorAreaAction::SetCoordinates(0.5, 0.5));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "x=0.5" && (state.x - 0.5).abs() > 0.001 {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: x=0.5, 実際: {}", state.x),
+            });
+        }
+        if exp == "y=0.5" && (state.y - 0.5).abs() > 0.001 {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: y=0.5, 実際: {}", state.y),
+            });
+        }
+    }
+}
+
+fn behavior_color_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut slider = ColorSlider;
+    let mut state = ColorSliderState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetValue(0.75)" {
+            slider.reduce(&mut state, ColorSliderAction::SetValue(0.75));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "value=0.75" && (state.value - 0.75).abs() > 0.001 {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: value=0.75, 実際: {}", state.value),
+            });
+        }
+    }
+}
+
+fn behavior_color_wheel(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut wheel = ColorWheel;
+    let mut state = ColorWheelState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetHue(180.0)" {
+            wheel.reduce(&mut state, ColorWheelAction::SetHue(180.0));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "hue=180.0" && (state.hue - 180.0).abs() > 0.001 {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: hue=180.0, 実際: {}", state.hue),
+            });
+        }
+    }
+}
+
+fn behavior_color_field(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut field = ColorField;
+    let mut state = ColorFieldState::new();
+    for action_str in &b.sequence {
+        if action_str == "SetColor(#ff0000)" {
+            field.reduce(
+                &mut state,
+                ColorFieldAction::SetColor("#ff0000".to_string()),
+            );
+        }
+    }
+    for exp in &b.expected {
+        if exp == "value=#ff0000" && state.value != "#ff0000" {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: value=#ff0000, 実際: {}", state.value),
+            });
+        }
+    }
+}
+
+fn behavior_swatch(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut swatch = Swatch;
+    let mut state = SwatchState::new([1.0, 0.0, 0.0, 1.0]);
+    for action_str in &b.sequence {
+        if action_str == "ToggleSelected" {
+            swatch.reduce(&mut state, SwatchAction::ToggleSelected);
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected=true" && !state.selected {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: "期待値: selected=true, 実際: false".to_string(),
+            });
+        }
+    }
+}
+
+fn behavior_swatch_group(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut group = SwatchGroup;
+    let mut state = SwatchGroupState::new();
+    for action_str in &b.sequence {
+        if action_str == "Select(#00ff00)" {
+            group.reduce(&mut state, SwatchGroupAction::Select("#00ff00".to_string()));
+        }
+    }
+    for exp in &b.expected {
+        if exp == "selected=#00ff00" && state.selected.as_deref() != Some("#00ff00") {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: selected=#00ff00, 実際: {:?}", state.selected),
+            });
+        }
+    }
+}
+
+/// 挙動テストを実行する。
+#[must_use]
+pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
+    let mut failures = Vec::new();
+
+    for b in &spec.behaviors {
+        match spec.meta.component.as_str() {
+            "Button" => behavior_button(b, &mut failures),
+            "ActionButton" => behavior_action_button(b, &mut failures),
+            "Link" => behavior_link(b, &mut failures),
+            "ProgressBar" => behavior_progress_bar(b, &mut failures),
+            "ProgressCircle" => behavior_progress_circle(b, &mut failures),
+            "Checkbox" => behavior_checkbox(b, &mut failures),
+            "Radio" => behavior_radio(b, &mut failures),
+            "Switch" => behavior_switch(b, &mut failures),
+            "Slider" => behavior_slider(b, &mut failures),
+            "TextField" => behavior_text_field(b, &mut failures),
+            "Search" => behavior_search(b, &mut failures),
+            "NumberField" => behavior_number_field(b, &mut failures),
+            "Overlay" => behavior_overlay(b, &mut failures),
+            "Popover" => behavior_popover(b, &mut failures),
+            "Tooltip" => behavior_tooltip(b, &mut failures),
+            "Menu" => behavior_menu(b, &mut failures),
+            "Picker" => behavior_picker(b, &mut failures),
+            "Combobox" => behavior_combobox(b, &mut failures),
+            "Dialog" => behavior_dialog(b, &mut failures),
+            "Toast" => behavior_toast(b, &mut failures),
+            "Tray" => behavior_tray(b, &mut failures),
+            "Accordion" => behavior_accordion(b, &mut failures),
+            "Avatar" => behavior_avatar(b, &mut failures),
+            "Breadcrumbs" => behavior_breadcrumbs(b, &mut failures),
+            "Card" => behavior_card(b, &mut failures),
+            "Sidenav" => behavior_sidenav(b, &mut failures),
+            "SplitView" => behavior_split_view(b, &mut failures),
+            "Table" => behavior_table(b, &mut failures),
+            "Tabs" => behavior_tabs(b, &mut failures),
+            "TopNav" => behavior_top_nav(b, &mut failures),
+            "ColorArea" => behavior_color_area(b, &mut failures),
+            "ColorSlider" => behavior_color_slider(b, &mut failures),
+            "ColorWheel" => behavior_color_wheel(b, &mut failures),
+            "ColorField" => behavior_color_field(b, &mut failures),
+            "Swatch" => behavior_swatch(b, &mut failures),
+            "SwatchGroup" => behavior_swatch_group(b, &mut failures),
+            _ => {}
+        }
+    }
+
+    failures
+}

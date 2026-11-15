@@ -55,7 +55,7 @@ impl IconState {
     }
 
     #[must_use]
-    pub fn fill_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn fill_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             contixion_tokens::token_by_name("neutral-content-color-default"),
             theme,
@@ -79,6 +79,6 @@ use crate::view::{self, View};
 impl IconState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        view::glyph(self.dimension(scale), self.fill_color(theme, scale))
+        view::glyph(self.dimension(scale), Self::fill_color(theme, scale))
     }
 }

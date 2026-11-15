@@ -1,8 +1,9 @@
 //! グリフ描画の検証。アダプタがない環境では skip (`CONTIXION_REQUIRE_GPU=1` で失敗)。
 
+use contixion_fixtures::dense_scene;
 use contixion_gpu::{Gpu, Renderer};
 use contixion_layout::{LayoutNode, Paint, Tree, TreeBuilder};
-use contixion_text::{FontSystem, GlyphInstance, Scene, Shaper, TextStyle, sample};
+use contixion_text::{FontSystem, GlyphInstance, Scene, Shaper, TextStyle};
 
 const VIEW: [u32; 2] = [480, 160];
 const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
@@ -82,7 +83,7 @@ fn text_matches_cpu_composite_of_atlas() {
         size: 12.0,
         ..TextStyle::default()
     };
-    let scene = sample::dense_scene(&mut fonts, 40, [exact(VIEW[0]), exact(VIEW[1])], &style);
+    let scene = dense_scene(&mut fonts, 40, [exact(VIEW[0]), exact(VIEW[1])], &style);
     let tree = TreeBuilder::new(root(), Paint::solid([1.0; 4]))
         .build()
         .unwrap();

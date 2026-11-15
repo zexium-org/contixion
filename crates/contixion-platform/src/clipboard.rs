@@ -1,7 +1,6 @@
 //! クリップボード操作 (コピー・切り取り・貼り付け)。
 
-use crate::input::{Input, Key};
-use crate::text_input::{TextInputAction, TextInputState};
+use contixion_input::{Input, Key, TextInputAction, TextInputState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClipboardCommand {
@@ -57,7 +56,7 @@ pub const fn clipboard_command(input: &Input) -> Option<ClipboardCommand> {
 
 /// 1 行入力へ貼り付ける文字列。改行を空白へ、他の制御文字を削除する。
 #[must_use]
-pub fn sanitize_paste(text: &str) -> String {
+fn sanitize_paste(text: &str) -> String {
     text.chars()
         .filter_map(|c| match c {
             '\r' | '\n' => Some(' '),
@@ -107,8 +106,7 @@ mod tests {
     use contixion_core::Reducer;
 
     use super::*;
-    use crate::input::Modifiers;
-    use crate::text_input::{Preedit, TextInput};
+    use contixion_input::{Modifiers, Preedit, TextInput};
 
     #[derive(Default)]
     struct Memory(Option<String>);

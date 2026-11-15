@@ -9,6 +9,9 @@ keywords.workspace = true
 categories.workspace = true
 description = "contixion GPU (wgpu)"
 
+[features]
+test = []
+
 [dependencies]
 contixion-layout.workspace = true
 contixion-text.workspace = true
@@ -17,7 +20,8 @@ bytemuck.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-contixion-text = { workspace = true, features = ["sample"] }
+contixion-fixtures.workspace = true
+contixion-gpu = { workspace = true, features = ["test"] }
 pollster.workspace = true
 proptest.workspace = true
 criterion.workspace = true

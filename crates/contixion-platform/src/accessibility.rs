@@ -8,11 +8,11 @@ use accesskit::{
 };
 use unicode_segmentation::UnicodeSegmentation;
 
-use crate::text_input::{TextInputAction, TextInputState, boundary_at_or_before};
+use contixion_input::{TextInputAction, TextInputState, boundary_at_or_before};
 
-pub const WINDOW: NodeId = NodeId(0);
-pub const FIELD: NodeId = NodeId(1);
-pub const RUN: NodeId = NodeId(2);
+const WINDOW: NodeId = NodeId(0);
+const FIELD: NodeId = NodeId(1);
+const RUN: NodeId = NodeId(2);
 
 pub struct TextField<'a> {
     pub label: &'a str,
@@ -145,8 +145,7 @@ mod tests {
     use contixion_core::Reducer;
 
     use super::*;
-    use crate::input::ImeEvent;
-    use crate::text_input::TextInput;
+    use contixion_input::{ImeEvent, TextInput};
 
     fn state(text: &str, anchor: usize, cursor: usize) -> TextInputState {
         TextInputState {

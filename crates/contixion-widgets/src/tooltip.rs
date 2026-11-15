@@ -2,7 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName};
+use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
@@ -144,7 +144,12 @@ impl TooltipState {
             .pad_x(8.0)
             .align_center()
             .fill(view::gray(800, theme, scale))
-            .radius(view::token_len("corner-radius-75", scale, 4.0))
+            .radius(resolve_length_or(
+                token_by_name("corner-radius-75"),
+                Theme::Light,
+                scale,
+                4.0,
+            ))
             .with(View::text(
                 self.label.clone(),
                 view::font(crate::common::Size::S, scale),

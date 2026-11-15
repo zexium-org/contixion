@@ -9,9 +9,6 @@ keywords.workspace = true
 categories.workspace = true
 description = "contixion テキスト"
 
-[features]
-sample = []
-
 [dependencies]
 contixion-icons.workspace = true
 fontique = { workspace = true, features = ["fontconfig-dlopen"] }
@@ -22,7 +19,7 @@ unicode-linebreak.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
-contixion-text = { path = ".", features = ["sample"] }
+contixion-fixtures.workspace = true
 
 [[bench]]
 name = "shape_order"

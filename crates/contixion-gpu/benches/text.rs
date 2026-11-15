@@ -8,9 +8,10 @@
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
+use contixion_fixtures::{dense_scene, mixed_lines};
 use contixion_gpu::{Gpu, Renderer, interleave};
 use contixion_layout::{LayoutNode, Paint, TreeBuilder};
-use contixion_text::{FontSystem, Shaper, TextStyle, sample};
+use contixion_text::{FontSystem, Shaper, TextStyle};
 use criterion::{Criterion, criterion_group, criterion_main};
 
 const LINES: usize = 1000;
@@ -39,7 +40,7 @@ fn bench(c: &mut Criterion) {
         size: 12.0,
         ..TextStyle::default()
     };
-    let texts = sample::mixed_lines(LINES);
+    let texts = mixed_lines(LINES);
     c.bench_function("text/shape_1000_lines", |b| {
         b.iter(|| {
             let mut shaper = Shaper::new();
@@ -96,10 +97,10 @@ fn bench(c: &mut Criterion) {
         .build()
         .unwrap();
     let mut r = Renderer::new(gpu.device.clone(), gpu.queue);
-    let scene = sample::dense_scene(&mut fonts, LINES, view, &style);
+    let scene = dense_scene(&mut fonts, LINES, view, &style);
     eprintln!("glyphs {}", scene.glyphs().len());
     c.bench_function("text/scene_build", |b| {
-        b.iter(|| sample::dense_scene(&mut fonts, LINES, view, &style));
+        b.iter(|| dense_scene(&mut fonts, LINES, view, &style));
     });
     r.load_with_text(&tree, VIEW, Some(&scene));
     c.bench_function("frame/draw", |b| b.iter(|| r.draw_and_wait()));
@@ -109,7 +110,7 @@ fn bench(c: &mut Criterion) {
             r.draw_and_wait();
         });
     });
-    let other = sample::dense_scene(&mut fonts, LINES, view, &style);
+    let other = dense_scene(&mut fonts, LINES, view, &style);
     c.bench_function("frame/load_and_draw_new_scene", |b| {
         let mut flip = false;
         b.iter(|| {

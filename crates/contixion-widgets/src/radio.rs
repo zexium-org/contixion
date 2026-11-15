@@ -104,7 +104,7 @@ impl RadioState {
     }
 
     #[must_use]
-    pub fn button_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn button_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),

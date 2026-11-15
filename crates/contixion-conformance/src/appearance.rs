@@ -12,24 +12,19 @@
 
 use contixion_layout::compute;
 use contixion_tokens::{Scale, Theme};
-use contixion_widgets::accordion::{AccordionItem, AccordionState};
-use contixion_widgets::breadcrumbs::{BreadcrumbItem, BreadcrumbsState};
-use contixion_widgets::menu::{MenuItemData, MenuState};
-use contixion_widgets::sidenav::{SidenavItem, SidenavState};
-use contixion_widgets::swatch_group::{SwatchGroupItem, SwatchGroupState};
-use contixion_widgets::tabs::{TabItem, TabsState};
-use contixion_widgets::top_nav::{TopNavItem, TopNavState};
 use contixion_widgets::{
-    ActionButtonState, AvatarState, BadgeState, BadgeVariant, ButtonState, ButtonTreatment,
-    ButtonVariant, CardState, CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState,
-    ColorWheelState, ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState,
-    IconState, LinkState, NumberFieldState, OverlayState, PickerState, PopoverState,
-    ProgressBarState, ProgressCircleState, RadioState, SearchState, Size, SliderState,
-    SplitViewState, StatusLightState, StatusLightVariant, SwatchState, SwitchState, TableState,
-    TextFieldState, TextRun, ToastState, TooltipState, TrayState, View,
+    AccordionItem, AccordionState, ActionButtonState, AvatarState, BadgeState, BadgeVariant,
+    BreadcrumbItem, BreadcrumbsState, ButtonState, ButtonTreatment, ButtonVariant, CardState,
+    CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
+    ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconState, LinkState,
+    MenuItemData, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
+    ProgressBarState, ProgressCircleState, RadioState, SearchState, SidenavItem, SidenavState,
+    Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant, SwatchGroupItem,
+    SwatchGroupState, SwatchState, SwitchState, TabItem, TableState, TabsState, TextFieldState,
+    TextRun, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, View,
 };
 
-use crate::{AppearanceFailure, AppearanceTest, Spec};
+use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
 
 const VIEWPORT: [f32; 2] = [800.0, 600.0];
 
@@ -380,7 +375,7 @@ fn sample_tray(theme: Theme, scale: Scale) -> View {
 }
 
 /// 仕様表の外観行に対応する標準内容。未登録のコンポーネントは `None`。
-pub fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
+fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
     let size = parse_size(&app.size);
     let view = match component {
         "Accordion" => sample_accordion(size, theme, Scale::Desktop),

@@ -76,7 +76,7 @@ impl StatusLightState {
     }
 
     #[must_use]
-    pub fn dot_size(&self, scale: Scale) -> f32 {
+    pub(crate) fn dot_size(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => token_by_name("status-light-dot-size-small"),
             Size::M => token_by_name("status-light-dot-size-medium"),

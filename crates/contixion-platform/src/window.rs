@@ -14,7 +14,9 @@ use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::{WindowAttributes, WindowId};
 
-use crate::input::{Input, Modifiers, from_window_event};
+use contixion_input::{Input, Modifiers};
+
+use crate::input::from_window_event;
 
 #[derive(Debug, thiserror::Error)]
 pub enum PlatformError {

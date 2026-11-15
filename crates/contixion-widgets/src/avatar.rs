@@ -1,6 +1,5 @@
 //! Avatar ウィジェット。
 
-use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
@@ -44,7 +43,7 @@ impl AvatarState {
     }
 
     #[must_use]
-    pub const fn size_token(&self) -> TokenName {
+    pub(crate) const fn size_token(&self) -> TokenName {
         match self.size {
             AvatarSize::Size50 => TokenName::AvatarSize50,
             AvatarSize::Size100 => TokenName::AvatarSize100,
@@ -63,16 +62,6 @@ impl AvatarState {
             Some(TokenValue::Length(v)) => v,
             _ => 40.0,
         }
-    }
-
-    #[must_use]
-    pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        resolve_color_or(
-            Some(TokenName::FocusIndicatorColor),
-            theme,
-            scale,
-            [0.29, 0.46, 1.0, 1.0],
-        )
     }
 
     #[must_use]

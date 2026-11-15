@@ -2,9 +2,9 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName};
+use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
-use crate::common::resolve_color_or;
+use crate::common::{resolve_color_or, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OverlayState {
@@ -91,7 +91,7 @@ impl OverlayState {
                     r,
                     g,
                     b,
-                    view::token_number("overlay-opacity", theme, scale, 0.4),
+                    resolve_length_or(token_by_name("overlay-opacity"), theme, scale, 0.4),
                 ]
             })
     }

@@ -17,55 +17,55 @@
 
 mod num;
 
-pub mod action_button;
-pub mod badge;
-pub mod button;
-pub mod common;
-pub mod divider;
-pub mod icon;
-pub mod link;
-pub mod progress_bar;
-pub mod progress_circle;
-pub mod status_light;
+mod action_button;
+mod badge;
+mod button;
+mod common;
+mod divider;
+mod icon;
+mod link;
+mod progress_bar;
+mod progress_circle;
+mod status_light;
 
-pub mod checkbox;
-pub mod field_label;
-pub mod help_text;
-pub mod number_field;
-pub mod radio;
-pub mod search;
-pub mod slider;
-pub mod switch;
-pub mod text_field;
+mod checkbox;
+mod field_label;
+mod help_text;
+mod number_field;
+mod radio;
+mod search;
+mod slider;
+mod switch;
+mod text_field;
 
-pub mod combobox;
-pub mod dialog;
-pub mod menu;
-pub mod overlay;
-pub mod picker;
-pub mod popover;
-pub mod toast;
-pub mod tooltip;
-pub mod tray;
+mod combobox;
+mod dialog;
+mod menu;
+mod overlay;
+mod picker;
+mod popover;
+mod toast;
+mod tooltip;
+mod tray;
 
-pub mod accordion;
-pub mod avatar;
-pub mod breadcrumbs;
-pub mod card;
-pub mod sidenav;
-pub mod split_view;
-pub mod table;
-pub mod tabs;
-pub mod top_nav;
+mod accordion;
+mod avatar;
+mod breadcrumbs;
+mod card;
+mod sidenav;
+mod split_view;
+mod table;
+mod tabs;
+mod top_nav;
 
 pub mod view;
 
-pub mod color_area;
-pub mod color_field;
-pub mod color_slider;
-pub mod color_wheel;
-pub mod swatch;
-pub mod swatch_group;
+mod color_area;
+mod color_field;
+mod color_slider;
+mod color_wheel;
+mod swatch;
+mod swatch_group;
 
 pub use action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 pub use badge::{BadgeState, BadgeVariant};

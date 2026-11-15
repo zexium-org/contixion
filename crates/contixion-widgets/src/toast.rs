@@ -2,7 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName};
+use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
@@ -117,7 +117,12 @@ impl ToastState {
             .gap(16.0)
             .align_center()
             .fill(view::gray(800, theme, scale))
-            .radius(view::token_len("corner-radius-100", scale, 8.0))
+            .radius(resolve_length_or(
+                token_by_name("corner-radius-100"),
+                Theme::Light,
+                scale,
+                8.0,
+            ))
             .with(View::text(self.message.clone(), fs, 400.0, color))
             .with(View::text("\u{00D7}", fs, 400.0, color))
     }

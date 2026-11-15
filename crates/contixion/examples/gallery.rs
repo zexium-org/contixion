@@ -10,18 +10,16 @@ use contixion::platform::accesskit::{
 use contixion::platform::{Handler, Input, Key, PointerButton, Waker, Window, WindowConfig, run};
 use contixion::text::{FontSystem, Scene, Shaper, TextStyle};
 use contixion::tokens::{Scale, Theme};
-use contixion::widgets::accordion::AccordionItem;
-use contixion::widgets::menu::MenuItemData;
 use contixion::widgets::view::{self, Measure};
 use contixion::widgets::{
-    Accordion, AccordionAction, AccordionState, ActionButton, ActionButtonAction,
+    Accordion, AccordionAction, AccordionItem, AccordionState, ActionButton, ActionButtonAction,
     ActionButtonState, AvatarState, BadgeState, BreadcrumbItem, BreadcrumbsState, Button,
     ButtonAction, ButtonState, Card, CardAction, CardState, Checkbox, CheckboxAction,
     CheckboxState, ColorAreaState, ColorFieldState, ColorSlider, ColorSliderAction,
     ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, ComboboxState, DialogState,
-    DividerState, FieldLabelState, HelpTextState, IconState, LinkState, MenuState, NumberField,
-    NumberFieldAction, NumberFieldState, OverlayState, PickerState, Popover, PopoverAction,
-    PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
+    DividerState, FieldLabelState, HelpTextState, IconState, LinkState, MenuItemData, MenuState,
+    NumberField, NumberFieldAction, NumberFieldState, OverlayState, PickerState, Popover,
+    PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
     ProgressCircleAction, ProgressCircleState, RadioState, SearchState, SidenavItem, SidenavState,
     Slider, SliderAction, SliderState, SplitViewState, StatusLightState, Swatch, SwatchAction,
     SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,

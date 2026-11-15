@@ -19,14 +19,6 @@ impl TopNavItem {
             href: None,
         }
     }
-
-    #[must_use]
-    pub fn with_href(label: impl Into<String>, href: impl Into<String>) -> Self {
-        Self {
-            label: label.into(),
-            href: Some(href.into()),
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -63,7 +55,7 @@ impl TopNavState {
     }
 
     #[must_use]
-    pub fn accent_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn accent_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::AccentContentColorDefault),
             theme,
@@ -105,7 +97,7 @@ impl TopNavState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(crate::common::Size::M, scale);
-        let accent = self.accent_color(theme, scale);
+        let accent = Self::accent_color(theme, scale);
         let thickness = self.indicator_thickness(scale);
         let mut list = View::row().gap(24.0);
         for (i, item) in self.items.iter().enumerate() {

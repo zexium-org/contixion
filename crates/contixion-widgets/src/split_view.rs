@@ -3,7 +3,7 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
+use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SplitViewState {
@@ -47,7 +47,7 @@ impl SplitViewState {
     }
 
     #[must_use]
-    pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn focus_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
             theme,
@@ -102,11 +102,16 @@ impl SplitViewState {
         let main = if stacked { BREADTH } else { LENGTH };
         let first = self.position.clamp(0.0, 1.0) * (main - bar);
         let color = if self.focused {
-            self.focus_color(theme, scale)
+            Self::focus_color(theme, scale)
         } else {
             view::gray(300, theme, scale)
         };
-        let pane = view::token_color("background-layer-1-color", theme, scale, [0.97; 4]);
+        let pane = resolve_color_or(
+            token_by_name("background-layer-1-color"),
+            theme,
+            scale,
+            [0.97; 4],
+        );
         let mut panes = panes.into_iter();
         let sized = |v: View, length: f32| {
             if stacked {

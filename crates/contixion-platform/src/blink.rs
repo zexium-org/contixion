@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 /// 表示と非表示の長さ。
-pub const HALF_PERIOD: Duration = Duration::from_millis(530);
+const HALF_PERIOD: Duration = Duration::from_millis(530);
 
 /// 最後の入力から `elapsed` 後にカーソルを表示するか。入力直後は表示する。
 #[must_use]

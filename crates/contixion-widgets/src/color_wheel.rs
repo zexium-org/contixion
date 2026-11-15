@@ -2,9 +2,9 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
+use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
-use crate::common::resolve_color_or;
+use crate::common::{resolve_color_or, resolve_length_or};
 use crate::num::f32_u32;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -47,7 +47,7 @@ impl ColorWheelState {
     }
 
     #[must_use]
-    pub fn focus_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn focus_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::FocusIndicatorColor),
             theme,
@@ -116,7 +116,12 @@ impl ColorWheelState {
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         const DOTS: usize = 120;
         let d = self.width(scale);
-        let t = view::token_len("color-control-track-width", scale, 24.0);
+        let t = resolve_length_or(
+            token_by_name("color-control-track-width"),
+            Theme::Light,
+            scale,
+            24.0,
+        );
         let r = (d - t) / 2.0;
         let turn = self.hue.rem_euclid(360.0) / 360.0;
         let handle = View::boxed()
@@ -132,7 +137,7 @@ impl ColorWheelState {
             }))
             .with(view::on_circle(d, r, turn, t, handle));
         if self.focused {
-            v.border(2.0, self.focus_color(theme, scale))
+            v.border(2.0, Self::focus_color(theme, scale))
         } else {
             v
         }

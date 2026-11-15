@@ -1,0 +1,80 @@
+//! アクセシビリティテスト。ウィジェットの `Role` を仕様表と照合する。
+
+use accesskit::Role;
+use contixion_widgets::{
+    AccordionState, ActionButtonState, AvatarState, BadgeState, BreadcrumbsState, ButtonState,
+    CardState, CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
+    ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconState, LinkState,
+    MenuState, NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
+    ProgressCircleState, RadioState, SearchState, SidenavState, SliderState, SplitViewState,
+    StatusLightState, SwatchGroupState, SwatchState, SwitchState, TableState, TabsState,
+    TextFieldState, ToastState, TooltipState, TopNavState, TrayState,
+};
+
+use crate::schema::{AccessibilityFailure, Spec};
+
+/// アクセシビリティテストを実行する。
+#[must_use]
+pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
+    let mut failures = Vec::new();
+
+    let Some(a11y) = &spec.accessibility else {
+        return failures;
+    };
+
+    let actual_role = match spec.meta.component.as_str() {
+        "Button" => ButtonState::new("Test").accesskit_role(),
+        "ActionButton" => ActionButtonState::new().accesskit_role(),
+        "Icon" => IconState::new("test").with_label("Label").accesskit_role(),
+        "Divider" => DividerState::new().accesskit_role(),
+        "Link" => LinkState::new("Test", "/").accesskit_role(),
+        "StatusLight" => StatusLightState::new("Test").accesskit_role(),
+        "Badge" => BadgeState::new("Test").accesskit_role(),
+        "ProgressBar" => ProgressBarState::new().accesskit_role(),
+        "ProgressCircle" => ProgressCircleState::new().accesskit_role(),
+        "Checkbox" => CheckboxState::new("Test").role(),
+        "Radio" => RadioState::new("Test").role(),
+        "Switch" => SwitchState::new("Test").role(),
+        "Slider" => SliderState::new("Test").role(),
+        "TextField" => TextFieldState::new("Test").role(),
+        "Search" => SearchState::new("Test").role(),
+        "NumberField" => NumberFieldState::new(None).role(),
+        "FieldLabel" => FieldLabelState::new("Test").role(),
+        "HelpText" => HelpTextState::new("Test").role(),
+        "Overlay" => OverlayState::new().role(),
+        "Popover" => PopoverState::new().role(),
+        "Tooltip" => TooltipState::new("Tip").role(),
+        "Menu" => MenuState::new().role(),
+        "Picker" => PickerState::new().role(),
+        "Combobox" => ComboboxState::new().role(),
+        "Dialog" => DialogState::new("Title").role(),
+        "Toast" => ToastState::new("Msg").role(),
+        "Tray" => TrayState::new().role(),
+        "Accordion" => AccordionState::new().role(),
+        "Avatar" => AvatarState::new().role(),
+        "Breadcrumbs" => BreadcrumbsState::new().role(),
+        "Card" => CardState::new("Test").role(),
+        "Sidenav" => SidenavState::new().role(),
+        "SplitView" => SplitViewState::new().role(),
+        "Table" => TableState::new(0).role(),
+        "Tabs" => TabsState::new().role(),
+        "TopNav" => TopNavState::new().role(),
+        "ColorArea" => ColorAreaState::new().role(),
+        "ColorSlider" => ColorSliderState::new().role(),
+        "ColorWheel" => ColorWheelState::new().role(),
+        "ColorField" => ColorFieldState::new().role(),
+        "Swatch" => SwatchState::new([0.0, 0.0, 0.0, 1.0]).role(),
+        "SwatchGroup" => SwatchGroupState::new().role(),
+        _ => Role::Unknown,
+    };
+
+    let actual_str = format!("{actual_role:?}");
+    if actual_str != a11y.role {
+        failures.push(AccessibilityFailure {
+            expected_role: a11y.role.clone(),
+            actual_role: actual_str,
+        });
+    }
+
+    failures
+}

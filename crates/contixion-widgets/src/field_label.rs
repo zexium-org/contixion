@@ -2,7 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName};
+use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
@@ -135,8 +135,12 @@ impl FieldLabelState {
                 self.text_color(theme, scale),
             ));
         if self.required {
-            let negative =
-                view::token_color("negative-color-900", theme, scale, [0.85, 0.1, 0.1, 1.0]);
+            let negative = resolve_color_or(
+                token_by_name("negative-color-900"),
+                theme,
+                scale,
+                [0.85, 0.1, 0.1, 1.0],
+            );
             v = v.with(View::text("*", fs, 400.0, negative));
         }
         v

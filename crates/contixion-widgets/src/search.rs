@@ -2,10 +2,10 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_platform::text_input::{TextInput, TextInputAction, TextInputState};
+use contixion_input::{TextInput, TextInputAction, TextInputState};
 use contixion_tokens::{Scale, Theme, TokenName};
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{Size, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchState {
@@ -66,25 +66,6 @@ impl SearchState {
                 Size::XL => 48.0,
             },
         )
-    }
-
-    #[must_use]
-    pub fn text_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled {
-            resolve_color_or(
-                Some(TokenName::DisabledContentColor),
-                theme,
-                scale,
-                [0.55, 0.55, 0.55, 1.0],
-            )
-        } else {
-            resolve_color_or(
-                Some(TokenName::NeutralContentColorDefault),
-                theme,
-                scale,
-                [0.15, 0.15, 0.15, 1.0],
-            )
-        }
     }
 
     #[must_use]

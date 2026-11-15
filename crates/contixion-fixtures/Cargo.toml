@@ -1,0 +1,14 @@
+[package]
+name = "contixion-fixtures"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "contixion の tests と benches が共有する測定データ"
+publish = false
+
+[dependencies]
+contixion-text.workspace = true

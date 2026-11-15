@@ -18,7 +18,7 @@ macro_rules! assert_array_close {
 }
 
 use contixion_core::Reducer;
-use contixion_platform::text_input::TextInputAction;
+use contixion_input::TextInputAction;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::{
     Accordion, AccordionAction, AccordionItem, AccordionState, ActionButton, ActionButtonAction,

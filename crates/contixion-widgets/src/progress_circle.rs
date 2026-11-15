@@ -50,7 +50,7 @@ impl ProgressCircleState {
     }
 
     #[must_use]
-    pub fn diameter(&self, scale: Scale) -> f32 {
+    pub(crate) fn diameter(&self, scale: Scale) -> f32 {
         let token = match self.size {
             Size::S => token_by_name("progress-circle-size-small"),
             Size::M => token_by_name("progress-circle-size-medium"),
@@ -70,7 +70,7 @@ impl ProgressCircleState {
     }
 
     #[must_use]
-    pub fn track_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn track_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.over_background {
             resolve_color_or(
                 token_by_name("transparent-white-300"),
@@ -89,7 +89,7 @@ impl ProgressCircleState {
     }
 
     #[must_use]
-    pub fn fill_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+    pub(crate) fn fill_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.over_background {
             resolve_color_or(
                 token_by_name("transparent-white-900"),

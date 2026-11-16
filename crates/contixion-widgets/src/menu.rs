@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
@@ -112,7 +113,7 @@ impl MenuState {
                 .align_center()
                 .with(View::text(item.label.clone(), fs, 400.0, color).grow(1.0));
             if item.selected || self.selected_index == Some(i) {
-                row = row.with(View::text("\u{2713}", fs, 700.0, accent));
+                row = row.with(View::icon(IconName::Checkmark, fs * 1.2, accent));
             }
             v = v.with(row);
         }

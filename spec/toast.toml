@@ -33,7 +33,8 @@ expected = ["open=false"]
 name = "toast_default"
 size = "m"
 min_nodes = 3
-texts = ["Toast message", "×"]
+texts = ["Toast message"]
+icons = ["Close"]
 max_diff = 0.001
 
 [accessibility]

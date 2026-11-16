@@ -29,8 +29,8 @@ use contixion_widgets::{
     ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
     ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, Dialog,
     DialogAction, DialogState, DividerOrientation, DividerState, FieldLabel, FieldLabelAction,
-    FieldLabelState, HelpText, HelpTextAction, HelpTextState, HelpTextVariant, IconState, Link,
-    LinkAction, LinkState, Menu, MenuAction, MenuState, NumberField, NumberFieldAction,
+    FieldLabelState, HelpText, HelpTextAction, HelpTextState, HelpTextVariant, IconName, IconState,
+    Link, LinkAction, LinkState, Menu, MenuAction, MenuState, NumberField, NumberFieldAction,
     NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
     Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState,
     ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState,
@@ -86,7 +86,7 @@ fn action_button_reducer_and_selection() {
 
 #[test]
 fn icon_dimensions_and_roles() {
-    let mut icon = IconState::new("edit").with_size(Size::S);
+    let mut icon = IconState::new(IconName::Edit).with_size(Size::S);
     assert_close!(icon.dimension(Scale::Desktop), 16.0);
     assert_close!(icon.dimension(Scale::Mobile), 18.0);
     assert_eq!(icon.accesskit_role(), accesskit::Role::GenericContainer);
@@ -358,7 +358,7 @@ fn picker_and_combobox_reducers() {
     assert_close!(cb_state.height(Scale::Desktop), 32.0);
 
     cb.reduce(&mut cb_state, ComboboxAction::SetValue("Apple".to_string()));
-    assert_eq!(cb_state.value, "Apple");
+    assert_eq!(cb_state.value(), "Apple");
 }
 
 #[test]
@@ -629,12 +629,12 @@ fn color_field_reducer_and_properties() {
     assert_close!(state.height(Scale::Mobile), 40.0);
     assert_close!(state.corner_radius(Scale::Desktop), 4.0);
 
-    assert_eq!(state.value, "");
+    assert_eq!(state.value(), "");
     field.reduce(
         &mut state,
         ColorFieldAction::SetColor("#ff0000".to_string()),
     );
-    assert_eq!(state.value, "#ff0000");
+    assert_eq!(state.value(), "#ff0000");
 }
 
 #[test]
@@ -674,4 +674,135 @@ fn swatch_group_reducer_and_properties() {
     assert_eq!(state.selected, Some("#00ff00".to_string()));
     group.reduce(&mut state, SwatchGroupAction::ClearSelection);
     assert_eq!(state.selected, None);
+}
+
+fn layout_of(
+    view: &contixion_widgets::View,
+) -> (contixion_layout::Tree, Vec<contixion_layout::LayoutRect>) {
+    let measure = |run: &contixion_widgets::TextRun| {
+        [
+            f32::from(u16::try_from(run.text.chars().count()).unwrap_or(0)) * 8.0,
+            16.0,
+        ]
+    };
+    let (tree, _, _, _) = view.build(&measure).expect("tree");
+    let layout = contixion_layout::compute(&tree, [800.0, 600.0]);
+    (tree, layout.rects)
+}
+
+#[test]
+fn focus_ring_keeps_the_widget_rect_and_covers_all_four_edges() {
+    let views = |focused: bool| {
+        let area = ColorAreaState {
+            focused,
+            ..ColorAreaState::new()
+        };
+        let slider = ColorSliderState {
+            focused,
+            ..ColorSliderState::new()
+        };
+        let wheel = ColorWheelState {
+            focused,
+            ..ColorWheelState::new()
+        };
+        [
+            area.view(Theme::Light, Scale::Desktop),
+            slider.view(Theme::Light, Scale::Desktop),
+            wheel.view(Theme::Light, Scale::Desktop),
+        ]
+    };
+    for (plain, focused) in views(false).iter().zip(views(true).iter()) {
+        let (plain_tree, plain_rects) = layout_of(plain);
+        let (tree, rects) = layout_of(focused);
+        assert_eq!(tree.nodes.len(), plain_tree.nodes.len() + 1);
+        assert_eq!(&rects[..plain_rects.len()], &plain_rects[..]);
+        let (root, ring) = (rects[1], rects[rects.len() - 1]);
+        assert_eq!(ring, root);
+    }
+}
+
+#[test]
+fn text_edit_places_the_caret_after_the_preedit() {
+    use contixion_input::ImeEvent;
+    let mut tf = TextField;
+    let mut state = TextFieldState::new("ab");
+    state.focused = true;
+    tf.reduce(
+        &mut state,
+        TextFieldAction::Input(TextInputAction::Ime(ImeEvent::Preedit {
+            text: "にほ".into(),
+            cursor: Some((3, 6)),
+        })),
+    );
+    let view = state.view(Theme::Light, Scale::Desktop);
+    let (tree, rects) = layout_of(&view);
+    let caret = 1 + state.caret_node().expect("caret");
+    assert_close!(tree.nodes[caret].size[0], 1.5);
+    let (field, text) = (rects[1], rects[1 + TextFieldState::text_node()]);
+    let typed = 8.0 * 4.0;
+    assert_close!(rects[caret].x, text.x + typed);
+    assert!(rects[caret].x > field.x);
+    assert_eq!(caret, tree.nodes.len() - 1);
+}
+
+#[test]
+fn text_edit_underlines_only_the_preedit() {
+    use contixion_input::ImeEvent;
+    let mut tf = TextField;
+    let mut state = TextFieldState::new("ab");
+    tf.reduce(
+        &mut state,
+        TextFieldAction::Input(TextInputAction::Ime(ImeEvent::Preedit {
+            text: "にほ".into(),
+            cursor: Some((3, 6)),
+        })),
+    );
+    let view = state.view(Theme::Light, Scale::Desktop);
+    let (tree, _) = layout_of(&view);
+    let widths: Vec<f32> = tree
+        .nodes
+        .iter()
+        .filter(|n| n.border[0] == 0.0 && n.border[3] > 0.0)
+        .map(|n| n.border[3])
+        .collect();
+    assert_eq!(widths, vec![1.0, 2.0]);
+}
+
+#[test]
+fn number_field_edits_text_with_a_caret() {
+    use contixion_input::TextInputAction;
+    let mut nf = NumberField;
+    let mut state = NumberFieldState::new(None);
+    state.focused = true;
+    for text in ["1", "x", "2"] {
+        nf.reduce(
+            &mut state,
+            NumberFieldAction::Input(TextInputAction::Insert(text.into())),
+        );
+    }
+    assert_eq!(state.input.text, "12");
+    assert_eq!(state.value, Some(12.0));
+    assert!(state.caret_node().is_some());
+    nf.reduce(
+        &mut state,
+        NumberFieldAction::Input(TextInputAction::DeleteBackward),
+    );
+    assert_eq!(state.value, Some(1.0));
+}
+
+#[test]
+fn symbols_are_icons() {
+    let mut cb = CheckboxState::new("a");
+    cb.checked = true;
+    let view = cb.view(Theme::Dark, Scale::Desktop);
+    let (_, texts, icons, _) = view
+        .build(&|run: &contixion_widgets::TextRun| [run.size, run.size])
+        .expect("tree");
+    assert_eq!(texts.len(), 1);
+    assert_eq!(icons.len(), 1);
+    assert_eq!(icons[0].run.name, IconName::Checkmark);
+    assert_ne!(
+        icons[0].run.color,
+        contixion_widgets::view::gray(800, Theme::Dark, Scale::Desktop)
+    );
 }

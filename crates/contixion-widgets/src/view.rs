@@ -3,7 +3,11 @@
 //! ウィジェットは `View` を返す。ホストは `View::build` で `Tree` を構築し、
 //! 返された `Placed` の矩形 (レイアウト結果) にテキストを描く。
 
-use crate::num::{f32_usize, usize_f32};
+use std::ops::Range;
+
+use crate::num::usize_f32;
+use contixion_icons::IconName;
+use contixion_input::{Composition, TextInputState};
 use contixion_layout::{
     AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree, TreeBuilder, TreeError,
 };
@@ -24,11 +28,20 @@ pub struct TextRun {
     pub color: [f32; 4],
 }
 
+/// アイコン。`size` は一辺、`color` は塗り。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct IconRun {
+    pub name: IconName,
+    pub size: f32,
+    pub color: [f32; 4],
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct View {
     pub layout: LayoutNode,
     pub paint: Paint,
     pub text: Option<TextRun>,
+    pub icon: Option<IconRun>,
     pub children: Vec<Self>,
 }
 
@@ -37,6 +50,13 @@ pub struct View {
 pub struct Placed {
     pub node: NodeId,
     pub run: TextRun,
+}
+
+/// アイコンを持つノードと、そのアイコン。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlacedIcon {
+    pub node: NodeId,
+    pub run: IconRun,
 }
 
 /// テキストの [幅, 高さ] を返す。
@@ -64,6 +84,7 @@ impl View {
             },
             paint: Paint::solid(CLEAR),
             text: None,
+            icon: None,
             children: Vec::new(),
         }
     }
@@ -97,6 +118,14 @@ impl View {
             weight,
             color,
         });
+        v
+    }
+
+    /// 一辺 `size` の正方形にアイコンを描く。
+    #[must_use]
+    pub fn icon(name: IconName, size: f32, color: [f32; 4]) -> Self {
+        let mut v = Self::boxed().size(size, size);
+        v.icon = Some(IconRun { name, size, color });
         v
     }
 
@@ -191,6 +220,14 @@ impl View {
     #[must_use]
     pub const fn border(mut self, width: f32, color: [f32; 4]) -> Self {
         self.layout.border = [width; 4];
+        self.paint.border_color = color;
+        self
+    }
+
+    /// 下辺だけの枠。幅は内側に含まれ、配置を変えない。
+    #[must_use]
+    pub const fn border_bottom(mut self, width: f32, color: [f32; 4]) -> Self {
+        self.layout.border[3] = width;
         self.paint.border_color = color;
         self
     }
@@ -313,19 +350,23 @@ impl View {
         if let Some(t) = &mut self.text {
             t.size *= k;
         }
+        if let Some(i) = &mut self.icon {
+            i.size *= k;
+        }
         for c in &mut self.children {
             c.scale_in_place(k);
         }
     }
 
     /// ノードを `parent` の子として追加する。テキストを持つノードは `measure` の値で
-    /// 未指定 (`AUTO`) の寸法を決め、`placed` へ記録する。
+    /// 未指定 (`AUTO`) の寸法を決め、`placed` へ記録する。アイコンは `icons` へ記録する。
     pub(crate) fn attach(
         &self,
         tree: &mut TreeBuilder,
         parent: NodeId,
         measure: Measure<'_>,
         placed: &mut Vec<Placed>,
+        icons: &mut Vec<PlacedIcon>,
     ) -> NodeId {
         let mut node = self.layout;
         if let Some(run) = &self.text {
@@ -344,8 +385,11 @@ impl View {
                 run: run.clone(),
             });
         }
+        if let Some(run) = self.icon {
+            icons.push(PlacedIcon { node: id, run });
+        }
         for c in &self.children {
-            c.attach(tree, id, measure, placed);
+            c.attach(tree, id, measure, placed, icons);
         }
         id
     }
@@ -355,12 +399,16 @@ impl View {
     /// # Errors
     ///
     /// 展開したノードが `Tree` の検証に失敗した場合 `TreeError` を返す。
-    pub fn build(&self, measure: Measure<'_>) -> Result<(Tree, Vec<Placed>, NodeId), TreeError> {
+    pub fn build(
+        &self,
+        measure: Measure<'_>,
+    ) -> Result<(Tree, Vec<Placed>, Vec<PlacedIcon>, NodeId), TreeError> {
         let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(CLEAR));
         let root = tree.root();
         let mut placed = Vec::new();
-        let id = self.attach(&mut tree, root, measure, &mut placed);
-        Ok((tree.build()?, placed, id))
+        let mut icons = Vec::new();
+        let id = self.attach(&mut tree, root, measure, &mut placed, &mut icons);
+        Ok((tree.build()?, placed, icons, id))
     }
 }
 
@@ -415,14 +463,21 @@ pub(crate) fn accent_color(theme: Theme, scale: Scale) -> [f32; 4] {
     )
 }
 
+/// 名前で指定したトークンの色。未解決なら中間灰。
+#[must_use]
+pub fn token_color(name: &str, theme: Theme, scale: Scale) -> [f32; 4] {
+    resolve_color_or(token_by_name(name), theme, scale, [0.5, 0.5, 0.5, 1.0])
+}
+
 #[must_use]
 pub fn gray(step: u32, theme: Theme, scale: Scale) -> [f32; 4] {
-    resolve_color_or(
-        token_by_name(&format!("gray-{step}")),
-        theme,
-        scale,
-        [0.5, 0.5, 0.5, 1.0],
-    )
+    token_color(&format!("gray-{step}"), theme, scale)
+}
+
+/// 中立色の選択面 (`neutral-background-color-selected-default`) に重ねる記号の色。
+#[must_use]
+pub(crate) fn inverse_color(theme: Theme, scale: Scale) -> [f32; 4] {
+    token_color("icon-color-inverse", theme, scale)
 }
 
 #[must_use]
@@ -443,50 +498,14 @@ pub(crate) fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
         .border(thickness, color)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Direction {
-    Up,
-    Down,
-    Right,
-}
-
-/// 底辺 `size` の二等辺三角形。フォントに依存しないよう、細い棒を積んで描く。
-#[must_use]
-pub(crate) fn triangle(direction: Direction, size: f32, color: [f32; 4]) -> View {
-    let steps = f32_usize((size / 2.0).ceil().max(1.0));
-    let thickness = size / 2.0 / usize_f32(steps);
-    let bars = (0..steps).map(|i| {
-        let length = size * (1.0 - usize_f32(i) / usize_f32(steps));
-        match direction {
-            Direction::Down | Direction::Up => View::boxed().size(length, thickness).fill(color),
-            Direction::Right => View::boxed().size(thickness, length).fill(color),
-        }
-    });
-    match direction {
-        Direction::Down => View::column().align_center().with_all(bars),
-        Direction::Up => View::column().align_center().with_all(bars.rev()),
-        Direction::Right => View::row().align_center().with_all(bars),
-    }
-}
-
-/// アイコン字形。アイコンセットを持たないため、寸法と色のみを反映する輪郭円。
-#[must_use]
-pub fn glyph(d: f32, color: [f32; 4]) -> View {
-    let inner = d * 0.75;
-    let t = (d / 12.0).max(1.0);
-    View::boxed()
-        .size(d, d)
-        .with(ring(inner, t, color).at((d - inner) / 2.0, (d - inner) / 2.0))
-}
-
 /// 一辺 `box_d` の正方形内で、中心から `radius` の円周上、上から時計回りに `turn` 周の位置へ
 /// 直径 `dot` の `v` を置く。
 #[must_use]
 pub(crate) fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View {
     let theta = turn * std::f32::consts::TAU;
     v.at(
-        radius.mul_add(theta.sin(), box_d / 2.0) - dot / 2.0,
-        radius.mul_add(-theta.cos(), box_d / 2.0) - dot / 2.0,
+        (radius.mul_add(theta.sin(), box_d / 2.0) - dot / 2.0).max(0.0),
+        (radius.mul_add(-theta.cos(), box_d / 2.0) - dot / 2.0).max(0.0),
     )
 }
 
@@ -528,7 +547,12 @@ pub fn surface(theme: Theme, scale: Scale) -> View {
             scale,
             8.0,
         ))
-        .shadow([0.0, 0.0, 0.0, 0.2], [0.0, 2.0], 8.0, 0.0)
+        .shadow(
+            token_color("drop-shadow-elevated-color", theme, scale),
+            [0.0, 2.0],
+            8.0,
+            0.0,
+        )
 }
 
 /// 入力欄の状態。
@@ -608,4 +632,137 @@ pub(crate) fn field_text(
     } else {
         View::text(value, fs, 400.0, content_color(theme, scale, disabled))
     }
+}
+
+/// 親の寸法 `w` × `h` に重ねる枠線。親の配置と子の位置を変えない。最後の子として追加する。
+#[must_use]
+pub(crate) fn focus_ring(w: f32, h: f32, radius: f32, color: [f32; 4]) -> View {
+    View::boxed()
+        .size(w, h)
+        .at(0.0, 0.0)
+        .radius(radius)
+        .border(2.0, color)
+}
+
+const CARET_WIDTH: f32 = 1.5;
+const SELECTION_ALPHA: f32 = 0.3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Span {
+    Plain,
+    Selected,
+    Preedit,
+    Emphasis,
+}
+
+/// 描画文字列を、装飾が等しい連続範囲へ分ける。空文字列は空の結果。
+fn spans(input: &TextInputState, composition: &Composition) -> Vec<(Range<usize>, Span)> {
+    let len = composition.text.len();
+    let selection = if composition.preedit.is_none() {
+        input.selection()
+    } else {
+        0..0
+    };
+    let mut cuts = vec![0, len];
+    for range in [
+        composition.preedit.as_ref(),
+        composition.emphasis.as_ref(),
+        Some(&selection),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        cuts.extend([range.start, range.end]);
+    }
+    cuts.retain(|cut| *cut <= len);
+    cuts.sort_unstable();
+    cuts.dedup();
+    cuts.windows(2)
+        .map(|pair| {
+            let range = pair[0]..pair[1];
+            let at =
+                |r: &Option<Range<usize>>| r.as_ref().is_some_and(|r| r.contains(&range.start));
+            let span = if at(&composition.emphasis) {
+                Span::Emphasis
+            } else if at(&composition.preedit) {
+                Span::Preedit
+            } else if selection.contains(&range.start) {
+                Span::Selected
+            } else {
+                Span::Plain
+            };
+            (range, span)
+        })
+        .collect()
+}
+
+/// 1 行入力の本文。変換中の文字列 (下線)、変換対象の節 (太い下線)、選択範囲、キャレットを描く。
+///
+/// 根を 0 とした前順の節点: 文字層 = 1、文字層の子 = 2 以降 (`span_count` 個)、
+/// キャレット層 = 2 + `span_count`、その先頭の透明な文字 = 3 + `span_count`、
+/// キャレット = 4 + `span_count`。キャレット層は `focused` かつ非 disabled のときだけ存在する。
+#[must_use]
+pub(crate) fn text_edit(
+    input: &TextInputState,
+    placeholder: &str,
+    size: Size,
+    disabled: bool,
+    focused: bool,
+    theme: Theme,
+    scale: Scale,
+) -> View {
+    let fs = font(size, scale);
+    let line = fs * 1.4;
+    let content = content_color(theme, scale, disabled);
+    let composition = input.composition();
+    let mut selection = accent_color(theme, scale);
+    selection[3] = SELECTION_ALPHA;
+    let layer = || View::row().height(line).align_center();
+
+    let text = if composition.text.is_empty() {
+        layer().with(View::text(
+            placeholder,
+            fs,
+            400.0,
+            subdued_color(theme, scale),
+        ))
+    } else {
+        layer().with_all(
+            spans(input, &composition)
+                .into_iter()
+                .filter_map(|(range, span)| {
+                    let run = View::text(composition.text.get(range)?, fs, 400.0, content);
+                    Some(match span {
+                        Span::Plain => run,
+                        Span::Selected => run.fill(selection),
+                        Span::Preedit => run.border_bottom(1.0, content),
+                        Span::Emphasis => run.border_bottom(2.0, content),
+                    })
+                }),
+        )
+    };
+    let mut v = View::boxed().height(line).grow(1.0).with(text);
+    if let (true, false, Some(caret)) = (focused, disabled, composition.caret) {
+        let prefix = composition.text.get(..caret).unwrap_or_default();
+        let color = if input.caret_hidden { CLEAR } else { content };
+        v = v.with(
+            layer()
+                .with(View::text(prefix, fs, 400.0, CLEAR))
+                .with(View::boxed().size(CARET_WIDTH, fs * 1.2).fill(color)),
+        );
+    }
+    v
+}
+
+/// `text_edit` の根からキャレットまでの前順距離。カーソルが無ければ `None`。
+#[must_use]
+pub(crate) fn caret_offset(input: &TextInputState) -> Option<usize> {
+    let composition = input.composition();
+    composition.caret?;
+    let span_count = if composition.text.is_empty() {
+        1
+    } else {
+        spans(input, &composition).len()
+    };
+    Some(4 + span_count)
 }

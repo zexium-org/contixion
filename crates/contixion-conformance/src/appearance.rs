@@ -16,8 +16,8 @@ use contixion_widgets::{
     AccordionItem, AccordionState, ActionButtonState, AvatarState, BadgeState, BadgeVariant,
     BreadcrumbItem, BreadcrumbsState, ButtonState, ButtonTreatment, ButtonVariant, CardState,
     CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
-    ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconState, LinkState,
-    MenuItemData, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
+    ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
+    LinkState, MenuItemData, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
     ProgressBarState, ProgressCircleState, RadioState, SearchState, SidenavItem, SidenavState,
     Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant, SwatchGroupItem,
     SwatchGroupState, SwatchState, SwitchState, TabItem, TableState, TabsState, TextFieldState,
@@ -131,9 +131,7 @@ fn sample_color_area(theme: Theme, scale: Scale) -> View {
 }
 
 fn sample_color_field(theme: Theme, scale: Scale) -> View {
-    let mut v = ColorFieldState::new();
-    v.value = "#3366ff".into();
-    v.view(theme, scale)
+    ColorFieldState::with_value("#3366ff").view(theme, scale)
 }
 
 fn sample_color_slider(theme: Theme, scale: Scale) -> View {
@@ -149,9 +147,8 @@ fn sample_color_wheel(theme: Theme, scale: Scale) -> View {
 }
 
 fn sample_combobox(size: Size, theme: Theme, scale: Scale) -> View {
-    let mut v = ComboboxState::new();
+    let mut v = ComboboxState::with_value("Combobox");
     v.size = size;
-    v.value = "Combobox".into();
     v.view(theme, scale)
 }
 
@@ -180,7 +177,9 @@ fn sample_help_text(size: Size, theme: Theme, scale: Scale) -> View {
 }
 
 fn sample_icon(size: Size, theme: Theme, scale: Scale) -> View {
-    IconState::new("test").with_size(size).view(theme, scale)
+    IconState::new(IconName::Add)
+        .with_size(size)
+        .view(theme, scale)
 }
 
 fn sample_link(theme: Theme, scale: Scale) -> View {
@@ -433,7 +432,7 @@ struct Analysis {
 
 fn analyze(view: &View) -> Analysis {
     let mut problems = Vec::new();
-    let (tree, placed, widget) = match view.build(&measure) {
+    let (tree, placed, icons, widget) = match view.build(&measure) {
         Ok(built) => built,
         Err(e) => {
             return Analysis {
@@ -474,7 +473,21 @@ fn analyze(view: &View) -> Analysis {
             ));
         }
     }
+    for icon in &icons {
+        let r = layout.rects[tree.index(icon.node)];
+        let contained = r.x >= root.x - tol
+            && r.y >= root.y - tol
+            && r.x + r.width <= root.x + root.width + tol
+            && r.y + r.height <= root.y + root.height + tol;
+        if !contained {
+            problems.push(format!(
+                "アイコン {:?} がウィジェットの矩形からはみ出す",
+                icon.run.name
+            ));
+        }
+    }
     let painted = placed.len()
+        + icons.len()
         + (1..tree.nodes.len())
             .filter(|&i| {
                 let p = &tree.paints[i];

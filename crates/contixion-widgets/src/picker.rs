@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_length_or};
@@ -133,9 +134,9 @@ impl PickerState {
                 )
                 .grow(1.0),
             )
-            .with(view::triangle(
-                view::Direction::Down,
-                view::font(self.size, scale) * 0.7,
+            .with(View::icon(
+                IconName::ChevronDown,
+                view::font(self.size, scale) * 1.2,
                 view::content_color(theme, scale, self.disabled),
             ))
     }

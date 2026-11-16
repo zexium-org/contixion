@@ -186,7 +186,17 @@ impl ColorSliderState {
         };
         let v = track.with(handle);
         if self.focused {
-            v.border(2.0, Self::focus_color(theme, scale))
+            let (w, h) = if self.vertical {
+                (thickness, LENGTH)
+            } else {
+                (LENGTH, thickness)
+            };
+            v.with(view::focus_ring(
+                w,
+                h,
+                radius,
+                Self::focus_color(theme, scale),
+            ))
         } else {
             v
         }

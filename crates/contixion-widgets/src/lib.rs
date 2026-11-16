@@ -73,13 +73,14 @@ pub use button::{
     Button, ButtonAction, ButtonState, ButtonStaticColor, ButtonTreatment, ButtonVariant,
 };
 pub use common::Size;
+pub use contixion_icons::IconName;
 pub use divider::{DividerOrientation, DividerState};
 pub use icon::IconState;
 pub use link::{Link, LinkAction, LinkState, LinkVariant};
 pub use progress_bar::{ProgressBar, ProgressBarAction, ProgressBarState};
 pub use progress_circle::{ProgressCircle, ProgressCircleAction, ProgressCircleState};
 pub use status_light::{StatusLightState, StatusLightVariant};
-pub use view::{FieldStyle, Measure, Placed, TextRun, View};
+pub use view::{FieldStyle, IconRun, Measure, Placed, PlacedIcon, TextRun, View};
 
 pub use checkbox::{Checkbox, CheckboxAction, CheckboxState};
 pub use field_label::{FieldLabel, FieldLabelAction, FieldLabelState, SideAligned};

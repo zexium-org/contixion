@@ -373,10 +373,10 @@ fn behavior_combobox(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "value=Apple" && state.value != "Apple" {
+        if exp == "value=Apple" && state.value() != "Apple" {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=Apple, 実際: {}", state.value),
+                message: format!("期待値: value=Apple, 実際: {}", state.value()),
             });
         }
     }
@@ -673,10 +673,10 @@ fn behavior_color_field(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "value=#ff0000" && state.value != "#ff0000" {
+        if exp == "value=#ff0000" && state.value() != "#ff0000" {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=#ff0000, 実際: {}", state.value),
+                message: format!("期待値: value=#ff0000, 実際: {}", state.value()),
             });
         }
     }

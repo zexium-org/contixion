@@ -125,13 +125,18 @@ impl ColorAreaState {
             .with(
                 view::ring(handle, 2.0, white)
                     .at(
-                        self.x.clamp(0.0, 1.0).mul_add(w, -(handle / 2.0)),
-                        (1.0 - self.y.clamp(0.0, 1.0)).mul_add(h, -(handle / 2.0)),
+                        self.x
+                            .clamp(0.0, 1.0)
+                            .mul_add(w, -(handle / 2.0))
+                            .clamp(0.0, w - handle),
+                        (1.0 - self.y.clamp(0.0, 1.0))
+                            .mul_add(h, -(handle / 2.0))
+                            .clamp(0.0, h - handle),
                     )
                     .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0),
             );
         if self.focused {
-            v = v.border(2.0, Self::focus_color(theme, scale));
+            v = v.with(view::focus_ring(w, h, r, Self::focus_color(theme, scale)));
         }
         v
     }

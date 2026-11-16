@@ -3,30 +3,56 @@
 
 use contixion::core::Reducer;
 use contixion::gpu::{Gpu, Presenter, Renderer};
-use contixion::layout::{Tree, compute};
+use contixion::layout::{LayoutRect, Tree, compute};
 use contixion::platform::accesskit::{
     ActionRequest, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
 };
-use contixion::platform::{Handler, Input, Key, PointerButton, Waker, Window, WindowConfig, run};
+use contixion::platform::blink::{caret_visible, until_toggle};
+use contixion::platform::{
+    Handler, ImeEvent, Input, Key, PointerButton, SystemClipboard, TextInputAction, TextInputState,
+    Waker, Window, WindowConfig, action_for, clipboard_command, run, run_command,
+};
 use contixion::text::{FontSystem, Scene, Shaper, TextStyle};
 use contixion::tokens::{Scale, Theme};
 use contixion::widgets::view::{self, Measure};
 use contixion::widgets::{
     Accordion, AccordionAction, AccordionItem, AccordionState, ActionButton, ActionButtonAction,
-    ActionButtonState, AvatarState, BadgeState, BreadcrumbItem, BreadcrumbsState, Button,
-    ButtonAction, ButtonState, Card, CardAction, CardState, Checkbox, CheckboxAction,
-    CheckboxState, ColorAreaState, ColorFieldState, ColorSlider, ColorSliderAction,
-    ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, ComboboxState, DialogState,
-    DividerState, FieldLabelState, HelpTextState, IconState, LinkState, MenuItemData, MenuState,
-    NumberField, NumberFieldAction, NumberFieldState, OverlayState, PickerState, Popover,
-    PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
-    ProgressCircleAction, ProgressCircleState, RadioState, SearchState, SidenavItem, SidenavState,
-    Slider, SliderAction, SliderState, SplitViewState, StatusLightState, Swatch, SwatchAction,
+    ActionButtonState, AvatarState, BadgeState, BreadcrumbItem, Breadcrumbs, BreadcrumbsAction,
+    BreadcrumbsState, Button, ButtonAction, ButtonState, Card, CardAction, CardState, Checkbox,
+    CheckboxAction, CheckboxState, ColorArea, ColorAreaAction, ColorAreaState, ColorField,
+    ColorFieldAction, ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState,
+    ColorWheel, ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, Dialog,
+    DialogAction, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
+    Link, LinkAction, LinkState, Menu, MenuAction, MenuItemData, MenuState, NumberField,
+    NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Picker,
+    PickerAction, PickerState, Popover, PopoverAction, PopoverState, ProgressBar,
+    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
+    Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Sidenav, SidenavAction,
+    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
+    SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
     SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
-    TableState, Tabs, TabsAction, TabsState, TextFieldState, TextRun, Toast, ToastAction,
-    ToastState, Tooltip, TooltipAction, TooltipState, TopNavItem, TopNavState, TrayState, View,
+    Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
+    TextFieldState, TextRun, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState,
+    TopNav, TopNavAction, TopNavItem, TopNavState, Tray, TrayAction, TrayState, View,
 };
 use std::cell::RefCell;
+use std::f32::consts::TAU;
+use std::time::Instant;
+use unicode_segmentation::UnicodeSegmentation;
+
+const HEADER_H: f32 = 60.0;
+const FOOTER_H: f32 = 40.0;
+/// ノード添字は前順。0 は根、1 はページ、2 はコンテンツ。以降は行、カードの順に並ぶ。
+const CONTENT_NODE: usize = 2;
+/// カードのノードからウィジェットの根までの距離。間にカード名、情報、ウィジェット枠が入る。
+const CARD_HEAD: usize = 4;
+const PICKER_OPTIONS: [&str; 3] = ["Option 1", "Option 2", "Option 3"];
+
+macro_rules! send {
+    ($reducer:expr, $state:expr, $action:expr) => {{
+        let _ = $reducer.reduce(&mut $state, $action);
+    }};
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stage {
@@ -59,6 +85,82 @@ impl Stage {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Slot {
+    Button,
+    ActionButton,
+    Icon,
+    Divider,
+    Link,
+    StatusLight,
+    Badge,
+    ProgressBar,
+    ProgressCircle,
+    TextField,
+    Checkbox,
+    Radio,
+    Switch,
+    Slider,
+    NumberField,
+    Search,
+    FieldLabel,
+    HelpText,
+    Overlay,
+    Popover,
+    Tooltip,
+    Menu,
+    Picker,
+    Combobox,
+    Dialog,
+    Toast,
+    Tray,
+    Accordion,
+    Avatar,
+    Breadcrumbs,
+    Card,
+    Sidenav,
+    SplitView,
+    Table,
+    Tabs,
+    TopNav,
+    ColorArea,
+    ColorSlider,
+    ColorWheel,
+    ColorField,
+    Swatch,
+    SwatchGroup,
+}
+
+impl Slot {
+    /// IME を有効にする文字入力欄。数値・色コードは ASCII のみのため IME を使わない。
+    const fn has_ime(self) -> bool {
+        matches!(self, Self::TextField | Self::Search | Self::Combobox)
+    }
+
+    const fn is_text(self) -> bool {
+        matches!(
+            self,
+            Self::TextField | Self::Search | Self::NumberField | Self::Combobox | Self::ColorField
+        )
+    }
+
+    /// 閉じた状態で寸法を持たないため、カード全体を操作対象にする。
+    const fn on_card(self) -> bool {
+        matches!(
+            self,
+            Self::Overlay | Self::Popover | Self::Tooltip | Self::Dialog | Self::Toast | Self::Tray
+        )
+    }
+}
+
+/// 直前のフレームで配置したカード。`card` と `widget` は `Tree` のノード添字。
+#[derive(Debug, Clone, Copy)]
+struct Hit {
+    slot: Slot,
+    card: usize,
+    widget: usize,
+}
+
 struct GalleryApp {
     stage: Stage,
     theme: Theme,
@@ -69,6 +171,19 @@ struct GalleryApp {
     gpu: Option<(Renderer, Presenter)>,
     pointer: [f32; 2],
     row_offset: usize,
+    dpi: f32,
+
+    tree: Option<Tree>,
+    rects: Vec<LayoutRect>,
+    hits: Vec<Hit>,
+    hot: Option<Slot>,
+    pressed: Option<Hit>,
+    focus: Option<Slot>,
+    shift: bool,
+    last_input: Instant,
+    clipboard: Option<SystemClipboard>,
+    button_clicks: u32,
+    link_clicks: u32,
 
     button: ButtonState,
     action_button: ActionButtonState,
@@ -118,7 +233,7 @@ struct GalleryApp {
     swatch_group: SwatchGroupState,
 }
 
-type StageItem = (&'static str, &'static str, String, View);
+type StageItem = (Slot, &'static str, String, View);
 
 impl GalleryApp {
     fn new() -> Self {
@@ -137,8 +252,10 @@ impl GalleryApp {
                 selected: i == 1,
             });
         }
-        app.picker.selected_value = Some("Option 1".into());
-        app.combobox.value = "Spectrum".into();
+        app.menu.selected_index = Some(1);
+        app.picker.selected_value = Some(PICKER_OPTIONS[0].into());
+        app.combobox = ComboboxState::with_value("Spectrum");
+        app.search.placeholder = "Search widgets...".into();
         app.avatar.alt_text = "Adobe Spectrum".into();
         app.accordion.open_indexes = vec![0];
         app.sidenav.selected_index = Some(0);
@@ -147,7 +264,7 @@ impl GalleryApp {
         app.table.row_count = 4;
         app.table.selected_rows = vec![1];
         app.swatch_group.selected = Some("#e00".into());
-        app.color_field.value = "#3366ff".into();
+        app.color_field = ColorFieldState::with_value("#3366ff");
         app.color_slider.value = 0.3;
         app.color_area.x = 0.6;
         app.color_area.y = 0.4;
@@ -155,7 +272,10 @@ impl GalleryApp {
         app
     }
 
-    const fn set_stage(&mut self, stage: Stage) {
+    fn set_stage(&mut self, window: &Window, stage: Stage) {
+        self.set_focus(window, None);
+        self.set_hot(None);
+        self.release();
         self.stage = stage;
         self.row_offset = 0;
     }
@@ -208,10 +328,23 @@ impl GalleryApp {
             gpu: None,
             pointer: [0.0, 0.0],
             row_offset: 0,
+            dpi: 1.0,
+
+            tree: None,
+            rects: Vec::new(),
+            hits: Vec::new(),
+            hot: None,
+            pressed: None,
+            focus: None,
+            shift: false,
+            last_input: Instant::now(),
+            clipboard: None,
+            button_clicks: 0,
+            link_clicks: 0,
 
             button: ButtonState::new("Button"),
             action_button: ActionButtonState::new().with_label("Action"),
-            icon: IconState::new("settings"),
+            icon: IconState::new(IconName::Settings),
             divider: DividerState::new(),
             link: LinkState::new("Spectrum Link", "https://spectrum.adobe.com"),
             status_light: StatusLightState::new("Active System"),
@@ -225,7 +358,7 @@ impl GalleryApp {
             switch: SwitchState::new("Dark Mode"),
             slider: SliderState::new("Volume"),
             number_field: NumberFieldState::new(Some(42.0)),
-            search: SearchState::new("Search widgets..."),
+            search: SearchState::new(""),
             field_label: FieldLabelState::new("User Name"),
             help_text: HelpTextState::new("Enter 8 or more characters"),
 
@@ -270,7 +403,7 @@ impl GalleryApp {
     fn header(&self, lw: f32, header_bg: [f32; 4], text: [f32; 4]) -> View {
         let tab_w = (lw - 40.0) / 5.0;
         let mut header = View::row()
-            .size(lw, 60.0)
+            .size(lw, HEADER_H)
             .pad(20.0, 10.0, 20.0, 10.0)
             .fill(header_bg);
         for (i, label) in [
@@ -289,10 +422,7 @@ impl GalleryApp {
                     .size(tab_w, 40.0)
                     .radius(6.0)
                     .fill(if active {
-                        match self.theme {
-                            Theme::Light => [0.23, 0.45, 0.95, 1.0],
-                            Theme::Dark => [0.28, 0.52, 1.0, 1.0],
-                        }
+                        view::token_color("accent-background-color-default", self.theme, self.scale)
                     } else {
                         view::CLEAR
                     })
@@ -302,34 +432,45 @@ impl GalleryApp {
                         label,
                         13.0,
                         if active { 700.0 } else { 500.0 },
-                        if active { [1.0; 4] } else { text },
+                        if active {
+                            view::token_color("static-white-text-color", self.theme, self.scale)
+                        } else {
+                            text
+                        },
                     )),
             );
         }
         header
     }
 
-    fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<Tree> {
-        let (lw, lh) = (u32_f32(win_w) / sf, u32_f32(win_h) / sf);
+    fn cards(&mut self, columns: usize, card_w: f32) -> (View, Vec<Hit>) {
         let Palette {
-            bg,
-            header_bg,
-            footer_bg,
             card_bg,
             card_border,
             text,
             sub,
-        } = Palette::of(self.theme);
-
-        let header = self.header(lw, header_bg, text);
-
-        let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
-        let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
+            ..
+        } = Palette::of(self.theme, self.scale);
         let items = self.current_stage_items();
+        self.row_offset = self
+            .row_offset
+            .min(items.len().div_ceil(columns).saturating_sub(1));
         let mut content = View::column().pad(24.0, 76.0, 24.0, 0.0).gap(16.0);
+        let mut hits = Vec::with_capacity(items.len());
+        let mut next = CONTENT_NODE + 1;
         for chunk in items.chunks(columns).skip(self.row_offset) {
-            content = content.with(View::row().gap(16.0).stretch().with_all(
-                chunk.iter().cloned().map(|(name, role, info, widget)| {
+            next += 1;
+            let mut row = View::row().gap(16.0).stretch();
+            for (slot, role, info, widget) in chunk.iter().cloned() {
+                let card = next;
+                let widget_node = card + CARD_HEAD;
+                hits.push(Hit {
+                    slot,
+                    card,
+                    widget: widget_node,
+                });
+                next = widget_node + node_count(&widget);
+                row = row.with(
                     View::column()
                         .width(card_w)
                         .pad_all(16.0)
@@ -337,26 +478,47 @@ impl GalleryApp {
                         .fill(card_bg)
                         .border(1.0, card_border)
                         .radius(8.0)
-                        .with(View::text(name, 15.0, 700.0, text))
+                        .with(View::text(format!("{slot:?}"), 15.0, 700.0, text))
                         .with(View::text(
                             format!("Role: {role} | {info}"),
                             11.0,
                             400.0,
                             sub,
                         ))
-                        .with(View::row().pad_y(8.0).with(widget))
-                }),
-            ));
+                        .with(View::row().pad_y(8.0).with(widget)),
+                );
+            }
+            content = content.with(row);
         }
+        (content, hits)
+    }
+
+    fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<()> {
+        self.dpi = sf;
+        let (lw, lh) = (u32_f32(win_w) / sf, u32_f32(win_h) / sf);
+        let Palette {
+            bg,
+            header_bg,
+            footer_bg,
+            text,
+            sub,
+            ..
+        } = Palette::of(self.theme, self.scale);
+
+        let header = self.header(lw, header_bg, text);
+
+        let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
+        let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
+        let (content, hits) = self.cards(columns, card_w);
 
         let footer = View::row()
-            .size(lw, 40.0)
-            .at(0.0, lh - 40.0)
+            .size(lw, FOOTER_H)
+            .at(0.0, lh - FOOTER_H)
             .pad_x(20.0)
             .align_center()
             .fill(footer_bg)
             .with(View::text(
-                "Keys: [1..5] / [Left/Right]: 段階切替 | [J/K]: 行送り | [T]: Theme (Light/Dark) | [Click]: 各ウィジェット状態トグル",
+                "Keys: [1..5] / [Left/Right]: 段階切替 | [J/K]: 行送り | [T]: Theme | [Esc/Enter]: 入力解除 | [Click/Drag/Type]: 各ウィジェット操作",
                 12.0,
                 500.0,
                 sub,
@@ -383,7 +545,7 @@ impl GalleryApp {
                 .map_or([0.0, run.size * 1.3], |l| [l.width, l.ascent + l.descent])
         };
         let measure: Measure<'_> = &measure;
-        let (tree, placed, _) = page.build(measure).ok()?;
+        let (tree, placed, icons, _) = page.build(measure).ok()?;
         let layout = compute(&tree, [u32_f32(win_w), u32_f32(win_h)]);
 
         self.scene.clear();
@@ -410,18 +572,36 @@ impl GalleryApp {
             );
         }
 
-        Some(tree)
+        for p in &icons {
+            let index = tree.index(p.node);
+            let r = layout.rects[index];
+            let _ = self.scene.push_icon(
+                p.run.name,
+                r.width,
+                [r.x, r.y],
+                p.run.color,
+                clip,
+                u32::try_from(index).expect("ノード添字は u32 の範囲内"),
+            );
+        }
+
+        self.rects = layout.rects;
+        self.hits = hits;
+        self.tree = Some(tree);
+        Some(())
     }
 
     fn frame(&mut self, window: &Window) {
+        self.blink();
         let size = window.size();
-        let Some(tree) = self.compose(size, f64_f32(window.scale_factor())) else {
+        if self.compose(size, f64_f32(window.scale_factor())).is_none() {
+            return;
+        }
+        self.place_ime(window);
+        let (Some((renderer, presenter)), Some(tree)) = (&mut self.gpu, &self.tree) else {
             return;
         };
-        let Some((renderer, presenter)) = &mut self.gpu else {
-            return;
-        };
-        renderer.load_with_text(&tree, size, Some(&self.scene));
+        renderer.load_with_text(tree, size, Some(&self.scene));
         let _submission = renderer.draw();
         presenter.present(renderer);
     }
@@ -439,49 +619,57 @@ impl GalleryApp {
     fn stage_w1_items(&self) -> Vec<StageItem> {
         vec![
             (
+                Slot::Button,
                 "Button",
-                "Button",
-                format!("H: {:.0}px", self.button.height(self.scale)),
+                format!(
+                    "H: {:.0}px, Clicks: {}",
+                    self.button.height(self.scale),
+                    self.button_clicks
+                ),
                 self.button.view(self.theme, self.scale),
             ),
             (
-                "ActionButton",
+                Slot::ActionButton,
                 "Button",
-                format!("H: {:.0}px", self.action_button.height(self.scale)),
+                format!(
+                    "H: {:.0}px, Selected: {}",
+                    self.action_button.height(self.scale),
+                    self.action_button.selected
+                ),
                 self.action_button.view(self.theme, self.scale),
             ),
             (
-                "Icon",
+                Slot::Icon,
                 "Image",
                 format!("Dim: {:.0}px", self.icon.dimension(self.scale)),
                 self.icon.view(self.theme, self.scale),
             ),
             (
-                "Divider",
+                Slot::Divider,
                 "Splitter",
                 format!("Thick: {:.0}px", self.divider.thickness(self.scale)),
                 self.divider.view(self.theme, self.scale),
             ),
             (
+                Slot::Link,
                 "Link",
-                "Link",
-                format!("href: {}", self.link.href),
+                format!("href: {}, Clicks: {}", self.link.href, self.link_clicks),
                 self.link.view(self.theme, self.scale),
             ),
             (
-                "StatusLight",
+                Slot::StatusLight,
                 "Status",
                 format!("Variant: {:?}", self.status_light.variant),
                 self.status_light.view(self.theme, self.scale),
             ),
             (
-                "Badge",
+                Slot::Badge,
                 "Status",
                 format!("Variant: {:?}", self.badge.variant),
                 self.badge.view(self.theme, self.scale),
             ),
             (
-                "ProgressBar",
+                Slot::ProgressBar,
                 "ProgressBar",
                 format!(
                     "Val: {:.0}%",
@@ -490,7 +678,7 @@ impl GalleryApp {
                 self.progress_bar.view(self.theme, self.scale),
             ),
             (
-                "ProgressCircle",
+                Slot::ProgressCircle,
                 "ProgressBar",
                 format!(
                     "Val: {:.0}%",
@@ -504,55 +692,55 @@ impl GalleryApp {
     fn stage_w2_items(&self) -> Vec<StageItem> {
         vec![
             (
-                "TextField",
+                Slot::TextField,
                 "TextInput",
                 format!("Text: {}", self.text_field.input.text),
                 self.text_field.view(self.theme, self.scale),
             ),
             (
-                "Checkbox",
+                Slot::Checkbox,
                 "CheckBox",
                 format!("Checked: {}", self.checkbox.checked),
                 self.checkbox.view(self.theme, self.scale),
             ),
             (
-                "Radio",
+                Slot::Radio,
                 "RadioButton",
                 format!("Checked: {}", self.radio.checked),
                 self.radio.view(self.theme, self.scale),
             ),
             (
-                "Switch",
+                Slot::Switch,
                 "Switch",
                 format!("Checked: {}", self.switch.checked),
                 self.switch.view(self.theme, self.scale),
             ),
             (
-                "Slider",
+                Slot::Slider,
                 "Slider",
                 format!("Val: {:.1}", self.slider.value),
                 self.slider.view(self.theme, self.scale),
             ),
             (
-                "NumberField",
+                Slot::NumberField,
                 "SpinButton",
                 format!("Val: {:?}", self.number_field.value),
                 self.number_field.view(self.theme, self.scale),
             ),
             (
-                "Search",
+                Slot::Search,
                 "TextInput",
                 format!("Text: {}", self.search.input.text),
                 self.search.view(self.theme, self.scale),
             ),
             (
-                "FieldLabel",
+                Slot::FieldLabel,
                 "Label",
                 format!("label: {}", self.field_label.label),
                 self.field_label.view(self.theme, self.scale),
             ),
             (
-                "HelpText",
+                Slot::HelpText,
                 "Label",
                 format!("variant: {:?}", self.help_text.variant),
                 self.help_text.view(self.theme, self.scale),
@@ -563,57 +751,57 @@ impl GalleryApp {
     fn stage_w3_items(&self) -> Vec<StageItem> {
         vec![
             (
-                "Overlay",
+                Slot::Overlay,
                 "Window",
                 format!("Open: {}", self.overlay.open),
                 self.overlay.view(self.theme, self.scale),
             ),
             (
-                "Popover",
+                Slot::Popover,
                 "Group",
                 format!("Open: {}", self.popover.open),
                 self.popover
                     .view_with(self.theme, self.scale, vec![self.body("Popover content")]),
             ),
             (
-                "Tooltip",
+                Slot::Tooltip,
                 "Tooltip",
                 format!("Open: {}", self.tooltip.open),
                 self.tooltip.view(self.theme, self.scale),
             ),
             (
+                Slot::Menu,
                 "Menu",
-                "Menu",
-                format!("items: {}", self.menu.items.len()),
+                format!("Selected: {:?}", self.menu.selected_index),
                 self.menu.view(self.theme, self.scale),
             ),
             (
-                "Picker",
+                Slot::Picker,
                 "ComboBox",
                 format!("Selected: {:?}", self.picker.selected_value),
                 self.picker.view(self.theme, self.scale),
             ),
             (
-                "Combobox",
+                Slot::Combobox,
                 "ComboBox",
-                format!("Val: {}", self.combobox.value),
+                format!("Val: {}", self.combobox.value()),
                 self.combobox.view(self.theme, self.scale),
             ),
             (
-                "Dialog",
+                Slot::Dialog,
                 "Dialog",
                 format!("Open: {}", self.dialog.open),
                 self.dialog
                     .view_with(self.theme, self.scale, vec![self.body("Dialog body text")]),
             ),
             (
-                "Toast",
+                Slot::Toast,
                 "Alert",
                 format!("Open: {}", self.toast.open),
                 self.toast.view(self.theme, self.scale),
             ),
             (
-                "Tray",
+                Slot::Tray,
                 "Dialog",
                 format!("Open: {}", self.tray.open),
                 self.tray
@@ -625,25 +813,25 @@ impl GalleryApp {
     fn stage_w4_items(&self) -> Vec<StageItem> {
         vec![
             (
-                "Accordion",
+                Slot::Accordion,
                 "Region",
-                format!("Items: {}", self.accordion.items.len()),
+                format!("Open: {:?}", self.accordion.open_indexes),
                 self.accordion.view(self.theme, self.scale),
             ),
             (
-                "Avatar",
+                Slot::Avatar,
                 "Image",
                 format!("Dim: {:.0}px", self.avatar.dimension(self.scale)),
                 self.avatar.view(self.theme, self.scale),
             ),
             (
-                "Breadcrumbs",
+                Slot::Breadcrumbs,
                 "Navigation",
-                format!("Height: {:.0}px", self.breadcrumbs.height(self.scale)),
+                format!("Selected: {:?}", self.breadcrumbs.selected_index),
                 self.breadcrumbs.view(self.theme, self.scale),
             ),
             (
-                "Card",
+                Slot::Card,
                 "Group",
                 format!("Selected: {}", self.card.selected),
                 self.card.view_with(
@@ -653,13 +841,13 @@ impl GalleryApp {
                 ),
             ),
             (
-                "Sidenav",
+                Slot::Sidenav,
                 "Navigation",
-                format!("Items: {}", self.sidenav.items.len()),
+                format!("Selected: {:?}", self.sidenav.selected_index),
                 self.sidenav.view(self.theme, self.scale),
             ),
             (
-                "SplitView",
+                Slot::SplitView,
                 "Splitter",
                 format!("Pos: {:.2}", self.split_view.position),
                 self.split_view.view_with(
@@ -669,9 +857,9 @@ impl GalleryApp {
                 ),
             ),
             (
+                Slot::Table,
                 "Table",
-                "Table",
-                format!("Rows: {}", self.table.row_count),
+                format!("Selected: {:?}", self.table.selected_rows),
                 self.table.view_with(
                     self.theme,
                     self.scale,
@@ -685,15 +873,15 @@ impl GalleryApp {
                 ),
             ),
             (
-                "Tabs",
+                Slot::Tabs,
                 "TabList",
                 format!("Selected: {}", self.tabs.selected_index),
                 self.tabs.view(self.theme, self.scale),
             ),
             (
-                "TopNav",
+                Slot::TopNav,
                 "Navigation",
-                format!("items: {}", self.top_nav.items.len()),
+                format!("Selected: {:?}", self.top_nav.selected_index),
                 self.top_nav.view(self.theme, self.scale),
             ),
         ]
@@ -702,84 +890,754 @@ impl GalleryApp {
     fn stage_w5_items(&self) -> Vec<StageItem> {
         vec![
             (
-                "ColorArea",
+                Slot::ColorArea,
                 "Group",
                 format!("X: {:.2}, Y: {:.2}", self.color_area.x, self.color_area.y),
                 self.color_area
                     .view_with_hue(self.theme, self.scale, self.color_wheel.hue),
             ),
             (
-                "ColorSlider",
+                Slot::ColorSlider,
                 "Slider",
                 format!("Val: {:.2}", self.color_slider.value),
                 self.color_slider.view(self.theme, self.scale),
             ),
             (
-                "ColorWheel",
+                Slot::ColorWheel,
                 "Slider",
                 format!("Hue: {:.0}°", self.color_wheel.hue),
                 self.color_wheel.view(self.theme, self.scale),
             ),
             (
-                "ColorField",
+                Slot::ColorField,
                 "TextInput",
-                format!("Val: {}", self.color_field.value),
+                format!("Val: {}", self.color_field.value()),
                 self.color_field.view(self.theme, self.scale),
             ),
             (
-                "Swatch",
+                Slot::Swatch,
                 "Button",
                 format!("Selected: {}", self.swatch.selected),
                 self.swatch.view(self.theme, self.scale),
             ),
             (
-                "SwatchGroup",
+                Slot::SwatchGroup,
                 "Group",
-                format!("Items: {}", self.swatch_group.items.len()),
+                format!("Selected: {:?}", self.swatch_group.selected),
                 self.swatch_group.view(self.theme, self.scale),
             ),
         ]
     }
 
-    fn on_click(&mut self, _x: f32, _y: f32) {
-        match self.stage {
-            Stage::W1 => {
-                Button.reduce(&mut self.button, ButtonAction::Click);
-                ActionButton.reduce(&mut self.action_button, ActionButtonAction::ToggleSelected);
-                let next_prog = (self.progress_bar.value.unwrap_or(0.0) + 0.1).rem_euclid(1.0);
-                ProgressBar.reduce(
-                    &mut self.progress_bar,
-                    ProgressBarAction::SetValue(Some(next_prog)),
+    fn band(window: &Window) -> [f32; 2] {
+        let sf = f64_f32(window.scale_factor());
+        let [_, height] = window.size();
+        [HEADER_H * sf, FOOTER_H.mul_add(-sf, u32_f32(height))]
+    }
+
+    fn target(&self, [x, y]: [f32; 2], [top, bottom]: [f32; 2]) -> Option<Hit> {
+        if y < top || y >= bottom {
+            return None;
+        }
+        self.hits.iter().copied().find(|hit| {
+            let node = if hit.slot.on_card() {
+                hit.card
+            } else {
+                hit.widget
+            };
+            self.rects.get(node).is_some_and(|r| contains(r, x, y))
+        })
+    }
+
+    fn kid(&self, node: usize, ordinal: usize) -> Option<usize> {
+        let tree = self.tree.as_ref()?;
+        let n = tree.nodes.get(node)?;
+        if ordinal >= usize::try_from(n.child_count).ok()? {
+            return None;
+        }
+        let at = usize::try_from(n.child_start).ok()? + ordinal;
+        usize::try_from(*tree.children.get(at)?).ok()
+    }
+
+    fn kid_at(&self, node: usize, [x, y]: [f32; 2]) -> Option<usize> {
+        let count = usize::try_from(self.tree.as_ref()?.nodes.get(node)?.child_count).ok()?;
+        (0..count).find(|&i| {
+            self.kid(node, i)
+                .and_then(|kid| self.rects.get(kid))
+                .is_some_and(|r| contains(r, x, y))
+        })
+    }
+
+    fn rect_of_kid(&self, node: usize, ordinal: usize) -> Option<LayoutRect> {
+        self.rects.get(self.kid(node, ordinal)?).copied()
+    }
+
+    fn set_hot(&mut self, hot: Option<Slot>) {
+        if self.hot == hot {
+            return;
+        }
+        self.hot = hot;
+        let on = |slot: Slot| hot == Some(slot);
+        send!(
+            Button,
+            self.button,
+            ButtonAction::SetHovered(on(Slot::Button))
+        );
+        send!(
+            ActionButton,
+            self.action_button,
+            ActionButtonAction::SetHovered(on(Slot::ActionButton))
+        );
+        send!(Link, self.link, LinkAction::SetHovered(on(Slot::Link)));
+        send!(
+            TextField,
+            self.text_field,
+            TextFieldAction::Hover(on(Slot::TextField))
+        );
+        send!(
+            Checkbox,
+            self.checkbox,
+            CheckboxAction::Hover(on(Slot::Checkbox))
+        );
+        send!(Radio, self.radio, RadioAction::Hover(on(Slot::Radio)));
+        send!(Switch, self.switch, SwitchAction::Hover(on(Slot::Switch)));
+        send!(Slider, self.slider, SliderAction::Hover(on(Slot::Slider)));
+        send!(
+            NumberField,
+            self.number_field,
+            NumberFieldAction::Hover(on(Slot::NumberField))
+        );
+        send!(Search, self.search, SearchAction::Hover(on(Slot::Search)));
+        send!(Picker, self.picker, PickerAction::Hover(on(Slot::Picker)));
+        send!(
+            Combobox,
+            self.combobox,
+            ComboboxAction::Hover(on(Slot::Combobox))
+        );
+    }
+
+    fn dispatch_focus(&mut self, slot: Slot, on: bool) {
+        if on {
+            self.last_input = Instant::now();
+        } else if slot.has_ime() {
+            self.send_text(slot, TextInputAction::Ime(ImeEvent::Disabled));
+        }
+        match slot {
+            Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Focus(on)),
+            Slot::Search => send!(Search, self.search, SearchAction::Focus(on)),
+            Slot::NumberField => {
+                send!(NumberField, self.number_field, NumberFieldAction::Focus(on));
+            }
+            Slot::Combobox => send!(Combobox, self.combobox, ComboboxAction::Focus(on)),
+            Slot::ColorField => {
+                send!(
+                    ColorField,
+                    self.color_field,
+                    ColorFieldAction::SetFocused(on)
                 );
-                ProgressCircle.reduce(
-                    &mut self.progress_circle,
-                    ProgressCircleAction::SetValue(Some(next_prog)),
+            }
+            _ => {}
+        }
+    }
+
+    /// IME は文字入力欄にフォーカスがある間だけ有効にする。無効の間は `1`〜`5`・`T` 等が IME に取られない。
+    fn set_focus(&mut self, window: &Window, next: Option<Hit>) {
+        let slot = next.map(|hit| hit.slot);
+        if self.focus != slot {
+            if let Some(old) = self.focus {
+                self.dispatch_focus(old, false);
+            }
+            if let Some(new) = slot {
+                self.dispatch_focus(new, true);
+            }
+            self.focus = slot;
+            window.set_ime_allowed(slot.is_some_and(Slot::has_ime));
+        }
+    }
+
+    const fn text_input(&self, slot: Slot) -> Option<&TextInputState> {
+        match slot {
+            Slot::TextField => Some(&self.text_field.input),
+            Slot::Search => Some(&self.search.input),
+            Slot::Combobox => Some(&self.combobox.input),
+            Slot::NumberField => Some(&self.number_field.input),
+            Slot::ColorField => Some(&self.color_field.input),
+            _ => None,
+        }
+    }
+
+    fn send_text(&mut self, slot: Slot, action: TextInputAction) {
+        match slot {
+            Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Input(action)),
+            Slot::Search => send!(Search, self.search, SearchAction::Input(action)),
+            Slot::Combobox => send!(Combobox, self.combobox, ComboboxAction::Input(action)),
+            Slot::NumberField => {
+                send!(
+                    NumberField,
+                    self.number_field,
+                    NumberFieldAction::Input(action)
                 );
             }
-            Stage::W2 => {
-                Checkbox.reduce(&mut self.checkbox, CheckboxAction::Toggle);
-                Switch.reduce(&mut self.switch, SwitchAction::Toggle);
-                Slider.reduce(&mut self.slider, SliderAction::StepUp);
-                NumberField.reduce(&mut self.number_field, NumberFieldAction::StepUp);
+            Slot::ColorField => {
+                send!(
+                    ColorField,
+                    self.color_field,
+                    ColorFieldAction::Input(action)
+                );
             }
-            Stage::W3 => {
-                Popover.reduce(&mut self.popover, PopoverAction::Toggle);
-                Tooltip.reduce(&mut self.tooltip, TooltipAction::Toggle);
-                Toast.reduce(&mut self.toast, ToastAction::Close);
+            _ => {}
+        }
+    }
+
+    fn composing(&self) -> bool {
+        self.focus
+            .and_then(|slot| self.text_input(slot))
+            .is_some_and(|input| input.preedit.is_some())
+    }
+
+    /// 欄の根からの前順距離 (本文, キャレット)。
+    fn text_nodes(&self, slot: Slot) -> Option<(usize, Option<usize>)> {
+        match slot {
+            Slot::TextField => Some((TextFieldState::text_node(), self.text_field.caret_node())),
+            Slot::Search => Some((SearchState::text_node(), self.search.caret_node())),
+            Slot::Combobox => Some((ComboboxState::text_node(), self.combobox.caret_node())),
+            Slot::NumberField => Some((
+                NumberFieldState::text_node(),
+                self.number_field.caret_node(),
+            )),
+            Slot::ColorField => Some((self.color_field.text_node(), self.color_field.caret_node())),
+            _ => None,
+        }
+    }
+
+    const fn text_size(&self, slot: Slot) -> Size {
+        match slot {
+            Slot::Search => self.search.size,
+            Slot::Combobox => self.combobox.size,
+            Slot::NumberField => self.number_field.size,
+            Slot::ColorField => Size::M,
+            _ => self.text_field.size,
+        }
+    }
+
+    /// `x` (物理 px) に最も近い書記素境界へカーソルを移す。変換中は動かさない。
+    fn place_caret(&mut self, hit: Hit, x: f32, extend: bool) {
+        let slot = hit.slot;
+        let (Some((text_node, _)), Some(input)) = (self.text_nodes(slot), self.text_input(slot))
+        else {
+            return;
+        };
+        if input.preedit.is_some() {
+            return;
+        }
+        let text = input.text.clone();
+        let Some(origin) = self.rects.get(hit.widget + text_node).map(|r| r.x) else {
+            return;
+        };
+        let style = TextStyle {
+            size: view::font(self.text_size(slot), self.scale) * self.dpi,
+            weight: 400.0,
+        };
+        let mut best = (f32::MAX, 0);
+        for index in text
+            .grapheme_indices(true)
+            .map(|(index, _)| index)
+            .chain([text.len()])
+        {
+            let width = self
+                .shaper
+                .shape(&mut self.fonts, &text[..index], &style)
+                .map_or(0.0, |line| line.width);
+            let distance = (origin + width - x).abs();
+            if distance < best.0 {
+                best = (distance, index);
             }
-            Stage::W4 => {
-                Card.reduce(&mut self.card, CardAction::ToggleSelected);
-                Accordion.reduce(&mut self.accordion, AccordionAction::Toggle(0));
-                let next_tab = (self.tabs.selected_index + 1) % 2;
-                Tabs.reduce(&mut self.tabs, TabsAction::SelectTab(next_tab));
+        }
+        self.send_text(
+            slot,
+            TextInputAction::SetCursor {
+                index: best.1,
+                extend,
+            },
+        );
+    }
+
+    fn blink(&mut self) {
+        if let Some(slot) = self.focus.filter(|slot| slot.is_text()) {
+            let hidden = !caret_visible(self.last_input.elapsed());
+            self.send_text(slot, TextInputAction::SetCaretHidden(hidden));
+        }
+    }
+
+    /// 候補ウィンドウをキャレット (変換中でカーソルが無ければ本文の先頭) の位置へ置く。
+    fn place_ime(&self, window: &Window) {
+        let Some(slot) = self.focus.filter(|slot| slot.has_ime()) else {
+            return;
+        };
+        let (Some(hit), Some((text_node, caret_node))) = (
+            self.hits.iter().find(|hit| hit.slot == slot),
+            self.text_nodes(slot),
+        ) else {
+            return;
+        };
+        if let Some(r) = self.rects.get(hit.widget + caret_node.unwrap_or(text_node)) {
+            window.set_ime_cursor_area([r.x, r.y, r.x + 1.0, r.y + r.height]);
+        }
+    }
+
+    fn hold(&mut self, slot: Slot, on: bool) {
+        match slot {
+            Slot::Button => send!(Button, self.button, ButtonAction::SetActive(on)),
+            Slot::ActionButton => {
+                send!(
+                    ActionButton,
+                    self.action_button,
+                    ActionButtonAction::SetActive(on)
+                );
             }
-            Stage::W5 => {
-                Swatch.reduce(&mut self.swatch, SwatchAction::ToggleSelected);
-                let next_hue = (self.color_wheel.hue + 45.0).rem_euclid(360.0);
-                ColorWheel.reduce(&mut self.color_wheel, ColorWheelAction::SetHue(next_hue));
-                let next_sl = (self.color_slider.value + 0.15).rem_euclid(1.0);
-                ColorSlider.reduce(&mut self.color_slider, ColorSliderAction::SetValue(next_sl));
+            Slot::Link => send!(Link, self.link, LinkAction::SetActive(on)),
+            Slot::Slider => send!(Slider, self.slider, SliderAction::Focus(on)),
+            Slot::ColorArea => {
+                send!(ColorArea, self.color_area, ColorAreaAction::SetFocused(on));
             }
+            Slot::ColorSlider => {
+                send!(
+                    ColorSlider,
+                    self.color_slider,
+                    ColorSliderAction::SetFocused(on)
+                );
+            }
+            Slot::ColorWheel => {
+                send!(
+                    ColorWheel,
+                    self.color_wheel,
+                    ColorWheelAction::SetFocused(on)
+                );
+            }
+            Slot::SplitView => {
+                send!(SplitView, self.split_view, SplitViewAction::SetFocused(on));
+            }
+            _ => {}
+        }
+    }
+
+    fn on_pointer_moved(&mut self, window: &Window) {
+        if let Some(hit) = self.pressed {
+            self.drag(hit, self.pointer);
+        }
+        let hot = self
+            .target(self.pointer, Self::band(window))
+            .map(|hit| hit.slot);
+        self.set_hot(hot);
+    }
+
+    fn on_press(&mut self, window: &Window) {
+        let [x, y] = self.pointer;
+        let sf = f64_f32(window.scale_factor());
+        if y < HEADER_H * sf {
+            let [win_w, _] = window.size();
+            let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 5.0;
+            if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 5.0) {
+                let stage = match f32_usize(20.0f32.mul_add(-sf, x) / tab_w) {
+                    0 => Stage::W1,
+                    1 => Stage::W2,
+                    2 => Stage::W3,
+                    3 => Stage::W4,
+                    _ => Stage::W5,
+                };
+                self.set_stage(window, stage);
+            }
+            return;
+        }
+        let hit = self.target(self.pointer, Self::band(window));
+        if hit.is_none_or(|hit| !hit.slot.is_text()) {
+            self.set_focus(window, None);
+        }
+        if let Some(hit) = hit {
+            self.press(window, hit);
+        }
+    }
+
+    fn press(&mut self, window: &Window, hit: Hit) {
+        let at = self.pointer;
+        self.pressed = Some(hit);
+        self.hold(hit.slot, true);
+        match hit.slot {
+            Slot::ProgressBar
+            | Slot::ProgressCircle
+            | Slot::Slider
+            | Slot::ColorArea
+            | Slot::ColorSlider
+            | Slot::ColorWheel
+            | Slot::SplitView => self.drag(hit, at),
+            Slot::TextField
+            | Slot::Search
+            | Slot::NumberField
+            | Slot::Combobox
+            | Slot::ColorField => self.press_field(window, hit, at),
+            _ => self.activate(hit, at),
+        }
+    }
+
+    fn press_field(&mut self, window: &Window, hit: Hit, [x, y]: [f32; 2]) {
+        self.set_focus(window, Some(hit));
+        let Some(field) = self.rects.get(hit.widget).copied() else {
+            return;
+        };
+        let side = x >= 28.0f32.mul_add(-self.dpi, field.x + field.width);
+        match hit.slot {
+            Slot::TextField | Slot::ColorField => self.place_caret(hit, x, self.shift),
+            Slot::Search => {
+                if side && !self.search.input.text.is_empty() {
+                    send!(Search, self.search, SearchAction::Clear);
+                } else {
+                    self.place_caret(hit, x, self.shift);
+                }
+            }
+            Slot::NumberField => {
+                if side {
+                    let action = if y < field.y + field.height / 2.0 {
+                        NumberFieldAction::StepUp
+                    } else {
+                        NumberFieldAction::StepDown
+                    };
+                    send!(NumberField, self.number_field, action);
+                } else {
+                    self.place_caret(hit, x, self.shift);
+                }
+            }
+            Slot::Combobox => {
+                if side {
+                    send!(Combobox, self.combobox, ComboboxAction::ToggleOpen);
+                } else {
+                    self.place_caret(hit, x, self.shift);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn activate(&mut self, hit: Hit, at: [f32; 2]) {
+        match hit.slot {
+            Slot::Checkbox => send!(Checkbox, self.checkbox, CheckboxAction::Toggle),
+            Slot::Radio => send!(Radio, self.radio, RadioAction::Select),
+            Slot::Switch => send!(Switch, self.switch, SwitchAction::Toggle),
+            Slot::Overlay => send!(Overlay, self.overlay, OverlayAction::Toggle),
+            Slot::Popover => send!(Popover, self.popover, PopoverAction::Toggle),
+            Slot::Tooltip => send!(Tooltip, self.tooltip, TooltipAction::Toggle),
+            Slot::Dialog => {
+                let action = if self.dialog.open {
+                    DialogAction::Dismiss
+                } else {
+                    DialogAction::Open
+                };
+                send!(Dialog, self.dialog, action);
+            }
+            Slot::Toast => {
+                let action = if self.toast.open {
+                    ToastAction::Close
+                } else {
+                    ToastAction::Open
+                };
+                send!(Toast, self.toast, action);
+            }
+            Slot::Tray => {
+                let action = if self.tray.open {
+                    TrayAction::Close
+                } else {
+                    TrayAction::Open
+                };
+                send!(Tray, self.tray, action);
+            }
+            Slot::Picker => {
+                let current = PICKER_OPTIONS
+                    .iter()
+                    .position(|option| self.picker.selected_value.as_deref() == Some(*option));
+                let next = current.map_or(0, |i| (i + 1) % PICKER_OPTIONS.len());
+                send!(
+                    Picker,
+                    self.picker,
+                    PickerAction::Select(PICKER_OPTIONS[next].to_owned())
+                );
+            }
+            Slot::Card => send!(Card, self.card, CardAction::ToggleSelected),
+            Slot::Swatch => send!(Swatch, self.swatch, SwatchAction::ToggleSelected),
+            Slot::Menu
+            | Slot::Accordion
+            | Slot::Breadcrumbs
+            | Slot::Sidenav
+            | Slot::Table
+            | Slot::Tabs
+            | Slot::TopNav
+            | Slot::SwatchGroup => self.activate_item(hit, at),
+            _ => {}
+        }
+    }
+
+    fn activate_item(&mut self, hit: Hit, at: [f32; 2]) {
+        let list = if hit.slot == Slot::Tabs && !(self.tabs.vertical || self.tabs.quiet) {
+            self.kid(hit.widget, 0)
+        } else {
+            Some(hit.widget)
+        };
+        let Some(ordinal) = list.and_then(|node| self.kid_at(node, at)) else {
+            return;
+        };
+        match hit.slot {
+            Slot::Menu => send!(Menu, self.menu, MenuAction::Select(ordinal)),
+            Slot::Accordion => {
+                if let Some(item) = self.accordion_item(ordinal) {
+                    send!(Accordion, self.accordion, AccordionAction::Toggle(item));
+                }
+            }
+            Slot::Breadcrumbs => {
+                let item = ordinal / 2;
+                if ordinal == item * 2 {
+                    send!(
+                        Breadcrumbs,
+                        self.breadcrumbs,
+                        BreadcrumbsAction::Select(item)
+                    );
+                }
+            }
+            Slot::Sidenav => send!(Sidenav, self.sidenav, SidenavAction::Select(ordinal)),
+            Slot::Table => {
+                let row = ordinal.saturating_sub(2) / 2;
+                if ordinal >= 2 && ordinal == 2 + row * 2 && row < self.table.row_count {
+                    let action = if self.table.selected_rows.contains(&row) {
+                        TableAction::DeselectRow(row)
+                    } else {
+                        TableAction::SelectRow(row)
+                    };
+                    send!(Table, self.table, action);
+                }
+            }
+            Slot::Tabs => {
+                if self
+                    .tabs
+                    .items
+                    .get(ordinal)
+                    .is_some_and(|tab| !tab.disabled)
+                {
+                    send!(Tabs, self.tabs, TabsAction::SelectTab(ordinal));
+                }
+            }
+            Slot::TopNav => send!(TopNav, self.top_nav, TopNavAction::Select(ordinal)),
+            Slot::SwatchGroup => {
+                let value = self
+                    .swatch_group
+                    .items
+                    .get(ordinal)
+                    .map(|item| item.value.clone());
+                match value {
+                    Some(value) if self.swatch_group.selected.as_ref() == Some(&value) => {
+                        send!(
+                            SwatchGroup,
+                            self.swatch_group,
+                            SwatchGroupAction::ClearSelection
+                        );
+                    }
+                    Some(value) => {
+                        send!(
+                            SwatchGroup,
+                            self.swatch_group,
+                            SwatchGroupAction::Select(value)
+                        );
+                    }
+                    None => {}
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// 子の並びは、項目ごとに見出し、開いていれば内容、区切り線の順。
+    fn accordion_item(&self, ordinal: usize) -> Option<usize> {
+        let mut at = 0;
+        for item in 0..self.accordion.items.len() {
+            if at == ordinal {
+                return Some(item);
+            }
+            at += if self.accordion.open_indexes.contains(&item) {
+                3
+            } else {
+                2
+            };
+        }
+        None
+    }
+
+    fn drag(&mut self, hit: Hit, [x, y]: [f32; 2]) {
+        let Some(r) = self.rects.get(hit.widget).copied() else {
+            return;
+        };
+        match hit.slot {
+            Slot::ProgressBar => {
+                let (min, max) = (self.progress_bar.min, self.progress_bar.max);
+                let value = fraction(x, r.x, r.width).mul_add(max - min, min);
+                send!(
+                    ProgressBar,
+                    self.progress_bar,
+                    ProgressBarAction::SetValue(Some(value))
+                );
+            }
+            Slot::ProgressCircle => send!(
+                ProgressCircle,
+                self.progress_circle,
+                ProgressCircleAction::SetValue(Some(turn_at(&r, x, y)))
+            ),
+            Slot::TextField
+            | Slot::Search
+            | Slot::Combobox
+            | Slot::NumberField
+            | Slot::ColorField => self.place_caret(hit, x, true),
+            Slot::Slider => self.drag_slider(hit.widget, x),
+            Slot::ColorArea => send!(
+                ColorArea,
+                self.color_area,
+                ColorAreaAction::SetCoordinates(
+                    fraction(x, r.x, r.width),
+                    1.0 - fraction(y, r.y, r.height)
+                )
+            ),
+            Slot::ColorSlider => {
+                let value = if self.color_slider.vertical {
+                    fraction(y, r.y, r.height)
+                } else {
+                    fraction(x, r.x, r.width)
+                };
+                send!(
+                    ColorSlider,
+                    self.color_slider,
+                    ColorSliderAction::SetValue(value)
+                );
+            }
+            Slot::ColorWheel => send!(
+                ColorWheel,
+                self.color_wheel,
+                ColorWheelAction::SetHue(turn_at(&r, x, y) * 360.0)
+            ),
+            Slot::SplitView => {
+                let position = if self.split_view.horizontal {
+                    fraction(y, r.y, r.height)
+                } else {
+                    fraction(x, r.x, r.width)
+                };
+                send!(
+                    SplitView,
+                    self.split_view,
+                    SplitViewAction::SetPosition(position)
+                );
+            }
+            _ => {}
+        }
+    }
+
+    fn drag_slider(&mut self, widget: usize, x: f32) {
+        let Some(track) = self.rect_of_kid(widget, 1) else {
+            return;
+        };
+        let (min, max, step) = (self.slider.min, self.slider.max, self.slider.step);
+        let raw = f64::from(fraction(x, track.x, track.width)).mul_add(max - min, min);
+        let value = if step > 0.0 {
+            ((raw - min) / step).round().mul_add(step, min)
+        } else {
+            raw
+        };
+        send!(Slider, self.slider, SliderAction::SetValue(value));
+    }
+
+    fn release(&mut self) {
+        let Some(hit) = self.pressed.take() else {
+            return;
+        };
+        self.hold(hit.slot, false);
+        if self.hot != Some(hit.slot) {
+            return;
+        }
+        match hit.slot {
+            Slot::Button => {
+                send!(Button, self.button, ButtonAction::Click);
+                self.button_clicks += 1;
+            }
+            Slot::ActionButton => {
+                send!(
+                    ActionButton,
+                    self.action_button,
+                    ActionButtonAction::ToggleSelected
+                );
+                send!(ActionButton, self.action_button, ActionButtonAction::Click);
+            }
+            Slot::Link => {
+                send!(Link, self.link, LinkAction::Click);
+                self.link_clicks += 1;
+            }
+            _ => {}
+        }
+    }
+
+    /// フォーカス中の文字入力欄が消費した入力なら `true`。Esc と Enter は、変換中でなければフォーカスを外す。
+    fn edit(&mut self, window: &Window, input: &Input) -> bool {
+        if matches!(
+            input,
+            Input::Key {
+                key: Key::Escape | Key::Enter,
+                ..
+            }
+        ) {
+            if !self.composing() {
+                self.set_focus(window, None);
+            }
+            return true;
+        }
+        let Some(slot) = self.focus else {
+            return false;
+        };
+        match slot {
+            Slot::TextField
+            | Slot::Search
+            | Slot::Combobox
+            | Slot::NumberField
+            | Slot::ColorField => self.edit_text_input(slot, input),
+            _ => {}
+        }
+        matches!(input, Input::Key { .. } | Input::Text(_) | Input::Ime(_))
+    }
+
+    fn edit_text_input(&mut self, slot: Slot, input: &Input) {
+        let actions = if let Some(command) = clipboard_command(input) {
+            if self.clipboard.is_none() {
+                self.clipboard = SystemClipboard::new();
+            }
+            let state = self.text_input(slot).cloned();
+            match (state, &mut self.clipboard) {
+                (Some(state), Some(clipboard)) => run_command(command, &state, clipboard),
+                _ => Vec::new(),
+            }
+        } else {
+            action_for(input).into_iter().collect()
+        };
+        for action in actions {
+            self.send_text(slot, action);
+        }
+    }
+
+    fn shortcut(&mut self, window: &Window, text: &str) {
+        match text {
+            "1" => self.set_stage(window, Stage::W1),
+            "2" => self.set_stage(window, Stage::W2),
+            "3" => self.set_stage(window, Stage::W3),
+            "4" => self.set_stage(window, Stage::W4),
+            "5" => self.set_stage(window, Stage::W5),
+            "j" | "J" => self.row_offset += 1,
+            "k" | "K" => self.row_offset = self.row_offset.saturating_sub(1),
+            "t" | "T" => {
+                self.theme = match self.theme {
+                    Theme::Light => Theme::Dark,
+                    Theme::Dark => Theme::Light,
+                };
+            }
+            _ => {}
         }
     }
 }
@@ -814,7 +1672,23 @@ impl Handler for GalleryApp {
 
     fn access_action(&mut self, _window: &Window, _request: ActionRequest) {}
 
+    fn deadline(&mut self) -> Option<Instant> {
+        self.focus
+            .filter(|slot| slot.has_ime())
+            .map(|_| Instant::now() + until_toggle(self.last_input.elapsed()))
+    }
+
     fn input(&mut self, window: &Window, input: Input) {
+        if !matches!(
+            input,
+            Input::PointerMoved { .. } | Input::Resized { .. } | Input::Focus(_)
+        ) {
+            self.last_input = Instant::now();
+        }
+        if self.focus.is_some() && self.edit(window, &input) {
+            window.request_redraw();
+            return;
+        }
         match input {
             Input::Resized { width, height } => {
                 if let Some((_, presenter)) = &mut self.gpu {
@@ -823,52 +1697,29 @@ impl Handler for GalleryApp {
             }
             Input::PointerMoved { x, y } => {
                 self.pointer = [x, y];
+                self.on_pointer_moved(window);
             }
             Input::PointerButton {
                 button: PointerButton::Primary,
-                pressed: true,
-                ..
+                pressed,
+                modifiers,
             } => {
-                let [x, y] = self.pointer;
-                let sf = f64_f32(window.scale_factor());
-                if y <= 60.0 * sf {
-                    let [win_w, _] = window.size();
-                    let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 5.0;
-                    if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 5.0) {
-                        let idx = f32_usize(20.0f32.mul_add(-sf, x) / tab_w);
-                        self.set_stage(match idx {
-                            0 => Stage::W1,
-                            1 => Stage::W2,
-                            2 => Stage::W3,
-                            3 => Stage::W4,
-                            _ => Stage::W5,
-                        });
-                    }
+                self.shift = modifiers.shift;
+                if pressed {
+                    self.on_press(window);
                 } else {
-                    self.on_click(x, y);
+                    self.release();
                 }
             }
-            Input::Key { key, modifiers: _ } => match key {
-                Key::Character(c) => match c {
-                    '1' => self.set_stage(Stage::W1),
-                    '2' => self.set_stage(Stage::W2),
-                    '3' => self.set_stage(Stage::W3),
-                    '4' => self.set_stage(Stage::W4),
-                    '5' => self.set_stage(Stage::W5),
-                    'j' => self.row_offset += 1,
-                    'k' => self.row_offset = self.row_offset.saturating_sub(1),
-                    't' | 'T' => {
-                        self.theme = match self.theme {
-                            Theme::Light => Theme::Dark,
-                            Theme::Dark => Theme::Light,
-                        };
-                    }
-                    _ => {}
-                },
-                Key::ArrowRight => self.set_stage(self.stage.next()),
-                Key::ArrowLeft => self.set_stage(self.stage.prev()),
-                _ => {}
-            },
+            Input::Text(text) => self.shortcut(window, &text),
+            Input::Key {
+                key: Key::ArrowRight,
+                ..
+            } => self.set_stage(window, self.stage.next()),
+            Input::Key {
+                key: Key::ArrowLeft,
+                ..
+            } => self.set_stage(window, self.stage.prev()),
             _ => {}
         }
         window.request_redraw();
@@ -894,26 +1745,16 @@ struct Palette {
 }
 
 impl Palette {
-    const fn of(theme: Theme) -> Self {
-        match theme {
-            Theme::Light => Self {
-                bg: [0.96, 0.96, 0.97, 1.0],
-                header_bg: [0.92, 0.93, 0.95, 1.0],
-                footer_bg: [0.90, 0.91, 0.93, 1.0],
-                card_bg: [1.0, 1.0, 1.0, 1.0],
-                card_border: [0.85, 0.85, 0.88, 1.0],
-                text: [0.1, 0.1, 0.1, 1.0],
-                sub: [0.45, 0.45, 0.48, 1.0],
-            },
-            Theme::Dark => Self {
-                bg: [0.12, 0.12, 0.14, 1.0],
-                header_bg: [0.15, 0.15, 0.18, 1.0],
-                footer_bg: [0.10, 0.10, 0.12, 1.0],
-                card_bg: [0.18, 0.18, 0.20, 1.0],
-                card_border: [0.28, 0.28, 0.32, 1.0],
-                text: [0.92, 0.92, 0.92, 1.0],
-                sub: [0.65, 0.65, 0.70, 1.0],
-            },
+    fn of(theme: Theme, scale: Scale) -> Self {
+        let token = |name: &str| view::token_color(name, theme, scale);
+        Self {
+            bg: token("background-layer-1-color"),
+            header_bg: token("background-base-color"),
+            footer_bg: token("background-base-color"),
+            card_bg: token("background-layer-2-color"),
+            card_border: token("gray-300"),
+            text: token("neutral-content-color-default"),
+            sub: token("neutral-subdued-content-color-default"),
         }
     }
 }
@@ -949,4 +1790,27 @@ const fn usize_f32(value: usize) -> f32 {
 )]
 const fn f32_usize(value: f32) -> usize {
     value as usize
+}
+
+const fn contains(r: &LayoutRect, x: f32, y: f32) -> bool {
+    x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height
+}
+
+fn node_count(view: &View) -> usize {
+    1 + view.children.iter().map(node_count).sum::<usize>()
+}
+
+/// `start` から `extent` の区間での `value` の位置。0 から 1 に収める。
+const fn fraction(value: f32, start: f32, extent: f32) -> f32 {
+    if extent > 0.0 {
+        ((value - start) / extent).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+/// 矩形の中心から見た (`x`, `y`) の向き。真上が 0、時計回りに 1 周で 1。
+fn turn_at(r: &LayoutRect, x: f32, y: f32) -> f32 {
+    let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
+    ((x - cx).atan2(cy - y) / TAU).rem_euclid(1.0)
 }

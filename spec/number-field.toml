@@ -50,7 +50,7 @@ expected = ["value=1.0"]
 [[appearance]]
 name = "number_field_default_m"
 size = "m"
-min_nodes = 13
+min_nodes = 7
 texts = ["12"]
 max_diff = 0.001
 

@@ -1,6 +1,7 @@
 //! Badge ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -21,7 +22,7 @@ pub struct BadgeState {
     pub label: String,
     pub variant: BadgeVariant,
     pub size: Size,
-    pub icon: Option<String>,
+    pub icon: Option<IconName>,
 }
 
 impl Default for BadgeState {
@@ -120,7 +121,7 @@ impl BadgeState {
     }
 }
 
-use crate::view::{self, View};
+use crate::view::View;
 
 impl BadgeState {
     #[must_use]
@@ -135,8 +136,8 @@ impl BadgeState {
             .justify_center()
             .fill(self.background_color(theme, scale))
             .radius(self.corner_radius(scale));
-        if self.icon.is_some() {
-            v = v.with(view::glyph(fs * 1.15, fg));
+        if let Some(name) = self.icon {
+            v = v.with(View::icon(name, fs * 1.15, fg));
         }
         v.with(View::text(self.label.clone(), fs, 700.0, fg))
     }

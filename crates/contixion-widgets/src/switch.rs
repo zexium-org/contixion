@@ -152,6 +152,16 @@ impl SwitchState {
         }
     }
 
+    /// 選択状態のつまみの色。強調の塗りは白、中立の塗りは反転色。
+    #[must_use]
+    pub(crate) fn thumb_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        if self.emphasized && !self.disabled {
+            view::white(theme, scale)
+        } else {
+            view::inverse_color(theme, scale)
+        }
+    }
+
     #[must_use]
     pub const fn role(&self) -> Role {
         Role::Switch
@@ -218,7 +228,7 @@ impl SwitchState {
                 .fill(self.track_color(theme, scale))
                 .pad_x(edge)
                 .justify_end()
-                .with(view::disc(thumb, view::white(theme, scale)))
+                .with(view::disc(thumb, self.thumb_color(theme, scale)))
         } else {
             track
                 .border(2.0, off)

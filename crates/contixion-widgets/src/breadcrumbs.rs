@@ -3,6 +3,7 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,7 +115,7 @@ impl BreadcrumbsState {
             .align_center();
         for (i, item) in self.items.iter().enumerate() {
             if i > 0 {
-                v = v.with(View::text("\u{203A}", fs, 400.0, subdued));
+                v = v.with(View::icon(IconName::ChevronRight, fs * 1.2, subdued));
             }
             let (weight, color) = if i == last {
                 (700.0, current)

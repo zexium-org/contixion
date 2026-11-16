@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -19,7 +20,7 @@ pub struct HelpTextState {
     pub variant: HelpTextVariant,
     pub size: Size,
     pub disabled: bool,
-    pub icon: bool,
+    pub icon: Option<IconName>,
 }
 
 impl Default for HelpTextState {
@@ -29,7 +30,7 @@ impl Default for HelpTextState {
             variant: HelpTextVariant::Neutral,
             size: Size::M,
             disabled: false,
-            icon: false,
+            icon: None,
         }
     }
 }
@@ -142,7 +143,7 @@ impl HelpTextState {
             .min_height(self.min_height(scale))
             .gap(8.0)
             .align_center()
-            .with_all(self.icon.then(|| view::glyph(fs * 1.2, color)))
+            .with_all(self.icon.map(|name| View::icon(name, fs * 1.2, color)))
             .with(View::text(self.text.clone(), fs, 400.0, color))
     }
 }

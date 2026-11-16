@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{resolve_color_or, resolve_length_or};
@@ -113,7 +114,7 @@ impl DialogState {
             color,
         ));
         if self.dismissable {
-            head = head.with(View::text("\u{00D7}", fs, 400.0, color));
+            head = head.with(View::icon(IconName::Close, fs * 1.2, color));
         }
         view::surface(theme, scale)
             .min_width(self.min_width(scale))

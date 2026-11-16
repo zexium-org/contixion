@@ -41,16 +41,8 @@ impl Default for TextFieldState {
 impl TextFieldState {
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
-        let text = text.into();
-        let len = text.len();
         Self {
-            input: TextInputState {
-                text,
-                anchor: len,
-                cursor: len,
-                preedit: None,
-                ime_enabled: false,
-            },
+            input: TextInputState::with_text(text),
             ..Self::default()
         }
     }
@@ -179,22 +171,26 @@ impl TextFieldState {
             focused: self.focused,
             pill: false,
         };
-        let mut v = view::field(theme, scale, &style).with(view::field_text(
-            &self.input.text,
+        view::field(theme, scale, &style).with(view::text_edit(
+            &self.input,
             &self.placeholder,
             self.size,
             self.disabled,
+            self.focused,
             theme,
             scale,
-        ));
-        if self.focused && !self.disabled {
-            let h = view::font(self.size, scale) * 1.2;
-            v = v.with(View::boxed().size(1.0, h).fill(view::content_color(
-                theme,
-                scale,
-                self.disabled,
-            )));
-        }
-        v
+        ))
+    }
+
+    /// 欄の根から本文までの前順距離。
+    #[must_use]
+    pub const fn text_node() -> usize {
+        1
+    }
+
+    /// 欄の根からキャレットまでの前順距離。
+    #[must_use]
+    pub fn caret_node(&self) -> Option<usize> {
+        view::caret_offset(&self.input).map(|offset| Self::text_node() + offset)
     }
 }

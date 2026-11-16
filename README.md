@@ -82,7 +82,13 @@ cargo run -p contixion --example gallery --features gpu,platform
 
 - **タブ切替**: `1`〜`5` キー、または `←` / `→` 矢印キー、あるいはヘッダータブをクリック
 - **テーマ切替**: `T` キー（Light テーマ ⇄ Dark テーマ）
-- **操作**: 各ウィジェットカードをクリックすることで、状態遷移（選択・トグル・値変更など）をリアルタイムに確認可能
+- **行送り**: `J` / `K` キー
+- **操作**: ウィジェットごとに入力方式が異なります。
+  - クリック（Button, Checkbox, Tabs, Table 等）
+  - ドラッグ（Slider, ProgressBar, ColorArea, ColorSlider, ColorWheel, SplitView）
+  - 文字入力（TextField, Search, NumberField, Combobox, ColorField）
+  - 操作を持たないウィジェットは Icon, Divider, StatusLight, Badge, FieldLabel, HelpText, Avatar
+- **入力解除**: 文字入力中は `Esc` / `Enter`。入力中は `1`〜`5`・`T`・`J`・`K` が文字として入力されるます。
 
 ### 日本語 IME 入力テキストフィールド (`textfield`)
 ネイティブ IME のインライン変換、カーソル移動、選択範囲、点滅キャレット、AccessKit アクセシビリティのデモです。

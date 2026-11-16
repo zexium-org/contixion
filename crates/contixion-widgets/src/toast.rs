@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{resolve_color_or, resolve_length_or};
@@ -124,6 +125,6 @@ impl ToastState {
                 8.0,
             ))
             .with(View::text(self.message.clone(), fs, 400.0, color))
-            .with(View::text("\u{00D7}", fs, 400.0, color))
+            .with(View::icon(IconName::Close, fs * 1.2, color))
     }
 }

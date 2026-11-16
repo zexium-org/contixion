@@ -137,7 +137,12 @@ impl ColorWheelState {
             }))
             .with(view::on_circle(d, r, turn, t, handle));
         if self.focused {
-            v.border(2.0, Self::focus_color(theme, scale))
+            v.with(view::focus_ring(
+                d,
+                d,
+                d / 2.0,
+                Self::focus_color(theme, scale),
+            ))
         } else {
             v
         }

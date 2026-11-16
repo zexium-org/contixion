@@ -30,7 +30,8 @@ expected = ["selected_index=1"]
 name = "menu_default"
 size = "m"
 min_nodes = 8
-texts = ["Cut", "Copy", "✓", "Paste"]
+texts = ["Cut", "Copy", "Paste"]
+icons = ["Checkmark"]
 max_diff = 0.001
 
 [accessibility]

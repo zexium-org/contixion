@@ -25,6 +25,8 @@ pub struct TextInputState {
     pub cursor: usize,
     pub preedit: Option<Preedit>,
     pub ime_enabled: bool,
+    /// 点滅の消灯中は `true`。
+    pub caret_hidden: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +41,7 @@ pub enum TextInputAction {
     SelectAll,
     SetCursor { index: usize, extend: bool },
     Ime(ImeEvent),
+    SetCaretHidden(bool),
 }
 
 /// 描画用の文字列。プリエディットは選択範囲を置き換えて挿入する。
@@ -64,6 +67,19 @@ impl Composition {
 }
 
 impl TextInputState {
+    /// カーソルを末尾に置いた状態。
+    #[must_use]
+    pub fn with_text(text: impl Into<String>) -> Self {
+        let text = text.into();
+        let end = text.len();
+        Self {
+            text,
+            anchor: end,
+            cursor: end,
+            ..Self::default()
+        }
+    }
+
     #[must_use]
     pub fn selection(&self) -> Range<usize> {
         let start = self.text.floor_char_boundary(self.anchor.min(self.cursor));
@@ -148,14 +164,19 @@ impl TextInputState {
         }
     }
 
-    /// プリエディット中は IME が入力を所有するため、IME 以外の Action を無視する。
+    /// プリエディット中は IME が入力を所有するため、IME と点滅以外の Action を無視する。
     fn apply(&mut self, action: TextInputAction) {
         use TextInputAction::{
             DeleteBackward, DeleteForward, Ime, Insert, MoveEnd, MoveHome, MoveLeft, MoveRight,
-            SelectAll, SetCursor,
+            SelectAll, SetCaretHidden, SetCursor,
         };
-        if let Ime(event) = action {
-            return self.apply_ime(event);
+        match action {
+            Ime(event) => return self.apply_ime(event),
+            SetCaretHidden(hidden) => {
+                self.caret_hidden = hidden;
+                return;
+            }
+            _ => {}
         }
         if self.preedit.is_some() {
             return;
@@ -201,7 +222,7 @@ impl TextInputState {
             SetCursor { index, extend } => {
                 self.move_to(boundary_at_or_before(&self.text, index), extend);
             }
-            Ime(_) => unreachable!("handled above"),
+            Ime(_) | SetCaretHidden(_) => unreachable!("handled above"),
         }
     }
 }
@@ -525,6 +546,23 @@ mod tests {
             TextInput.reduce(&mut state, action.clone());
             assert_eq!(state, base, "{action:?}");
         }
+    }
+
+    #[test]
+    fn caret_hidden_toggles_while_preediting() {
+        let mut state = run([insert("a"), preedit("あ", Some((3, 3)))]);
+        TextInput.reduce(&mut state, TextInputAction::SetCaretHidden(true));
+        assert!(state.caret_hidden);
+        assert!(state.preedit.is_some());
+        TextInput.reduce(&mut state, TextInputAction::SetCaretHidden(false));
+        assert!(!state.caret_hidden);
+    }
+
+    #[test]
+    fn with_text_puts_the_cursor_at_the_end() {
+        let state = TextInputState::with_text("a日");
+        assert_eq!(caret(&state), (4, 4));
+        assert_eq!(state.preedit, None);
     }
 
     #[test]

@@ -4,11 +4,11 @@ use accesskit::Role;
 use contixion_widgets::{
     AccordionState, ActionButtonState, AvatarState, BadgeState, BreadcrumbsState, ButtonState,
     CardState, CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
-    ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconState, LinkState,
-    MenuState, NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
-    ProgressCircleState, RadioState, SearchState, SidenavState, SliderState, SplitViewState,
-    StatusLightState, SwatchGroupState, SwatchState, SwitchState, TableState, TabsState,
-    TextFieldState, ToastState, TooltipState, TopNavState, TrayState,
+    ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
+    LinkState, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
+    ProgressBarState, ProgressCircleState, RadioState, SearchState, SidenavState, SliderState,
+    SplitViewState, StatusLightState, SwatchGroupState, SwatchState, SwitchState, TableState,
+    TabsState, TextFieldState, ToastState, TooltipState, TopNavState, TrayState,
 };
 
 use crate::schema::{AccessibilityFailure, Spec};
@@ -25,7 +25,9 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
     let actual_role = match spec.meta.component.as_str() {
         "Button" => ButtonState::new("Test").accesskit_role(),
         "ActionButton" => ActionButtonState::new().accesskit_role(),
-        "Icon" => IconState::new("test").with_label("Label").accesskit_role(),
+        "Icon" => IconState::new(IconName::Add)
+            .with_label("Label")
+            .accesskit_role(),
         "Divider" => DividerState::new().accesskit_role(),
         "Link" => LinkState::new("Test", "/").accesskit_role(),
         "StatusLight" => StatusLightState::new("Test").accesskit_role(),

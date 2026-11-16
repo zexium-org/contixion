@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 use contixion_tokens::{Scale, Theme, TokenName};
 
@@ -33,16 +34,8 @@ impl Default for SearchState {
 impl SearchState {
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
-        let text = text.into();
-        let len = text.len();
         Self {
-            input: TextInputState {
-                text,
-                anchor: len,
-                cursor: len,
-                preedit: None,
-                ime_enabled: false,
-            },
+            input: TextInputState::with_text(text),
             ..Self::default()
         }
     }
@@ -153,21 +146,31 @@ impl SearchState {
         let fs = view::font(self.size, scale);
         let subdued = view::subdued_color(theme, scale);
         let mut v = view::field(theme, scale, &style)
-            .with(view::glyph(fs * 1.2, subdued))
-            .with(
-                view::field_text(
-                    &self.input.text,
-                    &self.placeholder,
-                    self.size,
-                    self.disabled,
-                    theme,
-                    scale,
-                )
-                .grow(1.0),
-            );
+            .with(View::icon(IconName::Search, fs * 1.2, subdued))
+            .with(view::text_edit(
+                &self.input,
+                &self.placeholder,
+                self.size,
+                self.disabled,
+                self.focused,
+                theme,
+                scale,
+            ));
         if !self.input.text.is_empty() && !self.disabled {
-            v = v.with(View::text("\u{00D7}", fs * 1.2, 400.0, subdued));
+            v = v.with(View::icon(IconName::Close, fs * 1.2, subdued));
         }
         v
+    }
+
+    /// 欄の根から本文までの前順距離。先頭の虫眼鏡 (1 節点) の次。
+    #[must_use]
+    pub const fn text_node() -> usize {
+        2
+    }
+
+    /// 欄の根からキャレットまでの前順距離。
+    #[must_use]
+    pub fn caret_node(&self) -> Option<usize> {
+        view::caret_offset(&self.input).map(|offset| Self::text_node() + offset)
     }
 }

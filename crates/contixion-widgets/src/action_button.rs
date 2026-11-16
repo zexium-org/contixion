@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -9,7 +10,7 @@ use crate::common::{Size, resolve_color_or, resolve_length_or};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionButtonState {
     pub label: Option<String>,
-    pub icon: Option<String>,
+    pub icon: Option<IconName>,
     pub size: Size,
     pub quiet: bool,
     pub emphasized: bool,
@@ -228,8 +229,8 @@ impl ActionButtonState {
         if border[3] > 0.0 {
             v = v.border(self.border_width(), border);
         }
-        if self.icon.is_some() {
-            v = v.with(view::glyph(fs * 1.15, fg));
+        if let Some(name) = self.icon {
+            v = v.with(View::icon(name, fs * 1.15, fg));
         }
         if let Some(label) = &self.label {
             v = v.with(View::text(label.clone(), fs, 700.0, fg));

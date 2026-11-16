@@ -1,33 +1,25 @@
 //! Icon ウィジェット (SWC 準拠)。
 
 use accesskit::Role;
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IconState {
-    pub name: String,
+    pub name: IconName,
     pub size: Size,
     pub label: Option<String>,
 }
 
-impl Default for IconState {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            size: Size::M,
-            label: None,
-        }
-    }
-}
-
 impl IconState {
     #[must_use]
-    pub fn new(name: impl Into<String>) -> Self {
+    pub const fn new(name: IconName) -> Self {
         Self {
-            name: name.into(),
-            ..Self::default()
+            name,
+            size: Size::M,
+            label: None,
         }
     }
 
@@ -74,11 +66,15 @@ impl IconState {
     }
 }
 
-use crate::view::{self, View};
+use crate::view::View;
 
 impl IconState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        view::glyph(self.dimension(scale), Self::fill_color(theme, scale))
+        View::icon(
+            self.name,
+            self.dimension(scale),
+            Self::fill_color(theme, scale),
+        )
     }
 }

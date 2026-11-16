@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -142,6 +143,16 @@ impl CheckboxState {
         }
     }
 
+    /// 選択面に重ねる記号の色。強調・無効の塗りは白、中立の塗りは反転色。
+    #[must_use]
+    pub(crate) fn mark_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        if self.emphasized || self.invalid {
+            view::white(theme, scale)
+        } else {
+            view::inverse_color(theme, scale)
+        }
+    }
+
     #[must_use]
     pub const fn role(&self) -> Role {
         Role::CheckBox
@@ -207,10 +218,14 @@ impl CheckboxState {
         let c = self.control_size(scale);
         let color = self.box_color(theme, scale);
         let filled = self.checked || self.indeterminate;
+        let mark_color = self.mark_color(theme, scale);
         let mark = if self.indeterminate {
-            "\u{2212}"
+            View::boxed()
+                .size(c * 0.5, (c / 8.0).max(2.0))
+                .radius(1.0)
+                .fill(mark_color)
         } else {
-            "\u{2713}"
+            View::icon(IconName::Checkmark, c, mark_color)
         };
         let mut control = View::row()
             .size(c, c)
@@ -218,9 +233,7 @@ impl CheckboxState {
             .align_center()
             .justify_center();
         control = if filled {
-            control
-                .fill(color)
-                .with(View::text(mark, c * 0.8, 700.0, view::white(theme, scale)))
+            control.fill(color).with(mark)
         } else {
             control.border(2.0, color)
         };

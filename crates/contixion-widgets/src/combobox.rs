@@ -2,13 +2,15 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
+use contixion_input::{TextInput, TextInputAction, TextInputState};
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ComboboxState {
-    pub value: String,
+    pub input: TextInputState,
     pub size: Size,
     pub open: bool,
     pub disabled: bool,
@@ -20,7 +22,7 @@ pub struct ComboboxState {
 impl Default for ComboboxState {
     fn default() -> Self {
         Self {
-            value: String::new(),
+            input: TextInputState::default(),
             size: Size::M,
             open: false,
             disabled: false,
@@ -59,6 +61,19 @@ impl ComboboxState {
     }
 
     #[must_use]
+    pub fn with_value(value: impl Into<String>) -> Self {
+        Self {
+            input: TextInputState::with_text(value),
+            ..Self::default()
+        }
+    }
+
+    #[must_use]
+    pub fn value(&self) -> &str {
+        &self.input.text
+    }
+
+    #[must_use]
     pub const fn role(&self) -> Role {
         Role::ComboBox
     }
@@ -66,6 +81,7 @@ impl ComboboxState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ComboboxAction {
+    Input(TextInputAction),
     SetValue(String),
     ToggleOpen,
     Hover(bool),
@@ -85,8 +101,13 @@ impl Reducer for Combobox {
             return Effect::none();
         }
         match action {
+            ComboboxAction::Input(input_act) => {
+                return TextInput
+                    .reduce(&mut state.input, input_act)
+                    .map(ComboboxAction::Input);
+            }
             ComboboxAction::SetValue(val) => {
-                state.value = val;
+                state.input = TextInputState::with_text(val);
             }
             ComboboxAction::ToggleOpen => {
                 state.open = !state.open;
@@ -120,13 +141,31 @@ impl ComboboxState {
             ..view::FieldStyle::default()
         };
         view::field(theme, scale, &style)
-            .with(
-                view::field_text(&self.value, "", self.size, self.disabled, theme, scale).grow(1.0),
-            )
-            .with(view::triangle(
-                view::Direction::Down,
-                view::font(self.size, scale) * 0.7,
+            .with(view::text_edit(
+                &self.input,
+                "",
+                self.size,
+                self.disabled,
+                self.focused,
+                theme,
+                scale,
+            ))
+            .with(View::icon(
+                IconName::ChevronDown,
+                view::font(self.size, scale) * 1.2,
                 view::content_color(theme, scale, self.disabled),
             ))
+    }
+
+    /// 欄の根から本文までの前順距離。
+    #[must_use]
+    pub const fn text_node() -> usize {
+        1
+    }
+
+    /// 欄の根からキャレットまでの前順距離。
+    #[must_use]
+    pub fn caret_node(&self) -> Option<usize> {
+        view::caret_offset(&self.input).map(|offset| Self::text_node() + offset)
     }
 }

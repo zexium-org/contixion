@@ -3,6 +3,7 @@
 use crate::common::resolve_color_or;
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::Size;
@@ -147,13 +148,13 @@ impl AccordionState {
                     .pad_x(12.0)
                     .gap(8.0)
                     .align_center()
-                    .with(view::triangle(
+                    .with(View::icon(
                         if open {
-                            view::Direction::Down
+                            IconName::ChevronDown
                         } else {
-                            view::Direction::Right
+                            IconName::ChevronRight
                         },
-                        fs * 0.6,
+                        fs * 1.2,
                         fg,
                     ))
                     .with(View::text(item.title.clone(), fs, 700.0, fg)),

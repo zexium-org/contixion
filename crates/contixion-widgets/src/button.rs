@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -40,7 +41,7 @@ pub struct ButtonState {
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
-    pub icon: Option<String>,
+    pub icon: Option<IconName>,
 }
 
 impl Default for ButtonState {
@@ -301,7 +302,7 @@ impl Reducer for Button {
     }
 }
 
-use crate::view::{self, View};
+use crate::view::View;
 
 impl ButtonState {
     #[must_use]
@@ -320,8 +321,8 @@ impl ButtonState {
         if self.treatment == ButtonTreatment::Outline {
             v = v.border(self.border_width(), self.border_color(theme, scale));
         }
-        if self.icon.is_some() {
-            v = v.with(view::glyph(fs * 1.15, fg));
+        if let Some(name) = self.icon {
+            v = v.with(View::icon(name, fs * 1.15, fg));
         }
         v.with(View::text(self.label.clone(), fs, 700.0, fg))
     }

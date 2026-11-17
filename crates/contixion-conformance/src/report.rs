@@ -1,7 +1,6 @@
 //! 準拠結果の集計、版数の整合、`CONFORMANCE.md` の生成。
 
 use std::fmt::Write as _;
-use std::fs;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -9,6 +8,8 @@ use serde::Deserialize;
 use crate::accessibility::run_accessibility_tests;
 use crate::appearance::run_appearance_tests;
 use crate::behavior::run_behavior_tests;
+use crate::error::ConformanceError;
+use crate::load::read_toml;
 use crate::schema::Spec;
 use crate::token::{run_color_tests, run_dimension_tests, run_dimensions_for_spec};
 
@@ -24,17 +25,11 @@ pub struct ComponentResult {
     pub all_passed: bool,
 }
 
-#[must_use]
-/// # Panics
+/// # Errors
 ///
-/// spec ファイルを読み込めない、またはパースできない場合 panic する。
-pub fn run_spec_conformance(spec_path: &Path) -> ComponentResult {
-    let toml_str = fs::read_to_string(spec_path).unwrap_or_else(|e| {
-        panic!("spec ファイルの読み込み失敗: {}: {e}", spec_path.display());
-    });
-    let spec: Spec = toml::from_str(&toml_str).unwrap_or_else(|e| {
-        panic!("spec ファイルのパース失敗: {}: {e}", spec_path.display());
-    });
+/// spec ファイルを読み込めない、またはパースできない場合 `ConformanceError` を返す。
+pub fn run_spec_conformance(spec_path: &Path) -> Result<ComponentResult, ConformanceError> {
+    let spec: Spec = read_toml(spec_path)?;
 
     let dim_failures = run_dimensions_for_spec(&spec);
     let total_dim = spec.dimensions.len();
@@ -62,7 +57,7 @@ pub fn run_spec_conformance(spec_path: &Path) -> ComponentResult {
         && app_failures.is_empty()
         && a11y_failures.is_empty();
 
-    ComponentResult {
+    Ok(ComponentResult {
         name: spec.meta.component,
         dimensions: (passed_dim, total_dim),
         colors: (passed_col, total_col),
@@ -70,24 +65,22 @@ pub fn run_spec_conformance(spec_path: &Path) -> ComponentResult {
         appearance: (passed_app, total_app),
         accessibility: (passed_a11y, total_a11y),
         all_passed,
-    }
+    })
 }
 
-/// # Panics
+/// # Errors
 ///
-/// 寸法テストが 1 件でも失敗すると panic する。
-pub fn assert_dimensions(spec_path: &Path) {
-    let failures = run_dimension_tests(spec_path);
-    if !failures.is_empty() {
-        let mut msg = format!(
-            "spec {:?} で {} 件の寸法テストが失敗しました:\n",
-            spec_path.display(),
-            failures.len()
-        );
-        for f in &failures {
-            let _ = writeln!(msg, "  - {f}");
-        }
-        panic!("{msg}");
+/// spec ファイルを読み込めない、パースできない、または寸法テストが 1 件でも失敗する場合
+/// `ConformanceError` を返す。
+pub fn check_dimensions(spec_path: &Path) -> Result<(), ConformanceError> {
+    let failures = run_dimension_tests(spec_path)?;
+    if failures.is_empty() {
+        Ok(())
+    } else {
+        Err(ConformanceError::Dimensions {
+            spec: spec_path.to_path_buf(),
+            failures: failures.iter().map(ToString::to_string).collect(),
+        })
     }
 }
 
@@ -112,30 +105,47 @@ struct ManifestComponent {
     spec: String,
 }
 
-fn read_manifest(root_dir: &Path) -> ConformanceManifest {
-    let manifest_path = root_dir.join("CONFORMANCE.toml");
-    let manifest_str = fs::read_to_string(&manifest_path).unwrap_or_else(|e| {
-        panic!(
-            "CONFORMANCE.toml の読み込み失敗: {}: {e}",
-            manifest_path.display()
-        );
-    });
-    toml::from_str(&manifest_str).expect("CONFORMANCE.toml のパース失敗")
+fn read_manifest(root_dir: &Path) -> Result<ConformanceManifest, ConformanceError> {
+    read_toml(&root_dir.join("CONFORMANCE.toml"))
+}
+
+fn version_key(version: &str) -> Result<Vec<u32>, ConformanceError> {
+    version
+        .split('.')
+        .map(|part| {
+            part.parse()
+                .map_err(|_| ConformanceError::InvalidVersion(version.to_owned()))
+        })
+        .collect()
+}
+
+fn oldest_version(versions: &[String]) -> Result<Option<&str>, ConformanceError> {
+    let keyed = versions
+        .iter()
+        .map(|version| version_key(version).map(|key| (key, version.as_str())))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(keyed
+        .into_iter()
+        .min_by(|left, right| left.0.cmp(&right.0))
+        .map(|(_, version)| version))
 }
 
 /// 版数の記録 (`source.toml`, `CONFORMANCE.toml`, 各 spec) の不整合を返す。
 /// `CONFORMANCE.toml` の SWC 版数は、各 spec の SWC 版数のうち最小のものと一致する。
-#[must_use]
-/// # Panics
 ///
-/// 版数ファイルを読み込めない、またはパースできない場合 panic する。
-pub fn version_mismatches(root_dir: &Path) -> Vec<String> {
+/// # Errors
+///
+/// 版数ファイルを読み込めない、パースできない、または版数が数値で構成されない場合
+/// `ConformanceError` を返す。
+pub fn version_mismatches(root_dir: &Path) -> Result<Vec<String>, ConformanceError> {
     let mut out = Vec::new();
-    let source_str =
-        fs::read_to_string(root_dir.join("crates/contixion-tokens/data/source.toml")).unwrap();
-    let source: toml::Value = toml::from_str(&source_str).unwrap();
-    let tokens = source["version"].as_str().unwrap();
-    let manifest = read_manifest(root_dir);
+    let source_path = root_dir.join("crates/contixion-tokens/data/source.toml");
+    let source: toml::Value = read_toml(&source_path)?;
+    let tokens = source
+        .get("version")
+        .and_then(toml::Value::as_str)
+        .ok_or(ConformanceError::MissingTokensVersion { path: source_path })?;
+    let manifest = read_manifest(root_dir)?;
     if manifest.meta.tokens_version != tokens {
         out.push(format!(
             "CONFORMANCE.toml の tokens_version {} が source.toml の {tokens} と異なる",
@@ -155,7 +165,7 @@ pub fn version_mismatches(root_dir: &Path) -> Vec<String> {
         if !path.exists() {
             continue;
         }
-        let spec: Spec = toml::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        let spec: Spec = read_toml(&path)?;
         if spec.meta.tokens_version != tokens {
             out.push(format!(
                 "{} の tokens_version {} が {tokens} と異なる",
@@ -170,25 +180,23 @@ pub fn version_mismatches(root_dir: &Path) -> Vec<String> {
         }
         swc_versions.push(spec.meta.swc_version);
     }
-    let oldest = swc_versions.iter().min_by_key(|v| {
-        v.split('.')
-            .map(|p| p.parse().unwrap())
-            .collect::<Vec<u32>>()
-    });
-    if let Some(oldest) = oldest
-        && &manifest.meta.swc_version != oldest
+    if let Some(oldest) = oldest_version(&swc_versions)?
+        && manifest.meta.swc_version != oldest
     {
         out.push(format!(
             "CONFORMANCE.toml の swc_version {} が spec の最小値 {oldest} と異なる",
             manifest.meta.swc_version
         ));
     }
-    out
+    Ok(out)
 }
 
-#[must_use]
-pub fn generate_conformance_md(root_dir: &Path) -> String {
-    let manifest = read_manifest(root_dir);
+/// # Errors
+///
+/// 版数ファイルまたは spec ファイルを読み込めない、もしくはパースできない場合
+/// `ConformanceError` を返す。
+pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceError> {
+    let manifest = read_manifest(root_dir)?;
 
     let mut out = String::new();
     out.push_str("# contixion 準拠レポート (CONFORMANCE.md)\n\n");
@@ -208,7 +216,7 @@ pub fn generate_conformance_md(root_dir: &Path) -> String {
     for entry in &manifest.components {
         let spec_file = root_dir.join(&entry.spec);
         if spec_file.exists() {
-            let res = run_spec_conformance(&spec_file);
+            let res = run_spec_conformance(&spec_file)?;
             let status = if res.all_passed {
                 "合格"
             } else {
@@ -240,5 +248,5 @@ pub fn generate_conformance_md(root_dir: &Path) -> String {
         }
     }
 
-    out
+    Ok(out)
 }

@@ -14,8 +14,8 @@ use contixion_layout::compute;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::{
     AccordionItem, AccordionState, ActionButtonState, AvatarState, BadgeState, BadgeVariant,
-    BreadcrumbItem, BreadcrumbsState, ButtonState, ButtonTreatment, ButtonVariant, CardState,
-    CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
+    BreadcrumbItem, BreadcrumbsState, Built, ButtonState, ButtonTreatment, ButtonVariant,
+    CardState, CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
     ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
     LinkState, MenuItemData, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
     ProgressBarState, ProgressCircleState, RadioState, SearchState, SidenavItem, SidenavState,
@@ -432,7 +432,13 @@ struct Analysis {
 
 fn analyze(view: &View) -> Analysis {
     let mut problems = Vec::new();
-    let (tree, placed, icons, widget) = match view.build(&measure) {
+    let Built {
+        tree,
+        placed,
+        icons,
+        root: widget,
+        ..
+    } = match view.build(&measure) {
         Ok(built) => built,
         Err(e) => {
             return Analysis {
@@ -443,7 +449,14 @@ fn analyze(view: &View) -> Analysis {
         }
     };
     let layout = compute(&tree, VIEWPORT);
-    let root = layout.rects[tree.index(widget)];
+    let Some(&root) = layout.rects.get(tree.index(widget)) else {
+        problems.push("ウィジェットの矩形がない".to_string());
+        return Analysis {
+            nodes: 0,
+            texts: Vec::new(),
+            problems,
+        };
+    };
     if root.width <= 0.0 || root.height <= 0.0 {
         problems.push(format!(
             "ウィジェットの寸法が 0: {}x{}",
@@ -461,7 +474,10 @@ fn analyze(view: &View) -> Analysis {
         }
     }
     for p in &placed {
-        let r = layout.rects[tree.index(p.node)];
+        let Some(&r) = layout.rects.get(tree.index(p.node)) else {
+            problems.push(format!("テキスト {:?} の矩形がない", p.run.text));
+            continue;
+        };
         let contained = r.x >= root.x - tol
             && r.y >= root.y - tol
             && r.x + r.width <= root.x + root.width + tol
@@ -474,7 +490,10 @@ fn analyze(view: &View) -> Analysis {
         }
     }
     for icon in &icons {
-        let r = layout.rects[tree.index(icon.node)];
+        let Some(&r) = layout.rects.get(tree.index(icon.node)) else {
+            problems.push(format!("アイコン {:?} の矩形がない", icon.run.name));
+            continue;
+        };
         let contained = r.x >= root.x - tol
             && r.y >= root.y - tol
             && r.x + r.width <= root.x + root.width + tol
@@ -488,10 +507,13 @@ fn analyze(view: &View) -> Analysis {
     }
     let painted = placed.len()
         + icons.len()
-        + (1..tree.nodes.len())
-            .filter(|&i| {
-                let p = &tree.paints[i];
-                p.fill[3] > 0.0 || (p.border_color[3] > 0.0 && tree.nodes[i].border[0] > 0.0)
+        + tree
+            .paints
+            .iter()
+            .zip(&tree.nodes)
+            .skip(1)
+            .filter(|(p, node)| {
+                p.fill[3] > 0.0 || (p.border_color[3] > 0.0 && node.border[0] > 0.0)
             })
             .count();
     if painted == 0 {

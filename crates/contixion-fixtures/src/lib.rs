@@ -4,7 +4,16 @@
     reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
 )]
 
-use contixion_text::{FontSystem, Scene, Shaper, TextStyle};
+use contixion_text::{FontSystem, Scene, SceneError, Shaper, TextError, TextStyle};
+
+/// `dense_scene` の失敗。
+#[derive(Debug, thiserror::Error)]
+pub enum FixtureError {
+    #[error(transparent)]
+    Shape(#[from] TextError),
+    #[error(transparent)]
+    Scene(#[from] SceneError),
+}
 
 const JA: [&str; 12] = [
     "日本語の文字",
@@ -39,19 +48,22 @@ const AR: [&str; 8] = [
 #[must_use]
 pub fn mixed_lines(count: usize) -> Vec<String> {
     let mut state = 0x9e37_79b9u32;
-    let mut next = |n: usize| {
+    let mut pick = |words: &[&'static str]| {
         state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        (state >> 8) as usize % n
+        words
+            .get((state >> 8) as usize % words.len().max(1))
+            .copied()
+            .unwrap_or_default()
     };
     (0..count)
         .map(|_| {
             format!(
                 "{}{} {} {} {}",
-                JA[next(JA.len())],
-                JA[next(JA.len())],
-                EN[next(EN.len())],
-                EN[next(EN.len())],
-                AR[next(AR.len())],
+                pick(&JA),
+                pick(&JA),
+                pick(&EN),
+                pick(&EN),
+                pick(&AR),
             )
         })
         .collect()
@@ -78,39 +90,40 @@ const fn f32_usize(value: f32) -> usize {
 
 /// `count` 行を `view` に列優先で隙間なく並べたシーン。黒い文字、クリップは `view` 全体、所属ノードは 0。
 ///
-/// # Panics
+/// # Errors
 ///
-/// シェーピングまたは配置に失敗すると panic する。
+/// シェーピングまたは配置に失敗すると `FixtureError` を返す。
 pub fn dense_scene(
     fonts: &mut FontSystem,
     count: usize,
     view: [f32; 2],
     style: &TextStyle,
-) -> Scene {
+) -> Result<Scene, FixtureError> {
     let mut shaper = Shaper::new();
-    let lines: Vec<_> = mixed_lines(count)
+    let lines = mixed_lines(count)
         .iter()
-        .map(|t| shaper.shape(fonts, t, style).expect("shape"))
-        .collect();
-    let height = (lines[0].ascent + lines[0].descent).ceil();
+        .map(|t| shaper.shape(fonts, t, style))
+        .collect::<Result<Vec<_>, _>>()?;
+    let Some(first) = lines.first() else {
+        return Ok(Scene::new(2048));
+    };
+    let height = (first.ascent + first.descent).ceil();
     let rows = f32_usize((view[1] / height).floor());
     let column = view[0] / usize_f32(count.div_ceil(rows));
     let mut scene = Scene::new(2048);
     for (i, line) in lines.iter().enumerate() {
         let origin = [
             usize_f32(i / rows).mul_add(column, 2.0),
-            usize_f32(i % rows).mul_add(height, lines[0].ascent.round()),
+            usize_f32(i % rows).mul_add(height, first.ascent.round()),
         ];
-        scene
-            .push_line(
-                fonts,
-                line,
-                origin,
-                [0.0, 0.0, 0.0, 1.0],
-                [0.0, 0.0, view[0], view[1]],
-                0,
-            )
-            .expect("push");
+        scene.push_line(
+            fonts,
+            line,
+            origin,
+            [0.0, 0.0, 0.0, 1.0],
+            [0.0, 0.0, view[0], view[1]],
+            0,
+        )?;
     }
-    scene
+    Ok(scene)
 }

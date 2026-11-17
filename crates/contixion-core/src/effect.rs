@@ -147,7 +147,7 @@ mod tests {
     fn items(effect: Effect<i32>) -> Vec<i32> {
         match effect {
             Effect::Stream(s) => block_on(s.collect()),
-            _ => panic!("not a stream leaf"),
+            _ => Vec::new(),
         }
     }
 
@@ -165,7 +165,7 @@ mod tests {
     }
 
     #[test]
-    fn map_reaches_every_leaf() {
+    fn map_reaches_every_leaf() -> Result<(), &'static str> {
         let id = EffectId::of::<Marker>();
         let tree = Effect::merge([
             Effect::run(async { 1 }).cancellable(id),
@@ -175,23 +175,26 @@ mod tests {
         ])
         .map(|a| a * 10);
         let Effect::Merge(v) = tree else {
-            panic!("merge")
+            return Err("merge");
         };
-        let [first, second, third]: [Effect<i32>; 3] = v.try_into().ok().expect("3 elements");
+        let Ok([first, second, third]) = <[Effect<i32>; 3]>::try_from(v) else {
+            return Err("3 elements");
+        };
         let Effect::Cancellable { effect, .. } = first else {
-            panic!("cancellable")
+            return Err("cancellable");
         };
         assert_eq!(items(*effect), [10]);
         let Effect::Debounce { effect, delay, .. } = second else {
-            panic!("debounce")
+            return Err("debounce");
         };
         assert_eq!(delay, Duration::from_millis(5));
         let Effect::Concat(leaves) = *effect else {
-            panic!("concat")
+            return Err("concat");
         };
         let all: Vec<i32> = leaves.into_iter().flat_map(items).collect();
         assert_eq!(all, [20, 30]);
         assert!(matches!(third, Effect::Cancel(c) if c == id));
+        Ok(())
     }
 
     #[test]

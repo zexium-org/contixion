@@ -6,6 +6,7 @@
 //! 各試行で、実時間、スレッドの CPU 時間、実行待ち時間、マイナーページフォルト数、確保回数を記録する。
 
 use std::alloc::{GlobalAlloc, Layout, System};
+use std::error::Error;
 use std::hint::black_box;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::time::Instant;
@@ -162,12 +163,17 @@ struct Sample {
     mib: f64,
 }
 
-fn run(v: Variant, fonts: &mut FontSystem, texts: &[String], style: TextStyle) -> Sample {
+fn run(
+    v: Variant,
+    fonts: &mut FontSystem,
+    texts: &[String],
+    style: TextStyle,
+) -> Result<Sample, Box<dyn Error>> {
     let probe = Probe::start();
     let mut shaper = Shaper::new();
     let mut kept = Vec::with_capacity(if v.keep { texts.len() } else { 0 });
     for t in texts {
-        let line = shaper.shape(fonts, t, &style).unwrap();
+        let line = shaper.shape(fonts, t, &style)?;
         black_box(&line);
         if v.keep {
             kept.push(line);
@@ -179,13 +185,13 @@ fn run(v: Variant, fonts: &mut FontSystem, texts: &[String], style: TextStyle) -
     }
     let sample = probe.since();
     drop(held);
-    sample
+    Ok(sample)
 }
 
 fn median(values: impl Iterator<Item = f64>) -> f64 {
     let mut v: Vec<f64> = values.collect();
     v.sort_by(f64::total_cmp);
-    v[v.len() / 2]
+    v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
 }
 
 fn summarize(name: &str, samples: &[Sample]) -> f64 {
@@ -208,7 +214,7 @@ fn summarize(name: &str, samples: &[Sample]) -> f64 {
     wall
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args()
         .skip(1)
         .filter(|a| !a.starts_with("--"))
@@ -218,7 +224,7 @@ fn main() {
         .get(1)
         .and_then(|v| v.parse().ok())
         .unwrap_or(if mode == "all" { 20 } else { 30 });
-    let mut fonts = FontSystem::system().expect("system fonts");
+    let mut fonts = FontSystem::system()?;
     let style = TextStyle {
         size: 12.0,
         ..TextStyle::default()
@@ -229,10 +235,10 @@ fn main() {
         let v = *VARIANTS
             .iter()
             .find(|v| v.name == mode)
-            .unwrap_or_else(|| panic!("unknown variant: {mode}"));
-        let samples: Vec<Sample> = (0..count)
+            .ok_or_else(|| format!("unknown variant: {mode}"))?;
+        let samples = (0..count)
             .map(|_| run(v, &mut fonts, &texts, style))
-            .collect();
+            .collect::<Result<Vec<Sample>, _>>()?;
         for (i, s) in samples.iter().take(5).enumerate() {
             println!(
                 "{} sample {i}: wall_ms {:.3} cpu_ms {:.3} minflt {:.0}",
@@ -240,8 +246,8 @@ fn main() {
             );
         }
         summarize(v.name, &samples);
-        summarize("excluding_first", &samples[1..]);
-        return;
+        summarize("excluding_first", samples.get(1..).unwrap_or_default());
+        return Ok(());
     }
 
     let mut by_variant: [Vec<Sample>; 4] = Default::default();
@@ -249,8 +255,12 @@ fn main() {
     for round in 0..count {
         for (position, samples) in by_position.iter_mut().enumerate() {
             let index = (round + position) % VARIANTS.len();
-            let s = run(VARIANTS[index], &mut fonts, &texts, style);
-            by_variant[index].push(s);
+            let (variant, bucket) = VARIANTS
+                .get(index)
+                .zip(by_variant.get_mut(index))
+                .ok_or("variant index out of range")?;
+            let s = run(*variant, &mut fonts, &texts, style)?;
+            bucket.push(s);
             samples.push(s.wall_ms);
         }
     }
@@ -262,14 +272,18 @@ fn main() {
     for (p, w) in by_position.iter().enumerate() {
         println!("position {p}: wall_ms med {:.3}", median(w.iter().copied()));
     }
-    let discard = f64::midpoint(wall[0], wall[1]);
-    let keep = f64::midpoint(wall[2], wall[3]);
-    let inside = f64::midpoint(wall[0], wall[2]);
-    let outside = f64::midpoint(wall[1], wall[3]);
+    let &[w0, w1, w2, w3] = wall.as_slice() else {
+        return Err("expected 4 variants".into());
+    };
+    let discard = f64::midpoint(w0, w1);
+    let keep = f64::midpoint(w2, w3);
+    let inside = f64::midpoint(w0, w2);
+    let outside = f64::midpoint(w1, w3);
     println!("effect_discard_minus_keep_ms: {:.3}", discard - keep);
     println!("effect_inside_minus_outside_ms: {:.3}", inside - outside);
     println!(
         "effect_position0_minus_position3_ms: {:.3}",
         median(by_position[0].iter().copied()) - median(by_position[3].iter().copied())
     );
+    Ok(())
 }

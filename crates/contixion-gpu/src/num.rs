@@ -9,11 +9,7 @@ pub const fn u32_f32(value: u32) -> f32 {
     value as f32
 }
 
-/// ノード数とグリフ数は `u32::MAX` 以下であることを前提とする。
-///
-/// # Panics
-///
-/// `value` が `u32::MAX` を超えると panic する。
+/// `u32::MAX` 超は `u32::MAX` に飽和する。ノード数とグリフ数は `u32::MAX` 以下であることを前提とする。
 pub fn usize_u32(value: usize) -> u32 {
-    u32::try_from(value).expect("値が u32 の範囲を超えた")
+    u32::try_from(value).unwrap_or(u32::MAX)
 }

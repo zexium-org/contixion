@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::env;
-use std::fmt::Write as _;
+use std::error::Error;
 use std::fs;
 use std::path::PathBuf;
 
@@ -22,23 +22,17 @@ struct JsonToken {
     sets: Option<Value>,
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=data/adobe-tokens.json");
     println!("cargo:rerun-if-changed=data/source.toml");
 
-    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let source: Source =
-        toml::from_str(&fs::read_to_string(root.join("data/source.toml")).unwrap())
-            .expect("source.toml parse error");
-    let raw = fs::read_to_string(root.join("data/adobe-tokens.json")).unwrap();
-    let tokens_raw: BTreeMap<String, JsonToken> =
-        serde_json::from_str(&raw).expect("adobe-tokens.json parse error");
+    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
+    let source: Source = toml::from_str(&fs::read_to_string(root.join("data/source.toml"))?)?;
+    let raw = fs::read_to_string(root.join("data/adobe-tokens.json"))?;
+    let tokens_raw: BTreeMap<String, JsonToken> = serde_json::from_str(&raw)?;
 
     let names: Vec<&String> = tokens_raw.keys().collect();
-    let resolved: Vec<Option<String>> = names
-        .iter()
-        .flat_map(|name| resolve_token(&tokens_raw[*name]))
-        .collect();
+    let resolved: Vec<Option<String>> = tokens_raw.values().flat_map(resolve_token).collect();
 
     let mut out = String::new();
     push_line(
@@ -54,8 +48,9 @@ fn main() {
     push_data(&mut out, &resolved);
     push_lookup(&mut out, &names);
 
-    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
-    fs::write(out_dir.join("tokens.rs"), out.as_bytes()).unwrap();
+    let out_dir = PathBuf::from(env::var("OUT_DIR")?);
+    fs::write(out_dir.join("tokens.rs"), out.as_bytes())?;
+    Ok(())
 }
 
 fn push_types(out: &mut String, names: &[&String]) {
@@ -101,7 +96,7 @@ fn push_data(out: &mut String, resolved: &[Option<String>]) {
         &format!("static TOKEN_DATA: [Option<TokenValue>; {count}] = ["),
     );
     for (index, value) in resolved.iter().enumerate() {
-        write!(out, "{}", value_expr(value.as_deref())).unwrap();
+        out.push_str(&value_expr(value.as_deref()));
         if (index + 1) % 8 == 0 {
             push_line(out, "");
         } else {
@@ -131,7 +126,7 @@ fn push_lookup(out: &mut String, names: &[&String]) {
     );
     push_line(
         out,
-        "    NAMES.binary_search(&name).ok().map(|index| TokenName::ALL[index])",
+        "    NAMES\n        .binary_search(&name)\n        .ok()\n        .and_then(|index| TokenName::ALL.get(index).copied())",
     );
     push_line(out, "}");
     push_line(out, "");
@@ -145,12 +140,13 @@ fn push_lookup(out: &mut String, names: &[&String]) {
         out,
         "    let index = (token as usize) * 4 + (theme as usize) * 2 + (scale as usize);",
     );
-    push_line(out, "    TOKEN_DATA[index]");
+    push_line(out, "    TOKEN_DATA.get(index).copied().flatten()");
     push_line(out, "}");
 }
 
 fn push_line(out: &mut String, text: &str) {
-    writeln!(out, "{text}").unwrap();
+    out.push_str(text);
+    out.push('\n');
 }
 
 /// `(Theme, Scale)` の 4 組: (Light, Desktop), (Light, Mobile), (Dark, Desktop), (Dark, Mobile)
@@ -202,8 +198,9 @@ fn resolve_token(token: &JsonToken) -> [Option<String>; 4] {
 
 /// `sets.<theme>.sets` を持つトークンを解決する。
 fn resolve_nested(sets: &serde_json::Map<String, Value>) -> [Option<String>; 4] {
-    let mut result: [Option<String>; 4] = [None, None, None, None];
+    let mut result: [Option<String>; 4] = Default::default();
     for (theme_index, theme_key) in ["light", "dark"].iter().enumerate() {
+        let slots = result.iter_mut().skip(theme_index * 2).take(2);
         let Some(inner) = sets
             .get(*theme_key)
             .and_then(|theme| theme.get("sets"))
@@ -212,9 +209,9 @@ fn resolve_nested(sets: &serde_json::Map<String, Value>) -> [Option<String>; 4] 
             continue;
         };
         if inner.contains_key("desktop") || inner.contains_key("mobile") {
-            for (scale_index, scale_key) in ["desktop", "mobile"].iter().enumerate() {
-                if let Some(text) = inner.get(*scale_key).and_then(get_value_str) {
-                    result[theme_index * 2 + scale_index] = Some(text);
+            for (slot, scale_key) in slots.zip(["desktop", "mobile"]) {
+                if let Some(text) = inner.get(scale_key).and_then(get_value_str) {
+                    *slot = Some(text);
                 }
             }
         } else {
@@ -224,8 +221,9 @@ fn resolve_nested(sets: &serde_json::Map<String, Value>) -> [Option<String>; 4] 
                 .or_else(|| inner.values().next())
                 .and_then(get_value_str);
             if let Some(text) = text {
-                result[theme_index * 2] = Some(text.clone());
-                result[theme_index * 2 + 1] = Some(text);
+                for slot in slots {
+                    *slot = Some(text.clone());
+                }
             }
         }
     }
@@ -318,10 +316,10 @@ fn fmt_f32(value: f32) -> String {
     let Some((integer, fraction)) = text.split_once('.') else {
         return format!("{text}.0");
     };
-    let groups: Vec<&str> = fraction
-        .as_bytes()
+    let digits: Vec<char> = fraction.chars().collect();
+    let groups: Vec<String> = digits
         .chunks(3)
-        .map(|chunk| std::str::from_utf8(chunk).unwrap())
+        .map(|chunk| chunk.iter().collect())
         .collect();
     format!("{integer}.{}", groups.join("_"))
 }

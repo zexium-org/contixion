@@ -248,15 +248,16 @@ mod tests {
     }
 
     #[test]
-    fn scope_embeds_child_effect_actions() {
+    fn scope_embeds_child_effect_actions() -> Result<(), &'static str> {
         let mut scope = left();
         let mut state = Parent::default();
         let Effect::Stream(stream) = scope.reduce(&mut state, ParentAction::LeftLater(9)) else {
-            panic!("stream")
+            return Err("stream");
         };
         let out: Vec<ParentAction> = block_on(stream.collect());
         assert_eq!(out, [ParentAction::Left(9)]);
         assert_eq!(state, Parent::default());
+        Ok(())
     }
 
     #[test]

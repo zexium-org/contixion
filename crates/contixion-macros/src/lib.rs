@@ -101,15 +101,14 @@ fn expand_prism(input: &DeriveInput) -> syn::Result<TokenStream2> {
 }
 
 fn snake_case(name: &str) -> String {
-    let chars: Vec<char> = name.chars().collect();
     let mut out = String::new();
-    for (i, &c) in chars.iter().enumerate() {
+    let mut previous: Option<char> = None;
+    let mut rest = name.chars().peekable();
+    while let Some(c) = rest.next() {
         if c.is_uppercase() {
-            let after_lower =
-                i > 0 && (chars[i - 1].is_lowercase() || chars[i - 1].is_ascii_digit());
-            let acronym_end = i > 0
-                && chars[i - 1].is_uppercase()
-                && chars.get(i + 1).is_some_and(|n| n.is_lowercase());
+            let after_lower = previous.is_some_and(|p| p.is_lowercase() || p.is_ascii_digit());
+            let acronym_end = previous.is_some_and(char::is_uppercase)
+                && rest.peek().is_some_and(|n| n.is_lowercase());
             if after_lower || acronym_end {
                 out.push('_');
             }
@@ -117,6 +116,7 @@ fn snake_case(name: &str) -> String {
         } else {
             out.push(c);
         }
+        previous = Some(c);
     }
     out
 }

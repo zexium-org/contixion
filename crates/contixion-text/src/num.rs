@@ -49,11 +49,12 @@ pub fn unit_u8(value: f32) -> u8 {
     (value * 255.0).round() as u8
 }
 
-/// テキストのバイト位置と添字は `u32::MAX` 以下であることを前提とする。
-///
-/// # Panics
-///
-/// `value` が `u32::MAX` を超えると panic する。
+/// `u32::MAX` 超は `u32::MAX` に飽和する。テキストのバイト位置と添字は `u32::MAX` 以下であることを前提とする。
 pub fn usize_u32(value: usize) -> u32 {
-    u32::try_from(value).expect("値が u32 の範囲を超えた")
+    u32::try_from(value).unwrap_or(u32::MAX)
+}
+
+/// 範囲外は 0..=255 の端に飽和する。
+pub fn i32_u8(value: i32) -> u8 {
+    u8::try_from(value).unwrap_or(if value < 0 { u8::MIN } else { u8::MAX })
 }

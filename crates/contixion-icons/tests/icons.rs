@@ -1,25 +1,20 @@
 use contixion_icons::{IconName, data, icon_by_name};
 
 #[test]
-fn count_matches_svg_files() {
+fn count_matches_svg_files() -> std::io::Result<()> {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("data/workflow");
-    let files = std::fs::read_dir(dir)
-        .unwrap()
-        .filter(|e| {
-            e.as_ref()
-                .unwrap()
-                .path()
-                .extension()
-                .is_some_and(|x| x == "svg")
-        })
-        .count();
+    let mut files = 0;
+    for entry in std::fs::read_dir(dir)? {
+        files += usize::from(entry?.path().extension().is_some_and(|x| x == "svg"));
+    }
     assert_eq!(IconName::ALL.len(), files);
+    Ok(())
 }
 
 #[test]
 fn names_are_sorted_and_unique() {
     let names: Vec<_> = IconName::ALL.iter().map(|n| n.as_str()).collect();
-    assert!(names.windows(2).all(|w| w[0] < w[1]));
+    assert!(names.windows(2).all(|w| matches!(w, [a, b] if a < b)));
 }
 
 #[test]

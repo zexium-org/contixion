@@ -1,6 +1,6 @@
 //! Effect 演算 7 種 (none, run, merge, concat, cancellable, debounce, cancel) を仮想時刻で検証する。
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use contixion_core::{Effect, EffectId, EffectRunner};
@@ -38,8 +38,10 @@ impl Harness {
 
     fn run(&self, effect: Effect<i32>) {
         let out = self.out.clone();
-        self.executor
-            .run(effect, Arc::new(move |a| out.lock().unwrap().push(a)));
+        self.executor.run(
+            effect,
+            Arc::new(move |a| out.lock().unwrap_or_else(PoisonError::into_inner).push(a)),
+        );
         self.manual.run_until_stalled();
     }
 
@@ -48,7 +50,10 @@ impl Harness {
     }
 
     fn out(&self) -> Vec<i32> {
-        self.out.lock().unwrap().clone()
+        self.out
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 }
 

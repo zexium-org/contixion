@@ -131,8 +131,8 @@ fn parse_hex(value: &str) -> Option<[f32; 4]> {
         return None;
     }
     let channel = |i: usize| {
-        u8::from_str_radix(&hex[i..i + 2], 16)
-            .ok()
+        hex.get(i..i + 2)
+            .and_then(|pair| u8::from_str_radix(pair, 16).ok())
             .map(|c| f32::from(c) / 255.0)
     };
     Some([channel(0)?, channel(2)?, channel(4)?, 1.0])

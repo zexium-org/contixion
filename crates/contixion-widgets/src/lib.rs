@@ -58,6 +58,7 @@ mod table;
 mod tabs;
 mod top_nav;
 
+pub mod host;
 pub mod view;
 
 mod color_area;
@@ -75,12 +76,13 @@ pub use button::{
 pub use common::Size;
 pub use contixion_icons::IconName;
 pub use divider::{DividerOrientation, DividerState};
+pub use host::{PointerCapture, Target, hit_test};
 pub use icon::IconState;
 pub use link::{Link, LinkAction, LinkState, LinkVariant};
 pub use progress_bar::{ProgressBar, ProgressBarAction, ProgressBarState};
 pub use progress_circle::{ProgressCircle, ProgressCircleAction, ProgressCircleState};
 pub use status_light::{StatusLightState, StatusLightVariant};
-pub use view::{FieldStyle, IconRun, Measure, Placed, PlacedIcon, TextRun, View};
+pub use view::{Built, FieldStyle, IconRun, Measure, Placed, PlacedIcon, TextRun, View};
 
 pub use checkbox::{Checkbox, CheckboxAction, CheckboxState};
 pub use field_label::{FieldLabel, FieldLabelAction, FieldLabelState, SideAligned};

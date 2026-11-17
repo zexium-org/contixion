@@ -8,8 +8,11 @@ use contixion_text::{GlyphInstance, Scene};
 use crate::num::{u32_f32, usize_u32};
 use wgpu::util::DeviceExt as _;
 
+mod error;
 #[cfg(feature = "test")]
 mod test_support;
+
+pub use error::RendererError;
 
 const TILE: u32 = 16;
 const FRAME_STRIDE: usize = 256;
@@ -259,7 +262,9 @@ pub fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec
     for g in glyphs {
         let owner = g.node as usize;
         assert!(owner < node_count, "glyph node {owner} out of range");
-        counts[owner] += 1;
+        if let Some(count) = counts.get_mut(owner) {
+            *count += 1;
+        }
     }
     let mut slots = Vec::with_capacity(node_count);
     let mut before = 0u32;
@@ -270,11 +275,36 @@ pub fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec
     let mut next: Vec<u32> = slots.iter().map(|s| s + 1).collect();
     let mut cmds = vec![DrawCmd::zeroed(); node_count + glyphs.len()];
     for g in glyphs {
-        let at = &mut next[g.node as usize];
-        cmds[*at as usize] = glyph_cmd(g);
-        *at += 1;
+        if let Some(at) = next.get_mut(g.node as usize) {
+            if let Some(cmd) = cmds.get_mut(*at as usize) {
+                *cmd = glyph_cmd(g);
+            }
+            *at += 1;
+        }
     }
     (slots, cmds)
+}
+
+/// 全体用 (`level_count` = 0) と各レベル用の `Frame` を `FRAME_STRIDE` 間隔で並べたバイト列。
+fn frame_bytes(base: Frame, tree: &Tree) -> Vec<u8> {
+    let mut bytes = vec![0u8; FRAME_STRIDE * (tree.levels.len() + 1)];
+    let slices = std::iter::once(None).chain(tree.levels.iter().map(Some));
+    for (chunk, level) in bytes
+        .as_chunks_mut::<FRAME_STRIDE>()
+        .0
+        .iter_mut()
+        .zip(slices)
+    {
+        let mut f = base;
+        if let Some(&[start, count]) = level {
+            f.level_start = start;
+            f.level_count = count;
+        }
+        if let Some(dst) = chunk.get_mut(..size_of::<Frame>()) {
+            dst.copy_from_slice(bytemuck::bytes_of(&f));
+        }
+    }
+    bytes
 }
 
 impl Renderer {
@@ -434,16 +464,7 @@ impl Renderer {
             level_count: 0,
             cmd_count,
         };
-        let mut frame_bytes = vec![0u8; FRAME_STRIDE * (tree.levels.len() + 1)];
-        for slice in 0..=tree.levels.len() {
-            let mut f = base;
-            if slice > 0 {
-                f.level_start = tree.levels[slice - 1][0];
-                f.level_count = tree.levels[slice - 1][1];
-            }
-            let at = slice * FRAME_STRIDE;
-            frame_bytes[at..at + size_of::<Frame>()].copy_from_slice(bytemuck::bytes_of(&f));
-        }
+        let frame_bytes = frame_bytes(base, tree);
         let frames = d.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("frames"),
             contents: &frame_bytes,
@@ -677,16 +698,14 @@ impl Renderer {
         }
     }
 
-    /// 1 フレーム分のパスを発行する。`load` 済みであること。
-    /// # Panics
+    /// 1 フレーム分のパスを発行する。
     ///
-    /// `load` 済みでない場合 panic する。
-    #[must_use]
-    pub fn draw(&self) -> wgpu::SubmissionIndex {
-        let s = self
-            .state
-            .as_ref()
-            .expect("load must be called before draw");
+    /// # Errors
+    ///
+    /// `load` 済みでない場合 `RendererError::NotLoaded`、未知のパス名の場合
+    /// `RendererError::UnknownStage` を返す。
+    pub fn draw(&self) -> Result<wgpu::SubmissionIndex, RendererError> {
+        let s = self.loaded()?;
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
@@ -695,13 +714,22 @@ impl Renderer {
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
             for stage in STAGES {
-                self.encode_stage(&mut pass, s, stage);
+                self.encode_stage(&mut pass, s, stage)?;
             }
         }
-        self.queue.submit([encoder.finish()])
+        Ok(self.queue.submit([encoder.finish()]))
     }
 
-    fn encode_stage(&self, pass: &mut wgpu::ComputePass<'_>, state: &State, pass_name: &str) {
+    fn loaded(&self) -> Result<&State, RendererError> {
+        self.state.as_ref().ok_or(RendererError::NotLoaded)
+    }
+
+    fn encode_stage(
+        &self,
+        pass: &mut wgpu::ComputePass<'_>,
+        state: &State,
+        pass_name: &str,
+    ) -> Result<(), RendererError> {
         let pipelines = &self.pipelines;
         let per_node = groups_count(state.node_count, WORKGROUP);
         let tile_total = state.tiles[0] * state.tiles[1];
@@ -716,7 +744,7 @@ impl Renderer {
                         1,
                     );
                 }
-                return;
+                return Ok(());
             }
             "place" => {
                 for (level, bind_group) in state.levels.iter().zip(&state.groups.place) {
@@ -728,7 +756,7 @@ impl Renderer {
                         1,
                     );
                 }
-                return;
+                return Ok(());
             }
             "clip" => (&pipelines.clip, &state.groups.clip, per_node, 1),
             "emit" => (&pipelines.emit, &state.groups.emit, per_node, 1),
@@ -757,11 +785,12 @@ impl Renderer {
                 state.tiles[0],
                 state.tiles[1],
             ),
-            _ => unreachable!("unknown stage"),
+            unknown => return Err(RendererError::UnknownStage(unknown.to_string())),
         };
         pass.set_pipeline(selected);
         pass.set_bind_group(0, bind_group, &[]);
         pass.dispatch_workgroups(count_x, count_y, 1);
+        Ok(())
     }
 
     /// 描画結果のテクスチャ (`Rgba8Unorm`)。`load` 前は `None`。

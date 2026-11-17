@@ -4,20 +4,22 @@ use std::mem::size_of;
 
 use contixion_layout::{ClipRect, Layout, LayoutRect};
 
-use super::{Renderer, STAGES};
+use super::{Renderer, RendererError, STAGES};
 
 impl Renderer {
     /// 先頭 `count` 個のパスだけを発行して完了まで待つ。診断用。
     /// 連続した `count` の所要時間の差が、追加したパスの増分になる。
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// `load` 済みでない場合、または `count` が `STAGES.len()` を超える場合 panic する。
-    pub fn draw_prefix_and_wait(&self, count: usize) {
-        let s = self
-            .state
-            .as_ref()
-            .expect("load must be called before draw_prefix_and_wait");
+    /// `load` 済みでない場合 `RendererError::NotLoaded`、`count` が `STAGES.len()` を超える場合
+    /// `RendererError::StageCount`、未知のパス名の場合 `RendererError::UnknownStage`、
+    /// デバイスのポーリングに失敗した場合 `RendererError::Poll` を返す。
+    pub fn draw_prefix_and_wait(&self, count: usize) -> Result<(), RendererError> {
+        let s = self.loaded()?;
+        let stages = STAGES
+            .get(..count)
+            .ok_or(RendererError::StageCount { count })?;
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
@@ -25,30 +27,48 @@ impl Renderer {
         encoder.clear_buffer(&s.stats, 0, None);
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-            for stage in &STAGES[..count] {
-                self.encode_stage(&mut pass, s, stage);
+            for stage in stages {
+                self.encode_stage(&mut pass, s, stage)?;
             }
         }
         self.queue.submit([encoder.finish()]);
-        self.wait();
+        self.wait()
     }
 
-    /// # Panics
+    /// # Errors
     ///
-    /// デバイスのポーリングに失敗すると panic する。
-    pub fn wait(&self) {
-        self.device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .expect("device poll failed");
+    /// デバイスのポーリングに失敗すると `RendererError::Poll` を返す。
+    pub fn wait(&self) -> Result<(), RendererError> {
+        self.device.poll(wgpu::PollType::wait_indefinitely())?;
+        Ok(())
     }
 
     /// `draw` を発行し完了まで待つ。
-    pub fn draw_and_wait(&self) {
-        let _submission = self.draw();
-        self.wait();
+    ///
+    /// # Errors
+    ///
+    /// `load` 済みでない場合、またはデバイスのポーリングに失敗した場合 `RendererError` を返す。
+    pub fn draw_and_wait(&self) -> Result<(), RendererError> {
+        let _submission = self.draw()?;
+        self.wait()
     }
 
-    fn read_buffer(&self, source: &wgpu::Buffer, bytes: u64) -> Vec<u8> {
+    /// `wait` の後にマップ結果を受け取るため、コールバックは結果を同一スレッドの受信側へ送る。
+    fn map_for_read(&self, staging: &wgpu::Buffer) -> Result<(), RendererError> {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        staging
+            .slice(..)
+            .map_async(wgpu::MapMode::Read, move |result| {
+                sender.send(result).unwrap_or_default();
+            });
+        self.wait()?;
+        receiver
+            .try_recv()
+            .map_err(|_| RendererError::MapIncomplete)??;
+        Ok(())
+    }
+
+    fn read_buffer(&self, source: &wgpu::Buffer, bytes: u64) -> Result<Vec<u8>, RendererError> {
         let staging = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("readback"),
             size: bytes.max(4),
@@ -60,65 +80,46 @@ impl Renderer {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         encoder.copy_buffer_to_buffer(source, 0, &staging, 0, Some(bytes.max(4)));
         self.queue.submit([encoder.finish()]);
-        staging
-            .slice(..)
-            .map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
-        self.wait();
-        let data = staging
-            .slice(..)
-            .get_mapped_range()
-            .expect("mapped range")
-            .to_vec();
+        self.map_for_read(&staging)?;
+        let data = staging.slice(..).get_mapped_range()?.to_vec();
         staging.unmap();
-        data
+        Ok(data)
     }
 
     /// `layout` と `clip` パスの出力を読み戻す。
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// `load` 済みでない場合 panic する。
-    #[must_use]
-    pub fn read_layout(&self) -> Layout {
-        let s = self
-            .state
-            .as_ref()
-            .expect("load must be called before read_layout");
+    /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
+    pub fn read_layout(&self) -> Result<Layout, RendererError> {
+        let s = self.loaded()?;
         let n = u64::from(s.node_count);
-        let rects = self.read_buffer(&s.rects, n * size_of::<LayoutRect>() as u64);
-        let clips = self.read_buffer(&s.clips, n * size_of::<ClipRect>() as u64);
-        Layout {
+        let rects = self.read_buffer(&s.rects, n * size_of::<LayoutRect>() as u64)?;
+        let clips = self.read_buffer(&s.clips, n * size_of::<ClipRect>() as u64)?;
+        Ok(Layout {
             rects: bytemuck::pod_collect_to_vec(&rects),
             clips: bytemuck::pod_collect_to_vec(&clips),
-        }
+        })
     }
 
     /// タイル別リストの容量超過で捨てた命令数。0 でなければ描画結果は欠落している。
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// `load` 済みでない場合 panic する。
-    #[must_use]
-    pub fn dropped_tile_entries(&self) -> u32 {
-        let s = self
-            .state
-            .as_ref()
-            .expect("load must be called before dropped_tile_entries");
-        let bytes = self.read_buffer(&s.stats, 4);
-        bytemuck::pod_read_unaligned(&bytes[..4])
+    /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
+    pub fn dropped_tile_entries(&self) -> Result<u32, RendererError> {
+        let s = self.loaded()?;
+        let bytes = self.read_buffer(&s.stats, 4)?;
+        Ok(bytes.get(..4).map_or(0, bytemuck::pod_read_unaligned))
     }
 
     /// 描画結果 (RGBA8, premultiplied, 行詰め)。
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// `load` 済みでない場合、またはバッファのマップに失敗した場合 panic する。
-    #[must_use]
-    pub fn read_pixels(&self) -> Vec<u8> {
-        let s = self
-            .state
-            .as_ref()
-            .expect("load must be called before read_pixels");
+    /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
+    pub fn read_pixels(&self) -> Result<Vec<u8>, RendererError> {
+        let s = self.loaded()?;
         let [w, h] = s.size;
         let padded = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
         let staging = self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -147,17 +148,14 @@ impl Renderer {
             },
         );
         self.queue.submit([encoder.finish()]);
-        staging
-            .slice(..)
-            .map_async(wgpu::MapMode::Read, |r| r.expect("map failed"));
-        self.wait();
-        let mapped = staging.slice(..).get_mapped_range().expect("mapped range");
+        self.map_for_read(&staging)?;
+        let mapped = staging.slice(..).get_mapped_range()?;
         let mut out = Vec::with_capacity((w * h * 4) as usize);
         for row in mapped.chunks(padded as usize).take(h as usize) {
-            out.extend_from_slice(&row[..(w * 4) as usize]);
+            out.extend_from_slice(row.get(..(w * 4) as usize).unwrap_or_default());
         }
         drop(mapped);
         staging.unmap();
-        out
+        Ok(out)
     }
 }

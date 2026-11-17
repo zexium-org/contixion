@@ -1,10 +1,12 @@
 //! `data/workflow/*.svg` を Rust の静的データへ変換する。
 //!
 //! 対応する要素: path, circle, ellipse, rect, polygon, g。塗りは `currentColor` のみ。
-//! 未対応の要素・属性・塗りは panic する。上流の更新で形式が変わった場合にビルドで検出する。
+//! 未対応の要素・属性・塗りは `BuildError` でビルドを失敗させる。上流の更新で形式が変わった場合にビルドで検出する。
 
 use std::env;
-use std::fmt::Write as _;
+use std::error::Error;
+use std::ffi::OsStr;
+use std::fmt::{self, Display, Write as _};
 use std::fs;
 use std::path::PathBuf;
 
@@ -15,51 +17,90 @@ const PRECISION: f64 = 100_000.0;
 
 const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
+/// SVG の検証失敗。メッセージは `<アイコン名>: <詳細>` の形式。
+struct BuildError(String);
+
+impl Display for BuildError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+/// `main` の戻り値として表示されるとき、`Debug` の引用符を付けずにメッセージだけを出す。
+impl fmt::Debug for BuildError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Display::fmt(self, f)
+    }
+}
+
+impl Error for BuildError {}
+
+fn at(name: &str, detail: impl Display) -> BuildError {
+    BuildError(format!("{name}: {detail}"))
+}
+
+fn ensure(condition: bool, name: &str, detail: impl Display) -> Result<(), BuildError> {
+    if condition {
+        Ok(())
+    } else {
+        Err(at(name, detail))
+    }
+}
+
 struct Layer {
     d: String,
     opacity: f64,
     matrix: Matrix,
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=data/workflow");
-    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
-    let mut files: Vec<_> = fs::read_dir(root.join("data/workflow"))
-        .expect(
-            "data/workflow がない。`tools/update-spectrum.sh icons <workflow_version>` で取得する",
-        )
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|e| e == "svg"))
-        .collect();
+    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
+    let entries = fs::read_dir(root.join("data/workflow")).map_err(|e| {
+        BuildError(format!(
+            "data/workflow を読めない ({e})。`tools/update-spectrum.sh icons <workflow_version>` で取得する"
+        ))
+    })?;
+    let mut files = Vec::new();
+    for entry in entries {
+        let path = entry?.path();
+        if path.extension().is_some_and(|e| e == "svg") {
+            files.push(path);
+        }
+    }
     files.sort();
-    assert!(!files.is_empty(), "data/workflow に SVG がない");
+    ensure(!files.is_empty(), "data/workflow", "SVG がない")?;
 
     let mut names = Vec::new();
     let mut out = String::new();
     let mut data = String::new();
     for path in &files {
-        let name = path.file_stem().unwrap().to_str().unwrap().to_string();
-        let text = fs::read_to_string(path).unwrap();
-        let doc = roxmltree::Document::parse(&text).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let name = path
+            .file_stem()
+            .and_then(OsStr::to_str)
+            .ok_or_else(|| BuildError(format!("{}: ファイル名が UTF-8 でない", path.display())))?
+            .to_owned();
+        let text = fs::read_to_string(path)?;
+        let doc = roxmltree::Document::parse(&text).map_err(|e| at(&name, e))?;
         let svg = doc.root_element();
         let view_box = parse_numbers(
             svg.attribute("viewBox")
-                .unwrap_or_else(|| panic!("{name}: viewBox")),
-        );
-        assert!(
-            view_box.len() == 4 && view_box[0] == 0.0 && view_box[1] == 0.0,
-            "{name}: viewBox"
-        );
+                .ok_or_else(|| at(&name, "viewBox"))?,
+        )?;
+        let &[min_x, min_y, width, height] = view_box.as_slice() else {
+            return Err(at(&name, "viewBox").into());
+        };
+        ensure(min_x == 0.0 && min_y == 0.0, &name, "viewBox")?;
         let mut layers = Vec::new();
         for child in svg.children().filter(roxmltree::Node::is_element) {
-            walk(&name, child, 1.0, IDENTITY, &mut layers);
+            walk(&name, child, 1.0, IDENTITY, &mut layers)?;
         }
-        assert!(!layers.is_empty(), "{name}: レイヤーがない");
+        ensure(!layers.is_empty(), &name, "レイヤーがない")?;
         let _ = write!(
             data,
             "    IconData {{ view_box: [{:?}, {:?}], layers: &[",
-            narrow(view_box[2]),
-            narrow(view_box[3])
+            narrow(width),
+            narrow(height)
         );
         for layer in &layers {
             let matrix = layer.matrix.map(narrow);
@@ -91,7 +132,7 @@ fn main() {
     for name in &names {
         let _ = writeln!(out, "        Self::{name},");
     }
-    out.push_str("    ];\n\n    #[must_use]\n    pub const fn as_str(self) -> &'static str {\n        NAMES[self as usize]\n    }\n}\n\n");
+    out.push_str("    ];\n\n    #[must_use]\n    pub fn as_str(self) -> &'static str {\n        NAMES.get(self as usize).copied().unwrap_or_default()\n    }\n}\n\n");
     let _ = writeln!(out, "static NAMES: [&str; {}] = [", names.len());
     for name in &names {
         let _ = writeln!(out, "    {name:?},");
@@ -99,19 +140,24 @@ fn main() {
     out.push_str("];\n\n");
     let _ = writeln!(out, "static DATA: [IconData; {}] = [", names.len());
     out.push_str(&data);
-    out.push_str("];\n\n");
     out.push_str(
-        "#[must_use]\npub const fn data(name: IconName) -> &'static IconData {\n    &DATA[name as usize]\n}\n\n\
-         #[must_use]\npub fn icon_by_name(name: &str) -> Option<IconName> {\n    NAMES.binary_search(&name).ok().map(|index| IconName::ALL[index])\n}\n",
+        "];\n\nstatic EMPTY: IconData = IconData { view_box: [0.0, 0.0], layers: &[] };\n\n",
     );
-    fs::write(
-        PathBuf::from(env::var("OUT_DIR").unwrap()).join("icons.rs"),
-        out,
-    )
-    .unwrap();
+    out.push_str("/// `IconName` の判別値は `DATA` の添字と一致するため、通常 `EMPTY` は返らない。\n#[must_use]\npub fn data(name: IconName) -> &'static IconData {\n    DATA.get(name as usize).unwrap_or(&EMPTY)\n}\n\n");
+    out.push_str(
+        "#[must_use]\npub fn icon_by_name(name: &str) -> Option<IconName> {\n    NAMES\n        .binary_search(&name)\n        .ok()\n        .and_then(|index| IconName::ALL.get(index).copied())\n}\n",
+    );
+    fs::write(PathBuf::from(env::var("OUT_DIR")?).join("icons.rs"), out)?;
+    Ok(())
 }
 
-fn walk(name: &str, node: roxmltree::Node, opacity: f64, matrix: Matrix, out: &mut Vec<Layer>) {
+fn walk(
+    name: &str,
+    node: roxmltree::Node,
+    opacity: f64,
+    matrix: Matrix,
+    out: &mut Vec<Layer>,
+) -> Result<(), BuildError> {
     let tag = node.tag_name().name();
     for attribute in node.attributes() {
         let ok = match (attribute.name(), attribute.value()) {
@@ -120,79 +166,86 @@ fn walk(name: &str, node: roxmltree::Node, opacity: f64, matrix: Matrix, out: &m
             ("id" | "data-name" | "opacity" | "transform", _) => true,
             (key, _) => allowed_geometry(tag, key),
         };
-        assert!(
+        ensure(
             ok,
-            "{name}: <{tag}> の属性 {}=\"{}\" は未対応",
-            attribute.name(),
-            attribute.value()
-        );
+            name,
+            format_args!(
+                "<{tag}> の属性 {}=\"{}\" は未対応",
+                attribute.name(),
+                attribute.value()
+            ),
+        )?;
     }
     let opacity = opacity
         * node
             .attribute("opacity")
-            .map_or(1.0, |value| value.parse::<f64>().unwrap());
-    let matrix = node
-        .attribute("transform")
-        .map_or(matrix, |text| mul(matrix, parse_transform(name, text)));
-    let num = |key: &str, default: f64| {
-        node.attribute(key).map_or(default, |value| {
-            value
-                .parse::<f64>()
-                .unwrap_or_else(|_| panic!("{name}: {key}"))
-        })
+            .map_or(Ok(1.0), |value| parse_number(name, "opacity", value))?;
+    let matrix = match node.attribute("transform") {
+        Some(text) => mul(matrix, parse_transform(name, text)?),
+        None => matrix,
+    };
+    let num = |key: &str, default: f64| -> Result<f64, BuildError> {
+        node.attribute(key)
+            .map_or(Ok(default), |value| parse_number(name, key, value))
     };
     let path = match tag {
         "g" => {
             for child in node.children().filter(roxmltree::Node::is_element) {
-                walk(name, child, opacity, matrix, out);
+                walk(name, child, opacity, matrix, out)?;
             }
-            return;
+            return Ok(());
         }
         "path" => node
             .attribute("d")
-            .unwrap_or_else(|| panic!("{name}: d"))
+            .ok_or_else(|| at(name, "d"))?
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" "),
-        "circle" => ellipse(num("cx", 0.0), num("cy", 0.0), num("r", 0.0), num("r", 0.0)),
+        "circle" => ellipse(
+            num("cx", 0.0)?,
+            num("cy", 0.0)?,
+            num("r", 0.0)?,
+            num("r", 0.0)?,
+        ),
         "ellipse" => ellipse(
-            num("cx", 0.0),
-            num("cy", 0.0),
-            num("rx", 0.0),
-            num("ry", 0.0),
+            num("cx", 0.0)?,
+            num("cy", 0.0)?,
+            num("rx", 0.0)?,
+            num("ry", 0.0)?,
         ),
         "rect" => rect(
-            num("x", 0.0),
-            num("y", 0.0),
-            num("width", 0.0),
-            num("height", 0.0),
-            node.attribute("rx").map(|_| num("rx", 0.0)),
-            node.attribute("ry").map(|_| num("ry", 0.0)),
+            num("x", 0.0)?,
+            num("y", 0.0)?,
+            num("width", 0.0)?,
+            num("height", 0.0)?,
+            node.attribute("rx").map(|_| num("rx", 0.0)).transpose()?,
+            node.attribute("ry").map(|_| num("ry", 0.0)).transpose()?,
         ),
         "polygon" => {
-            let points = parse_numbers(
-                node.attribute("points")
-                    .unwrap_or_else(|| panic!("{name}: points")),
-            );
-            assert!(
+            let points =
+                parse_numbers(node.attribute("points").ok_or_else(|| at(name, "points"))?)?;
+            ensure(
                 points.len() >= 6 && points.len().rem_euclid(2) == 0,
-                "{name}: points"
-            );
+                name,
+                "points",
+            )?;
             let mut path = String::new();
-            for (index, pair) in points.chunks(2).enumerate() {
+            let (pairs, _) = points.as_chunks::<2>();
+            for (index, [x, y]) in pairs.iter().enumerate() {
                 let command = if index == 0 { "M" } else { "L" };
-                let _ = write!(path, "{command}{} {} ", pair[0], pair[1]);
+                let _ = write!(path, "{command}{x} {y} ");
             }
             path.push('Z');
             path
         }
-        other => panic!("{name}: 要素 <{other}> は未対応"),
+        other => return Err(at(name, format_args!("要素 <{other}> は未対応"))),
     };
     out.push(Layer {
         d: path,
         opacity,
         matrix,
     });
+    Ok(())
 }
 
 fn allowed_geometry(tag: &str, attr: &str) -> bool {
@@ -245,13 +298,18 @@ fn rect(left: f64, top: f64, width: f64, height: f64, rx: Option<f64>, ry: Optio
     )
 }
 
-fn parse_numbers(text: &str) -> Vec<f64> {
+fn parse_number(name: &str, key: &str, text: &str) -> Result<f64, BuildError> {
+    text.parse()
+        .map_err(|_| at(name, format_args!("{key}=\"{text}\" は数値でない")))
+}
+
+fn parse_numbers(text: &str) -> Result<Vec<f64>, BuildError> {
     text.split(|ch: char| ch == ',' || ch.is_whitespace())
         .filter(|token| !token.is_empty())
         .map(|token| {
             token
                 .parse()
-                .unwrap_or_else(|_| panic!("数値でない: {token}"))
+                .map_err(|_| BuildError(format!("数値でない: {token}")))
         })
         .collect()
 }
@@ -268,18 +326,18 @@ fn mul(a: Matrix, b: Matrix) -> Matrix {
     ]
 }
 
-fn parse_transform(name: &str, text: &str) -> Matrix {
+fn parse_transform(name: &str, text: &str) -> Result<Matrix, BuildError> {
     let mut accumulated = IDENTITY;
     let mut rest = text.trim();
     while !rest.is_empty() {
-        let open = rest
-            .find('(')
-            .unwrap_or_else(|| panic!("{name}: transform {text}"));
-        let close = rest
-            .find(')')
-            .unwrap_or_else(|| panic!("{name}: transform {text}"));
-        let args = parse_numbers(&rest[open + 1..close]);
-        let step = match (rest[..open].trim(), args.as_slice()) {
+        let Some((function, after_open)) = rest.split_once('(') else {
+            return Err(at(name, format_args!("transform {text}")));
+        };
+        let Some((arguments, after_close)) = after_open.split_once(')') else {
+            return Err(at(name, format_args!("transform {text}")));
+        };
+        let args = parse_numbers(arguments)?;
+        let step = match (function.trim(), args.as_slice()) {
             ("translate", [tx]) => [1.0, 0.0, 0.0, 1.0, *tx, 0.0],
             ("translate", [tx, ty]) => [1.0, 0.0, 0.0, 1.0, *tx, *ty],
             ("scale", [factor]) => [*factor, 0.0, 0.0, *factor, 0.0, 0.0],
@@ -290,12 +348,14 @@ fn parse_transform(name: &str, text: &str) -> Matrix {
                 [1.0, 0.0, 0.0, 1.0, -cx, -cy],
             ),
             ("matrix", [m11, m12, m21, m22, tx, ty]) => [*m11, *m12, *m21, *m22, *tx, *ty],
-            (other, _) => panic!("{name}: transform {other} は未対応"),
+            (other, _) => {
+                return Err(at(name, format_args!("transform {other} は未対応")));
+            }
         };
         accumulated = mul(accumulated, step);
-        rest = rest[close + 1..].trim_start_matches([',', ' ']);
+        rest = after_close.trim_start_matches([',', ' ']);
     }
-    accumulated
+    Ok(accumulated)
 }
 
 fn rotation(deg: f64) -> Matrix {

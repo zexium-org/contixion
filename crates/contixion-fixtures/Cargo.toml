@@ -12,3 +12,4 @@ publish = false
 
 [dependencies]
 contixion-text.workspace = true
+thiserror.workspace = true

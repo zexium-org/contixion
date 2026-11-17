@@ -31,6 +31,7 @@ fn rect(bounds: [f32; 4]) -> Rect {
 }
 
 /// 書記素クラスタごとの UTF-8 バイト数。255 バイトを超える 1 クラスタは scalar value 単位に分ける。
+/// scalar value の UTF-8 バイト数は 1..=4 のため、`u8` への変換は常に成功する。
 fn character_lengths(text: &str) -> Vec<u8> {
     let mut out = Vec::new();
     for grapheme in text.graphemes(true) {
@@ -40,7 +41,7 @@ fn character_lengths(text: &str) -> Vec<u8> {
             out.extend(
                 grapheme
                     .chars()
-                    .map(|c| u8::try_from(c.len_utf8()).expect("1..=4")),
+                    .filter_map(|c| u8::try_from(c.len_utf8()).ok()),
             );
         }
     }
@@ -63,7 +64,10 @@ fn word_starts(text: &str) -> Vec<u8> {
 
 fn character_index(text: &str, offset: usize) -> usize {
     let offset = boundary_at_or_before(text, offset);
-    text[..offset].graphemes(true).count()
+    text.get(..offset)
+        .unwrap_or_default()
+        .graphemes(true)
+        .count()
 }
 
 fn byte_offset(text: &str, character_index: usize) -> usize {
@@ -156,8 +160,13 @@ mod tests {
         }
     }
 
-    fn node(update: &TreeUpdate, id: NodeId) -> &Node {
-        &update.nodes.iter().find(|(i, _)| *i == id).expect("node").1
+    /// 該当ノードがなければ `Role::Unknown` のノードを返す。以降の検証が失敗する。
+    fn node(update: &TreeUpdate, id: NodeId) -> Node {
+        update
+            .nodes
+            .iter()
+            .find(|(i, _)| *i == id)
+            .map_or_else(|| Node::new(Role::Unknown), |(_, n)| n.clone())
     }
 
     fn field(focused: bool) -> TextField<'static> {
@@ -210,16 +219,17 @@ mod tests {
             .iter()
             .map(|l| usize::from(*l))
             .sum();
-        assert_eq!(total, run.value().unwrap().len());
+        assert_eq!(total, run.value().map_or(0, str::len));
     }
 
     #[test]
     fn word_starts_stop_at_the_u8_limit() {
         let text = "a ".repeat(200);
         let update = text_field_tree(&field(true), &state(&text, 0, 0));
-        let starts = node(&update, RUN).word_starts();
+        let run = node(&update, RUN);
+        let starts = run.word_starts();
         assert_eq!(starts.len(), 256);
-        assert_eq!(starts[255], 255);
+        assert_eq!(starts.get(255), Some(&255));
     }
 
     #[test]
@@ -238,10 +248,10 @@ mod tests {
     #[test]
     fn selection_uses_character_indices() {
         let update = text_field_tree(&field(true), &state("a日b", 1, 4));
-        let selection = node(&update, FIELD).text_selection().copied().unwrap();
+        let selection = node(&update, FIELD).text_selection().copied();
         assert_eq!(
             selection,
-            TextSelection {
+            Some(TextSelection {
                 anchor: TextPosition {
                     node: RUN,
                     character_index: 1,
@@ -250,7 +260,7 @@ mod tests {
                     node: RUN,
                     character_index: 2,
                 },
-            }
+            })
         );
     }
 

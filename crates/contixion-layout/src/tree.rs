@@ -9,6 +9,8 @@ pub enum TreeError {
     UnsupportedKind { node: u32, kind: u32 },
     #[error("node {node}: field {field} has an invalid value")]
     InvalidValue { node: u32, field: &'static str },
+    #[error("node count exceeds the u32 index range")]
+    TooManyNodes,
 }
 
 /// UI ツリー。ノードは深さ優先の前順で並び、添字順が描画順 (後が前面) になる。
@@ -27,8 +29,12 @@ pub struct Tree {
 
 impl Tree {
     #[must_use]
+    /// `id` の `nodes` 内の添字。`TreeBuilder` が発行した `NodeId` は常に範囲内。
+    /// 他の木の `NodeId` は `NONE` に飽和し、`nodes` の範囲外になる。
     pub fn index(&self, id: NodeId) -> usize {
-        self.index_of[id.0 as usize] as usize
+        self.index_of
+            .get(id.0 as usize)
+            .map_or(NONE as usize, |&index| index as usize)
     }
 }
 
@@ -53,28 +59,55 @@ impl TreeBuilder {
         NodeId(0)
     }
 
-    /// # Panics
+    /// ノードの添字は `NONE` を除く `u32` の範囲に収める。
     ///
-    /// ノード数が `u32::MAX` を超えると panic する。
-    pub fn add(&mut self, parent: NodeId, node: LayoutNode, paint: Paint) -> NodeId {
+    /// # Errors
+    ///
+    /// 追加後の添字が範囲を超える場合、ノードを追加せず `TreeError::TooManyNodes` を返す。
+    pub fn add(
+        &mut self,
+        parent: NodeId,
+        node: LayoutNode,
+        paint: Paint,
+    ) -> Result<NodeId, TreeError> {
+        let index = u32::try_from(self.nodes.len())
+            .ok()
+            .filter(|&index| index != NONE)
+            .ok_or(TreeError::TooManyNodes)?;
         self.nodes.push(node);
         self.paints.push(paint);
         self.parents.push(parent.0);
-        NodeId(to_u32(self.nodes.len()) - 1)
+        Ok(NodeId(index))
     }
 
     /// # Errors
     ///
-    /// 未対応の `kind` または不正な値を持つノードがある場合、そのノードの添字を含む `TreeError` を返す。
+    /// 未対応の `kind` または不正な値を持つノード、先行しない親を指すノードがある場合、
+    /// そのノードの添字を含む `TreeError` を返す。
     pub fn build(self) -> Result<Tree, TreeError> {
-        for (i, n) in self.nodes.iter().enumerate() {
-            validate(to_u32(i), n)?;
+        for (i, (n, &parent)) in self.nodes.iter().zip(&self.parents).enumerate() {
+            let node = to_u32(i);
+            validate(node, n)?;
+            if i > 0 && parent >= node {
+                return Err(TreeError::InvalidValue {
+                    node,
+                    field: "parent",
+                });
+            }
         }
+        self.assemble().ok_or(TreeError::InvalidValue {
+            node: 0,
+            field: "structure",
+        })
+    }
+
+    /// `build` の検証後に呼ぶ。親は子より前の添字を持つため、すべての添字参照は範囲内で成功する。
+    fn assemble(self) -> Option<Tree> {
         let count = self.nodes.len();
-        let mut children = vec![Vec::new(); count];
+        let mut children: Vec<Vec<u32>> = vec![Vec::new(); count];
         for (id, &p) in self.parents.iter().enumerate() {
             if p != NONE {
-                children[p as usize].push(to_u32(id));
+                children.get_mut(p as usize)?.push(to_u32(id));
             }
         }
 
@@ -83,35 +116,42 @@ impl TreeBuilder {
         let mut depth_of = Vec::with_capacity(count);
         let mut stack = vec![(0u32, 0u32)];
         while let Some((id, depth)) = stack.pop() {
-            index_of[id as usize] = to_u32(sequence.len());
+            *index_of.get_mut(id as usize)? = to_u32(sequence.len());
             sequence.push(id);
             depth_of.push(depth);
-            for &c in children[id as usize].iter().rev() {
-                stack.push((c, depth + 1));
-            }
+            stack.extend(
+                children
+                    .get(id as usize)?
+                    .iter()
+                    .rev()
+                    .map(|&c| (c, depth + 1)),
+            );
         }
 
         let mut nodes = Vec::with_capacity(count);
         let mut child_list = Vec::with_capacity(count);
         let mut paints = Vec::with_capacity(count);
         for &id in &sequence {
-            let mut n = self.nodes[id as usize];
-            let kids = &children[id as usize];
-            n.parent_index = match self.parents[id as usize] {
+            let at = id as usize;
+            let mut n = *self.nodes.get(at)?;
+            let kids = children.get(at)?;
+            n.parent_index = match *self.parents.get(at)? {
                 NONE => NONE,
-                p => index_of[p as usize],
+                p => *index_of.get(p as usize)?,
             };
             n.child_start = to_u32(child_list.len());
             n.child_count = to_u32(kids.len());
-            child_list.extend(kids.iter().map(|&c| index_of[c as usize]));
+            for &c in kids {
+                child_list.push(*index_of.get(c as usize)?);
+            }
             nodes.push(n);
-            paints.push(self.paints[id as usize]);
+            paints.push(*self.paints.get(at)?);
         }
 
         let level_count = depth_of.iter().max().map_or(0, |&d| d as usize + 1);
         let mut levels = vec![[0u32; 2]; level_count];
         for &d in &depth_of {
-            levels[d as usize][1] += 1;
+            levels.get_mut(d as usize)?[1] += 1;
         }
         let mut start = 0;
         for l in &mut levels {
@@ -121,11 +161,12 @@ impl TreeBuilder {
         let mut cursor: Vec<u32> = levels.iter().map(|l| l[0]).collect();
         let mut order = vec![0u32; count];
         for (index, &d) in depth_of.iter().enumerate() {
-            order[cursor[d as usize] as usize] = to_u32(index);
-            cursor[d as usize] += 1;
+            let next = cursor.get_mut(d as usize)?;
+            *order.get_mut(*next as usize)? = to_u32(index);
+            *next += 1;
         }
 
-        Ok(Tree {
+        Some(Tree {
             nodes,
             paints,
             children: child_list,
@@ -136,9 +177,10 @@ impl TreeBuilder {
     }
 }
 
-/// ノード数は `TreeBuilder::add` が `u32` の範囲に制限する。添字の変換はすべてこの範囲内で行う。
+/// ノード数は `TreeBuilder::add` が `NONE` 未満の添字に制限するため、変換は常に範囲内で成功する。
+/// 範囲外は `NONE` に飽和させる。
 fn to_u32(value: usize) -> u32 {
-    u32::try_from(value).expect("ノード数が u32 の範囲を超えた")
+    u32::try_from(value).unwrap_or(NONE)
 }
 
 fn finite_all(values: &[f32]) -> bool {
@@ -167,7 +209,10 @@ fn validate(node: u32, n: &LayoutNode) -> Result<(), TreeError> {
     }
     if !finite_all(&n.min)
         || !finite_all(&n.max)
-        || (0..2).any(|a| n.min[a] < 0.0 || n.min[a] > n.max[a])
+        || n.min
+            .iter()
+            .zip(&n.max)
+            .any(|(&lo, &hi)| lo < 0.0 || lo > hi)
     {
         return bad("min/max");
     }
@@ -201,26 +246,42 @@ mod tests {
     }
 
     #[test]
-    fn preorder_links_and_levels() {
+    fn preorder_links_and_levels() -> Result<(), TreeError> {
         let mut b = TreeBuilder::new(leaf(), Paint::default());
-        let a = b.add(b.root(), leaf(), Paint::default());
-        let c = b.add(b.root(), leaf(), Paint::default());
-        let a1 = b.add(a, leaf(), Paint::default());
-        let t = b.build().unwrap();
+        let a = b.add(b.root(), leaf(), Paint::default())?;
+        let c = b.add(b.root(), leaf(), Paint::default())?;
+        let a1 = b.add(a, leaf(), Paint::default())?;
+        let t = b.build()?;
         assert_eq!(
             (t.index(b_root()), t.index(a), t.index(a1), t.index(c)),
             (0, 1, 2, 3)
         );
         assert_eq!(t.children, vec![1, 3, 2]);
-        assert_eq!((t.nodes[0].child_start, t.nodes[0].child_count), (0, 2));
-        assert_eq!((t.nodes[1].child_start, t.nodes[1].child_count), (2, 1));
-        assert_eq!(t.nodes[2].parent_index, 1);
+        let links = |i: usize| t.nodes.get(i).map(|n| (n.child_start, n.child_count));
+        assert_eq!(links(0), Some((0, 2)));
+        assert_eq!(links(1), Some((2, 1)));
+        assert_eq!(t.nodes.get(2).map(|n| n.parent_index), Some(1));
         assert_eq!(t.levels, vec![[0, 1], [1, 2], [3, 1]]);
         assert_eq!(t.order, vec![0, 1, 3, 2]);
+        Ok(())
     }
 
     fn b_root() -> NodeId {
         NodeId(0)
+    }
+
+    #[test]
+    fn rejects_parent_that_does_not_precede() -> Result<(), TreeError> {
+        let mut b = TreeBuilder::new(leaf(), Paint::default());
+        b.add(NodeId(5), leaf(), Paint::default())?;
+        assert_eq!(
+            b.build().err(),
+            Some(TreeError::InvalidValue {
+                node: 1,
+                field: "parent"
+            })
+        );
+        Ok(())
     }
 
     #[test]
@@ -230,21 +291,19 @@ mod tests {
             ..leaf()
         };
         assert_eq!(
-            TreeBuilder::new(grid, Paint::default())
-                .build()
-                .unwrap_err(),
-            TreeError::UnsupportedKind { node: 0, kind: 2 }
+            TreeBuilder::new(grid, Paint::default()).build().err(),
+            Some(TreeError::UnsupportedKind { node: 0, kind: 2 })
         );
         let bad = LayoutNode {
             size: [-5.0, AUTO],
             ..leaf()
         };
         assert_eq!(
-            TreeBuilder::new(bad, Paint::default()).build().unwrap_err(),
-            TreeError::InvalidValue {
+            TreeBuilder::new(bad, Paint::default()).build().err(),
+            Some(TreeError::InvalidValue {
                 node: 0,
                 field: "size"
-            }
+            })
         );
     }
 }

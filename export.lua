@@ -30,7 +30,7 @@ local function json_encode_fallback(val)
     local t = type(val)
     if t == "nil" then return "null"
     elseif t == "boolean" then return tostring(val)
-    elseif t == "number" then 
+    elseif t == "number" then
         if val ~= val or val == math.huge or val == -math.huge then
             return "null"
         end
@@ -93,7 +93,8 @@ local DEFAULT_EXTENSIONS = {
     ".eslintrc", ".babelrc", ".stylelintrc", ".env", ".env.example", ".properties",
     ".proto", ".graphql", ".gql", ".sql", ".prisma", ".surrealql",
     ".gitignore", ".gitattributes", ".gitmodules", ".md", ".markdown", ".mdx", ".txt", ".rst", ".adoc",
-    ".tex", ".bib", ".org", ".lic", ".license"
+    ".tex", ".bib", ".org", ".lic", ".license",
+    ".svg",
 }
 
 local DEFAULT_FILENAMES = {
@@ -180,7 +181,7 @@ local function scan_directory(root_dir, ignore_patterns)
 
     for raw_path in p:lines() do
         local path = normalize_path(raw_path)
-        
+
         if current_dir ~= "" and path:sub(1, #current_dir) == current_dir then
             path = path:sub(#current_dir + 2)
         end
@@ -266,7 +267,7 @@ local function generate_tree(root_dir, files)
         if not is_hidden and not is_context then
             local parts = {}
             for part in rel_path:gmatch("[^/]+") do table.insert(parts, part) end
-            
+
             local level = #parts - 1
             local indent = string.rep("  ", level)
             local prefix = level > 0 and "|-- " or "+-- "
@@ -278,14 +279,14 @@ end
 
 local function should_process(filepath, output_file, allowed_exts)
     local filename, ext = parse_path(filepath)
-    
+
     if filepath == output_file then return false end
     if filename:find("project_context") then return false end
     if EXCLUDE_FILES[filename] then return false end
     if DEFAULT_FILENAMES[filename] then return true end
-    
-    if allowed_exts[ext] then 
-        return is_text_file(filepath) 
+
+    if allowed_exts[ext] then
+        return is_text_file(filepath)
     end
     return false
 end
@@ -293,7 +294,7 @@ end
 local function main()
     local output_file = nil
     local root_dir = "."
-    
+
     local allowed_exts = {}
     for _, ext in ipairs(DEFAULT_EXTENSIONS) do allowed_exts[ext] = true end
 
@@ -359,7 +360,7 @@ local function main()
 
     for _, filepath in ipairs(all_files) do
         local filename, ext = parse_path(filepath)
-        
+
         if filename ~= my_filename and filename ~= "export.py" and filename ~= "export.lua" then
             if should_process(filepath, output_file, allowed_exts) then
                 local f = io.open(filepath, "r")

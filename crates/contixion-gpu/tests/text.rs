@@ -1,9 +1,11 @@
 //! グリフ描画の検証。アダプタがない環境では skip (`CONTIXION_REQUIRE_GPU=1` で失敗)。
 
 use contixion_fixtures::dense_scene;
-use contixion_gpu::{Gpu, Renderer};
-use contixion_layout::{LayoutNode, Paint, Tree, TreeBuilder};
+use contixion_gpu::{Gpu, Renderer, RendererError};
+use contixion_layout::{LayoutNode, Paint, Tree, TreeBuilder, TreeError};
 use contixion_text::{FontSystem, GlyphInstance, Scene, Shaper, TextStyle};
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 const VIEW: [u32; 2] = [480, 160];
 const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
@@ -12,7 +14,7 @@ const BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
 /// テスト座標は i16 の範囲内。
 fn exact<T: TryInto<i16>>(value: T) -> f32 {
-    f32::from(value.try_into().unwrap_or_else(|_| panic!("i16 の範囲外")))
+    value.try_into().map_or(f32::NAN, f32::from)
 }
 
 /// 小数部を切り捨てる。テスト座標は i32 の範囲内。
@@ -22,11 +24,11 @@ const fn floor_i32(value: f32) -> i32 {
 }
 
 fn signed(value: u32) -> i32 {
-    i32::try_from(value).unwrap_or_else(|_| panic!("i32 の範囲外"))
+    i32::try_from(value).unwrap_or(i32::MAX)
 }
 
 fn index<T: TryInto<usize>>(value: T) -> usize {
-    value.try_into().unwrap_or_else(|_| panic!("負の添字"))
+    value.try_into().unwrap_or(usize::MAX)
 }
 
 fn root() -> LayoutNode {
@@ -57,37 +59,42 @@ fn renderer() -> Option<Renderer> {
     }
 }
 
-fn render(r: &mut Renderer, tree: &Tree, scene: &Scene) -> Vec<u8> {
+fn render(r: &mut Renderer, tree: &Tree, scene: &Scene) -> Result<Vec<u8>, RendererError> {
     r.load_with_text(tree, VIEW, Some(scene));
-    r.draw_and_wait();
-    assert_eq!(r.dropped_tile_entries(), 0);
+    r.draw_and_wait()?;
+    assert_eq!(r.dropped_tile_entries()?, 0);
     r.read_pixels()
 }
 
 fn at(px: &[u8], x: i32, y: i32) -> [u8; 4] {
     let i = (index(y) * index(VIEW[0]) + index(x)) * 4;
-    px[i..i + 4].try_into().unwrap()
+    std::array::from_fn(|k| px.get(i + k).copied().unwrap_or_default())
 }
 
 fn coverage(scene: &Scene, g: &GlyphInstance, dx: i32, dy: i32) -> u8 {
     let side = scene.atlas().side() as usize;
-    scene.atlas().pixels()
-        [(g.atlas[1] as usize + index(dy)) * side + g.atlas[0] as usize + index(dx)]
+    let offset = (g.atlas[1] as usize + index(dy)) * side + g.atlas[0] as usize + index(dx);
+    scene
+        .atlas()
+        .pixels()
+        .get(offset)
+        .copied()
+        .unwrap_or_default()
 }
 
 #[test]
-fn text_matches_cpu_composite_of_atlas() {
-    let Some(mut r) = renderer() else { return };
-    let mut fonts = FontSystem::system().unwrap();
+fn text_matches_cpu_composite_of_atlas() -> TestResult {
+    let Some(mut r) = renderer() else {
+        return Ok(());
+    };
+    let mut fonts = FontSystem::system()?;
     let style = TextStyle {
         size: 12.0,
         ..TextStyle::default()
     };
-    let scene = dense_scene(&mut fonts, 40, [exact(VIEW[0]), exact(VIEW[1])], &style);
-    let tree = TreeBuilder::new(root(), Paint::solid([1.0; 4]))
-        .build()
-        .unwrap();
-    let px = render(&mut r, &tree, &scene);
+    let scene = dense_scene(&mut fonts, 40, [exact(VIEW[0]), exact(VIEW[1])], &style)?;
+    let tree = TreeBuilder::new(root(), Paint::solid([1.0; 4])).build()?;
+    let px = render(&mut r, &tree, &scene)?;
     let mut expected = vec![1.0f32; (VIEW[0] * VIEW[1]) as usize];
     for g in scene.glyphs() {
         let (x0, y0) = (floor_i32(g.quad[0]), floor_i32(g.quad[1]));
@@ -96,7 +103,9 @@ fn text_matches_cpu_composite_of_atlas() {
                 let (x, y) = (x0 + dx, y0 + dy);
                 if (0..signed(VIEW[0])).contains(&x) && (0..signed(VIEW[1])).contains(&y) {
                     let cov = f32::from(coverage(&scene, g, dx, dy)) / 255.0;
-                    expected[index(y) * index(VIEW[0]) + index(x)] *= 1.0 - cov;
+                    if let Some(e) = expected.get_mut(index(y) * index(VIEW[0]) + index(x)) {
+                        *e *= 1.0 - cov;
+                    }
                 }
             }
         }
@@ -106,40 +115,41 @@ fn text_matches_cpu_composite_of_atlas() {
     let max = expected
         .iter()
         .enumerate()
-        .map(|(i, v)| (v * 255.0 - f32::from(px[i * 4])).abs())
+        .map(|(i, v)| (v * 255.0 - f32::from(px.get(i * 4).copied().unwrap_or_default())).abs())
         .fold(0.0f32, f32::max);
     assert!(max <= 2.0, "max diff {max}/255");
+    Ok(())
 }
 
 #[test]
-fn glyphs_paint_between_their_node_and_the_next_node() {
-    let Some(mut r) = renderer() else { return };
-    let mut fonts = FontSystem::system().unwrap();
+fn glyphs_paint_between_their_node_and_the_next_node() -> TestResult {
+    let Some(mut r) = renderer() else {
+        return Ok(());
+    };
+    let mut fonts = FontSystem::system()?;
     let mut b = TreeBuilder::new(root(), Paint::solid([1.0; 4]));
-    let below = b.add(b.root(), boxed(0.0, 0.0, 200.0, 120.0), Paint::solid(RED));
+    let below = b.add(b.root(), boxed(0.0, 0.0, 200.0, 120.0), Paint::solid(RED))?;
     b.add(
         b.root(),
         boxed(100.0, 0.0, 200.0, 120.0),
         Paint::solid(BLUE),
-    );
-    let tree = b.build().unwrap();
+    )?;
+    let tree = b.build()?;
     let style = TextStyle {
         size: 90.0,
         ..TextStyle::default()
     };
-    let line = Shaper::new().shape(&mut fonts, "HHH", &style).unwrap();
+    let line = Shaper::new().shape(&mut fonts, "HHH", &style)?;
     let mut scene = Scene::new(1024);
-    scene
-        .push_line(
-            &fonts,
-            &line,
-            [10.0, 100.0],
-            BLACK,
-            [0.0, 0.0, 480.0, 160.0],
-            below.0,
-        )
-        .unwrap();
-    let px = render(&mut r, &tree, &scene);
+    scene.push_line(
+        &fonts,
+        &line,
+        [10.0, 100.0],
+        BLACK,
+        [0.0, 0.0, 480.0, 160.0],
+        below.0,
+    )?;
+    let px = render(&mut r, &tree, &scene)?;
     let (mut over_red, mut under_blue) = (0, 0);
     for g in scene.glyphs() {
         for dy in 0..floor_i32(g.quad[3] - g.quad[1]) {
@@ -169,37 +179,38 @@ fn glyphs_paint_between_their_node_and_the_next_node() {
         over_red > 100 && under_blue > 100,
         "{over_red} {under_blue}"
     );
+    Ok(())
 }
 
 #[test]
-fn glyphs_of_later_node_paint_above_earlier_node() {
-    let Some(mut r) = renderer() else { return };
-    let mut fonts = FontSystem::system().unwrap();
+fn glyphs_of_later_node_paint_above_earlier_node() -> TestResult {
+    let Some(mut r) = renderer() else {
+        return Ok(());
+    };
+    let mut fonts = FontSystem::system()?;
     let mut b = TreeBuilder::new(root(), Paint::solid([1.0; 4]));
-    b.add(b.root(), boxed(0.0, 0.0, 200.0, 120.0), Paint::solid(RED));
+    b.add(b.root(), boxed(0.0, 0.0, 200.0, 120.0), Paint::solid(RED))?;
     let above = b.add(
         b.root(),
         boxed(100.0, 0.0, 200.0, 120.0),
         Paint::solid(BLUE),
-    );
-    let tree = b.build().unwrap();
+    )?;
+    let tree = b.build()?;
     let style = TextStyle {
         size: 90.0,
         ..TextStyle::default()
     };
-    let line = Shaper::new().shape(&mut fonts, "HHH", &style).unwrap();
+    let line = Shaper::new().shape(&mut fonts, "HHH", &style)?;
     let mut scene = Scene::new(1024);
-    scene
-        .push_line(
-            &fonts,
-            &line,
-            [10.0, 100.0],
-            BLACK,
-            [0.0, 0.0, 480.0, 160.0],
-            above.0,
-        )
-        .unwrap();
-    let px = render(&mut r, &tree, &scene);
+    scene.push_line(
+        &fonts,
+        &line,
+        [10.0, 100.0],
+        BLACK,
+        [0.0, 0.0, 480.0, 160.0],
+        above.0,
+    )?;
+    let px = render(&mut r, &tree, &scene)?;
     let mut checked = 0;
     for g in scene.glyphs() {
         for dy in 0..floor_i32(g.quad[3] - g.quad[1]) {
@@ -216,17 +227,16 @@ fn glyphs_of_later_node_paint_above_earlier_node() {
         }
     }
     assert!(checked > 100, "{checked}");
+    Ok(())
 }
 
 #[test]
-fn atlas_rewritten_in_place_reaches_the_gpu() {
+fn atlas_rewritten_in_place_reaches_the_gpu() -> TestResult {
     let (Some(mut reused), Some(mut fresh)) = (renderer(), renderer()) else {
-        return;
+        return Ok(());
     };
-    let mut fonts = FontSystem::system().unwrap();
-    let tree = TreeBuilder::new(root(), Paint::solid([1.0; 4]))
-        .build()
-        .unwrap();
+    let mut fonts = FontSystem::system()?;
+    let tree = TreeBuilder::new(root(), Paint::solid([1.0; 4])).build()?;
     let style = TextStyle {
         size: 90.0,
         ..TextStyle::default()
@@ -234,54 +244,50 @@ fn atlas_rewritten_in_place_reaches_the_gpu() {
     let mut shaper = Shaper::new();
     let mut scene = Scene::new(1024);
     let clip = [0.0, 0.0, 480.0, 160.0];
-    let first = shaper.shape(&mut fonts, "HHH", &style).unwrap();
-    scene
-        .push_line(&fonts, &first, [10.0, 100.0], BLACK, clip, 0)
-        .unwrap();
-    let before = render(&mut reused, &tree, &scene);
-    assert_eq!(render(&mut reused, &tree, &scene), before);
-    let second = shaper.shape(&mut fonts, "III", &style).unwrap();
+    let first = shaper.shape(&mut fonts, "HHH", &style)?;
+    scene.push_line(&fonts, &first, [10.0, 100.0], BLACK, clip, 0)?;
+    let before = render(&mut reused, &tree, &scene)?;
+    assert_eq!(render(&mut reused, &tree, &scene)?, before);
+    let second = shaper.shape(&mut fonts, "III", &style)?;
     scene.clear();
-    scene
-        .push_line(&fonts, &second, [10.0, 100.0], BLACK, clip, 0)
-        .unwrap();
+    scene.push_line(&fonts, &second, [10.0, 100.0], BLACK, clip, 0)?;
     assert_eq!(scene.glyphs().len(), 3);
-    let after = render(&mut reused, &tree, &scene);
+    let after = render(&mut reused, &tree, &scene)?;
     assert_ne!(after, before);
-    assert_eq!(after, render(&mut fresh, &tree, &scene));
+    assert_eq!(after, render(&mut fresh, &tree, &scene)?);
+    Ok(())
 }
 
 #[test]
-fn tree_change_with_same_glyphs_matches_fresh_render() {
+fn tree_change_with_same_glyphs_matches_fresh_render() -> TestResult {
     let (Some(mut reused), Some(mut fresh)) = (renderer(), renderer()) else {
-        return;
+        return Ok(());
     };
-    let mut fonts = FontSystem::system().unwrap();
-    let build = |color: [f32; 4]| {
+    let mut fonts = FontSystem::system()?;
+    let build = |color: [f32; 4]| -> Result<(Tree, u32), TreeError> {
         let mut b = TreeBuilder::new(root(), Paint::solid([1.0; 4]));
-        let id = b.add(b.root(), boxed(0.0, 0.0, 200.0, 120.0), Paint::solid(color));
-        (b.build().unwrap(), id.0)
+        let id = b.add(b.root(), boxed(0.0, 0.0, 200.0, 120.0), Paint::solid(color))?;
+        Ok((b.build()?, id.0))
     };
-    let (red, node) = build(RED);
-    let (blue, _) = build(BLUE);
+    let (red, node) = build(RED)?;
+    let (blue, _) = build(BLUE)?;
     let style = TextStyle {
         size: 90.0,
         ..TextStyle::default()
     };
-    let line = Shaper::new().shape(&mut fonts, "HHH", &style).unwrap();
+    let line = Shaper::new().shape(&mut fonts, "HHH", &style)?;
     let mut scene = Scene::new(1024);
-    scene
-        .push_line(
-            &fonts,
-            &line,
-            [10.0, 100.0],
-            BLACK,
-            [0.0, 0.0, 480.0, 160.0],
-            node,
-        )
-        .unwrap();
-    let first = render(&mut reused, &red, &scene);
-    let second = render(&mut reused, &blue, &scene);
+    scene.push_line(
+        &fonts,
+        &line,
+        [10.0, 100.0],
+        BLACK,
+        [0.0, 0.0, 480.0, 160.0],
+        node,
+    )?;
+    let first = render(&mut reused, &red, &scene)?;
+    let second = render(&mut reused, &blue, &scene)?;
     assert_ne!(first, second);
-    assert_eq!(second, render(&mut fresh, &blue, &scene));
+    assert_eq!(second, render(&mut fresh, &blue, &scene)?);
+    Ok(())
 }

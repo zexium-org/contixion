@@ -151,7 +151,7 @@ fn split(fonts: &mut FontSystem, text: &str, run: Range<usize>) -> Vec<(Range<us
     let mut out = Vec::new();
     let mut start = run.start;
     let mut current: Option<(Script, FontId)> = None;
-    for (offset, ch) in text[run.clone()].char_indices() {
+    for (offset, ch) in text.get(run.clone()).unwrap_or_default().char_indices() {
         let script = harfrust::unicode::script(ch as u32);
         if script == Script::COMMON || script == Script::INHERITED {
             continue;
@@ -179,7 +179,9 @@ fn items(fonts: &mut FontSystem, text: &str) -> Vec<Item> {
     for para in &bidi.paragraphs {
         let (levels, runs) = bidi.visual_runs(para, para.range.clone());
         for run in runs {
-            let rtl = levels[run.start].is_rtl();
+            let rtl = levels
+                .get(run.start)
+                .is_some_and(unicode_bidi::Level::is_rtl);
             let mut parts = split(fonts, text, run);
             if rtl {
                 parts.reverse();
@@ -235,7 +237,8 @@ impl Shaper {
             self.buffer.clear();
             self.buffer.set_script(None);
             self.buffer.set_language(None);
-            self.buffer.push_str(&text[item.range.clone()]);
+            self.buffer
+                .push_str(text.get(item.range.clone()).unwrap_or_default());
             self.buffer.set_direction(if item.rtl {
                 Direction::RightToLeft
             } else {
@@ -295,7 +298,7 @@ impl Shaper {
         let mut seg_start = 0usize;
         let mut used = 0.0f32;
         for (end, opportunity) in linebreaks(text) {
-            let segment = &text[seg_start..end];
+            let segment = text.get(seg_start..end).unwrap_or_default();
             let fit = self.shape(fonts, segment.trim_end(), style)?.width;
             let full = self.shape(fonts, segment, style)?.width;
             if used + fit > max_width && seg_start > line_start {
@@ -324,7 +327,7 @@ impl Shaper {
         range: Range<usize>,
         style: TextStyle,
     ) -> Result<ShapedLine, TextError> {
-        let trimmed = text[range.clone()].trim_end();
+        let trimmed = text.get(range.clone()).unwrap_or_default().trim_end();
         let end = range.start + trimmed.len();
         let mut line = self.shape(fonts, trimmed, &style)?;
         for g in &mut line.glyphs {

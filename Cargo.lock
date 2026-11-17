@@ -753,6 +753,7 @@ dependencies = [
  "contixion-tokens",
  "contixion-widgets",
  "serde",
+ "thiserror 2.0.21",
  "toml",
 ]
 
@@ -768,6 +769,7 @@ name = "contixion-fixtures"
 version = "0.1.0"
 dependencies = [
  "contixion-text",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

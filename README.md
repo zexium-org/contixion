@@ -7,14 +7,14 @@
 <p align="center">
     <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.80%2B-black.svg?style=for-the-badge" alt="Rust"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-LGPL--3.0--or--later-black.svg?style=for-the-badge" alt="License: LGPL-3.0-or-later"></a>
-    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum%20v1.12.6-40%2F40%20Passed-black.svg?style=for-the-badge" alt="Spectrum Conformance"></a>
+    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum%20v1.12.6-42%2F42%20Passed-black.svg?style=for-the-badge" alt="Spectrum Conformance"></a>
 </p>
 
 **contixion** は、予測可能性・高速描画・高アクセシビリティを追求した、Rust 製の宣言的 GUI フレームワークです。
 
 DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックを完全に排除** し、The Composable Architecture (TCA)、GPU Compute Shader レイアウト、システムフォント シェーピング、ネイティブ IME、そして AccessKit を統合したピュア Rust アーキテクチャを採用しています。
 
-デフォルトの UI デザインシステムには **Adobe Spectrum Web Components (v1.12.6)** および **Spectrum Tokens (v15.6.0)** を採用し、全 39 種類の UI コンポーネントについて、トークン・レイアウト・状態遷移・アクセシビリティセマンティクスの全 5 項目で完全適合を達成しています。
+デフォルトの UI デザインシステムには **Adobe Spectrum Web Components (v1.12.6)** および **Spectrum Tokens (v15.6.0)** を採用し、全 42 種類の UI コンポーネントについて、トークン・レイアウト・状態遷移・アクセシビリティセマンティクスの全 5 項目で完全適合を達成しています。
 
 ## 主な特徴
 
@@ -23,7 +23,7 @@ DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックを�
 - スコープによる状態・アクションの局所化・親子結合。
 - 非同期タスクのデバウンス、キャンセル、逐次・並列実行のランタイム保証。
 
-### 2. Adobe Spectrum 準拠の全 39 ウィジェット
+### 2. Adobe Spectrum 準拠の全 42 ウィジェット
 主要な Spectrum コンポーネントをすべて網羅しています。
 詳細は [CONFORMANCE.md](CONFORMANCE.md) をご参照ください。
 
@@ -67,14 +67,14 @@ contixion はモジュール化されたクレート群で構成されていま�
 | [`contixion-text`](crates/contixion-text) | システムフォント解決、HarfBuzz シェーピング、グリフアトラス |
 | [`contixion-platform`](crates/contixion-platform) | `winit` イベントループ、ネイティブ IME、AccessKit、クリップボード |
 | [`contixion-tokens`](crates/contixion-tokens) | Adobe Spectrum Tokens v15.6.0 コード生成、Theme / Scale 定義 |
-| [`contixion-widgets`](crates/contixion-widgets) | Spectrum 準拠の全 39 ウィジェット Reducer & 状態定義 |
+| [`contixion-widgets`](crates/contixion-widgets) | Spectrum 準拠の全 42 ウィジェット Reducer & 状態定義 |
 | [`contixion-macros`](crates/contixion-macros) | TCA / 宣言的 UI サポート用マクロ |
 | [`contixion-conformance`](crates/contixion-conformance) | Spectrum Web Components v1.12.6 適合性テストスイート |
 
 ## サンプルの実行
 
 ### 全ウィジェット Showcase Gallery (`gallery`)
-全 39 種類のウィジェットをカテゴリ（W1〜W5）ごとに一覧表示し、インタラクティブに操作できるギャラリーです。
+全 42 種類のウィジェットをカテゴリ（W1〜W5）ごとに一覧表示し、インタラクティブに操作できるギャラリーです。
 
 ```bash
 cargo run -p contixion --example gallery --features gpu,platform
@@ -102,7 +102,7 @@ cargo run -p contixion --example textfield --features gpu,platform
 TCA の `Reducer` を用いたシンプルなカウンター例：
 
 ```rust
-use contixion::core::Reducer;
+use contixion::core::{Effect, Reducer};
 
 // 1. 状態
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -124,11 +124,12 @@ impl Reducer for Counter {
     type State = CounterState;
     type Action = CounterAction;
 
-    fn reduce(&self, state: &mut Self::State, action: Self::Action) {
+    fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             CounterAction::Increment => state.count += 1,
             CounterAction::Decrement => state.count -= 1,
         }
+        Effect::none()
     }
 }
 ```
@@ -142,8 +143,19 @@ impl Reducer for Counter {
 cargo test --workspace
 
 # Clippy による静的解析（警告ゼロを維持）
-cargo clippy --all-targets --all-features --workspace -- -W clippy::all -W clippy::pedantic -W clippy::nursery -W clippy::cargo -D warnings
-
+cargo clippy --all-targets --all-features --workspace -- \
+  -W clippy::all \
+  -W clippy::pedantic \
+  -W clippy::nursery \
+  -W clippy::cargo \
+  -W clippy::unwrap_used \
+  -W clippy::expect_used \
+  -W clippy::panic \
+  -W clippy::todo \
+  -W clippy::unimplemented \
+  -W clippy::allow_attributes \
+  -D warnings
+  
 # フォーマット検証
 cargo fmt --all -- --check
 ```

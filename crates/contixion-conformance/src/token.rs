@@ -1,10 +1,11 @@
 //! 寸法・色テスト。仕様表の期待値をトークンの解決結果と照合する。
 
-use std::fs;
 use std::path::Path;
 
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
+use contixion_tokens::{Scale, Theme, TokenValue, resolve, token_by_name};
 
+use crate::error::ConformanceError;
+use crate::load::read_toml;
 use crate::schema::{ColorFailure, DimensionFailure, Spec};
 
 /// 期待値文字列を `TokenValue` に変換する。
@@ -67,24 +68,13 @@ fn should_resolve(token: &str) -> bool {
 }
 
 /// 指定された spec ファイルを読み込み、すべての寸法テストを実行する。
-#[must_use]
-/// # Panics
 ///
-/// spec ファイルを読み込めない、またはパースできない場合 panic する。
-pub fn run_dimension_tests(spec_path: &Path) -> Vec<DimensionFailure> {
-    let toml_str = fs::read_to_string(spec_path).unwrap_or_else(|e| {
-        panic!(
-            "spec ファイルの読み込みに失敗しました: {}: {e}",
-            spec_path.display()
-        );
-    });
-    let spec: Spec = toml::from_str(&toml_str).unwrap_or_else(|e| {
-        panic!(
-            "spec ファイルのパースに失敗しました: {}: {e}",
-            spec_path.display()
-        );
-    });
-    run_dimensions_for_spec(&spec)
+/// # Errors
+///
+/// spec ファイルを読み込めない、またはパースできない場合 `ConformanceError` を返す。
+pub fn run_dimension_tests(spec_path: &Path) -> Result<Vec<DimensionFailure>, ConformanceError> {
+    let spec: Spec = read_toml(spec_path)?;
+    Ok(run_dimensions_for_spec(&spec))
 }
 
 pub fn run_dimensions_for_spec(spec: &Spec) -> Vec<DimensionFailure> {
@@ -95,8 +85,7 @@ pub fn run_dimensions_for_spec(spec: &Spec) -> Vec<DimensionFailure> {
             continue;
         }
 
-        let token_name: Option<TokenName> = token_by_name(&dim.token);
-        if token_name.is_none() {
+        let Some(token_name) = token_by_name(&dim.token) else {
             for &scale in &[Scale::Desktop, Scale::Mobile] {
                 if let Some(expected_str) = dim.value_for(scale) {
                     failures.push(DimensionFailure {
@@ -110,7 +99,7 @@ pub fn run_dimensions_for_spec(spec: &Spec) -> Vec<DimensionFailure> {
                 }
             }
             continue;
-        }
+        };
 
         for &scale in &[Scale::Desktop, Scale::Mobile] {
             let Some(expected_str) = dim.value_for(scale) else {
@@ -120,7 +109,7 @@ pub fn run_dimensions_for_spec(spec: &Spec) -> Vec<DimensionFailure> {
                 continue;
             };
 
-            let actual = resolve(token_name.unwrap(), Theme::Light, scale);
+            let actual = resolve(token_name, Theme::Light, scale);
             let matches = match (expected_token_val, actual) {
                 (TokenValue::Length(e), Some(TokenValue::Length(a)))
                 | (TokenValue::Number(e), Some(TokenValue::Number(a))) => (e - a).abs() < 0.01,
@@ -156,8 +145,7 @@ pub fn run_color_tests(spec: &Spec) -> Vec<ColorFailure> {
             continue;
         }
 
-        let token_name: Option<TokenName> = token_by_name(&col.token);
-        let Some(tn) = token_name else {
+        let Some(tn) = token_by_name(&col.token) else {
             failures.push(ColorFailure {
                 property: col.property.clone(),
                 token: col.token.clone(),

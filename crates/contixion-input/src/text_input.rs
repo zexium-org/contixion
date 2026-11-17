@@ -89,7 +89,7 @@ impl TextInputState {
 
     #[must_use]
     pub fn selected_text(&self) -> &str {
-        &self.text[self.selection()]
+        self.text.get(self.selection()).unwrap_or_default()
     }
 
     #[must_use]
@@ -105,9 +105,9 @@ impl TextInputState {
         let selection = self.selection();
         let start = selection.start;
         let mut text = String::with_capacity(self.text.len() + preedit.text.len());
-        text.push_str(&self.text[..start]);
+        text.push_str(self.text.get(..start).unwrap_or_default());
         text.push_str(&preedit.text);
-        text.push_str(&self.text[selection.end..]);
+        text.push_str(self.text.get(selection.end..).unwrap_or_default());
         let local = |offset: usize| preedit.text.floor_char_boundary(offset);
         let (emphasis, caret) = match preedit.cursor {
             Some((begin, end)) => {
@@ -170,20 +170,12 @@ impl TextInputState {
             DeleteBackward, DeleteForward, Ime, Insert, MoveEnd, MoveHome, MoveLeft, MoveRight,
             SelectAll, SetCaretHidden, SetCursor,
         };
-        match action {
-            Ime(event) => return self.apply_ime(event),
-            SetCaretHidden(hidden) => {
-                self.caret_hidden = hidden;
-                return;
-            }
-            _ => {}
-        }
-        if self.preedit.is_some() {
-            return;
-        }
         let collapsed = self.is_collapsed();
         let selection = self.selection();
         match action {
+            Ime(event) => self.apply_ime(event),
+            SetCaretHidden(hidden) => self.caret_hidden = hidden,
+            _ if self.preedit.is_some() => {}
             Insert(text) => self.replace_selection(&text),
             DeleteBackward => {
                 if collapsed {
@@ -222,7 +214,6 @@ impl TextInputState {
             SetCursor { index, extend } => {
                 self.move_to(boundary_at_or_before(&self.text, index), extend);
             }
-            Ime(_) | SetCaretHidden(_) => unreachable!("handled above"),
         }
     }
 }
@@ -242,7 +233,8 @@ pub fn boundary_at_or_before(text: &str, index: usize) -> usize {
 
 fn previous_boundary(text: &str, index: usize) -> usize {
     let index = boundary_at_or_before(text, index);
-    text[..index]
+    text.get(..index)
+        .unwrap_or_default()
         .grapheme_indices(true)
         .next_back()
         .map_or(0, |(start, _)| start)
@@ -250,7 +242,8 @@ fn previous_boundary(text: &str, index: usize) -> usize {
 
 fn next_boundary(text: &str, index: usize) -> usize {
     let index = boundary_at_or_before(text, index);
-    text[index..]
+    text.get(index..)
+        .unwrap_or_default()
         .graphemes(true)
         .next()
         .map_or(text.len(), |g| index + g.len())

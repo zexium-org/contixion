@@ -80,7 +80,7 @@ mod tests {
     impl<A: Send + 'static> EffectRunner<A> for Inline {
         fn run(&self, effect: Effect<A>, send: Arc<dyn Fn(A) + Send + Sync>) {
             let Effect::Stream(stream) = effect else {
-                panic!("stream only")
+                return;
             };
             block_on(stream.for_each(|a| {
                 send(a);

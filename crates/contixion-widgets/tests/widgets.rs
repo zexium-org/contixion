@@ -17,6 +17,9 @@ macro_rules! assert_array_close {
     }};
 }
 
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+type Laid = (contixion_layout::Tree, Vec<contixion_layout::LayoutRect>);
+
 use contixion_core::Reducer;
 use contixion_input::TextInputAction;
 use contixion_tokens::{Scale, Theme};
@@ -339,7 +342,7 @@ fn tooltip_and_menu_reducers() {
     menu.reduce(&mut menu_state, MenuAction::AddItem("Item 2".to_string()));
     menu.reduce(&mut menu_state, MenuAction::Select(1));
     assert_eq!(menu_state.selected_index, Some(1));
-    assert!(menu_state.items[1].selected);
+    assert!(menu_state.items.get(1).is_some_and(|item| item.selected));
 }
 
 #[test]
@@ -676,22 +679,20 @@ fn swatch_group_reducer_and_properties() {
     assert_eq!(state.selected, None);
 }
 
-fn layout_of(
-    view: &contixion_widgets::View,
-) -> (contixion_layout::Tree, Vec<contixion_layout::LayoutRect>) {
+fn layout_of(view: &contixion_widgets::View) -> Result<Laid, contixion_layout::TreeError> {
     let measure = |run: &contixion_widgets::TextRun| {
         [
             f32::from(u16::try_from(run.text.chars().count()).unwrap_or(0)) * 8.0,
             16.0,
         ]
     };
-    let (tree, _, _, _) = view.build(&measure).expect("tree");
+    let tree = view.build(&measure)?.tree;
     let layout = contixion_layout::compute(&tree, [800.0, 600.0]);
-    (tree, layout.rects)
+    Ok((tree, layout.rects))
 }
 
 #[test]
-fn focus_ring_keeps_the_widget_rect_and_covers_all_four_edges() {
+fn focus_ring_keeps_the_widget_rect_and_covers_all_four_edges() -> TestResult {
     let views = |focused: bool| {
         let area = ColorAreaState {
             focused,
@@ -712,17 +713,19 @@ fn focus_ring_keeps_the_widget_rect_and_covers_all_four_edges() {
         ]
     };
     for (plain, focused) in views(false).iter().zip(views(true).iter()) {
-        let (plain_tree, plain_rects) = layout_of(plain);
-        let (tree, rects) = layout_of(focused);
+        let (plain_tree, plain_rects) = layout_of(plain)?;
+        let (tree, rects) = layout_of(focused)?;
         assert_eq!(tree.nodes.len(), plain_tree.nodes.len() + 1);
-        assert_eq!(&rects[..plain_rects.len()], &plain_rects[..]);
-        let (root, ring) = (rects[1], rects[rects.len() - 1]);
+        assert_eq!(rects.get(..plain_rects.len()), Some(plain_rects.as_slice()));
+        let root = rects.get(1).ok_or("root の矩形がありません")?;
+        let ring = rects.last().ok_or("ring の矩形がありません")?;
         assert_eq!(ring, root);
     }
+    Ok(())
 }
 
 #[test]
-fn text_edit_places_the_caret_after_the_preedit() {
+fn text_edit_places_the_caret_after_the_preedit() -> TestResult {
     use contixion_input::ImeEvent;
     let mut tf = TextField;
     let mut state = TextFieldState::new("ab");
@@ -735,18 +738,24 @@ fn text_edit_places_the_caret_after_the_preedit() {
         })),
     );
     let view = state.view(Theme::Light, Scale::Desktop);
-    let (tree, rects) = layout_of(&view);
-    let caret = 1 + state.caret_node().expect("caret");
-    assert_close!(tree.nodes[caret].size[0], 1.5);
-    let (field, text) = (rects[1], rects[1 + TextFieldState::text_node()]);
+    let (tree, rects) = layout_of(&view)?;
+    let caret = 1 + state.caret_node().ok_or("caret の node が存在しません")?;
+    let caret_node = tree.nodes.get(caret).ok_or("caret のノードがありません")?;
+    assert_close!(caret_node.size[0], 1.5);
+    let field = rects.get(1).ok_or("field の矩形がありません")?;
+    let text = rects
+        .get(1 + TextFieldState::text_node())
+        .ok_or("text の矩形がありません")?;
+    let caret_rect = rects.get(caret).ok_or("caret の矩形がありません")?;
     let typed = 8.0 * 4.0;
-    assert_close!(rects[caret].x, text.x + typed);
-    assert!(rects[caret].x > field.x);
+    assert_close!(caret_rect.x, text.x + typed);
+    assert!(caret_rect.x > field.x);
     assert_eq!(caret, tree.nodes.len() - 1);
+    Ok(())
 }
 
 #[test]
-fn text_edit_underlines_only_the_preedit() {
+fn text_edit_underlines_only_the_preedit() -> TestResult {
     use contixion_input::ImeEvent;
     let mut tf = TextField;
     let mut state = TextFieldState::new("ab");
@@ -758,7 +767,7 @@ fn text_edit_underlines_only_the_preedit() {
         })),
     );
     let view = state.view(Theme::Light, Scale::Desktop);
-    let (tree, _) = layout_of(&view);
+    let (tree, _) = layout_of(&view)?;
     let widths: Vec<f32> = tree
         .nodes
         .iter()
@@ -766,6 +775,7 @@ fn text_edit_underlines_only_the_preedit() {
         .map(|n| n.border[3])
         .collect();
     assert_eq!(widths, vec![1.0, 2.0]);
+    Ok(())
 }
 
 #[test]
@@ -791,18 +801,28 @@ fn number_field_edits_text_with_a_caret() {
 }
 
 #[test]
-fn symbols_are_icons() {
+fn symbols_are_icons() -> TestResult {
     let mut cb = CheckboxState::new("a");
     cb.checked = true;
     let view = cb.view(Theme::Dark, Scale::Desktop);
-    let (_, texts, icons, _) = view
-        .build(&|run: &contixion_widgets::TextRun| [run.size, run.size])
-        .expect("tree");
+    let contixion_widgets::Built {
+        placed: texts,
+        icons,
+        ..
+    } = view.build(&|run: &contixion_widgets::TextRun| [run.size, run.size])?;
     assert_eq!(texts.len(), 1);
     assert_eq!(icons.len(), 1);
-    assert_eq!(icons[0].run.name, IconName::Checkmark);
-    assert_ne!(
-        icons[0].run.color,
-        contixion_widgets::view::gray(800, Theme::Dark, Scale::Desktop)
+    let icon = icons.first().ok_or("icon がありません")?;
+    assert_eq!(icon.run.name, IconName::Checkmark);
+    let gray = contixion_widgets::view::gray(800, Theme::Dark, Scale::Desktop);
+    assert!(
+        icon.run
+            .color
+            .iter()
+            .zip(gray)
+            .any(|(left, right)| (left - right).abs() > 1e-4),
+        "{:?} == {gray:?}",
+        icon.run.color
     );
+    Ok(())
 }

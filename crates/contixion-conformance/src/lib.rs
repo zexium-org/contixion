@@ -10,11 +10,14 @@
 mod accessibility;
 mod appearance;
 mod behavior;
+mod error;
+mod load;
 mod report;
 mod schema;
 mod token;
 
+pub use error::ConformanceError;
 pub use report::{
-    ComponentResult, assert_dimensions, generate_conformance_md, run_spec_conformance,
+    ComponentResult, check_dimensions, generate_conformance_md, run_spec_conformance,
     version_mismatches,
 };

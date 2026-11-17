@@ -29,7 +29,10 @@ struct Panel {
     title: String,
 }
 
-#[allow(dead_code)]
+#[expect(
+    dead_code,
+    reason = "Moved と Pair は Prism の非対応バリアントとして構築しない"
+)]
 #[derive(Debug, PartialEq, Prism)]
 enum PanelAction {
     Left(CounterAction),

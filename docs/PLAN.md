@@ -163,7 +163,16 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 
 ## 10. ウィジェット
 
-- 対象: SWC 固定バージョンの全コンポーネント。一覧は固定バージョンの公開パッケージ一覧から作成し、`CONFORMANCE.toml` に記録する。
+- 対象: 次の 3 分類。一覧は `CONFORMANCE.toml` に記録する。
+
+| 分類 | 出典 | `CONFORMANCE.toml` の `stage` | 着手条件 |
+|---|---|---|---|
+| A | SWC 固定バージョンの公開パッケージ | `W1`〜`W5`, `Extended` | 全件 |
+| B | Spectrum 2 のコンポーネント (SWC 外) | `S2` | NeoUtl の画面仕様に参照が 1 件記録された時 (原則 7) |
+| C | NeoUtl 固有のコンポーネント | `NeoUtl` | 同上 |
+
+- 分類 B, C は出典 URL を `spec/<component>.toml` の `meta.source_url` に記録する。原則 9 (合格後に公開) を A と同様に適用する。
+- マイルストーン M0〜M9 は `docs/WIDGETS.md` に記録する。
 - 実装順序は依存の少ない順とする:
 
 | 段階 | コンポーネント |
@@ -335,3 +344,15 @@ SWC の仕様表から必要な機能を抽出して定義する。初期仮説:
 - 円弧と円錐勾配: `Paint` に円弧・円錐勾配がないため、`ProgressCircle` と `ColorWheel` は円周上の点の連なりで描く。
 - Tooltip, Popover の矢印 (tip) と、テキストの折り返しは未対応。
 - ギャラリーでウェイト 700 が太字に見えない。フォントの軸指定を未検証。
+
+## 20. M0 実装記録
+
+条件: `cargo test --workspace` 失敗 0 件。`cargo clippy --all-targets --all-features --workspace -- -W clippy::all -W clippy::pedantic -W clippy::nursery -W clippy::cargo -D warnings` 0 件。`cargo fmt --all -- --check` 0 件。検査環境は Rust 1.97.1。
+
+- 入力: `Input::Wheel`, `Key::{ArrowUp, ArrowDown, PageUp, PageDown}`。platform の `LineDelta` は 1 行 40 px。
+- ヒット判定: `contixion-widgets/src/host.rs` の `hit_test`, `PointerCapture`。テスト 11 件。
+- `View::build` の戻り値は `Built`。
+- gallery: `kid`, `kid_at`, `rect_of_kid` を削除。
+- 文書: PHILOSOPHY の非目標、§10、README の Reducer 例と件数 (42) を改訂。
+- 未確認: gallery の実機操作。
+- 既知: `CONFORMANCE.md` の `IconsWorkflow` が外観 0/1 で不合格 (M0 の範囲外)。

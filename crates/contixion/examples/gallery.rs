@@ -1,9 +1,9 @@
-//! 全 39 ウィジェットを一覧・操作できるギャラリー例。
+//! 全 42 ウィジェットを一覧・操作できるギャラリー例。
 //! `cargo run -p contixion --example gallery --features gpu,platform`
 
 use contixion::core::Reducer;
 use contixion::gpu::{Gpu, Presenter, Renderer};
-use contixion::layout::{LayoutRect, Tree, compute};
+use contixion::layout::{Layout, LayoutRect, Tree, compute};
 use contixion::platform::accesskit::{
     ActionRequest, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
 };
@@ -14,7 +14,8 @@ use contixion::platform::{
 };
 use contixion::text::{FontSystem, Scene, Shaper, TextStyle};
 use contixion::tokens::{Scale, Theme};
-use contixion::widgets::view::{self, Measure};
+use contixion::widgets::host::{PointerCapture, Target, hit_test};
+use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
     Accordion, AccordionAction, AccordionItem, AccordionState, ActionButton, ActionButtonAction,
     ActionButtonState, AvatarState, BadgeState, BreadcrumbItem, Breadcrumbs, BreadcrumbsAction,
@@ -42,10 +43,6 @@ use unicode_segmentation::UnicodeSegmentation;
 
 const HEADER_H: f32 = 60.0;
 const FOOTER_H: f32 = 40.0;
-/// ノード添字は前順。0 は根、1 はページ、2 はコンテンツ。以降は行、カードの順に並ぶ。
-const CONTENT_NODE: usize = 2;
-/// カードのノードからウィジェットの根までの距離。間にカード名、情報、ウィジェット枠が入る。
-const CARD_HEAD: usize = 4;
 const PICKER_OPTIONS: [&str; 3] = ["Option 1", "Option 2", "Option 3"];
 
 macro_rules! send {
@@ -153,12 +150,28 @@ impl Slot {
     }
 }
 
-/// 直前のフレームで配置したカード。`card` と `widget` は `Tree` のノード添字。
+/// ヒット対象の識別子 (`View::target` の `tag`) が指すウィジェットと項目。
+/// `item` が `None` のとき、`on_card` のウィジェットはカード全体、他はウィジェット全体を指す。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Entry {
+    slot: Slot,
+    item: Option<usize>,
+}
+
+/// `tag` はスロットの序数を上位 16 bit、項目の序数 + 1 を下位 16 bit に持つ。0 はウィジェット全体。
+fn tag(slot: Slot, item: Option<usize>) -> u32 {
+    let item = item.map_or(0, |i| u32::from(u16::try_from(i + 1).unwrap_or(u16::MAX)));
+    ((slot as u32) << 16) | item
+}
+
+/// 直前のフレームのヒット判定の結果。`widget` はウィジェットの根の `Tree` 添字。
+/// `on_card` のウィジェットでは、カードの `Tree` 添字。
 #[derive(Debug, Clone, Copy)]
 struct Hit {
     slot: Slot,
-    card: usize,
+    item: Option<usize>,
     widget: usize,
+    target: Target,
 }
 
 struct GalleryApp {
@@ -174,10 +187,11 @@ struct GalleryApp {
     dpi: f32,
 
     tree: Option<Tree>,
-    rects: Vec<LayoutRect>,
-    hits: Vec<Hit>,
+    layout: Layout,
+    targets: Vec<Target>,
+    entries: Vec<Entry>,
     hot: Option<Slot>,
-    pressed: Option<Hit>,
+    pressed: PointerCapture,
     focus: Option<Slot>,
     shift: bool,
     last_input: Instant,
@@ -236,8 +250,8 @@ struct GalleryApp {
 type StageItem = (Slot, &'static str, String, View);
 
 impl GalleryApp {
-    fn new() -> Self {
-        let mut app = Self::build();
+    fn new(fonts: FontSystem) -> Self {
+        let mut app = Self::build(fonts);
         app.popover.open = true;
         app.tooltip.open = true;
         app.dialog.open = true;
@@ -280,7 +294,7 @@ impl GalleryApp {
         self.row_offset = 0;
     }
 
-    fn build() -> Self {
+    fn build(fonts: FontSystem) -> Self {
         let mut accordion = AccordionState::new();
         accordion
             .items
@@ -316,8 +330,6 @@ impl GalleryApp {
             .items
             .push(SwatchGroupItem::new("#00e", [0.1, 0.1, 0.9, 1.0]));
 
-        let fonts = FontSystem::system().expect("system fonts");
-
         Self {
             stage: Stage::W1,
             theme: Theme::Light,
@@ -331,10 +343,14 @@ impl GalleryApp {
             dpi: 1.0,
 
             tree: None,
-            rects: Vec::new(),
-            hits: Vec::new(),
+            layout: Layout {
+                rects: Vec::new(),
+                clips: Vec::new(),
+            },
+            targets: Vec::new(),
+            entries: Vec::new(),
             hot: None,
-            pressed: None,
+            pressed: PointerCapture::default(),
             focus: None,
             shift: false,
             last_input: Instant::now(),
@@ -443,7 +459,40 @@ impl GalleryApp {
         header
     }
 
-    fn cards(&mut self, columns: usize, card_w: f32) -> (View, Vec<Hit>) {
+    /// 項目を子として持つウィジェットの項目の並び。
+    fn items_mut<'a>(&self, slot: Slot, widget: &'a mut View) -> Option<&'a mut Vec<View>> {
+        match slot {
+            Slot::Slider
+            | Slot::Menu
+            | Slot::Accordion
+            | Slot::Breadcrumbs
+            | Slot::Sidenav
+            | Slot::Table
+            | Slot::TopNav
+            | Slot::SwatchGroup => Some(&mut widget.children),
+            Slot::Tabs if self.tabs.vertical || self.tabs.quiet => Some(&mut widget.children),
+            Slot::Tabs => widget.children.first_mut().map(|list| &mut list.children),
+            _ => None,
+        }
+    }
+
+    /// ウィジェット全体と、項目ごとの子をヒット対象にする。`on_card` のウィジェットは対象にしない。
+    fn target_widget(&self, slot: Slot, widget: View, entries: &mut Vec<Entry>) -> View {
+        let mut widget = widget.target(tag(slot, None));
+        entries.push(Entry { slot, item: None });
+        if let Some(items) = self.items_mut(slot, &mut widget) {
+            for (i, item) in items.iter_mut().enumerate() {
+                item.target = Some(tag(slot, Some(i)));
+                entries.push(Entry {
+                    slot,
+                    item: Some(i),
+                });
+            }
+        }
+        widget
+    }
+
+    fn cards(&mut self, columns: usize, card_w: f32) -> (View, Vec<Entry>) {
         let Palette {
             card_bg,
             card_border,
@@ -456,29 +505,26 @@ impl GalleryApp {
             .row_offset
             .min(items.len().div_ceil(columns).saturating_sub(1));
         let mut content = View::column().pad(24.0, 76.0, 24.0, 0.0).gap(16.0);
-        let mut hits = Vec::with_capacity(items.len());
-        let mut next = CONTENT_NODE + 1;
+        let mut entries = Vec::with_capacity(items.len());
         for chunk in items.chunks(columns).skip(self.row_offset) {
-            next += 1;
             let mut row = View::row().gap(16.0).stretch();
             for (slot, role, info, widget) in chunk.iter().cloned() {
-                let card = next;
-                let widget_node = card + CARD_HEAD;
-                hits.push(Hit {
-                    slot,
-                    card,
-                    widget: widget_node,
-                });
-                next = widget_node + node_count(&widget);
+                let mut card = View::column()
+                    .width(card_w)
+                    .pad_all(16.0)
+                    .gap(10.0)
+                    .fill(card_bg)
+                    .border(1.0, card_border)
+                    .radius(8.0);
+                let widget = if slot.on_card() {
+                    card = card.target(tag(slot, None));
+                    entries.push(Entry { slot, item: None });
+                    widget
+                } else {
+                    self.target_widget(slot, widget, &mut entries)
+                };
                 row = row.with(
-                    View::column()
-                        .width(card_w)
-                        .pad_all(16.0)
-                        .gap(10.0)
-                        .fill(card_bg)
-                        .border(1.0, card_border)
-                        .radius(8.0)
-                        .with(View::text(format!("{slot:?}"), 15.0, 700.0, text))
+                    card.with(View::text(format!("{slot:?}"), 15.0, 700.0, text))
                         .with(View::text(
                             format!("Role: {role} | {info}"),
                             11.0,
@@ -490,7 +536,7 @@ impl GalleryApp {
             }
             content = content.with(row);
         }
-        (content, hits)
+        (content, entries)
     }
 
     fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<()> {
@@ -509,7 +555,7 @@ impl GalleryApp {
 
         let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
         let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
-        let (content, hits) = self.cards(columns, card_w);
+        let (content, entries) = self.cards(columns, card_w);
 
         let footer = View::row()
             .size(lw, FOOTER_H)
@@ -545,7 +591,13 @@ impl GalleryApp {
                 .map_or([0.0, run.size * 1.3], |l| [l.width, l.ascent + l.descent])
         };
         let measure: Measure<'_> = &measure;
-        let (tree, placed, icons, _) = page.build(measure).ok()?;
+        let Built {
+            tree,
+            placed,
+            icons,
+            targets,
+            ..
+        } = page.build(measure).ok()?;
         let layout = compute(&tree, [u32_f32(win_w), u32_f32(win_h)]);
 
         self.scene.clear();
@@ -560,33 +612,34 @@ impl GalleryApp {
                 continue;
             };
             let index = tree.index(p.node);
-            let r = layout.rects[index];
+            let Some(&r) = layout.rects.get(index) else {
+                continue;
+            };
             let baseline = r.y + (r.height - (line.ascent + line.descent)) / 2.0 + line.ascent;
-            let _ = self.scene.push_line(
-                fonts,
-                &line,
-                [r.x, baseline],
-                p.run.color,
-                clip,
-                u32::try_from(index).expect("ノード添字は u32 の範囲内"),
-            );
+            let Ok(node) = u32::try_from(index) else {
+                continue;
+            };
+            let _ = self
+                .scene
+                .push_line(fonts, &line, [r.x, baseline], p.run.color, clip, node);
         }
 
         for p in &icons {
             let index = tree.index(p.node);
-            let r = layout.rects[index];
-            let _ = self.scene.push_icon(
-                p.run.name,
-                r.width,
-                [r.x, r.y],
-                p.run.color,
-                clip,
-                u32::try_from(index).expect("ノード添字は u32 の範囲内"),
-            );
+            let Some(&r) = layout.rects.get(index) else {
+                continue;
+            };
+            let Ok(node) = u32::try_from(index) else {
+                continue;
+            };
+            let _ = self
+                .scene
+                .push_icon(p.run.name, r.width, [r.x, r.y], p.run.color, clip, node);
         }
 
-        self.rects = layout.rects;
-        self.hits = hits;
+        self.layout = layout;
+        self.targets = targets;
+        self.entries = entries;
         self.tree = Some(tree);
         Some(())
     }
@@ -602,7 +655,9 @@ impl GalleryApp {
             return;
         };
         renderer.load_with_text(tree, size, Some(&self.scene));
-        let _submission = renderer.draw();
+        if renderer.draw().is_err() {
+            return;
+        }
         presenter.present(renderer);
     }
 
@@ -935,41 +990,43 @@ impl GalleryApp {
         [HEADER_H * sf, FOOTER_H.mul_add(-sf, u32_f32(height))]
     }
 
-    fn target(&self, [x, y]: [f32; 2], [top, bottom]: [f32; 2]) -> Option<Hit> {
+    /// `band` (物理 px の [上, 下]) 内で、`point` にある最前面のヒット対象。
+    fn hit_at(&self, point @ [_, y]: [f32; 2], [top, bottom]: [f32; 2]) -> Option<Hit> {
         if y < top || y >= bottom {
             return None;
         }
-        self.hits.iter().copied().find(|hit| {
-            let node = if hit.slot.on_card() {
-                hit.card
-            } else {
-                hit.widget
-            };
-            self.rects.get(node).is_some_and(|r| contains(r, x, y))
+        let target = hit_test(self.tree.as_ref()?, &self.layout, &self.targets, point)?;
+        self.hit_of(target)
+    }
+
+    fn hit_of(&self, target: Target) -> Option<Hit> {
+        let Entry { slot, item } = self
+            .entries
+            .iter()
+            .copied()
+            .find(|entry| tag(entry.slot, entry.item) == target.tag)?;
+        Some(Hit {
+            slot,
+            item,
+            widget: self.node_of(slot, None)?,
+            target,
         })
     }
 
-    fn kid(&self, node: usize, ordinal: usize) -> Option<usize> {
-        let tree = self.tree.as_ref()?;
-        let n = tree.nodes.get(node)?;
-        if ordinal >= usize::try_from(n.child_count).ok()? {
-            return None;
-        }
-        let at = usize::try_from(n.child_start).ok()? + ordinal;
-        usize::try_from(*tree.children.get(at)?).ok()
+    /// 押下中の対象。押下していなければ `None`。
+    fn captured(&self) -> Option<Hit> {
+        self.hit_of(self.pressed.resolve(&self.targets, None)?)
     }
 
-    fn kid_at(&self, node: usize, [x, y]: [f32; 2]) -> Option<usize> {
-        let count = usize::try_from(self.tree.as_ref()?.nodes.get(node)?.child_count).ok()?;
-        (0..count).find(|&i| {
-            self.kid(node, i)
-                .and_then(|kid| self.rects.get(kid))
-                .is_some_and(|r| contains(r, x, y))
-        })
+    /// `slot` の `item` (`None` は全体) の `Tree` 添字。
+    fn node_of(&self, slot: Slot, item: Option<usize>) -> Option<usize> {
+        let want = tag(slot, item);
+        let target = self.targets.iter().find(|target| target.tag == want)?;
+        Some(self.tree.as_ref()?.index(target.node))
     }
 
-    fn rect_of_kid(&self, node: usize, ordinal: usize) -> Option<LayoutRect> {
-        self.rects.get(self.kid(node, ordinal)?).copied()
+    fn rect_of(&self, slot: Slot, item: Option<usize>) -> Option<LayoutRect> {
+        self.layout.rects.get(self.node_of(slot, item)?).copied()
     }
 
     fn set_hot(&mut self, hot: Option<Slot>) {
@@ -1131,7 +1188,7 @@ impl GalleryApp {
             return;
         }
         let text = input.text.clone();
-        let Some(origin) = self.rects.get(hit.widget + text_node).map(|r| r.x) else {
+        let Some(origin) = self.layout.rects.get(hit.widget + text_node).map(|r| r.x) else {
             return;
         };
         let style = TextStyle {
@@ -1144,9 +1201,12 @@ impl GalleryApp {
             .map(|(index, _)| index)
             .chain([text.len()])
         {
+            let Some(prefix) = text.get(..index) else {
+                continue;
+            };
             let width = self
                 .shaper
-                .shape(&mut self.fonts, &text[..index], &style)
+                .shape(&mut self.fonts, prefix, &style)
                 .map_or(0.0, |line| line.width);
             let distance = (origin + width - x).abs();
             if distance < best.0 {
@@ -1174,13 +1234,16 @@ impl GalleryApp {
         let Some(slot) = self.focus.filter(|slot| slot.has_ime()) else {
             return;
         };
-        let (Some(hit), Some((text_node, caret_node))) = (
-            self.hits.iter().find(|hit| hit.slot == slot),
-            self.text_nodes(slot),
-        ) else {
+        let (Some(widget), Some((text_node, caret_node))) =
+            (self.node_of(slot, None), self.text_nodes(slot))
+        else {
             return;
         };
-        if let Some(r) = self.rects.get(hit.widget + caret_node.unwrap_or(text_node)) {
+        if let Some(r) = self
+            .layout
+            .rects
+            .get(widget + caret_node.unwrap_or(text_node))
+        {
             window.set_ime_cursor_area([r.x, r.y, r.x + 1.0, r.y + r.height]);
         }
     }
@@ -1222,11 +1285,11 @@ impl GalleryApp {
     }
 
     fn on_pointer_moved(&mut self, window: &Window) {
-        if let Some(hit) = self.pressed {
+        if let Some(hit) = self.captured() {
             self.drag(hit, self.pointer);
         }
         let hot = self
-            .target(self.pointer, Self::band(window))
+            .hit_at(self.pointer, Self::band(window))
             .map(|hit| hit.slot);
         self.set_hot(hot);
     }
@@ -1249,7 +1312,7 @@ impl GalleryApp {
             }
             return;
         }
-        let hit = self.target(self.pointer, Self::band(window));
+        let hit = self.hit_at(self.pointer, Self::band(window));
         if hit.is_none_or(|hit| !hit.slot.is_text()) {
             self.set_focus(window, None);
         }
@@ -1260,7 +1323,7 @@ impl GalleryApp {
 
     fn press(&mut self, window: &Window, hit: Hit) {
         let at = self.pointer;
-        self.pressed = Some(hit);
+        self.pressed.begin(hit.target);
         self.hold(hit.slot, true);
         match hit.slot {
             Slot::ProgressBar
@@ -1275,13 +1338,13 @@ impl GalleryApp {
             | Slot::NumberField
             | Slot::Combobox
             | Slot::ColorField => self.press_field(window, hit, at),
-            _ => self.activate(hit, at),
+            _ => self.activate(hit),
         }
     }
 
     fn press_field(&mut self, window: &Window, hit: Hit, [x, y]: [f32; 2]) {
         self.set_focus(window, Some(hit));
-        let Some(field) = self.rects.get(hit.widget).copied() else {
+        let Some(field) = self.layout.rects.get(hit.widget).copied() else {
             return;
         };
         let side = x >= 28.0f32.mul_add(-self.dpi, field.x + field.width);
@@ -1317,7 +1380,7 @@ impl GalleryApp {
         }
     }
 
-    fn activate(&mut self, hit: Hit, at: [f32; 2]) {
+    fn activate(&mut self, hit: Hit) {
         match hit.slot {
             Slot::Checkbox => send!(Checkbox, self.checkbox, CheckboxAction::Toggle),
             Slot::Radio => send!(Radio, self.radio, RadioAction::Select),
@@ -1354,11 +1417,13 @@ impl GalleryApp {
                     .iter()
                     .position(|option| self.picker.selected_value.as_deref() == Some(*option));
                 let next = current.map_or(0, |i| (i + 1) % PICKER_OPTIONS.len());
-                send!(
-                    Picker,
-                    self.picker,
-                    PickerAction::Select(PICKER_OPTIONS[next].to_owned())
-                );
+                if let Some(option) = PICKER_OPTIONS.get(next) {
+                    send!(
+                        Picker,
+                        self.picker,
+                        PickerAction::Select((*option).to_owned())
+                    );
+                }
             }
             Slot::Card => send!(Card, self.card, CardAction::ToggleSelected),
             Slot::Swatch => send!(Swatch, self.swatch, SwatchAction::ToggleSelected),
@@ -1369,18 +1434,13 @@ impl GalleryApp {
             | Slot::Table
             | Slot::Tabs
             | Slot::TopNav
-            | Slot::SwatchGroup => self.activate_item(hit, at),
+            | Slot::SwatchGroup => self.activate_item(hit),
             _ => {}
         }
     }
 
-    fn activate_item(&mut self, hit: Hit, at: [f32; 2]) {
-        let list = if hit.slot == Slot::Tabs && !(self.tabs.vertical || self.tabs.quiet) {
-            self.kid(hit.widget, 0)
-        } else {
-            Some(hit.widget)
-        };
-        let Some(ordinal) = list.and_then(|node| self.kid_at(node, at)) else {
+    fn activate_item(&mut self, hit: Hit) {
+        let Some(ordinal) = hit.item else {
             return;
         };
         match hit.slot {
@@ -1468,7 +1528,7 @@ impl GalleryApp {
     }
 
     fn drag(&mut self, hit: Hit, [x, y]: [f32; 2]) {
-        let Some(r) = self.rects.get(hit.widget).copied() else {
+        let Some(r) = self.layout.rects.get(hit.widget).copied() else {
             return;
         };
         match hit.slot {
@@ -1491,7 +1551,7 @@ impl GalleryApp {
             | Slot::Combobox
             | Slot::NumberField
             | Slot::ColorField => self.place_caret(hit, x, true),
-            Slot::Slider => self.drag_slider(hit.widget, x),
+            Slot::Slider => self.drag_slider(x),
             Slot::ColorArea => send!(
                 ColorArea,
                 self.color_area,
@@ -1533,8 +1593,9 @@ impl GalleryApp {
         }
     }
 
-    fn drag_slider(&mut self, widget: usize, x: f32) {
-        let Some(track) = self.rect_of_kid(widget, 1) else {
+    /// スライダーの子の 2 番目 (序数 1) がトラック。
+    fn drag_slider(&mut self, x: f32) {
+        let Some(track) = self.rect_of(Slot::Slider, Some(1)) else {
             return;
         };
         let (min, max, step) = (self.slider.min, self.slider.max, self.slider.step);
@@ -1548,7 +1609,9 @@ impl GalleryApp {
     }
 
     fn release(&mut self) {
-        let Some(hit) = self.pressed.take() else {
+        let hit = self.captured();
+        self.pressed.end();
+        let Some(hit) = hit else {
             return;
         };
         self.hold(hit.slot, false);
@@ -1726,12 +1789,14 @@ impl Handler for GalleryApp {
     }
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = WindowConfig {
         title: "contixion - All Widgets Showcase Gallery".to_string(),
         size: [1080, 720],
     };
-    let _ = run(config, |_waker: Waker| GalleryApp::new());
+    let fonts = FontSystem::system()?;
+    run(config, move |_waker: Waker| GalleryApp::new(fonts))?;
+    Ok(())
 }
 
 struct Palette {
@@ -1790,14 +1855,6 @@ const fn usize_f32(value: usize) -> f32 {
 )]
 const fn f32_usize(value: f32) -> usize {
     value as usize
-}
-
-const fn contains(r: &LayoutRect, x: f32, y: f32) -> bool {
-    x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height
-}
-
-fn node_count(view: &View) -> usize {
-    1 + view.children.iter().map(node_count).sum::<usize>()
 }
 
 /// `start` から `extent` の区間での `value` の位置。0 から 1 に収める。

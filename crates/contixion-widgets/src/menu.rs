@@ -71,7 +71,7 @@ impl Reducer for Menu {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             MenuAction::Select(idx) => {
-                if idx < state.items.len() && !state.items[idx].disabled {
+                if state.items.get(idx).is_some_and(|item| !item.disabled) {
                     state.selected_index = Some(idx);
                     for (i, item) in state.items.iter_mut().enumerate() {
                         item.selected = i == idx;

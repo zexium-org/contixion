@@ -6,7 +6,7 @@ use swash::scale::{Render, ScaleContext, Source};
 use swash::zeno::{Format, Vector};
 
 use crate::fonts::{FontError, FontId, FontSystem};
-use crate::num::{f32_i32, f32_u32, i32_f32, u32_f32};
+use crate::num::{f32_i32, f32_u32, i32_f32, i32_u8, u32_f32};
 use crate::shape::{ShapedGlyph, ShapedLine};
 
 /// (描画矩形 [x0, y0, x1, y1], アトラス上の位置 [x, y])。
@@ -114,7 +114,13 @@ impl Atlas {
         for row in 0..h as usize {
             let dst = (y as usize + row) * self.side as usize + x as usize;
             let src = row * w as usize;
-            self.pixels[dst..dst + w as usize].copy_from_slice(&data[src..src + w as usize]);
+            let len = w as usize;
+            if let (Some(to), Some(from)) = (
+                self.pixels.get_mut(dst..dst + len),
+                data.get(src..src + len),
+            ) {
+                to.copy_from_slice(from);
+            }
         }
     }
 }
@@ -297,8 +303,7 @@ impl Scene {
         let subpixel_steps = i32::from(SUBPIXEL_STEPS);
         let steps = f32_i32((x.fract() * f32::from(SUBPIXEL_STEPS)).round());
         let ix = f32_i32(x.floor()) + steps.div_euclid(subpixel_steps);
-        let sub = u8::try_from(steps.rem_euclid(subpixel_steps))
-            .expect("rem_euclid の結果は SUBPIXEL_STEPS 未満");
+        let sub = i32_u8(steps.rem_euclid(subpixel_steps));
         let iy = f32_i32(y.round());
         let key = AtlasKey {
             font: g.font,

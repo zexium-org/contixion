@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use contixion::core::{Effect, EffectRunner, Store};
 use contixion::gpu::{Gpu, Presenter, Renderer};
-use contixion::layout::{LayoutNode, Paint, TreeBuilder};
+use contixion::layout::{LayoutNode, NodeId, Paint, Tree, TreeBuilder, TreeError};
 use contixion::platform::accessibility::{TextField, actions_for_request, text_field_tree};
 use contixion::platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion::platform::blink::{caret_visible, until_toggle};
@@ -75,6 +75,85 @@ struct App {
     last_input: Instant,
 }
 
+/// フィールド 1 フレーム分の描画ツリーの入力。座標は物理ピクセル。
+struct FieldTree<'a> {
+    geometry: &'a Geometry,
+    selection: std::ops::Range<usize>,
+    preedit: Option<&'a std::ops::Range<usize>>,
+    emphasis: Option<&'a std::ops::Range<usize>>,
+    caret: Option<usize>,
+    caret_visible: bool,
+    scale: f32,
+    /// [x, y, 幅, 高さ]
+    field: [f32; 4],
+    border: f32,
+    inner: [f32; 2],
+    top: f32,
+    bottom: f32,
+    baseline: f32,
+}
+
+impl FieldTree<'_> {
+    /// ツリーとテキストを描くノードを返す。
+    fn build(&self) -> Result<(Tree, NodeId), TreeError> {
+        let [fx, fy, fw, fh] = self.field;
+        let (inner, top, bottom, scale) = (self.inner, self.top, self.bottom, self.scale);
+        let geometry = self.geometry;
+        let child = |x: f32, y: f32, width: f32, height: f32| LayoutNode {
+            size: [width, height],
+            margin: [(x - inner[0]).max(0.0), (y - inner[1]).max(0.0), 0.0, 0.0],
+            ..LayoutNode::default()
+        };
+        let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(BACKGROUND));
+        let root = tree.root();
+        let field = tree.add(
+            root,
+            LayoutNode {
+                size: [fw, fh],
+                margin: [fx, fy, 0.0, 0.0],
+                border: [self.border; 4],
+                ..LayoutNode::default()
+            },
+            Paint {
+                border_color: BORDER,
+                corner_radius: [6.0 * scale; 4],
+                ..Paint::solid(WHITE)
+            },
+        )?;
+        let (sx0, sx1) = selection_span(geometry, self.selection.clone(), self.preedit.is_some());
+        tree.add(
+            field,
+            child(sx0, top, sx1 - sx0, bottom - top),
+            Paint::solid(SELECTION),
+        )?;
+        let range = |r: Option<&std::ops::Range<usize>>, thickness: f32| {
+            r.map_or_else(
+                || (child(0.0, 0.0, 0.0, 0.0), CLEAR),
+                |r| {
+                    let (x0, x1) = (geometry.x_of(r.start), geometry.x_of(r.end));
+                    (
+                        child(
+                            x0,
+                            3.0f32.mul_add(scale, self.baseline),
+                            x1 - x0,
+                            thickness * scale,
+                        ),
+                        BLACK,
+                    )
+                },
+            )
+        };
+        let (node, color) = range(self.preedit, 1.0);
+        tree.add(field, node, Paint::solid(color))?;
+        let (node, color) = range(self.emphasis, 2.0);
+        tree.add(field, node, Paint::solid(color))?;
+        let text = tree.add(field, child(0.0, 0.0, 0.0, 0.0), Paint::solid(CLEAR))?;
+        let (cx, cw) = caret_span(geometry, self.caret, self.caret_visible, scale);
+        tree.add(field, child(cx, top, cw, bottom - top), Paint::solid(BLACK))?;
+        Ok((tree.build()?, text))
+    }
+}
+
 impl App {
     fn frame(&mut self, window: &Window) {
         let Some((renderer, presenter)) = &mut self.gpu else {
@@ -102,79 +181,46 @@ impl App {
             line,
         };
 
-        let child = |x: f32, y: f32, width: f32, height: f32| LayoutNode {
-            size: [width, height],
-            margin: [(x - inner[0]).max(0.0), (y - inner[1]).max(0.0), 0.0, 0.0],
-            ..LayoutNode::default()
-        };
         let (top, bottom) = (6.0f32.mul_add(scale, fy), 6.0f32.mul_add(-scale, fy + fh));
-        let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(BACKGROUND));
-        let root = tree.root();
-        let field = tree.add(
-            root,
-            LayoutNode {
-                size: [fw, fh],
-                margin: [fx, fy, 0.0, 0.0],
-                border: [b; 4],
-                ..LayoutNode::default()
-            },
-            Paint {
-                border_color: BORDER,
-                corner_radius: [6.0 * scale; 4],
-                ..Paint::solid(WHITE)
-            },
-        );
-        let (sx0, sx1) =
-            selection_span(&geometry, state.selection(), composition.preedit.is_some());
-        tree.add(
-            field,
-            child(sx0, top, sx1 - sx0, bottom - top),
-            Paint::solid(SELECTION),
-        );
-        let range = |r: &Option<std::ops::Range<usize>>, thickness: f32| {
-            r.as_ref().map_or_else(
-                || (child(0.0, 0.0, 0.0, 0.0), CLEAR),
-                |r| {
-                    let (x0, x1) = (geometry.x_of(r.start), geometry.x_of(r.end));
-                    (
-                        child(
-                            x0,
-                            3.0f32.mul_add(scale, baseline),
-                            x1 - x0,
-                            thickness * scale,
-                        ),
-                        BLACK,
-                    )
-                },
-            )
-        };
-        let (node, color) = range(&composition.preedit, 1.0);
-        tree.add(field, node, Paint::solid(color));
-        let (node, color) = range(&composition.emphasis, 2.0);
-        tree.add(field, node, Paint::solid(color));
-        let text = tree.add(field, child(0.0, 0.0, 0.0, 0.0), Paint::solid(CLEAR));
-        let visible = caret_visible(self.last_input.elapsed());
-        let (cx, cw) = caret_span(&geometry, composition.caret, visible, scale);
-        tree.add(field, child(cx, top, cw, bottom - top), Paint::solid(BLACK));
-        let Ok(tree) = tree.build() else {
+        let Ok((tree, text)) = (FieldTree {
+            geometry: &geometry,
+            selection: state.selection(),
+            preedit: composition.preedit.as_ref(),
+            emphasis: composition.emphasis.as_ref(),
+            caret: composition.caret,
+            caret_visible: caret_visible(self.last_input.elapsed()),
+            scale,
+            field: [fx, fy, fw, fh],
+            border: b,
+            inner,
+            top,
+            bottom,
+            baseline,
+        })
+        .build() else {
             return;
         };
 
         self.scene.clear();
         let clip = [inner[0], inner[1], fx + fw - b, fy + fh - b];
+        let Ok(text_node) = u32::try_from(tree.index(text)) else {
+            return;
+        };
         let pushed = self.scene.push_line(
             &self.fonts,
             &geometry.line,
             [origin_x, baseline],
             BLACK,
             clip,
-            u32::try_from(tree.index(text)).expect("ノード添字は u32 の範囲内"),
+            text_node,
         );
         if pushed.is_err() {
             return;
         }
         renderer.load_with_text(&tree, [w, h], Some(&self.scene));
-        let _submission = renderer.draw();
+        if renderer.draw().is_err() {
+            return;
+        }
         presenter.present(renderer);
 
         let anchor = geometry.x_of(composition.ime_anchor());
@@ -293,37 +339,33 @@ impl Handler for App {
     }
 }
 
-fn main() {
-    let result = run(
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let fonts = FontSystem::system()?;
+    run(
         WindowConfig {
             title: "contixion textfield".into(),
             size: [640, 160],
         },
-        |waker: Waker| {
-            let fonts = FontSystem::system().expect("system fonts");
-            App {
-                store: Store::with_waker(
-                    TextInput,
-                    TextInputState::default(),
-                    Arc::new(Discard),
-                    waker.into_fn(),
-                ),
-                fonts,
-                shaper: Shaper::new(),
-                scene: Scene::new(2048),
-                gpu: None,
-                geometry: None,
-                pointer: [0.0; 2],
-                focused: true,
-                dragging: false,
-                clipboard: None,
-                last_input: Instant::now(),
-            }
+        move |waker: Waker| App {
+            store: Store::with_waker(
+                TextInput,
+                TextInputState::default(),
+                Arc::new(Discard),
+                waker.into_fn(),
+            ),
+            fonts,
+            shaper: Shaper::new(),
+            scene: Scene::new(2048),
+            gpu: None,
+            geometry: None,
+            pointer: [0.0; 2],
+            focused: true,
+            dragging: false,
+            clipboard: None,
+            last_input: Instant::now(),
         },
-    );
-    if let Err(error) = result {
-        eprintln!("{error}");
-    }
+    )?;
+    Ok(())
 }
 
 fn selection_span(

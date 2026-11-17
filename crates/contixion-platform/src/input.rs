@@ -1,7 +1,7 @@
 //! winit イベントから `contixion_input::Input` への変換。
 
 use contixion_input::{ImeEvent, Input, Key, Modifiers, PointerButton};
-use winit::event::{ElementState, Ime, MouseButton, WindowEvent};
+use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::keyboard::{Key as WinitKey, ModifiersState, NamedKey};
 
 #[must_use]
@@ -37,10 +37,26 @@ pub const fn pointer_button(button: MouseButton) -> Option<PointerButton> {
     }
 }
 
+/// `MouseScrollDelta::LineDelta` の 1 行あたりの px。
+pub const WHEEL_LINE_PX: f32 = 40.0;
+
+/// ホイールの移動量を [dx, dy] へ変換する。`LineDelta` は `WHEEL_LINE_PX` 倍、`PixelDelta` は値をそのまま使う。
+#[must_use]
+pub fn wheel_delta(delta: &MouseScrollDelta) -> [f32; 2] {
+    match delta {
+        MouseScrollDelta::LineDelta(x, y) => [x * WHEEL_LINE_PX, y * WHEEL_LINE_PX],
+        MouseScrollDelta::PixelDelta(p) => [f64_f32(p.x), f64_f32(p.y)],
+    }
+}
+
 const fn named_key(key: NamedKey) -> Option<Key> {
     match key {
         NamedKey::ArrowLeft => Some(Key::ArrowLeft),
         NamedKey::ArrowRight => Some(Key::ArrowRight),
+        NamedKey::ArrowUp => Some(Key::ArrowUp),
+        NamedKey::ArrowDown => Some(Key::ArrowDown),
+        NamedKey::PageUp => Some(Key::PageUp),
+        NamedKey::PageDown => Some(Key::PageDown),
         NamedKey::Home => Some(Key::Home),
         NamedKey::End => Some(Key::End),
         NamedKey::Backspace => Some(Key::Backspace),
@@ -101,6 +117,14 @@ pub fn from_window_event(event: &WindowEvent, modifiers: &mut Modifiers) -> Opti
                 modifiers: *modifiers,
             })
         }
+        WindowEvent::MouseWheel { delta, .. } => {
+            let [dx, dy] = wheel_delta(delta);
+            Some(Input::Wheel {
+                dx,
+                dy,
+                modifiers: *modifiers,
+            })
+        }
         WindowEvent::Focused(focused) => Some(Input::Focus(*focused)),
         WindowEvent::Resized(size) => Some(Input::Resized {
             width: size.width,
@@ -121,6 +145,8 @@ const fn f64_f32(value: f64) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use winit::dpi::PhysicalPosition;
+    use winit::event::{DeviceId, TouchPhase};
     use winit::keyboard::SmolStr;
 
     use super::*;
@@ -233,6 +259,29 @@ mod tests {
     }
 
     #[test]
+    fn navigation_key_table() {
+        let shift = Modifiers {
+            shift: true,
+            ..NONE
+        };
+        let cases = [
+            (NamedKey::ArrowUp, Key::ArrowUp),
+            (NamedKey::ArrowDown, Key::ArrowDown),
+            (NamedKey::PageUp, Key::PageUp),
+            (NamedKey::PageDown, Key::PageDown),
+        ];
+        for (named, key) in cases {
+            for modifiers in [NONE, shift] {
+                assert_eq!(
+                    key_input(&WinitKey::Named(named), None, modifiers),
+                    Some(Input::Key { key, modifiers }),
+                    "{named:?} {modifiers:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn altgr_is_text_on_non_macos() {
         if cfg!(target_os = "macos") {
             return;
@@ -301,6 +350,58 @@ mod tests {
                 ..NONE
             }
         );
+    }
+
+    #[test]
+    fn wheel_delta_table() {
+        let cases = [
+            (MouseScrollDelta::LineDelta(0.0, 0.0), [0.0, 0.0]),
+            (MouseScrollDelta::LineDelta(0.0, 1.0), [0.0, 40.0]),
+            (MouseScrollDelta::LineDelta(-1.0, 2.5), [-40.0, 100.0]),
+            (
+                MouseScrollDelta::PixelDelta(PhysicalPosition::new(12.5, -3.0)),
+                [12.5, -3.0],
+            ),
+            (
+                MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 0.0)),
+                [0.0, 0.0],
+            ),
+        ];
+        for (delta, expected) in cases {
+            let actual = wheel_delta(&delta);
+            assert!(
+                actual
+                    .iter()
+                    .zip(expected)
+                    .all(|(left, right)| (left - right).abs() < f32::EPSILON),
+                "{delta:?}: {actual:?} != {expected:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn wheel_event_carries_modifiers() {
+        let shift = Modifiers {
+            shift: true,
+            ..NONE
+        };
+        let ctrl = Modifiers { ctrl: true, ..NONE };
+        let event = WindowEvent::MouseWheel {
+            device_id: DeviceId::dummy(),
+            delta: MouseScrollDelta::LineDelta(0.0, -1.0),
+            phase: TouchPhase::Moved,
+        };
+        for modifiers in [NONE, shift, ctrl] {
+            let mut state = modifiers;
+            assert_eq!(
+                from_window_event(&event, &mut state),
+                Some(Input::Wheel {
+                    dx: 0.0,
+                    dy: -40.0,
+                    modifiers,
+                })
+            );
+        }
     }
 
     #[test]

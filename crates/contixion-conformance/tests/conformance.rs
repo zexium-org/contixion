@@ -1,23 +1,25 @@
 //! 全コンポーネントの仕様表準拠、版数の整合、`CONFORMANCE.md` の生成。
 
+use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use contixion_conformance::{
-    assert_dimensions, generate_conformance_md, run_spec_conformance, version_mismatches,
+    check_dimensions, generate_conformance_md, run_spec_conformance, version_mismatches,
 };
 
-fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap()
-        .to_path_buf()
+type TestResult = Result<(), Box<dyn Error>>;
+
+fn root() -> Result<PathBuf, Box<dyn Error>> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .ok_or("ワークスペースの root が存在しません")?;
+    Ok(root.to_path_buf())
 }
 
-fn assert_conformance(specs: &[&str]) {
-    let root = root();
+fn assert_conformance(specs: &[&str]) -> TestResult {
+    let root = root()?;
     for spec_name in specs {
         let spec_path = root.join("spec").join(spec_name);
         assert!(
@@ -25,31 +27,34 @@ fn assert_conformance(specs: &[&str]) {
             "spec が存在しません: {}",
             spec_path.display()
         );
-        let res = run_spec_conformance(&spec_path);
+        let res = run_spec_conformance(&spec_path)?;
         assert!(
             res.all_passed,
             "コンポーネント {} の準拠テストが失敗しました: {:?}",
             res.name, res
         );
     }
+    Ok(())
 }
 
 #[test]
-fn versions_match_source() {
-    assert_eq!(version_mismatches(&root()), Vec::<String>::new());
+fn versions_match_source() -> TestResult {
+    assert_eq!(version_mismatches(&root()?)?, Vec::<String>::new());
+    Ok(())
 }
 
 #[test]
-fn button_dimensions() {
-    let spec_path = root().join("spec").join("button.toml");
+fn button_dimensions() -> TestResult {
+    let spec_path = root()?.join("spec").join("button.toml");
     if spec_path.exists() {
-        assert_dimensions(&spec_path);
+        check_dimensions(&spec_path)?;
     }
+    Ok(())
 }
 
 /// 全 W1 コンポーネントの 5 項目準拠テスト。
 #[test]
-fn w1_components_conformance() {
+fn w1_components_conformance() -> TestResult {
     assert_conformance(&[
         "button.toml",
         "action-button.toml",
@@ -60,12 +65,12 @@ fn w1_components_conformance() {
         "badge.toml",
         "progress-bar.toml",
         "progress-circle.toml",
-    ]);
+    ])
 }
 
 /// 全 W2 コンポーネントの 5 項目準拠テスト。
 #[test]
-fn w2_components_conformance() {
+fn w2_components_conformance() -> TestResult {
     assert_conformance(&[
         "checkbox.toml",
         "radio.toml",
@@ -76,12 +81,12 @@ fn w2_components_conformance() {
         "number-field.toml",
         "field-label.toml",
         "help-text.toml",
-    ]);
+    ])
 }
 
 /// 全 W3 コンポーネントの 5 項目準拠テスト。
 #[test]
-fn w3_components_conformance() {
+fn w3_components_conformance() -> TestResult {
     assert_conformance(&[
         "overlay.toml",
         "popover.toml",
@@ -92,12 +97,12 @@ fn w3_components_conformance() {
         "dialog.toml",
         "toast.toml",
         "tray.toml",
-    ]);
+    ])
 }
 
 /// 全 W4 コンポーネントの 5 項目準拠テスト。
 #[test]
-fn w4_components_conformance() {
+fn w4_components_conformance() -> TestResult {
     assert_conformance(&[
         "accordion.toml",
         "avatar.toml",
@@ -108,12 +113,12 @@ fn w4_components_conformance() {
         "table.toml",
         "tabs.toml",
         "top-nav.toml",
-    ]);
+    ])
 }
 
 /// 全 W5 コンポーネントの 5 項目準拠テスト。
 #[test]
-fn w5_components_conformance() {
+fn w5_components_conformance() -> TestResult {
     assert_conformance(&[
         "color-area.toml",
         "color-slider.toml",
@@ -121,12 +126,13 @@ fn w5_components_conformance() {
         "color-field.toml",
         "swatch.toml",
         "swatch-group.toml",
-    ]);
+    ])
 }
 
 #[test]
-fn generate_conformance_file() {
-    let root = root();
-    let md = generate_conformance_md(&root);
-    fs::write(root.join("CONFORMANCE.md"), md).unwrap();
+fn generate_conformance_file() -> TestResult {
+    let root = root()?;
+    let md = generate_conformance_md(&root)?;
+    fs::write(root.join("CONFORMANCE.md"), md)?;
+    Ok(())
 }

@@ -29,6 +29,10 @@ impl Modifiers {
 pub enum Key {
     ArrowLeft,
     ArrowRight,
+    ArrowUp,
+    ArrowDown,
+    PageUp,
+    PageDown,
     Home,
     End,
     Backspace,
@@ -76,6 +80,12 @@ pub enum Input {
     PointerButton {
         button: PointerButton,
         pressed: bool,
+        modifiers: Modifiers,
+    },
+    /// ホイールとタッチパッドの移動量 (論理 px)。正の値は内容を右・下へ動かす (winit と同じ符号)。
+    Wheel {
+        dx: f32,
+        dy: f32,
         modifiers: Modifiers,
     },
     Focus(bool),

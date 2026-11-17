@@ -167,7 +167,7 @@ impl FontSystem {
                 .build();
             self.instances.insert(key, font);
         }
-        Ok(&self.instances[&key])
+        self.instances.get(&key).ok_or(FontError::Unreadable(id))
     }
 
     #[must_use]

@@ -14,6 +14,7 @@ use contixion_layout::{
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::host::Target;
 
 pub const CLEAR: [f32; 4] = [0.0; 4];
 
@@ -42,6 +43,8 @@ pub struct View {
     pub paint: Paint,
     pub text: Option<TextRun>,
     pub icon: Option<IconRun>,
+    /// ヒット判定の対象にする `tag`。`hit_test` が返す。
+    pub target: Option<u32>,
     pub children: Vec<Self>,
 }
 
@@ -57,6 +60,18 @@ pub struct Placed {
 pub struct PlacedIcon {
     pub node: NodeId,
     pub run: IconRun,
+}
+
+/// `View::build` の結果。
+#[derive(Debug, Clone)]
+pub struct Built {
+    pub tree: Tree,
+    pub placed: Vec<Placed>,
+    pub icons: Vec<PlacedIcon>,
+    /// `View::target` を持つノード。前順。
+    pub targets: Vec<Target>,
+    /// ビューの根のノード。
+    pub root: NodeId,
 }
 
 /// テキストの [幅, 高さ] を返す。
@@ -85,6 +100,7 @@ impl View {
             paint: Paint::solid(CLEAR),
             text: None,
             icon: None,
+            target: None,
             children: Vec::new(),
         }
     }
@@ -103,6 +119,12 @@ impl View {
     #[must_use]
     pub fn boxed() -> Self {
         Self::with_kind(LayoutKind::Box, Axis::Row)
+    }
+
+    /// `boxed` と同じ配置で、子孫を自身の矩形で切り取る。
+    #[must_use]
+    pub fn clip() -> Self {
+        Self::with_kind(LayoutKind::Clip, Axis::Row)
     }
 
     #[must_use]
@@ -208,6 +230,13 @@ impl View {
     #[must_use]
     pub const fn gap(mut self, g: f32) -> Self {
         self.layout.gap = g;
+        self
+    }
+
+    /// ヒット判定の対象にする。`tag` はホストが決め、同一ツリー内で一意にする。
+    #[must_use]
+    pub const fn target(mut self, tag: u32) -> Self {
+        self.target = Some(tag);
         self
     }
 
@@ -358,8 +387,8 @@ impl View {
         }
     }
 
-    /// ノードを `parent` の子として追加する。テキストを持つノードは `measure` の値で
-    /// 未指定 (`AUTO`) の寸法を決め、`placed` へ記録する。アイコンは `icons` へ記録する。
+    /// ノードを `parent` の子として追加する。ノード数が添字の範囲を超えた場合は `TreeError::TooManyNodes` を返す。テキストを持つノードは `measure` の値で
+    /// 未指定 (`AUTO`) の寸法を決め、`placed` へ記録する。アイコンは `icons`、`target` は `targets` へ記録する。
     pub(crate) fn attach(
         &self,
         tree: &mut TreeBuilder,
@@ -367,7 +396,8 @@ impl View {
         measure: Measure<'_>,
         placed: &mut Vec<Placed>,
         icons: &mut Vec<PlacedIcon>,
-    ) -> NodeId {
+        targets: &mut Vec<Target>,
+    ) -> Result<NodeId, TreeError> {
         let mut node = self.layout;
         if let Some(run) = &self.text {
             let [w, h] = measure(run);
@@ -378,7 +408,7 @@ impl View {
                 node.size[1] = h;
             }
         }
-        let id = tree.add(parent, node, self.paint);
+        let id = tree.add(parent, node, self.paint)?;
         if let Some(run) = &self.text {
             placed.push(Placed {
                 node: id,
@@ -388,10 +418,13 @@ impl View {
         if let Some(run) = self.icon {
             icons.push(PlacedIcon { node: id, run });
         }
-        for c in &self.children {
-            c.attach(tree, id, measure, placed, icons);
+        if let Some(tag) = self.target {
+            targets.push(Target { node: id, tag });
         }
-        id
+        for c in &self.children {
+            c.attach(tree, id, measure, placed, icons, targets)?;
+        }
+        Ok(id)
     }
 
     /// 透明な根の下へ展開した単独ツリーを返す。根の寸法は `viewport`。
@@ -399,16 +432,27 @@ impl View {
     /// # Errors
     ///
     /// 展開したノードが `Tree` の検証に失敗した場合 `TreeError` を返す。
-    pub fn build(
-        &self,
-        measure: Measure<'_>,
-    ) -> Result<(Tree, Vec<Placed>, Vec<PlacedIcon>, NodeId), TreeError> {
+    pub fn build(&self, measure: Measure<'_>) -> Result<Built, TreeError> {
         let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(CLEAR));
-        let root = tree.root();
+        let parent = tree.root();
         let mut placed = Vec::new();
         let mut icons = Vec::new();
-        let id = self.attach(&mut tree, root, measure, &mut placed, &mut icons);
-        Ok((tree.build()?, placed, icons, id))
+        let mut targets = Vec::new();
+        let root = self.attach(
+            &mut tree,
+            parent,
+            measure,
+            &mut placed,
+            &mut icons,
+            &mut targets,
+        )?;
+        Ok(Built {
+            tree: tree.build()?,
+            placed,
+            icons,
+            targets,
+            root,
+        })
     }
 }
 
@@ -677,9 +721,10 @@ fn spans(input: &TextInputState, composition: &Composition) -> Vec<(Range<usize>
     cuts.retain(|cut| *cut <= len);
     cuts.sort_unstable();
     cuts.dedup();
-    cuts.windows(2)
-        .map(|pair| {
-            let range = pair[0]..pair[1];
+    cuts.iter()
+        .zip(cuts.iter().skip(1))
+        .map(|(&start, &end)| {
+            let range = start..end;
             let at =
                 |r: &Option<Range<usize>>| r.as_ref().is_some_and(|r| r.contains(&range.start));
             let span = if at(&composition.emphasis) {

@@ -2,15 +2,18 @@
 
 use std::sync::OnceLock;
 
-use contixion_gpu::{Gpu, Renderer};
+use contixion_gpu::{Gpu, Renderer, RendererError};
 use contixion_layout::{
-    AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree, TreeBuilder, compute,
+    AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree, TreeBuilder,
+    TreeError, compute,
 };
 use proptest::prelude::*;
 
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
 /// 値は i16 の範囲内 (テスト入力は 0..=100 程度)。
 fn exact<T: TryInto<i16>>(value: T) -> f32 {
-    f32::from(value.try_into().unwrap_or_else(|_| panic!("i16 の範囲外")))
+    value.try_into().map_or(f32::NAN, f32::from)
 }
 
 fn gpu() -> Option<&'static Gpu> {
@@ -58,25 +61,27 @@ struct Scene {
 impl Scene {
     fn px(&self, x: usize, y: usize) -> [u8; 4] {
         let i = (y * self.width + x) * 4;
-        self.pixels[i..i + 4].try_into().unwrap()
+        std::array::from_fn(|k| self.pixels.get(i + k).copied().unwrap_or_default())
     }
 }
 
-fn render(tree: &Tree, size: [u32; 2]) -> Option<Scene> {
-    let mut r = renderer()?;
+fn render(tree: &Tree, size: [u32; 2]) -> Result<Option<Scene>, RendererError> {
+    let Some(mut r) = renderer() else {
+        return Ok(None);
+    };
     r.load(tree, size);
-    r.draw_and_wait();
-    assert_eq!(r.dropped_tile_entries(), 0);
-    Some(Scene {
-        pixels: r.read_pixels(),
+    r.draw_and_wait()?;
+    assert_eq!(r.dropped_tile_entries()?, 0);
+    Ok(Some(Scene {
+        pixels: r.read_pixels()?,
         width: size[0] as usize,
-    })
+    }))
 }
 
 fn assert_px(actual: [u8; 4], expected: [u8; 4], tolerance: u8) {
-    for k in 0..4 {
+    for (a, e) in actual.into_iter().zip(expected) {
         assert!(
-            actual[k].abs_diff(expected[k]) <= tolerance,
+            a.abs_diff(e) <= tolerance,
             "actual {actual:?} expected {expected:?}"
         );
     }
@@ -87,46 +92,48 @@ fn base() -> TreeBuilder {
 }
 
 #[test]
-fn fill_and_background() {
+fn fill_and_background() -> TestResult {
     let mut b = base();
-    b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), Paint::solid(RED));
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), Paint::solid(RED))?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     assert_px(s.px(20, 20), [255, 0, 0, 255], 1);
     assert_px(s.px(5, 5), [255, 255, 255, 255], 1);
     assert_px(s.px(40, 40), [255, 255, 255, 255], 1);
     assert_px(s.px(9, 20), [255, 255, 255, 255], 1);
     assert_px(s.px(10, 20), [255, 0, 0, 255], 1);
+    Ok(())
 }
 
 #[test]
-fn rounded_corner_is_transparent_and_edge_is_opaque() {
+fn rounded_corner_is_transparent_and_edge_is_opaque() -> TestResult {
     let mut b = base();
     let paint = Paint {
         corner_radius: [10.0; 4],
         ..Paint::solid(RED)
     };
-    b.add(b.root(), boxed(16.0, 16.0, 32.0, 32.0), paint);
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    b.add(b.root(), boxed(16.0, 16.0, 32.0, 32.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     assert_px(s.px(16, 16), [255, 255, 255, 255], 1);
     assert_px(s.px(47, 47), [255, 255, 255, 255], 1);
     assert_px(s.px(32, 16), [255, 0, 0, 255], 1);
     assert_px(s.px(32, 32), [255, 0, 0, 255], 1);
+    Ok(())
 }
 
 #[test]
-fn horizontal_gradient_interpolates_end_to_end() {
+fn horizontal_gradient_interpolates_end_to_end() -> TestResult {
     let mut b = base();
     let paint = Paint {
         fill_end: BLUE,
         ..Paint::solid(RED)
     };
-    b.add(b.root(), boxed(0.0, 0.0, 64.0, 8.0), paint);
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    b.add(b.root(), boxed(0.0, 0.0, 64.0, 8.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     let (left, mid, right) = (s.px(0, 4), s.px(32, 4), s.px(63, 4));
     assert!(left[0] > 245 && left[2] < 10, "{left:?}");
@@ -135,54 +142,57 @@ fn horizontal_gradient_interpolates_end_to_end() {
         mid[0].abs_diff(128) < 6 && mid[2].abs_diff(128) < 6,
         "{mid:?}"
     );
+    Ok(())
 }
 
 #[test]
-fn vertical_gradient_uses_angle() {
+fn vertical_gradient_uses_angle() -> TestResult {
     let mut b = base();
     let paint = Paint {
         fill_end: BLUE,
         gradient_angle: std::f32::consts::FRAC_PI_2,
         ..Paint::solid(RED)
     };
-    b.add(b.root(), boxed(0.0, 0.0, 8.0, 64.0), paint);
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    b.add(b.root(), boxed(0.0, 0.0, 8.0, 64.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     assert!(s.px(4, 0)[0] > 245);
     assert!(s.px(4, 63)[2] > 245);
     assert!(s.px(0, 32)[0].abs_diff(s.px(7, 32)[0]) < 2);
+    Ok(())
 }
 
 #[test]
-fn hard_shadow_is_offset_and_below_fill() {
+fn hard_shadow_is_offset_and_below_fill() -> TestResult {
     let mut b = base();
     let paint = Paint {
         shadow_color: BLACK,
         shadow_offset: [8.0, 8.0],
         ..Paint::solid(RED)
     };
-    b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), paint);
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     assert_px(s.px(35, 35), [0, 0, 0, 255], 1);
     assert_px(s.px(20, 20), [255, 0, 0, 255], 1);
     assert_px(s.px(9, 35), [255, 255, 255, 255], 1);
     assert_px(s.px(40, 40), [255, 255, 255, 255], 1);
+    Ok(())
 }
 
 #[test]
-fn blurred_shadow_decreases_with_distance() {
+fn blurred_shadow_decreases_with_distance() -> TestResult {
     let mut b = base();
     let paint = Paint {
         shadow_color: [0.0, 0.0, 0.0, 1.0],
         shadow_blur: 8.0,
         ..Paint::solid(RED)
     };
-    b.add(b.root(), boxed(20.0, 20.0, 24.0, 24.0), paint);
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    b.add(b.root(), boxed(20.0, 20.0, 24.0, 24.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     let at = |d: usize| s.px(43 + d, 32)[0];
     assert!(
@@ -193,43 +203,46 @@ fn blurred_shadow_decreases_with_distance() {
         at(6)
     );
     assert_eq!(s.px(43 + 9, 32)[0], 255);
+    Ok(())
 }
 
 #[test]
-fn clip_node_cuts_descendants() {
+fn clip_node_cuts_descendants() -> TestResult {
     let mut b = base();
     let clip = LayoutNode {
         kind: LayoutKind::Clip as u32,
         ..boxed(0.0, 0.0, 20.0, 20.0)
     };
-    let c = b.add(b.root(), clip, Paint::solid(WHITE));
-    b.add(c, boxed(0.0, 0.0, 40.0, 40.0), Paint::solid(GREEN));
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    let c = b.add(b.root(), clip, Paint::solid(WHITE))?;
+    b.add(c, boxed(0.0, 0.0, 40.0, 40.0), Paint::solid(GREEN))?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     assert_px(s.px(10, 10), [0, 255, 0, 255], 1);
     assert_px(s.px(19, 19), [0, 255, 0, 255], 1);
     assert_px(s.px(20, 20), [255, 255, 255, 255], 1);
     assert_px(s.px(30, 30), [255, 255, 255, 255], 1);
+    Ok(())
 }
 
 #[test]
-fn later_sibling_and_child_paint_above() {
+fn later_sibling_and_child_paint_above() -> TestResult {
     let mut b = base();
-    let first = b.add(b.root(), boxed(0.0, 0.0, 30.0, 30.0), Paint::solid(RED));
-    b.add(first, boxed(10.0, 10.0, 30.0, 30.0), Paint::solid(GREEN));
-    b.add(b.root(), boxed(20.0, 0.0, 30.0, 30.0), Paint::solid(BLUE));
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    let first = b.add(b.root(), boxed(0.0, 0.0, 30.0, 30.0), Paint::solid(RED))?;
+    b.add(first, boxed(10.0, 10.0, 30.0, 30.0), Paint::solid(GREEN))?;
+    b.add(b.root(), boxed(20.0, 0.0, 30.0, 30.0), Paint::solid(BLUE))?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     assert_px(s.px(5, 5), [255, 0, 0, 255], 1);
     assert_px(s.px(15, 15), [0, 255, 0, 255], 1);
     assert_px(s.px(25, 5), [0, 0, 255, 255], 1);
     assert_px(s.px(25, 15), [0, 0, 255, 255], 1);
+    Ok(())
 }
 
 #[test]
-fn border_draws_ring_between_outer_and_inner_rect() {
+fn border_draws_ring_between_outer_and_inner_rect() -> TestResult {
     let mut b = base();
     let node = LayoutNode {
         border: [2.0; 4],
@@ -239,31 +252,33 @@ fn border_draws_ring_between_outer_and_inner_rect() {
         border_color: BLUE,
         ..Paint::solid(RED)
     };
-    b.add(b.root(), node, paint);
-    let Some(s) = render(&b.build().unwrap(), [64, 64]) else {
-        return;
+    b.add(b.root(), node, paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
     };
     assert_px(s.px(10, 25), [0, 0, 255, 255], 1);
     assert_px(s.px(11, 25), [0, 0, 255, 255], 1);
     assert_px(s.px(12, 25), [255, 0, 0, 255], 1);
     assert_px(s.px(25, 25), [255, 0, 0, 255], 1);
     assert_px(s.px(38, 25), [0, 0, 255, 255], 1);
+    Ok(())
 }
 
 #[test]
-fn tile_boundary_spanning_rect_is_continuous() {
+fn tile_boundary_spanning_rect_is_continuous() -> TestResult {
     let mut b = base();
-    b.add(b.root(), boxed(10.0, 10.0, 100.0, 100.0), Paint::solid(RED));
-    let Some(s) = render(&b.build().unwrap(), [130, 130]) else {
-        return;
+    b.add(b.root(), boxed(10.0, 10.0, 100.0, 100.0), Paint::solid(RED))?;
+    let Some(s) = render(&b.build()?, [130, 130])? else {
+        return Ok(());
     };
     for x in 10..110 {
         assert_px(s.px(x, 60), [255, 0, 0, 255], 1);
     }
     assert_px(s.px(110, 60), [255, 255, 255, 255], 1);
+    Ok(())
 }
 
-fn timeline(tracks: usize, clips: usize) -> Tree {
+fn timeline(tracks: usize, clips: usize) -> Result<Tree, TreeError> {
     let root = LayoutNode {
         kind: LayoutKind::Stack as u32,
         axis: Axis::Column as u32,
@@ -279,7 +294,7 @@ fn timeline(tracks: usize, clips: usize) -> Tree {
         ..LayoutNode::default()
     };
     for t in 0..tracks {
-        let tr = b.add(b.root(), track, Paint::solid([0.9, 0.9, 0.9, 1.0]));
+        let tr = b.add(b.root(), track, Paint::solid([0.9, 0.9, 0.9, 1.0]))?;
         for c in 0..clips {
             let node = LayoutNode {
                 size: [6.0 + exact(c % 5), 7.0],
@@ -292,28 +307,42 @@ fn timeline(tracks: usize, clips: usize) -> Tree {
                 fill_end: [0.2, 0.4, 0.9, 1.0],
                 ..Paint::solid([0.9, exact(t % 7).mul_add(0.1, 0.3), 0.2, 1.0])
             };
-            b.add(tr, node, paint);
+            b.add(tr, node, paint)?;
         }
     }
-    b.build().unwrap()
+    b.build()
 }
 
 #[test]
-fn ten_thousand_rects_match_cpu_and_fit_tile_lists() {
-    let tree = timeline(100, 100);
+fn ten_thousand_rects_match_cpu_and_fit_tile_lists() -> TestResult {
+    let tree = timeline(100, 100)?;
     assert_eq!(tree.nodes.len(), 10_101);
-    let Some(mut r) = renderer() else { return };
+    let Some(mut r) = renderer() else {
+        return Ok(());
+    };
     let size = [1920, 1080];
     r.load(&tree, size);
-    r.draw_and_wait();
-    assert_eq!(r.dropped_tile_entries(), 0);
-    assert_layout_eq(&tree, &r.read_layout(), [1920.0, 1080.0]);
+    r.draw_and_wait()?;
+    assert_eq!(r.dropped_tile_entries()?, 0);
+    assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 1080.0]);
+    Ok(())
 }
 
 fn assert_layout_eq(tree: &Tree, gpu: &contixion_layout::Layout, viewport: [f32; 2]) {
     let cpu = compute(tree, viewport);
-    for i in 0..tree.nodes.len() {
-        let (a, b) = (cpu.rects[i], gpu.rects[i]);
+    let count = tree.nodes.len();
+    assert_eq!(cpu.rects.len(), count);
+    assert_eq!(gpu.rects.len(), count);
+    assert_eq!(cpu.clips.len(), count);
+    assert_eq!(gpu.clips.len(), count);
+    assert_eq!(tree.paints.len(), count);
+    let nodes = cpu
+        .rects
+        .iter()
+        .zip(&gpu.rects)
+        .zip(cpu.clips.iter().zip(&gpu.clips))
+        .zip(&tree.paints);
+    for (i, (((&a, &b), (&c, &d)), paint)) in nodes.enumerate() {
         for (x, y, name) in [
             (a.x, b.x, "x"),
             (a.y, b.y, "y"),
@@ -322,11 +351,10 @@ fn assert_layout_eq(tree: &Tree, gpu: &contixion_layout::Layout, viewport: [f32;
         ] {
             assert!((x - y).abs() <= 0.01, "node {i} {name}: cpu {x} gpu {y}");
         }
-        let (c, d) = (cpu.clips[i], gpu.clips[i]);
         for (x, y) in [(c.x0, d.x0), (c.y0, d.y0), (c.x1, d.x1), (c.y1, d.y1)] {
             assert!((x - y).abs() <= 0.01, "node {i} clip: cpu {c:?} gpu {d:?}");
         }
-        let bounds = tree.paints[i].bounds(&a);
+        let bounds = paint.bounds(&a);
         let ex = bounds[2].min(c.x1) - bounds[0].max(c.x0);
         let ey = bounds[3].min(c.y1) - bounds[1].max(c.y0);
         if ex.abs() > 0.02 && ey.abs() > 0.02 {
@@ -400,12 +428,14 @@ fn spec() -> impl Strategy<Value = Spec> {
         )
 }
 
-fn build(specs: &[Spec]) -> Tree {
+fn build(specs: &[Spec]) -> Result<Tree, TreeError> {
     let f = |v: u8| f32::from(v);
     let arr = |a: [u8; 4]| a.map(f);
     let mut ids: Vec<NodeId> = Vec::new();
     let mut builder: Option<TreeBuilder> = None;
     for (i, s) in specs.iter().enumerate() {
+        let [min_x, min_y] = s.min;
+        let [max_x, max_y] = s.max;
         let node = LayoutNode {
             kind: s.kind,
             axis: s.axis,
@@ -413,7 +443,8 @@ fn build(specs: &[Spec]) -> Tree {
             justify: s.justify,
             size: s.size.map(|v| v.map_or(AUTO, f)),
             min: s.min.map(f),
-            max: [0, 1].map(|k| s.max[k].map_or(f32::MAX, |m| f32::from(m) + f32::from(s.min[k]))),
+            max: [(max_x, min_x), (max_y, min_y)]
+                .map(|(m, lo)| m.map_or(f32::MAX, |m| f32::from(m) + f32::from(lo))),
             margin: arr(s.margin),
             padding: arr(s.padding),
             border: arr(s.border),
@@ -439,10 +470,17 @@ fn build(specs: &[Spec]) -> Tree {
                 ids.push(b.root());
                 builder = Some(b);
             }
-            Some(b) => ids.push(b.add(ids[s.parent % i], node, paint)),
+            Some(b) => {
+                let Some(&parent) = ids.get(s.parent % i) else {
+                    continue;
+                };
+                ids.push(b.add(parent, node, paint)?);
+            }
         }
     }
-    builder.unwrap().build().unwrap()
+    builder
+        .unwrap_or_else(|| TreeBuilder::new(LayoutNode::default(), Paint::default()))
+        .build()
 }
 
 proptest! {
@@ -454,16 +492,18 @@ proptest! {
         view in (50u32..600, 50u32..600),
     ) {
         let Some(mut r) = renderer() else { return Ok(()) };
-        let tree = build(&specs);
+        let tree = build(&specs)?;
         r.load(&tree, <[u32; 2]>::from(view));
-        r.draw_and_wait();
-        assert_layout_eq(&tree, &r.read_layout(), [exact(view.0), exact(view.1)]);
+        r.draw_and_wait()?;
+        assert_layout_eq(&tree, &r.read_layout()?, [exact(view.0), exact(view.1)]);
     }
 }
 
 #[test]
-fn justify_variants_match_cpu() {
-    let Some(mut r) = renderer() else { return };
+fn justify_variants_match_cpu() -> TestResult {
+    let Some(mut r) = renderer() else {
+        return Ok(());
+    };
     for justify in [
         Justify::Start,
         Justify::Center,
@@ -486,18 +526,21 @@ fn justify_variants_match_cpu() {
                     ..LayoutNode::default()
                 },
                 Paint::solid(RED),
-            );
+            )?;
         }
-        let tree = b.build().unwrap();
+        let tree = b.build()?;
         r.load(&tree, [200, 50]);
-        r.draw_and_wait();
-        assert_layout_eq(&tree, &r.read_layout(), [200.0, 50.0]);
+        r.draw_and_wait()?;
+        assert_layout_eq(&tree, &r.read_layout()?, [200.0, 50.0]);
     }
+    Ok(())
 }
 
 #[test]
-fn wide_stack_matches_cpu_for_shrink_and_grow() {
-    let Some(mut r) = renderer() else { return };
+fn wide_stack_matches_cpu_for_shrink_and_grow() -> TestResult {
+    let Some(mut r) = renderer() else {
+        return Ok(());
+    };
     for (count, justify, grow) in [
         (5000, Justify::Center, 0.0),
         (300, Justify::End, 0.0),
@@ -518,11 +561,12 @@ fn wide_stack_matches_cpu_for_shrink_and_grow() {
                 grow: grow * exact(1 + c % 3),
                 ..LayoutNode::default()
             };
-            b.add(b.root(), node, Paint::solid(RED));
+            b.add(b.root(), node, Paint::solid(RED))?;
         }
-        let tree = b.build().unwrap();
+        let tree = b.build()?;
         r.load(&tree, [1920, 64]);
-        r.draw_and_wait();
-        assert_layout_eq(&tree, &r.read_layout(), [1920.0, 64.0]);
+        r.draw_and_wait()?;
+        assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 64.0]);
     }
+    Ok(())
 }

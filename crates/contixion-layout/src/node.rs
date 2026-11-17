@@ -47,8 +47,10 @@ pub enum Justify {
 
 /// レイアウトノード (GPU バッファ互換)。
 ///
-/// 配列の添字: `size`, `min`, `max` は [x, y]。`padding`, `margin`, `border` は [左, 上, 右, 下]。
+/// 配列の添字: `size`, `min`, `max`, `scroll` は [x, y]。`padding`, `margin`, `border` は [左, 上, 右, 下]。
 /// `parent_index`, `child_start`, `child_count` (`Tree::children` 内の範囲) は `TreeBuilder` が設定する。
+/// `scroll` は `kind == Clip` のノードだけが使い、子の原点を `-scroll` だけ移動する。自身の矩形と `Clip` 矩形は動かない。
+/// 構造体の大きさは `contixion-gpu` の `shader.wgsl` の `Node` と一致させる (4 byte × 31)。
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 #[repr(C)]
 pub struct LayoutNode {
@@ -69,6 +71,7 @@ pub struct LayoutNode {
     pub grow: f32,
     pub shrink: f32,
     pub basis: f32,
+    pub scroll: [f32; 2],
 }
 
 impl Default for LayoutNode {
@@ -91,6 +94,7 @@ impl Default for LayoutNode {
             grow: 0.0,
             shrink: 1.0,
             basis: AUTO,
+            scroll: [0.0; 2],
         }
     }
 }
@@ -186,6 +190,11 @@ mod tests {
                 .all(|(left, right)| (left - right).abs() < f32::EPSILON),
             "{actual:?} != {expected:?}"
         );
+    }
+
+    #[test]
+    fn layout_node_is_31_words() {
+        assert_eq!(std::mem::size_of::<LayoutNode>(), 31 * 4);
     }
 
     #[test]

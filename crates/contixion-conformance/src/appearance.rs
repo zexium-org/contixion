@@ -10,6 +10,7 @@
 //! 5. Light / Dark の両方で、ウィジェットのノード数が `min_nodes` 以上である。
 //! 6. Light / Dark の両方で、`texts` の各文字列が描画テキストに含まれる。同一文字列は個数で照合する。
 
+use contixion_core::Reducer;
 use contixion_layout::compute;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::{
@@ -18,10 +19,11 @@ use contixion_widgets::{
     CardState, CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
     ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
     LinkState, MenuItemData, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
-    ProgressBarState, ProgressCircleState, RadioState, SearchState, SidenavItem, SidenavState,
-    Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant, SwatchGroupItem,
+    ProgressBarState, ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState,
+    ScrollView, ScrollViewAction, ScrollViewState, SearchState, SidenavItem, SidenavState, Size,
+    SliderState, SplitViewState, StatusLightState, StatusLightVariant, SwatchGroupItem,
     SwatchGroupState, SwatchState, SwitchState, TabItem, TableState, TabsState, TextFieldState,
-    TextRun, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, View,
+    TextRun, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, View, view,
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
@@ -269,6 +271,34 @@ fn sample_slider(size: Size, theme: Theme, scale: Scale) -> View {
     v.view(theme, scale)
 }
 
+fn sample_scroll_bar(theme: Theme, scale: Scale) -> View {
+    let mut v = ScrollBarState::new(ScrollAxis::Vertical);
+    v.viewport = 100.0;
+    v.content = 400.0;
+    v.offset = 100.0;
+    v.view(theme, scale, 100.0, [None, None])
+}
+
+/// 窓 160×100 に高さ 30 の 4 枚 (計 120) を置き、縦に 10 だけスクロールした状態。
+fn sample_scroll_view(theme: Theme, scale: Scale) -> View {
+    let mut v = ScrollViewState::new(ScrollAxes::Vertical);
+    let _ = ScrollView.reduce(
+        &mut v,
+        ScrollViewAction::Measured {
+            viewport: [160.0, 100.0],
+            content: [160.0, 120.0],
+        },
+    );
+    let _ = ScrollView.reduce(&mut v, ScrollViewAction::ScrollTo([0.0, 10.0]));
+    let block = |step: u32| {
+        View::boxed()
+            .size(160.0, 30.0)
+            .fill(view::gray(100 + 100 * step, theme, scale))
+    };
+    let content = View::column().with_all((0..4).map(block));
+    v.view_with(theme, scale, [160.0, 100.0], content, |_| 0)
+}
+
 fn sample_split_view(theme: Theme, scale: Scale) -> View {
     SplitViewState::new().view_with(theme, scale, vec![label("Pane 1"), label("Pane 2")])
 }
@@ -406,6 +436,8 @@ fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
         "Radio" => sample_radio(size, theme, Scale::Desktop),
         "Search" => sample_search(size, theme, Scale::Desktop),
         "Sidenav" => sample_sidenav(theme, Scale::Desktop),
+        "ScrollBar" => sample_scroll_bar(theme, Scale::Desktop),
+        "ScrollView" => sample_scroll_view(theme, Scale::Desktop),
         "Slider" => sample_slider(size, theme, Scale::Desktop),
         "SplitView" => sample_split_view(theme, Scale::Desktop),
         "StatusLight" => sample_status_light(app, size, theme, Scale::Desktop),

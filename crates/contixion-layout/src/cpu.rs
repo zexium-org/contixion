@@ -268,6 +268,12 @@ fn place(
     ];
 
     if node.kind != LayoutKind::Stack as u32 {
+        let shift = if node.kind == LayoutKind::Clip as u32 {
+            node.scroll
+        } else {
+            [0.0; 2]
+        };
+        let origin = [origin[0] - shift[0], origin[1] - shift[1]];
         for child in children(nodes, list, natural, node) {
             set(
                 rects,
@@ -585,5 +591,66 @@ mod tests {
         );
         assert_eq!(out.clips.get(1).map(|c| c.visible), Some(1));
         Ok(())
+    }
+
+    fn scrolled(kind: LayoutKind, scroll: [f32; 2]) -> Result<Layout, TreeError> {
+        let holder = LayoutNode {
+            kind: kind as u32,
+            scroll,
+            ..sized(50.0, 50.0)
+        };
+        let mut b = TreeBuilder::new(LayoutNode::default(), Paint::default());
+        let c = b.add(b.root(), holder, Paint::solid([1.0; 4]))?;
+        let content = b.add(
+            c,
+            LayoutNode {
+                margin: [3.0, 4.0, 0.0, 0.0],
+                ..sized(200.0, 300.0)
+            },
+            Paint::solid([1.0; 4]),
+        )?;
+        b.add(content, sized(10.0, 10.0), Paint::solid([1.0; 4]))?;
+        Ok(compute(&b.build()?, [100.0, 100.0]))
+    }
+
+    #[test]
+    fn clip_scroll_moves_descendants_and_keeps_clip_rect() -> Result<(), TreeError> {
+        let out = scrolled(LayoutKind::Clip, [7.0, 11.0])?;
+        assert_eq!(out.rects.get(1), Some(&rect(0.0, 0.0, 50.0, 50.0)));
+        assert_eq!(out.rects.get(2), Some(&rect(-4.0, -7.0, 200.0, 300.0)));
+        assert_eq!(out.rects.get(3), Some(&rect(-4.0, -7.0, 10.0, 10.0)));
+        assert_eq!(
+            out.clips.get(2).map(|c| (c.x0, c.y0, c.x1, c.y1)),
+            Some((0.0, 0.0, 50.0, 50.0))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn scroll_is_ignored_unless_kind_is_clip() -> Result<(), TreeError> {
+        let out = scrolled(LayoutKind::Box, [7.0, 11.0])?;
+        assert_eq!(out.rects.get(2), Some(&rect(3.0, 4.0, 200.0, 300.0)));
+        Ok(())
+    }
+
+    #[test]
+    fn non_finite_scroll_is_rejected() {
+        let mut b = TreeBuilder::new(LayoutNode::default(), Paint::default());
+        let added = b.add(
+            b.root(),
+            LayoutNode {
+                scroll: [f32::NAN, 0.0],
+                ..LayoutNode::default()
+            },
+            Paint::default(),
+        );
+        assert!(added.is_ok());
+        assert_eq!(
+            b.build().err(),
+            Some(TreeError::InvalidValue {
+                node: 1,
+                field: "scroll"
+            })
+        );
     }
 }

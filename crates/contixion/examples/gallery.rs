@@ -26,15 +26,17 @@ use contixion::widgets::{
     DialogAction, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
     Link, LinkAction, LinkState, Menu, MenuAction, MenuItemData, MenuState, NumberField,
     NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Picker,
-    PickerAction, PickerState, Popover, PopoverAction, PopoverState, ProgressBar,
-    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
-    Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Sidenav, SidenavAction,
-    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
-    SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
-    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
-    Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
-    TextFieldState, TextRun, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState,
-    TopNav, TopNavAction, TopNavItem, TopNavState, Tray, TrayAction, TrayState, View,
+    PickerAction, PickerState, Placed, PlacedIcon, Popover, PopoverAction, PopoverState,
+    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
+    ProgressCircleState, Radio, RadioAction, RadioState, ScrollAxes, ScrollAxis, ScrollDir,
+    ScrollPart, ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState,
+    Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState,
+    SplitView, SplitViewAction, SplitViewState, StatusLightState, Swatch, SwatchAction,
+    SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState, SwatchState, Switch,
+    SwitchAction, SwitchState, TabItem, Table, TableAction, TableState, Tabs, TabsAction,
+    TabsState, TextField, TextFieldAction, TextFieldState, TextRun, Toast, ToastAction, ToastState,
+    Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem, TopNavState, Tray,
+    TrayAction, TrayState, View,
 };
 use std::cell::RefCell;
 use std::f32::consts::TAU;
@@ -126,6 +128,7 @@ enum Slot {
     ColorField,
     Swatch,
     SwatchGroup,
+    Scroll,
 }
 
 impl Slot {
@@ -164,6 +167,45 @@ fn tag(slot: Slot, item: Option<usize>) -> u32 {
     ((slot as u32) << 16) | item
 }
 
+/// `ScrollView` の部位の `Entry::item`。窓は `None`。
+const fn scroll_item(part: ScrollPart) -> Option<usize> {
+    match part {
+        ScrollPart::Viewport => None,
+        ScrollPart::Content => Some(0),
+        ScrollPart::Track(ScrollAxis::Vertical) => Some(1),
+        ScrollPart::Thumb(ScrollAxis::Vertical) => Some(2),
+        ScrollPart::Track(ScrollAxis::Horizontal) => Some(3),
+        ScrollPart::Thumb(ScrollAxis::Horizontal) => Some(4),
+    }
+}
+
+const SCROLL_PARTS: [ScrollPart; 6] = [
+    ScrollPart::Viewport,
+    ScrollPart::Content,
+    ScrollPart::Track(ScrollAxis::Vertical),
+    ScrollPart::Thumb(ScrollAxis::Vertical),
+    ScrollPart::Track(ScrollAxis::Horizontal),
+    ScrollPart::Thumb(ScrollAxis::Horizontal),
+];
+
+fn scroll_tag(part: ScrollPart) -> u32 {
+    tag(Slot::Scroll, scroll_item(part))
+}
+
+fn scroll_part(item: Option<usize>) -> Option<ScrollPart> {
+    SCROLL_PARTS
+        .into_iter()
+        .find(|&part| scroll_item(part) == item)
+}
+
+/// `[x, y]` の `axis` 方向の成分。
+const fn along(axis: ScrollAxis, [x, y]: [f32; 2]) -> f32 {
+    match axis {
+        ScrollAxis::Horizontal => x,
+        ScrollAxis::Vertical => y,
+    }
+}
+
 /// 直前のフレームのヒット判定の結果。`widget` はウィジェットの根の `Tree` 添字。
 /// `on_card` のウィジェットでは、カードの `Tree` 添字。
 #[derive(Debug, Clone, Copy)]
@@ -172,6 +214,52 @@ struct Hit {
     item: Option<usize>,
     widget: usize,
     target: Target,
+}
+
+/// `push_scene` が描く、テキストとアイコンの配置。
+struct Drawn<'a> {
+    tree: &'a Tree,
+    layout: &'a Layout,
+    placed: &'a [Placed],
+    icons: &'a [PlacedIcon],
+}
+
+/// テキストとアイコンを、ノード自身の `ClipRect` で切り取って `scene` へ積む。不可視のノードは積まない。
+fn push_scene(scene: &mut Scene, fonts: &mut FontSystem, shaper: &mut Shaper, drawn: &Drawn<'_>) {
+    let Drawn {
+        tree,
+        layout,
+        placed,
+        icons,
+    } = drawn;
+    let visible = |node| {
+        let index = tree.index(node);
+        let (Some(&r), Some(c)) = (layout.rects.get(index), layout.clips.get(index)) else {
+            return None;
+        };
+        let id = u32::try_from(index).ok()?;
+        (c.visible != 0).then_some((r, [c.x0, c.y0, c.x1, c.y1], id))
+    };
+    for p in *placed {
+        let style = TextStyle {
+            size: p.run.size,
+            weight: p.run.weight,
+        };
+        let Ok(line) = shaper.shape(fonts, &p.run.text, &style) else {
+            continue;
+        };
+        let Some((r, clip, id)) = visible(p.node) else {
+            continue;
+        };
+        let baseline = r.y + (r.height - (line.ascent + line.descent)) / 2.0 + line.ascent;
+        let _ = scene.push_line(fonts, &line, [r.x, baseline], p.run.color, clip, id);
+    }
+    for p in *icons {
+        let Some((r, clip, id)) = visible(p.node) else {
+            continue;
+        };
+        let _ = scene.push_icon(p.run.name, r.width, [r.x, r.y], p.run.color, clip, id);
+    }
 }
 
 struct GalleryApp {
@@ -183,7 +271,7 @@ struct GalleryApp {
     scene: Scene,
     gpu: Option<(Renderer, Presenter)>,
     pointer: [f32; 2],
-    row_offset: usize,
+    scroll: ScrollViewState,
     dpi: f32,
 
     tree: Option<Tree>,
@@ -291,7 +379,11 @@ impl GalleryApp {
         self.set_hot(None);
         self.release();
         self.stage = stage;
-        self.row_offset = 0;
+        send!(
+            ScrollView,
+            self.scroll,
+            ScrollViewAction::ScrollTo([0.0, 0.0])
+        );
     }
 
     fn build(fonts: FontSystem) -> Self {
@@ -339,7 +431,7 @@ impl GalleryApp {
             scene: Scene::new(2048),
             gpu: None,
             pointer: [0.0, 0.0],
-            row_offset: 0,
+            scroll: ScrollViewState::new(ScrollAxes::Vertical),
             dpi: 1.0,
 
             tree: None,
@@ -492,7 +584,7 @@ impl GalleryApp {
         widget
     }
 
-    fn cards(&mut self, columns: usize, card_w: f32) -> (View, Vec<Entry>) {
+    fn cards(&self, columns: usize, card_w: f32) -> (View, Vec<Entry>) {
         let Palette {
             card_bg,
             card_border,
@@ -501,12 +593,9 @@ impl GalleryApp {
             ..
         } = Palette::of(self.theme, self.scale);
         let items = self.current_stage_items();
-        self.row_offset = self
-            .row_offset
-            .min(items.len().div_ceil(columns).saturating_sub(1));
-        let mut content = View::column().pad(24.0, 76.0, 24.0, 0.0).gap(16.0);
+        let mut content = View::column().pad(24.0, 16.0, 24.0, 16.0).gap(16.0);
         let mut entries = Vec::with_capacity(items.len());
-        for chunk in items.chunks(columns).skip(self.row_offset) {
+        for chunk in items.chunks(columns) {
             let mut row = View::row().gap(16.0).stretch();
             for (slot, role, info, widget) in chunk.iter().cloned() {
                 let mut card = View::column()
@@ -539,6 +628,21 @@ impl GalleryApp {
         (content, entries)
     }
 
+    fn footer(lw: f32, lh: f32, bg: [f32; 4], text: [f32; 4]) -> View {
+        View::row()
+            .size(lw, FOOTER_H)
+            .at(0.0, lh - FOOTER_H)
+            .pad_x(20.0)
+            .align_center()
+            .fill(bg)
+            .with(View::text(
+                "Keys: [1..5] / [Left/Right]: 段階切替 | [Wheel/↑↓/PgUp/PgDn]: スクロール | [T]: Theme | [Esc/Enter]: 入力解除 | [Click/Drag/Type]: 各ウィジェット操作",
+                12.0,
+                500.0,
+                text,
+            ))
+    }
+
     fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<()> {
         self.dpi = sf;
         let (lw, lh) = (u32_f32(win_w) / sf, u32_f32(win_h) / sf);
@@ -555,28 +659,15 @@ impl GalleryApp {
 
         let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
         let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
-        let (content, entries) = self.cards(columns, card_w);
+        let (content, mut entries) = self.cards(columns, card_w);
 
-        let footer = View::row()
-            .size(lw, FOOTER_H)
-            .at(0.0, lh - FOOTER_H)
-            .pad_x(20.0)
-            .align_center()
-            .fill(footer_bg)
-            .with(View::text(
-                "Keys: [1..5] / [Left/Right]: 段階切替 | [J/K]: 行送り | [T]: Theme | [Esc/Enter]: 入力解除 | [Click/Drag/Type]: 各ウィジェット操作",
-                12.0,
-                500.0,
-                sub,
-            ));
+        let footer = Self::footer(lw, lh, footer_bg, sub);
 
-        let page = View::boxed()
-            .size(lw, lh)
-            .fill(bg)
-            .with(content)
-            .with(header)
-            .with(footer)
-            .scaled(sf);
+        let window = [lw, lh - HEADER_H - FOOTER_H];
+        entries.extend(SCROLL_PARTS.map(|part| Entry {
+            slot: Slot::Scroll,
+            item: scroll_item(part),
+        }));
 
         let typesetter = RefCell::new((&mut self.fonts, &mut self.shaper));
         let measure = |run: &TextRun| -> [f32; 2] {
@@ -591,51 +682,52 @@ impl GalleryApp {
                 .map_or([0.0, run.size * 1.3], |l| [l.width, l.ascent + l.descent])
         };
         let measure: Measure<'_> = &measure;
-        let Built {
-            tree,
-            placed,
-            icons,
-            targets,
-            ..
-        } = page.build(measure).ok()?;
-        let layout = compute(&tree, [u32_f32(win_w), u32_f32(win_h)]);
+        let mut relayout = true;
+        let (
+            Built {
+                tree,
+                placed,
+                icons,
+                targets,
+                ..
+            },
+            layout,
+        ) = loop {
+            let page = View::boxed()
+                .size(lw, lh)
+                .fill(bg)
+                .with(
+                    self.scroll
+                        .view_with(self.theme, self.scale, window, content.clone(), scroll_tag)
+                        .at(0.0, HEADER_H),
+                )
+                .with(header.clone())
+                .with(footer.clone())
+                .scaled(sf);
+            let built = page.build(measure).ok()?;
+            let layout = compute(&built.tree, [u32_f32(win_w), u32_f32(win_h)]);
+            let before = self.scroll.clone();
+            if let Some(action) =
+                ScrollViewAction::measured(&built.tree, &layout, &built.targets, scroll_tag, sf)
+            {
+                send!(ScrollView, self.scroll, action);
+            }
+            if relayout && self.scroll != before {
+                relayout = false;
+                continue;
+            }
+            break (built, layout);
+        };
 
         self.scene.clear();
-        let clip = [0.0, 0.0, u32_f32(win_w), u32_f32(win_h)];
         let (fonts, shaper) = typesetter.into_inner();
-        for p in &placed {
-            let style = TextStyle {
-                size: p.run.size,
-                weight: p.run.weight,
-            };
-            let Ok(line) = shaper.shape(fonts, &p.run.text, &style) else {
-                continue;
-            };
-            let index = tree.index(p.node);
-            let Some(&r) = layout.rects.get(index) else {
-                continue;
-            };
-            let baseline = r.y + (r.height - (line.ascent + line.descent)) / 2.0 + line.ascent;
-            let Ok(node) = u32::try_from(index) else {
-                continue;
-            };
-            let _ = self
-                .scene
-                .push_line(fonts, &line, [r.x, baseline], p.run.color, clip, node);
-        }
-
-        for p in &icons {
-            let index = tree.index(p.node);
-            let Some(&r) = layout.rects.get(index) else {
-                continue;
-            };
-            let Ok(node) = u32::try_from(index) else {
-                continue;
-            };
-            let _ = self
-                .scene
-                .push_icon(p.run.name, r.width, [r.x, r.y], p.run.color, clip, node);
-        }
+        let drawn = Drawn {
+            tree: &tree,
+            layout: &layout,
+            placed: &placed,
+            icons: &icons,
+        };
+        push_scene(&mut self.scene, fonts, shaper, &drawn);
 
         self.layout = layout;
         self.targets = targets;
@@ -1288,9 +1380,10 @@ impl GalleryApp {
         if let Some(hit) = self.captured() {
             self.drag(hit, self.pointer);
         }
-        let hot = self
-            .hit_at(self.pointer, Self::band(window))
-            .map(|hit| hit.slot);
+        let band = Self::band(window);
+        let inside = self.pointer[1] >= band[0] && self.pointer[1] < band[1];
+        send!(ScrollView, self.scroll, ScrollViewAction::Hover(inside));
+        let hot = self.hit_at(self.pointer, band).map(|hit| hit.slot);
         self.set_hot(hot);
     }
 
@@ -1333,6 +1426,7 @@ impl GalleryApp {
             | Slot::ColorSlider
             | Slot::ColorWheel
             | Slot::SplitView => self.drag(hit, at),
+            Slot::Scroll => self.press_scroll(hit, at),
             Slot::TextField
             | Slot::Search
             | Slot::NumberField
@@ -1340,6 +1434,55 @@ impl GalleryApp {
             | Slot::ColorField => self.press_field(window, hit, at),
             _ => self.activate(hit),
         }
+    }
+
+    /// つまみは押した位置を記録し、トラックは 1 ページ動かす。
+    fn press_scroll(&mut self, hit: Hit, pointer: [f32; 2]) {
+        match scroll_part(hit.item) {
+            Some(ScrollPart::Thumb(axis)) => {
+                let Some(r) = self.rect_of(Slot::Scroll, hit.item) else {
+                    return;
+                };
+                let grab = (along(axis, pointer) - along(axis, [r.x, r.y])) / self.dpi;
+                send!(
+                    ScrollView,
+                    self.scroll,
+                    ScrollViewAction::ThumbPress { axis, grab }
+                );
+            }
+            Some(ScrollPart::Track(axis)) => {
+                let Some(r) = self.rect_of(Slot::Scroll, scroll_item(ScrollPart::Thumb(axis)))
+                else {
+                    return;
+                };
+                let dir = if along(axis, pointer) < along(axis, [r.x, r.y]) {
+                    ScrollDir::Backward
+                } else {
+                    ScrollDir::Forward
+                };
+                send!(
+                    ScrollView,
+                    self.scroll,
+                    ScrollViewAction::Page { axis, dir }
+                );
+            }
+            _ => {}
+        }
+    }
+
+    fn drag_scroll(&mut self, hit: Hit, pointer: [f32; 2]) {
+        let Some(ScrollPart::Thumb(axis)) = scroll_part(hit.item) else {
+            return;
+        };
+        let Some(r) = self.rect_of(Slot::Scroll, scroll_item(ScrollPart::Track(axis))) else {
+            return;
+        };
+        let pos = (along(axis, pointer) - along(axis, [r.x, r.y])) / self.dpi;
+        send!(
+            ScrollView,
+            self.scroll,
+            ScrollViewAction::ThumbDrag { axis, pos }
+        );
     }
 
     fn press_field(&mut self, window: &Window, hit: Hit, [x, y]: [f32; 2]) {
@@ -1552,6 +1695,7 @@ impl GalleryApp {
             | Slot::NumberField
             | Slot::ColorField => self.place_caret(hit, x, true),
             Slot::Slider => self.drag_slider(x),
+            Slot::Scroll => self.drag_scroll(hit, [x, y]),
             Slot::ColorArea => send!(
                 ColorArea,
                 self.color_area,
@@ -1609,6 +1753,7 @@ impl GalleryApp {
     }
 
     fn release(&mut self) {
+        send!(ScrollView, self.scroll, ScrollViewAction::ThumbRelease);
         let hit = self.captured();
         self.pressed.end();
         let Some(hit) = hit else {
@@ -1685,6 +1830,39 @@ impl GalleryApp {
         }
     }
 
+    fn scroll_key(&mut self, input: &Input) {
+        let axis = ScrollAxis::Vertical;
+        let action = match input {
+            Input::Key {
+                key: Key::ArrowUp, ..
+            } => ScrollViewAction::Step {
+                axis,
+                dir: ScrollDir::Backward,
+            },
+            Input::Key {
+                key: Key::ArrowDown,
+                ..
+            } => ScrollViewAction::Step {
+                axis,
+                dir: ScrollDir::Forward,
+            },
+            Input::Key {
+                key: Key::PageUp, ..
+            } => ScrollViewAction::Page {
+                axis,
+                dir: ScrollDir::Backward,
+            },
+            Input::Key {
+                key: Key::PageDown, ..
+            } => ScrollViewAction::Page {
+                axis,
+                dir: ScrollDir::Forward,
+            },
+            _ => return,
+        };
+        send!(ScrollView, self.scroll, action);
+    }
+
     fn shortcut(&mut self, window: &Window, text: &str) {
         match text {
             "1" => self.set_stage(window, Stage::W1),
@@ -1692,8 +1870,6 @@ impl GalleryApp {
             "3" => self.set_stage(window, Stage::W3),
             "4" => self.set_stage(window, Stage::W4),
             "5" => self.set_stage(window, Stage::W5),
-            "j" | "J" => self.row_offset += 1,
-            "k" | "K" => self.row_offset = self.row_offset.saturating_sub(1),
             "t" | "T" => {
                 self.theme = match self.theme {
                     Theme::Light => Theme::Dark,
@@ -1774,6 +1950,13 @@ impl Handler for GalleryApp {
                     self.release();
                 }
             }
+            Input::Wheel { dx, dy, .. } => {
+                send!(ScrollView, self.scroll, ScrollViewAction::Wheel { dx, dy });
+            }
+            Input::Key {
+                key: Key::ArrowUp | Key::ArrowDown | Key::PageUp | Key::PageDown,
+                ..
+            } => self.scroll_key(&input),
             Input::Text(text) => self.shortcut(window, &text),
             Input::Key {
                 key: Key::ArrowRight,

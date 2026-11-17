@@ -1,0 +1,47 @@
+[meta]
+component = "ScrollBar"
+source_url = "docs/WIDGETS.md"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "*"
+property = "thickness"
+token = ""
+value = "8px"
+
+[[dimensions]]
+size = "*"
+property = "thickness-hover"
+token = ""
+value = "12px"
+
+[[dimensions]]
+size = "*"
+property = "thumb-min-length"
+token = ""
+value = "24px"
+
+[[colors]]
+property = "thumb-color"
+token = "gray-500"
+
+[[colors]]
+property = "thumb-color-hover"
+token = "gray-700"
+
+[[colors]]
+property = "track-color-hover"
+token = "gray-200"
+
+[[appearance]]
+name = "scroll_bar_vertical"
+size = "m"
+min_nodes = 2
+max_diff = 0.001
+
+[accessibility]
+role = "ScrollBar"
+focusable = false

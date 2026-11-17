@@ -489,3 +489,17 @@ package = "@spectrum-web-components/swatch"
 version = "1.12.6"
 stage = "W5"
 spec = "spec/swatch-group.toml"
+
+[[components]]
+name = "ScrollView"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "NeoUtl"
+spec = "spec/scroll-view.toml"
+
+[[components]]
+name = "ScrollBar"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "NeoUtl"
+spec = "spec/scroll-bar.toml"

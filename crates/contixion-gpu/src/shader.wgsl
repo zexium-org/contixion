@@ -44,6 +44,7 @@ struct Node {
     grow: f32,
     shrink: f32,
     basis: f32,
+    scroll: array<f32, 2>,
 }
 
 struct Paint {
@@ -261,9 +262,15 @@ fn place(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         return;
     }
     if (nodes[i].kind != KIND_STACK) {
+        var sx = 0.0;
+        var sy = 0.0;
+        if (nodes[i].kind == KIND_CLIP) {
+            sx = nodes[i].scroll[0];
+            sy = nodes[i].scroll[1];
+        }
         for (var k = lo; k < hi; k++) {
             let c = children[start + k];
-            rects[c] = Rect(ix + nodes[c].margin[0], iy + nodes[c].margin[1], natural[c].x, natural[c].y);
+            rects[c] = Rect((ix - sx) + nodes[c].margin[0], (iy - sy) + nodes[c].margin[1], natural[c].x, natural[c].y);
         }
         return;
     }

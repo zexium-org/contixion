@@ -154,6 +154,9 @@ cargo clippy --all-targets --all-features --workspace -- \
   -W clippy::todo \
   -W clippy::unimplemented \
   -W clippy::allow_attributes \
+  -W clippy::string_slice \
+  -W clippy::unreachable \
+  -W clippy::indexing_slicing \
   -D warnings
   
 # フォーマット検証

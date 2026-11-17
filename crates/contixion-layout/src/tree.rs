@@ -231,6 +231,9 @@ fn validate(node: u32, n: &LayoutNode) -> Result<(), TreeError> {
     if !n.grow.is_finite() || n.grow < 0.0 || !n.shrink.is_finite() || n.shrink < 0.0 {
         return bad("grow/shrink");
     }
+    if !finite_all(&n.scroll) {
+        return bad("scroll");
+    }
     if !n.basis.is_finite() || (n.basis != AUTO && n.basis < 0.0) {
         return bad("basis");
     }

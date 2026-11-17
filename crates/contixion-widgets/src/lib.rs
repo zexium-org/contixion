@@ -6,6 +6,7 @@
 //!   W3: Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray
 //!   W4: Tabs, Accordion, Sidenav, `TopNav`, Breadcrumbs, `SplitView`, Table, Card, Avatar
 //!   W5: `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorField`, Swatch, `SwatchGroup`
+//!   M1: `ScrollView`, `ScrollBar`
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
@@ -61,6 +62,9 @@ mod top_nav;
 pub mod host;
 pub mod view;
 
+mod scroll_bar;
+mod scroll_view;
+
 mod color_area;
 mod color_field;
 mod color_slider;
@@ -113,6 +117,11 @@ pub use split_view::{SplitView, SplitViewAction, SplitViewState};
 pub use table::{Table, TableAction, TableDensity, TableState};
 pub use tabs::{TabItem, Tabs, TabsAction, TabsState};
 pub use top_nav::{TopNav, TopNavAction, TopNavItem, TopNavState};
+
+pub use scroll_bar::{ScrollAxis, ScrollBarState};
+pub use scroll_view::{
+    ScrollAxes, ScrollDir, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState,
+};
 
 pub use color_area::{ColorArea, ColorAreaAction, ColorAreaState};
 pub use color_field::{ColorField, ColorFieldAction, ColorFieldState};

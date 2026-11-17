@@ -227,6 +227,13 @@ impl View {
         self.margin(x, y, 0.0, 0.0)
     }
 
+    /// `clip` の子の原点を `-[x, y]` だけ移動する。`clip` 以外では無視される。
+    #[must_use]
+    pub const fn scroll(mut self, x: f32, y: f32) -> Self {
+        self.layout.scroll = [x, y];
+        self
+    }
+
     #[must_use]
     pub const fn gap(mut self, g: f32) -> Self {
         self.layout.gap = g;
@@ -370,6 +377,9 @@ impl View {
         }
         n.gap = scaled(n.gap, k);
         n.basis = scaled(n.basis, k);
+        for v in &mut n.scroll {
+            *v *= k;
+        }
         let p = &mut self.paint;
         for v in p.corner_radius.iter_mut().chain(p.shadow_offset.iter_mut()) {
             *v *= k;

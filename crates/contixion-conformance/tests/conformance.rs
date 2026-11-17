@@ -129,6 +129,12 @@ fn w5_components_conformance() -> TestResult {
     ])
 }
 
+/// M1 の `NeoUtl` 部品の 5 項目準拠テスト。
+#[test]
+fn m1_components_conformance() -> TestResult {
+    assert_conformance(&["scroll-view.toml", "scroll-bar.toml"])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

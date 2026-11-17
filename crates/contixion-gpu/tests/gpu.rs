@@ -381,6 +381,7 @@ struct Spec {
     shrink: u8,
     basis: Option<u8>,
     shadow: bool,
+    scroll: [u8; 2],
 }
 
 fn spec() -> impl Strategy<Value = Spec> {
@@ -399,14 +400,21 @@ fn spec() -> impl Strategy<Value = Spec> {
             [0u8..12, 0u8..12, 0u8..12, 0u8..12],
             [0u8..4, 0u8..4, 0u8..4, 0u8..4],
         ),
-        (0u8..8, 0u8..4, 0u8..4, opt(), any::<bool>()),
+        (
+            0u8..8,
+            0u8..4,
+            0u8..4,
+            opt(),
+            any::<bool>(),
+            [0u8..60, 0u8..60],
+        ),
     )
         .prop_map(
             |(
                 (parent, kind, axis, align, justify),
                 (size, min, max),
                 (margin, padding, border),
-                (gap, grow, shrink, basis, shadow),
+                (gap, grow, shrink, basis, shadow, scroll),
             )| Spec {
                 parent,
                 kind,
@@ -424,6 +432,7 @@ fn spec() -> impl Strategy<Value = Spec> {
                 shrink,
                 basis,
                 shadow,
+                scroll,
             },
         )
 }
@@ -452,6 +461,7 @@ fn build(specs: &[Spec]) -> Result<Tree, TreeError> {
             grow: f(s.grow),
             shrink: f(s.shrink),
             basis: s.basis.map_or(AUTO, f),
+            scroll: s.scroll.map(f),
             ..LayoutNode::default()
         };
         let paint = Paint {
@@ -569,4 +579,48 @@ fn wide_stack_matches_cpu_for_shrink_and_grow() -> TestResult {
         assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 64.0]);
     }
     Ok(())
+}
+
+#[test]
+fn clip_scroll_matches_cpu() -> TestResult {
+    let Some(mut r) = renderer() else {
+        return Ok(());
+    };
+    let clip = LayoutNode {
+        kind: LayoutKind::Clip as u32,
+        scroll: [13.0, 7.5],
+        ..boxed(2.0, 3.0, 30.0, 20.0)
+    };
+    let mut b = base();
+    let c = b.add(b.root(), clip, Paint::solid(WHITE))?;
+    let content = b.add(c, boxed(1.0, 1.0, 90.0, 80.0), Paint::solid(GREEN))?;
+    b.add(content, boxed(5.0, 6.0, 10.0, 10.0), Paint::solid(RED))?;
+    b.add(b.root(), boxed(0.0, 40.0, 10.0, 10.0), Paint::solid(BLUE))?;
+    let tree = b.build()?;
+    r.load(&tree, [64, 64]);
+    r.draw_and_wait()?;
+    assert_layout_eq(&tree, &r.read_layout()?, [64.0, 64.0]);
+    Ok(())
+}
+
+/// `shader.wgsl` の `Node` の 4 byte 語数が `LayoutNode` の大きさと一致する。GPU を使わない。
+#[test]
+fn shader_node_struct_matches_layout_node_size() {
+    let body = include_str!("../src/shader.wgsl")
+        .split("struct Node {")
+        .nth(1)
+        .and_then(|rest| rest.split('}').next())
+        .unwrap_or_default();
+    let words: usize = body
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .map(|(_, ty)| ty.trim().trim_end_matches(','))
+        .map(|ty| {
+            ty.strip_prefix("array<")
+                .and_then(|inner| inner.strip_suffix('>'))
+                .and_then(|inner| inner.split_once(','))
+                .map_or(1, |(_, count)| count.trim().parse().unwrap_or(0))
+        })
+        .sum();
+    assert_eq!(words * 4, std::mem::size_of::<LayoutNode>());
 }

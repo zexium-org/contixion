@@ -2,23 +2,26 @@
 
 use contixion_core::Reducer;
 use contixion_widgets::{
-    Accordion, AccordionAction, AccordionState, ActionButton, ActionButtonAction,
-    ActionButtonState, Avatar, AvatarAction, AvatarState, Breadcrumbs, BreadcrumbsAction,
-    BreadcrumbsState, Button, ButtonAction, ButtonState, Card, CardAction, CardState, Checkbox,
-    CheckboxAction, CheckboxState, ColorArea, ColorAreaAction, ColorAreaState, ColorField,
+    Accordion, AccordionAction, AccordionState, ActionBar, ActionBarAction, ActionBarState,
+    ActionButton, ActionButtonAction, ActionButtonState, ActionGroup, ActionGroupAction,
+    ActionGroupState, Avatar, AvatarAction, AvatarState, Breadcrumbs, BreadcrumbsAction,
+    BreadcrumbsState, Button, ButtonAction, ButtonGroup, ButtonGroupAction, ButtonGroupState,
+    ButtonState, Card, CardAction, CardState, Checkbox, CheckboxAction, CheckboxState, CloseButton,
+    CloseButtonAction, CloseButtonState, ColorArea, ColorAreaAction, ColorAreaState, ColorField,
     ColorFieldAction, ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState,
     ColorWheel, ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, Dialog,
-    DialogAction, DialogState, Link, LinkAction, LinkState, Menu, MenuAction, MenuState,
-    NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Picker,
-    PickerAction, PickerState, Popover, PopoverAction, PopoverState, ProgressBar,
-    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
-    Radio, RadioAction, RadioState, ScrollAxes, ScrollAxis, ScrollDir, ScrollView,
-    ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState, Sidenav, SidenavAction,
-    SidenavState, Slider, SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState,
-    Swatch, SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupState, SwatchState, Switch,
-    SwitchAction, SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState,
-    TextField, TextFieldAction, TextFieldState, Toast, ToastAction, ToastState, Tooltip,
-    TooltipAction, TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState,
+    DialogAction, DialogState, Key, Link, LinkAction, LinkState, Menu, MenuAction, MenuState,
+    Modifiers, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
+    OverlayState, Picker, PickerAction, PickerState, Popover, PopoverAction, PopoverState,
+    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
+    ProgressCircleState, Radio, RadioAction, RadioState, ScrollAxes, ScrollAxis, ScrollDir,
+    ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState,
+    SelectionMode, Sidenav, SidenavAction, SidenavState, Slider, SliderAction, SliderState,
+    SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction, SwatchGroup,
+    SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, Table,
+    TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
+    TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav,
+    TopNavAction, TopNavState, Tray, TrayAction, TrayState,
 };
 
 use crate::schema::{BehaviorFailure, BehaviorTest, Spec};
@@ -841,6 +844,311 @@ fn behavior_scroll_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     }
 }
 
+/// `Name(args)` または `Name` を名前と引数に分ける。
+fn call(text: &str) -> Option<(&str, &str)> {
+    match text.split_once('(') {
+        Some((name, rest)) => Some((name, rest.strip_suffix(')')?)),
+        None => Some((text, "")),
+    }
+}
+
+/// `"0,2"` を添字の列にする。空文字列は空。
+fn indexes(text: &str) -> Vec<usize> {
+    text.split(',')
+        .filter_map(|part| part.trim().parse().ok())
+        .collect()
+}
+
+fn index_text(index: Option<usize>) -> String {
+    index.map_or_else(String::new, |value| value.to_string())
+}
+
+fn initial_flag(b: &BehaviorTest, key: &str) -> bool {
+    b.initial.get(key).is_some_and(|value| value == "true")
+}
+
+fn item_count(b: &BehaviorTest) -> usize {
+    b.initial
+        .get("items")
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0)
+}
+
+fn disabled_items(b: &BehaviorTest) -> Vec<usize> {
+    b.initial
+        .get("disabled_items")
+        .map_or_else(Vec::new, |value| indexes(value))
+}
+
+/// `"1,Action"` を添字と残りにする。
+fn item_args(args: &str) -> Option<(usize, &str)> {
+    let (index, rest) = args.split_once(',')?;
+    Some((index.trim().parse().ok()?, rest.trim()))
+}
+
+fn flag_arg(args: &str) -> Option<bool> {
+    args.trim().parse().ok()
+}
+
+fn action_button_action(text: &str) -> Option<ActionButtonAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "SetHovered" => Some(ActionButtonAction::SetHovered(flag_arg(args)?)),
+        "SetFocused" => Some(ActionButtonAction::SetFocused(flag_arg(args)?)),
+        "SetActive" => Some(ActionButtonAction::SetActive(flag_arg(args)?)),
+        _ => None,
+    }
+}
+
+fn button_action(text: &str) -> Option<ButtonAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "SetHovered" => Some(ButtonAction::SetHovered(flag_arg(args)?)),
+        "SetFocused" => Some(ButtonAction::SetFocused(flag_arg(args)?)),
+        "SetActive" => Some(ButtonAction::SetActive(flag_arg(args)?)),
+        "Click" => Some(ButtonAction::Click),
+        _ => None,
+    }
+}
+
+fn close_button_action(text: &str) -> Option<CloseButtonAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "SetHovered" => Some(CloseButtonAction::SetHovered(flag_arg(args)?)),
+        "SetFocused" => Some(CloseButtonAction::SetFocused(flag_arg(args)?)),
+        "SetActive" => Some(CloseButtonAction::SetActive(flag_arg(args)?)),
+        "Click" => Some(CloseButtonAction::Click),
+        _ => None,
+    }
+}
+
+fn key_named(text: &str) -> Option<Key> {
+    match text.trim() {
+        "ArrowLeft" => Some(Key::ArrowLeft),
+        "ArrowRight" => Some(Key::ArrowRight),
+        "ArrowUp" => Some(Key::ArrowUp),
+        "ArrowDown" => Some(Key::ArrowDown),
+        "Home" => Some(Key::Home),
+        "End" => Some(Key::End),
+        "Enter" => Some(Key::Enter),
+        "Space" => Some(Key::Character(' ')),
+        _ => None,
+    }
+}
+
+fn action_group_action(text: &str) -> Option<ActionGroupAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "Select" => {
+            let (index, mods) = args.split_once(',').unwrap_or((args, ""));
+            Some(ActionGroupAction::Select {
+                index: index.trim().parse().ok()?,
+                modifiers: Modifiers {
+                    shift: mods.contains("shift"),
+                    ctrl: mods.contains("ctrl"),
+                    ..Modifiers::default()
+                },
+            })
+        }
+        "SelectAll" => Some(ActionGroupAction::SelectAll),
+        "Clear" => Some(ActionGroupAction::Clear),
+        "Key" => Some(ActionGroupAction::Key(key_named(args)?)),
+        "Item" => {
+            let (index, rest) = item_args(args)?;
+            Some(ActionGroupAction::Item {
+                index,
+                action: action_button_action(rest)?,
+            })
+        }
+        _ => None,
+    }
+}
+
+/// 初期値: `items` (個数), `disabled_items` (`"0,3"`), `selects` (none | single | multiple), `vertical`, `disabled`。
+/// 操作列: `Select(i[,shift|ctrl])`, `SelectAll`, `Clear`, `Key(名前)`, `Item(i,SetHovered(bool))`。
+/// 期待値: `selected=0,2`, `focused=i`, `hovered=i` (空は該当なし)。
+fn behavior_action_group(component: &str, b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let mut state = match component {
+        "ToggleButtonGroup" => ActionGroupState::toggle_button_group(),
+        "ActionButtonGroup" => ActionGroupState::action_button_group(),
+        _ => ActionGroupState::new(SelectionMode::None),
+    };
+    match b.initial.get("selects").map(String::as_str) {
+        Some("single") => state.selection.set_mode(SelectionMode::Single),
+        Some("multiple") => state.selection.set_mode(SelectionMode::Multiple),
+        Some("none") => state.selection.set_mode(SelectionMode::None),
+        _ => {}
+    }
+    let disabled = disabled_items(b);
+    state.items = (0..item_count(b))
+        .map(|index| {
+            let mut item = ActionButtonState::new().with_label(format!("Item {index}"));
+            item.disabled = disabled.contains(&index);
+            item
+        })
+        .collect();
+    state.vertical = initial_flag(b, "vertical");
+    state.disabled = initial_flag(b, "disabled");
+    let mut group = ActionGroup;
+    for text in &b.sequence {
+        match action_group_action(text) {
+            Some(action) => {
+                let _ = group.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    let selected = state
+        .selection
+        .selected()
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
+    let focused = index_text(state.focused_index);
+    let hovered = index_text(state.items.iter().position(|item| item.hovered));
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("selected", value)) => value == selected,
+            Some(("focused", value)) => value == focused,
+            Some(("hovered", value)) => value == hovered,
+            _ => false,
+        };
+        if !ok {
+            fail(format!(
+                "期待値: {exp}, 実際: selected={selected} focused={focused} hovered={hovered}"
+            ));
+        }
+    }
+}
+
+/// 初期値: `items`, `disabled_items`。操作列: `Item(i,SetHovered(bool))` 等。期待値: `hovered=i`, `active=i`。
+fn behavior_button_group(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let disabled = disabled_items(b);
+    let mut state = ButtonGroupState::new();
+    state.items = (0..item_count(b))
+        .map(|index| {
+            let mut item = ButtonState::new(format!("Item {index}"));
+            item.disabled = disabled.contains(&index);
+            item
+        })
+        .collect();
+    let mut group = ButtonGroup;
+    for text in &b.sequence {
+        let parsed = call(text)
+            .filter(|(name, _)| *name == "Item")
+            .and_then(|(_, args)| item_args(args))
+            .and_then(|(index, rest)| Some((index, button_action(rest)?)));
+        match parsed {
+            Some((index, action)) => {
+                let _ = group.reduce(&mut state, ButtonGroupAction::Item { index, action });
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    let hovered = index_text(state.items.iter().position(|item| item.hovered));
+    let active = index_text(state.items.iter().position(|item| item.active));
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("hovered", value)) => value == hovered,
+            Some(("active", value)) => value == active,
+            _ => false,
+        };
+        if !ok {
+            fail(format!(
+                "期待値: {exp}, 実際: hovered={hovered} active={active}"
+            ));
+        }
+    }
+}
+
+/// 初期値: `disabled`。操作列: `SetHovered(bool)`, `SetFocused(bool)`, `SetActive(bool)`, `Click`。
+/// 期待値: `hovered=bool`, `focused=bool`, `active=bool`。
+fn behavior_close_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let mut state = CloseButtonState::new();
+    state.disabled = initial_flag(b, "disabled");
+    let mut button = CloseButton;
+    for text in &b.sequence {
+        match close_button_action(text) {
+            Some(action) => {
+                let _ = button.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("hovered", value)) => flag_arg(value) == Some(state.hovered),
+            Some(("focused", value)) => flag_arg(value) == Some(state.focused),
+            Some(("active", value)) => flag_arg(value) == Some(state.active),
+            _ => false,
+        };
+        if !ok {
+            fail(format!("期待値: {exp}, 実際: {state:?}"));
+        }
+    }
+}
+
+/// 初期値: `open`, `close_disabled`。操作列: `Open`, `Close`, `SetCount(n)`, `CloseButton(動作)`。
+/// 期待値: `open=bool`, `count=n`, `counter=文字`, `close_hovered=bool`。
+fn behavior_action_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let mut state = ActionBarState::new();
+    state.open = initial_flag(b, "open");
+    state.close_button.disabled = initial_flag(b, "close_disabled");
+    let mut bar = ActionBar;
+    for text in &b.sequence {
+        let action = call(text).and_then(|(name, args)| match name {
+            "Open" => Some(ActionBarAction::Open),
+            "Close" => Some(ActionBarAction::Close),
+            "SetCount" => Some(ActionBarAction::SetCount(args.trim().parse().ok()?)),
+            "CloseButton" => Some(ActionBarAction::CloseButton(close_button_action(args)?)),
+            _ => None,
+        });
+        match action {
+            Some(action) => {
+                let _ = bar.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("open", value)) => flag_arg(value) == Some(state.open),
+            Some(("count", value)) => value.trim().parse().ok() == Some(state.count),
+            Some(("counter", value)) => value == state.counter_text(),
+            Some(("close_hovered", value)) => flag_arg(value) == Some(state.close_button.hovered),
+            _ => false,
+        };
+        if !ok {
+            fail(format!("期待値: {exp}, 実際: {state:?}"));
+        }
+    }
+}
+
 /// 挙動テストを実行する。
 #[must_use]
 pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
@@ -885,6 +1193,12 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
             "ColorField" => behavior_color_field(b, &mut failures),
             "Swatch" => behavior_swatch(b, &mut failures),
             "SwatchGroup" => behavior_swatch_group(b, &mut failures),
+            component @ ("ActionGroup" | "ToggleButtonGroup" | "ActionButtonGroup") => {
+                behavior_action_group(component, b, &mut failures);
+            }
+            "ButtonGroup" => behavior_button_group(b, &mut failures),
+            "CloseButton" => behavior_close_button(b, &mut failures),
+            "ActionBar" => behavior_action_bar(b, &mut failures),
             _ => {}
         }
     }

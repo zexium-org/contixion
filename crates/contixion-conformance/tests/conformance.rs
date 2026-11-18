@@ -135,6 +135,19 @@ fn m1_components_conformance() -> TestResult {
     assert_conformance(&["scroll-view.toml", "scroll-bar.toml"])
 }
 
+/// M3 の選択とグループの 5 項目準拠テスト。
+#[test]
+fn m3_components_conformance() -> TestResult {
+    assert_conformance(&[
+        "action-group.toml",
+        "button-group.toml",
+        "toggle-button-group.toml",
+        "action-button-group.toml",
+        "action-bar.toml",
+        "close-button.toml",
+    ])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

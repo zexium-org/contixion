@@ -7,6 +7,7 @@
 //!   W4: Tabs, Accordion, Sidenav, `TopNav`, Breadcrumbs, `SplitView`, Table, Card, Avatar
 //!   W5: `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorField`, Swatch, `SwatchGroup`
 //!   M1: `ScrollView`, `ScrollBar`
+//!   M3: `Selection`, `ActionGroup` (`ToggleButtonGroup`, `ActionButtonGroup`), `ButtonGroup`, `ActionBar`, `CloseButton`
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
@@ -65,6 +66,12 @@ pub mod view;
 mod scroll_bar;
 mod scroll_view;
 
+mod action_bar;
+mod action_group;
+mod button_group;
+mod close_button;
+mod selection;
+
 mod color_area;
 mod color_field;
 mod color_slider;
@@ -79,6 +86,7 @@ pub use button::{
 };
 pub use common::Size;
 pub use contixion_icons::IconName;
+pub use contixion_input::{Key, Modifiers};
 pub use divider::{DividerOrientation, DividerState};
 pub use host::{PointerCapture, Target, hit_test};
 pub use icon::IconState;
@@ -117,6 +125,12 @@ pub use split_view::{SplitView, SplitViewAction, SplitViewState};
 pub use table::{Table, TableAction, TableDensity, TableState};
 pub use tabs::{TabItem, Tabs, TabsAction, TabsState};
 pub use top_nav::{TopNav, TopNavAction, TopNavItem, TopNavState};
+
+pub use action_bar::{ActionBar, ActionBarAction, ActionBarState};
+pub use action_group::{ActionGroup, ActionGroupAction, ActionGroupState};
+pub use button_group::{ButtonGroup, ButtonGroupAction, ButtonGroupState};
+pub use close_button::{CloseButton, CloseButtonAction, CloseButtonState};
+pub use selection::{Selection, SelectionAction, SelectionMode};
 
 pub use scroll_bar::{ScrollAxis, ScrollBarState};
 pub use scroll_view::{

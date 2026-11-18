@@ -2,14 +2,15 @@
 
 use accesskit::Role;
 use contixion_widgets::{
-    AccordionState, ActionButtonState, AvatarState, BadgeState, BreadcrumbsState, ButtonState,
-    CardState, CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
-    ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
-    LinkState, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
-    ProgressBarState, ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollViewState, SearchState, SidenavState, SliderState, SplitViewState, StatusLightState,
-    SwatchGroupState, SwatchState, SwitchState, TableState, TabsState, TextFieldState, ToastState,
-    TooltipState, TopNavState, TrayState,
+    AccordionState, ActionBarState, ActionButtonState, ActionGroupState, AvatarState, BadgeState,
+    BreadcrumbsState, ButtonGroupState, ButtonState, CardState, CheckboxState, CloseButtonState,
+    ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState, ComboboxState, DialogState,
+    DividerState, FieldLabelState, HelpTextState, IconName, IconState, LinkState, MenuState,
+    NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
+    ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollViewState,
+    SearchState, SidenavState, SliderState, SplitViewState, StatusLightState, SwatchGroupState,
+    SwatchState, SwitchState, TableState, TabsState, TextFieldState, ToastState, TooltipState,
+    TopNavState, TrayState,
 };
 
 use crate::schema::{AccessibilityFailure, Spec};
@@ -26,6 +27,11 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
     let actual_role = match spec.meta.component.as_str() {
         "Button" => ButtonState::new("Test").accesskit_role(),
         "ActionButton" => ActionButtonState::new().accesskit_role(),
+        "ActionGroup" | "ActionButtonGroup" => ActionGroupState::action_button_group().role(),
+        "ToggleButtonGroup" => ActionGroupState::toggle_button_group().role(),
+        "ButtonGroup" => ButtonGroupState::new().role(),
+        "ActionBar" => ActionBarState::new().role(),
+        "CloseButton" => CloseButtonState::new().role(),
         "Icon" => IconState::new(IconName::Add)
             .with_label("Label")
             .accesskit_role(),

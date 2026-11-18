@@ -503,3 +503,17 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "NeoUtl"
 spec = "spec/scroll-bar.toml"
+
+[[components]]
+name = "ToggleButtonGroup"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "S2"
+spec = "spec/toggle-button-group.toml"
+
+[[components]]
+name = "ActionButtonGroup"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "S2"
+spec = "spec/action-button-group.toml"

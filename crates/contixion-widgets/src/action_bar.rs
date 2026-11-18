@@ -1,0 +1,210 @@
+//! `ActionBar` ウィジェット (SWC)。選択件数と、選択に対する操作を並べる帯。
+//!
+//! 構成 (SWC 1.12.6 `spectrum-action-bar.css`): `CloseButton`、件数文字、右寄せの操作群。
+//! `emphasized` は背景を `informative-background-color-default`、`CloseButton` と件数を白にし、影と枠を省く。
+//! 幅は呼び出し側が決める。`flexible = false` のとき親の主軸方向へ伸び、`flexible = true` のとき内容幅になる。
+//!
+//! 件数文字は `"{count} selected"` (SWC のドキュメント例)。ローカライズは対象外。
+
+use accesskit::Role;
+use contixion_core::{Effect, Reducer};
+use contixion_tokens::{Scale, Theme, token_by_name};
+
+use crate::button::ButtonStaticColor;
+use crate::close_button::{CloseButton, CloseButtonAction, CloseButtonState};
+use crate::common::{resolve_color_or, resolve_length_or};
+use crate::view::{self, View};
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ActionBarState {
+    pub open: bool,
+    pub count: usize,
+    pub emphasized: bool,
+    pub flexible: bool,
+    pub close_button: CloseButtonState,
+}
+
+impl ActionBarState {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    #[must_use]
+    pub fn counter_text(&self) -> String {
+        format!("{} selected", self.count)
+    }
+
+    #[must_use]
+    pub fn height(&self, scale: Scale) -> f32 {
+        resolve_length_or(
+            token_by_name("action-bar-height"),
+            Theme::Light,
+            scale,
+            56.0,
+        )
+    }
+
+    #[must_use]
+    pub fn minimum_width(&self, scale: Scale) -> f32 {
+        resolve_length_or(
+            token_by_name("action-bar-minimum-width"),
+            Theme::Light,
+            scale,
+            176.0,
+        )
+    }
+
+    #[must_use]
+    pub fn counter_font_size(&self, scale: Scale) -> f32 {
+        resolve_length_or(
+            token_by_name("action-bar-counter-font-size"),
+            Theme::Light,
+            scale,
+            14.0,
+        )
+    }
+
+    #[must_use]
+    pub fn counter_top(&self, scale: Scale) -> f32 {
+        resolve_length_or(
+            token_by_name("action-bar-top-to-item-counter"),
+            Theme::Light,
+            scale,
+            12.0,
+        )
+    }
+
+    #[must_use]
+    pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        let name = if self.emphasized {
+            "informative-background-color-default"
+        } else {
+            "background-layer-2-color"
+        };
+        resolve_color_or(token_by_name(name), theme, scale, [1.0; 4])
+    }
+
+    #[must_use]
+    pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        if self.emphasized {
+            return [0.0; 4];
+        }
+        resolve_color_or(
+            token_by_name("action-bar-border-color"),
+            theme,
+            scale,
+            [0.0; 4],
+        )
+    }
+
+    #[must_use]
+    pub fn counter_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        let name = if self.emphasized {
+            "white"
+        } else {
+            "neutral-content-color-default"
+        };
+        resolve_color_or(token_by_name(name), theme, scale, [0.15, 0.15, 0.15, 1.0])
+    }
+
+    #[must_use]
+    pub const fn role(&self) -> Role {
+        Role::Group
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ActionBarAction {
+    Open,
+    Close,
+    SetCount(usize),
+    /// `CloseButtonAction::Click` は `open` を `false` にする。
+    CloseButton(CloseButtonAction),
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ActionBar;
+
+impl Reducer for ActionBar {
+    type State = ActionBarState;
+    type Action = ActionBarAction;
+
+    fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        match action {
+            ActionBarAction::Open => state.open = true,
+            ActionBarAction::Close => state.open = false,
+            ActionBarAction::SetCount(count) => state.count = count,
+            ActionBarAction::CloseButton(inner) => {
+                let _ = CloseButton.reduce(&mut state.close_button, inner);
+                if inner == CloseButtonAction::Click && !state.close_button.disabled {
+                    state.open = false;
+                }
+            }
+        }
+        Effect::none()
+    }
+}
+
+impl ActionBarState {
+    /// `actions` は右寄せで並べる操作群 (通常は `quiet` の `ActionGroup`)。`open = false` のとき空の `View`。
+    #[must_use]
+    pub fn view_with(&self, theme: Theme, scale: Scale, actions: View) -> View {
+        if !self.open {
+            return View::empty();
+        }
+        let space = |name: &str, fallback: f32| {
+            resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
+        };
+        let mut close_button = self.close_button.clone();
+        close_button.static_color = self.emphasized.then_some(ButtonStaticColor::White);
+        let mut bar = View::row()
+            .height(self.height(scale))
+            .min_width(self.minimum_width(scale))
+            .fill(self.background_color(theme, scale))
+            .radius(space("corner-radius-100", 4.0));
+        if !self.emphasized {
+            let border = self.border_color(theme, scale);
+            if border[3] > 0.0 {
+                bar = bar.border(space("border-width-100", 1.0), border);
+            }
+            bar = bar.shadow(
+                view::token_color("drop-shadow-color", theme, scale),
+                [space("drop-shadow-x", 0.0), space("drop-shadow-y", 1.0)],
+                space("drop-shadow-blur", 6.0),
+                0.0,
+            );
+        }
+        if !self.flexible {
+            bar = bar.grow(1.0);
+        }
+        let counter = View::text(
+            self.counter_text(),
+            self.counter_font_size(scale),
+            400.0,
+            self.counter_color(theme, scale),
+        )
+        .margin(
+            0.0,
+            self.counter_top(scale),
+            space("spacing-400", 24.0),
+            0.0,
+        );
+        let close_button = close_button.view(theme, scale).margin(
+            space("spacing-100", 8.0),
+            space("spacing-100", 8.0),
+            space("spacing-75", 4.0),
+            0.0,
+        );
+        let actions = actions.margin(
+            0.0,
+            space("spacing-100", 8.0),
+            space("spacing-100", 8.0),
+            0.0,
+        );
+        bar.with(close_button)
+            .with(counter)
+            .with(View::empty().grow(1.0))
+            .with(actions)
+    }
+}

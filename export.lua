@@ -28,8 +28,10 @@ end
 
 local function json_encode_fallback(val)
     local t = type(val)
-    if t == "nil" then return "null"
-    elseif t == "boolean" then return tostring(val)
+    if t == "nil" then
+        return "null"
+    elseif t == "boolean" then
+        return tostring(val)
     elseif t == "number" then
         if val ~= val or val == math.huge or val == -math.huge then
             return "null"
@@ -98,18 +100,48 @@ local DEFAULT_EXTENSIONS = {
 }
 
 local DEFAULT_FILENAMES = {
-    ["CMakeLists.txt"]=true, ["Makefile"]=true, ["Dockerfile"]=true, ["docker-compose.yml"]=true, ["docker-compose.yaml"]=true,
-    ["Vagrantfile"]=true, [".gitignore"]=true, [".gitattributes"]=true, [".gitmodules"]=true, [".editorconfig"]=true,
-    ["LICENSE"]=true, ["LICENSE.md"]=true, ["LICENSE.txt"]=true, ["README"]=true, ["README.md"]=true, ["README.txt"]=true,
-    ["nuget.config"]=true, ["packages.config"]=true, ["NuGet.Config"]=true, ["BUILD"]=true, ["WORKSPACE"]=true,
-    ["Procfile"]=true, ["Gemfile"]=true, ["Rakefile"]=true, ["Containerfile"]=true, ["dune"]=true, ["dune-project"]=true
+    ["CMakeLists.txt"] = true,
+    ["Makefile"] = true,
+    ["Dockerfile"] = true,
+    ["docker-compose.yml"] = true,
+    ["docker-compose.yaml"] = true,
+    ["Vagrantfile"] = true,
+    [".gitignore"] = true,
+    [".gitattributes"] = true,
+    [".gitmodules"] = true,
+    [".editorconfig"] = true,
+    ["LICENSE"] = true,
+    ["LICENSE.md"] = true,
+    ["LICENSE.txt"] = true,
+    ["README"] = true,
+    ["README.md"] = true,
+    ["README.txt"] = true,
+    ["nuget.config"] = true,
+    ["packages.config"] = true,
+    ["NuGet.Config"] = true,
+    ["BUILD"] = true,
+    ["WORKSPACE"] = true,
+    ["Procfile"] = true,
+    ["Gemfile"] = true,
+    ["Rakefile"] = true,
+    ["Containerfile"] = true,
+    ["dune"] = true,
+    ["dune-project"] = true
 }
 
 local EXCLUDE_FILES = {
-    [".DS_Store"]=true, ["Thumbs.db"]=true, ["package-lock.json"]=true,
-    ["yarn.lock"]=true, ["pnpm-lock.yaml"]=true, ["bun.lockb"]=true,
-    ["Cargo.lock"]=true, ["poetry.lock"]=true, ["Pipfile.lock"]=true,
-    ["mix.lock"]=true, ["composer.lock"]=true, ["Icons.js"]=true
+    [".DS_Store"] = true,
+    ["Thumbs.db"] = true,
+    ["package-lock.json"] = true,
+    ["yarn.lock"] = true,
+    ["pnpm-lock.yaml"] = true,
+    ["bun.lockb"] = true,
+    ["Cargo.lock"] = true,
+    ["poetry.lock"] = true,
+    ["Pipfile.lock"] = true,
+    ["mix.lock"] = true,
+    ["composer.lock"] = true,
+    ["Icons.js"] = true
 }
 
 local EXCLUDE_DIRS = {
@@ -226,7 +258,10 @@ local function scan_directory(root_dir, ignore_patterns)
                         for s in rel_path:gmatch("[^/]+") do table.insert(segs, s) end
                         return segs
                     end)()) do
-                        if segment == target then match = true break end
+                        if segment == target then
+                            match = true
+                            break
+                        end
                     end
                     if rel_path == target or rel_path:sub(1, #target + 1) == target .. "/" then
                         match = true
@@ -301,13 +336,13 @@ local function main()
     local i = 1
     while i <= #arg do
         if arg[i] == "-o" or arg[i] == "--output" then
-            output_file = arg[i+1]
+            output_file = arg[i + 1]
             i = i + 2
         elseif arg[i] == "-d" or arg[i] == "--dir" then
-            root_dir = arg[i+1]
+            root_dir = arg[i + 1]
             i = i + 2
         elseif arg[i] == "-e" or arg[i] == "--ext" then
-            local custom_ext = arg[i+1]
+            local custom_ext = arg[i + 1]
             if custom_ext then
                 if not custom_ext:match("^%.") then custom_ext = "." .. custom_ext end
                 allowed_exts[custom_ext:lower()] = true

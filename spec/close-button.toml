@@ -1,0 +1,151 @@
+[meta]
+component = "CloseButton"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/close-button"
+source_css = "spectrum-close-button.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "s"
+property = "height"
+token = "component-height-75"
+value_desktop = "24px"
+value_mobile = "30px"
+
+[[dimensions]]
+size = "s"
+property = "border-radius"
+token = "component-height-75"
+value_desktop = "24px"
+value_mobile = "30px"
+
+[[dimensions]]
+size = "s"
+property = "icon-size"
+token = "cross-icon-size-75"
+value_desktop = "8px"
+value_mobile = "10px"
+
+[[dimensions]]
+size = "m"
+property = "height"
+token = "component-height-100"
+value_desktop = "32px"
+value_mobile = "40px"
+
+[[dimensions]]
+size = "m"
+property = "border-radius"
+token = "component-height-100"
+value_desktop = "32px"
+value_mobile = "40px"
+
+[[dimensions]]
+size = "m"
+property = "icon-size"
+token = "cross-icon-size-100"
+value_desktop = "8px"
+value_mobile = "10px"
+
+[[dimensions]]
+size = "l"
+property = "height"
+token = "component-height-200"
+value_desktop = "40px"
+value_mobile = "50px"
+
+[[dimensions]]
+size = "l"
+property = "border-radius"
+token = "component-height-200"
+value_desktop = "40px"
+value_mobile = "50px"
+
+[[dimensions]]
+size = "l"
+property = "icon-size"
+token = "cross-icon-size-200"
+value_desktop = "10px"
+value_mobile = "12px"
+
+[[dimensions]]
+size = "xl"
+property = "height"
+token = "component-height-300"
+value_desktop = "48px"
+value_mobile = "60px"
+
+[[dimensions]]
+size = "xl"
+property = "border-radius"
+token = "component-height-300"
+value_desktop = "48px"
+value_mobile = "60px"
+
+[[dimensions]]
+size = "xl"
+property = "icon-size"
+token = "cross-icon-size-300"
+value_desktop = "12px"
+value_mobile = "14px"
+
+[[colors]]
+property = "icon-color"
+token = "neutral-content-color-default"
+
+[[colors]]
+property = "icon-color-hover"
+token = "neutral-content-color-hover"
+
+[[colors]]
+property = "icon-color-down"
+token = "neutral-content-color-down"
+
+[[colors]]
+property = "icon-color-focus"
+token = "neutral-content-color-key-focus"
+
+[[colors]]
+property = "icon-color-disabled"
+token = "disabled-content-color"
+
+[[colors]]
+property = "icon-color-static-white"
+token = "white"
+
+[[colors]]
+property = "icon-color-static-black"
+token = "black"
+
+[[behaviors]]
+name = "hover"
+sequence = ["SetHovered(true)"]
+expected = ["hovered=true"]
+
+[[behaviors]]
+name = "press_and_release"
+sequence = ["SetActive(true)", "SetActive(false)"]
+expected = ["active=false"]
+
+[[behaviors]]
+name = "focus"
+sequence = ["SetFocused(true)"]
+expected = ["focused=true"]
+
+[[behaviors]]
+name = "disabled_ignores_hover"
+initial = { disabled = "true" }
+sequence = ["SetHovered(true)"]
+expected = ["hovered=false"]
+
+[[appearance]]
+name = "close_button_m"
+size = "m"
+min_nodes = 2
+texts = []
+max_diff = 0.001
+
+[accessibility]
+role = "Button"
+focusable = true

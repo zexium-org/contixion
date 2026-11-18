@@ -14,16 +14,18 @@ use contixion_core::Reducer;
 use contixion_layout::compute;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::{
-    AccordionItem, AccordionState, ActionButtonState, AvatarState, BadgeState, BadgeVariant,
-    BreadcrumbItem, BreadcrumbsState, Built, ButtonState, ButtonTreatment, ButtonVariant,
-    CardState, CheckboxState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
+    AccordionItem, AccordionState, ActionBarState, ActionButtonState, ActionGroupState,
+    AvatarState, BadgeState, BadgeVariant, BreadcrumbItem, BreadcrumbsState, Built,
+    ButtonGroupState, ButtonState, ButtonTreatment, ButtonVariant, CardState, CheckboxState,
+    CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
     ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
     LinkState, MenuItemData, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
     ProgressBarState, ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollView, ScrollViewAction, ScrollViewState, SearchState, SidenavItem, SidenavState, Size,
-    SliderState, SplitViewState, StatusLightState, StatusLightVariant, SwatchGroupItem,
-    SwatchGroupState, SwatchState, SwitchState, TabItem, TableState, TabsState, TextFieldState,
-    TextRun, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, View, view,
+    ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
+    SidenavState, Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant,
+    SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem, TableState, TabsState,
+    TextFieldState, TextRun, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, View,
+    view,
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
@@ -403,12 +405,78 @@ fn sample_tray(theme: Theme, scale: Scale) -> View {
     v.view_with(theme, scale, vec![label("Tray content")])
 }
 
+fn group_items(group: ActionGroupState) -> ActionGroupState {
+    ["One", "Two", "Three"]
+        .into_iter()
+        .fold(group, |group, name| {
+            group.with_item(ActionButtonState::new().with_label(name))
+        })
+}
+
+fn sample_action_group(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = group_items(ActionGroupState::new(SelectionMode::Multiple));
+    v.size = size;
+    v.compact = app.name.contains("compact");
+    v.selection
+        .apply(contixion_widgets::SelectionAction::Toggle(1), &[0, 1, 2]);
+    v.view(theme, scale)
+}
+
+fn sample_toggle_button_group(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = group_items(ActionGroupState::toggle_button_group());
+    v.size = size;
+    v.selection
+        .apply(contixion_widgets::SelectionAction::Toggle(0), &[0, 1, 2]);
+    v.view(theme, scale)
+}
+
+fn sample_action_button_group(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = group_items(ActionGroupState::action_button_group());
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_button_group(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = ButtonGroupState::new();
+    v.items = vec![ButtonState::new("One"), ButtonState::new("Two")];
+    v.size = size;
+    v.vertical = app.name.contains("vertical");
+    v.view(theme, scale)
+}
+
+fn sample_close_button(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = CloseButtonState::new();
+    v.size = size;
+    v.view(theme, scale)
+}
+
+fn sample_action_bar(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
+    let mut actions = ActionGroupState::new(SelectionMode::None);
+    actions.quiet = true;
+    actions.items = ["Edit", "Delete"]
+        .into_iter()
+        .map(|name| ActionButtonState::new().with_label(name))
+        .collect();
+    let mut v = ActionBarState::new();
+    v.open = true;
+    v.count = 2;
+    v.emphasized = app.name.contains("emphasized");
+    actions.emphasized = v.emphasized;
+    v.view_with(theme, scale, actions.view(theme, scale))
+}
+
 /// 仕様表の外観行に対応する標準内容。未登録のコンポーネントは `None`。
 fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
     let size = parse_size(&app.size);
     let view = match component {
         "Accordion" => sample_accordion(size, theme, Scale::Desktop),
         "ActionButton" => sample_action_button(size, theme, Scale::Desktop),
+        "ActionGroup" => sample_action_group(app, size, theme, Scale::Desktop),
+        "ToggleButtonGroup" => sample_toggle_button_group(size, theme, Scale::Desktop),
+        "ActionButtonGroup" => sample_action_button_group(size, theme, Scale::Desktop),
+        "ButtonGroup" => sample_button_group(app, size, theme, Scale::Desktop),
+        "CloseButton" => sample_close_button(size, theme, Scale::Desktop),
+        "ActionBar" => sample_action_bar(app, theme, Scale::Desktop),
         "Avatar" => sample_avatar(theme, Scale::Desktop),
         "Badge" => sample_badge(app, size, theme, Scale::Desktop),
         "Breadcrumbs" => sample_breadcrumbs(theme, Scale::Desktop),

@@ -14,33 +14,98 @@ local DOC_LINES = { "///", "//!" }
 local DOC_BLOCKS = { "/**", "/*!" }
 
 local FAMILIES = {
-    c_like = { quotes = {'"', "'"}, line = "//", block_open = "/*", block_close = "*/", doc_lines = DOC_LINES, doc_blocks = DOC_BLOCKS },
-    rust   = { quotes = {'"'}, line = "//", block_open = "/*", block_close = "*/", raw = true, doc_lines = DOC_LINES, doc_blocks = DOC_BLOCKS },
-    hash   = { quotes = {'"', "'"}, line = "#", shebang = true },
-    sql    = { quotes = {"'"}, line = "--", block_open = "/*", block_close = "*/" },
-    html   = { quotes = {'"', "'"}, block_open = "<!--", block_close = "-->" },
-    ini    = { quotes = {'"'}, line = ";" },
-    data   = { quotes = {'"'} },
+    c_like = { quotes = { '"', "'" }, line = "//", block_open = "/*", block_close = "*/", doc_lines = DOC_LINES, doc_blocks = DOC_BLOCKS },
+    rust   = { quotes = { '"' }, line = "//", block_open = "/*", block_close = "*/", raw = true, doc_lines = DOC_LINES, doc_blocks = DOC_BLOCKS },
+    hash   = { quotes = { '"', "'" }, line = "#", shebang = true },
+    sql    = { quotes = { "'" }, line = "--", block_open = "/*", block_close = "*/" },
+    html   = { quotes = { '"', "'" }, block_open = "<!--", block_close = "-->" },
+    ini    = { quotes = { '"' }, line = ";" },
+    data   = { quotes = { '"' } },
 }
 
 local EXT_FAMILY = {
-    c="c_like", h="c_like", cpp="c_like", hpp="c_like", cc="c_like", hh="c_like",
-    cxx="c_like", hxx="c_like", inl="c_like", ipp="c_like",
-    cs="c_like", java="c_like", kt="c_like", kts="c_like", scala="c_like", sc="c_like",
-    swift="c_like", go="c_like", d="c_like", zig="c_like", dart="c_like", groovy="c_like",
-    js="c_like", jsx="c_like", mjs="c_like", cjs="c_like", ts="c_like", tsx="c_like",
-    mts="c_like", cts="c_like", css="c_like", scss="c_like", less="c_like",
-    glsl="c_like", frag="c_like", vert="c_like", geom="c_like", comp="c_like",
-    tesc="c_like", tese="c_like", hlsl="c_like", wgsl="c_like", metal="c_like", shader="c_like",
-    php="c_like", phtml="c_like", qml="c_like", proto="c_like", graphql="c_like", gql="c_like",
-    rs="rust", slang="rust",
-    py="hash", pyw="hash", sh="hash", bash="hash", zsh="hash", fish="hash",
-    rb="hash", rake="hash", pl="hash", pm="hash", r="hash", nim="hash",
-    yaml="hash", yml="hash", toml="hash",
-    sql="sql", prisma="sql", surrealql="sql",
-    html="html", htm="html", xhtml="html", xml="html", vue="html", svelte="html",
-    ini="ini", cfg="ini", properties="ini",
-    json="data", json5="data", jsonc="data",
+    c = "c_like",
+    h = "c_like",
+    cpp = "c_like",
+    hpp = "c_like",
+    cc = "c_like",
+    hh = "c_like",
+    cxx = "c_like",
+    hxx = "c_like",
+    inl = "c_like",
+    ipp = "c_like",
+    cs = "c_like",
+    java = "c_like",
+    kt = "c_like",
+    kts = "c_like",
+    scala = "c_like",
+    sc = "c_like",
+    swift = "c_like",
+    go = "c_like",
+    d = "c_like",
+    zig = "c_like",
+    dart = "c_like",
+    groovy = "c_like",
+    js = "c_like",
+    jsx = "c_like",
+    mjs = "c_like",
+    cjs = "c_like",
+    ts = "c_like",
+    tsx = "c_like",
+    mts = "c_like",
+    cts = "c_like",
+    css = "c_like",
+    scss = "c_like",
+    less = "c_like",
+    glsl = "c_like",
+    frag = "c_like",
+    vert = "c_like",
+    geom = "c_like",
+    comp = "c_like",
+    tesc = "c_like",
+    tese = "c_like",
+    hlsl = "c_like",
+    wgsl = "c_like",
+    metal = "c_like",
+    shader = "c_like",
+    php = "c_like",
+    phtml = "c_like",
+    qml = "c_like",
+    proto = "c_like",
+    graphql = "c_like",
+    gql = "c_like",
+    rs = "rust",
+    slang = "rust",
+    py = "hash",
+    pyw = "hash",
+    sh = "hash",
+    bash = "hash",
+    zsh = "hash",
+    fish = "hash",
+    rb = "hash",
+    rake = "hash",
+    pl = "hash",
+    pm = "hash",
+    r = "hash",
+    nim = "hash",
+    yaml = "hash",
+    yml = "hash",
+    toml = "hash",
+    sql = "sql",
+    prisma = "sql",
+    surrealql = "sql",
+    html = "html",
+    htm = "html",
+    xhtml = "html",
+    xml = "html",
+    vue = "html",
+    svelte = "html",
+    ini = "ini",
+    cfg = "ini",
+    properties = "ini",
+    json = "data",
+    json5 = "data",
+    jsonc = "data",
 }
 
 local IS_WINDOWS = os.getenv("OS") and os.getenv("OS"):match("[Ww]indows") or os.getenv("WINDIR") ~= nil
@@ -55,9 +120,9 @@ local function pattern_class(chars)
         if not seen[c] then
             seen[c] = true
             if c:match("[%%%^%]%-]") then
-                out[#out+1] = "%" .. c
+                out[#out + 1] = "%" .. c
             else
-                out[#out+1] = c
+                out[#out + 1] = c
             end
         end
     end
@@ -66,10 +131,10 @@ end
 
 local function build_jump(fam)
     local chars = {}
-    for _, q in ipairs(fam.quotes or {}) do chars[#chars+1] = q end
-    if fam.line then chars[#chars+1] = fam.line:sub(1,1) end
-    if fam.block_open then chars[#chars+1] = fam.block_open:sub(1,1) end
-    if fam.raw then chars[#chars+1] = "r" end
+    for _, q in ipairs(fam.quotes or {}) do chars[#chars + 1] = q end
+    if fam.line then chars[#chars + 1] = fam.line:sub(1, 1) end
+    if fam.block_open then chars[#chars + 1] = fam.block_open:sub(1, 1) end
+    if fam.raw then chars[#chars + 1] = "r" end
     return pattern_class(chars)
 end
 
@@ -83,7 +148,8 @@ local function skip_quote(content, len, i, q)
         local _, end_idx = string_find(content, q, i, true)
         if not end_idx then return len + 1 end
         local esc, chk = 0, end_idx - 1
-        while chk >= i and string_byte(content, chk) == 92 do             esc = esc + 1
+        while chk >= i and string_byte(content, chk) == 92 do
+            esc = esc + 1
             chk = chk - 1
         end
         i = end_idx + 1
@@ -94,10 +160,12 @@ end
 
 local function skip_raw_string(content, len, i)
     local n2 = string_byte(content, i + 1)
-    if n2 == 34 then         i = i + 2
+    if n2 == 34 then
+        i = i + 2
         local _, end_idx = string_find(content, '"', i, true)
         return end_idx and (end_idx + 1) or (len + 1)
-    elseif n2 == 35 then         local _, sharp_end = string_find(content, '"', i + 2, true)
+    elseif n2 == 35 then
+        local _, sharp_end = string_find(content, '"', i + 2, true)
         if not sharp_end then return i + 1 end
         local sharps = string_sub(content, i + 1, sharp_end - 1)
         local close = '"' .. sharps
@@ -220,14 +288,17 @@ local function clean_lua(content)
         i = next_idx
         local b1 = string_byte(content, i)
 
-        if b1 == 34 or b1 == 39 then             i = skip_quote(content, len, i, string_sub(content, i, i))
-        elseif b1 == 91 then             if string_byte(content, i + 1) == 91 then
+        if b1 == 34 or b1 == 39 then
+            i = skip_quote(content, len, i, string_sub(content, i, i))
+        elseif b1 == 91 then
+            if string_byte(content, i + 1) == 91 then
                 local _, end_idx = string_find(content, ']]', i + 2, true)
                 i = end_idx and (end_idx + 2) or (len + 1)
             else
                 i = i + 1
             end
-        elseif b1 == 45 then             if string_byte(content, i + 1) == 45 then
+        elseif b1 == 45 then
+            if string_byte(content, i + 1) == 45 then
                 local b3 = string_byte(content, i + 2)
                 if string_sub(content, i + 2, i + 5) == "[[--" then
                     local _, e = string_find(content, "]]", i + 6, true)
@@ -274,7 +345,7 @@ local function remove_comments_from_file(filepath, ext)
     file:close()
 
     local cleaned = clean_comments(content, ext)
-        if cleaned and cleaned ~= content then
+    if cleaned and cleaned ~= content then
         local wfile = io_open(filepath, "wb")
         if wfile then
             wfile:write(cleaned)
@@ -307,17 +378,17 @@ end
 
 local function build_find_cmd()
     local parts = { "find . " }
-        for _, dir in ipairs(EXCLUDE_DIRS) do
-        parts[#parts+1] = '-name "' .. dir .. '" -prune -o '
+    for _, dir in ipairs(EXCLUDE_DIRS) do
+        parts[#parts + 1] = '-name "' .. dir .. '" -prune -o '
     end
-    parts[#parts+1] = "-type f \\("
+    parts[#parts + 1] = "-type f \\("
     local first = true
     for ext, _ in pairs(target_extensions()) do
-        if not first then parts[#parts+1] = "-o" end
-        parts[#parts+1] = '-name "*.' .. ext .. '"'
+        if not first then parts[#parts + 1] = "-o" end
+        parts[#parts + 1] = '-name "*.' .. ext .. '"'
         first = false
     end
-    parts[#parts+1] = "\\) -print"
+    parts[#parts + 1] = "\\) -print"
     return table_concat(parts, " ")
 end
 

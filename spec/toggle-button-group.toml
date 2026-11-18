@@ -1,0 +1,66 @@
+[meta]
+component = "ToggleButtonGroup"
+source_url = "https://react-spectrum.adobe.com/ToggleButtonGroup"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "s"
+property = "gap"
+token = "spacing-75"
+value = "4px"
+
+[[dimensions]]
+size = "m"
+property = "gap"
+token = "spacing-100"
+value = "8px"
+
+[[dimensions]]
+size = "l"
+property = "gap"
+token = "spacing-100"
+value = "8px"
+
+[[dimensions]]
+size = "xl"
+property = "gap"
+token = "spacing-100"
+value = "8px"
+
+[[dimensions]]
+size = "*"
+property = "gap-compact"
+token = ""
+value = "0px"
+
+[[dimensions]]
+size = "*"
+property = "border-radius-compact"
+token = "corner-radius-100"
+value = "4px"
+
+[[behaviors]]
+name = "default_selects_single_replaces"
+initial = { items = "4" }
+sequence = ["Select(0)", "Select(2)"]
+expected = ["selected=2"]
+
+[[behaviors]]
+name = "explicit_multiple_toggles"
+initial = { items = "4", selects = "multiple" }
+sequence = ["Select(0)", "Select(2)"]
+expected = ["selected=0,2"]
+
+[[appearance]]
+name = "toggle_button_group_m"
+size = "m"
+min_nodes = 5
+texts = ["One", "Two", "Three"]
+max_diff = 0.001
+
+[accessibility]
+role = "RadioGroup"
+focusable = true

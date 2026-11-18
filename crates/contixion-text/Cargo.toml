@@ -16,6 +16,7 @@ harfrust.workspace = true
 swash.workspace = true
 unicode-bidi.workspace = true
 unicode-linebreak.workspace = true
+unicode-segmentation.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

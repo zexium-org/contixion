@@ -28,6 +28,14 @@ pub struct FontId {
     index: u32,
 }
 
+impl FontId {
+    /// フォントデータを持たないテスト用の識別子。
+    #[cfg(test)]
+    pub(crate) const fn synthetic() -> Self {
+        Self { blob: 0, index: 0 }
+    }
+}
+
 struct Face {
     blob: Blob<u8>,
     index: u32,

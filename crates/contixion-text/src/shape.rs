@@ -45,6 +45,8 @@ pub struct ShapedGlyph {
     pub advance: f32,
     /// 元文字列内のバイト位置。
     pub cluster: u32,
+    /// 右から左のランに属する。
+    pub rtl: bool,
 }
 
 /// 視覚順 (左から右) のグリフ列。
@@ -260,6 +262,7 @@ impl Shaper {
                     y: -i32_f32(pos.y_offset) * scale,
                     advance,
                     cluster: usize_u32(item.range.start + info.cluster as usize),
+                    rtl: item.rtl,
                 });
                 pen += advance;
             }

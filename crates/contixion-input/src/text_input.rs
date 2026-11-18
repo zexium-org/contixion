@@ -1,6 +1,9 @@
 //! 1 行テキスト入力の State・Action・Reducer。IME のプリエディットを含む。
 //!
 //! 位置はすべて UTF-8 のバイト位置。カーソル移動と削除は書記素クラスタ単位。
+//!
+//! 複数行は改行文字 (`\n`) を含む 1 つの文字列で表す。行の折り返しと、行ごとの位置の変換は描画側 (ホスト) が
+//! `contixion-text` の `LineMap` で行い、結果の添字を `SetCursor` と `MoveVertical` で送る。
 
 use std::ops::Range;
 
@@ -27,6 +30,9 @@ pub struct TextInputState {
     pub ime_enabled: bool,
     /// 点滅の消灯中は `true`。
     pub caret_hidden: bool,
+    /// 上下移動の目標の x。単位は 1 論理 px の 1/64 (`GOAL_X_PER_PX`)。
+    /// `MoveVertical` が設定し、他のカーソル移動・編集・全選択が `None` に戻す。
+    pub goal_x: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,14 +40,55 @@ pub enum TextInputAction {
     Insert(String),
     DeleteBackward,
     DeleteForward,
-    MoveLeft { extend: bool },
-    MoveRight { extend: bool },
-    MoveHome { extend: bool },
-    MoveEnd { extend: bool },
+    MoveLeft {
+        extend: bool,
+    },
+    MoveRight {
+        extend: bool,
+    },
+    MoveHome {
+        extend: bool,
+    },
+    MoveEnd {
+        extend: bool,
+    },
     SelectAll,
-    SetCursor { index: usize, extend: bool },
+    SetCursor {
+        index: usize,
+        extend: bool,
+    },
+    /// 上下の行へ動かす。`index` は移動先の添字、`goal_x` は移動後も保つ目標の x (`GOAL_X_PER_PX` 単位)。
+    MoveVertical {
+        index: usize,
+        extend: bool,
+        goal_x: u32,
+    },
     Ime(ImeEvent),
     SetCaretHidden(bool),
+}
+
+/// `TextInputState::goal_x` の単位。1 論理 px あたりの値。
+const GOAL_X_PER_PX: f32 = 64.0;
+
+/// 論理 px を `goal_x` の単位へ変換する。四捨五入し、負値と非数は 0、範囲外は `u32::MAX` に飽和する。
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "`as` の float から整数への変換は飽和し、負値と NaN は 0 になる"
+)]
+pub fn goal_from_px(px: f32) -> u32 {
+    (px * GOAL_X_PER_PX).round() as u32
+}
+
+/// `goal_x` を論理 px へ変換する。`goal` は 2^24 以下 (論理 px で 262,144 以下) を前提とする。
+#[must_use]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "引数は 2^24 以下で f32 が厳密に表せる"
+)]
+pub const fn px_from_goal(goal: u32) -> f32 {
+    goal as f32 / GOAL_X_PER_PX
 }
 
 /// 描画用の文字列。プリエディットは選択範囲を置き換えて挿入する。
@@ -132,6 +179,7 @@ impl TextInputState {
     }
 
     const fn move_to(&mut self, index: usize, extend: bool) {
+        self.goal_x = None;
         self.cursor = index;
         if !extend {
             self.anchor = index;
@@ -143,6 +191,7 @@ impl TextInputState {
         self.text.replace_range(range.clone(), replacement);
         self.cursor = range.start + replacement.len();
         self.anchor = self.cursor;
+        self.goal_x = None;
     }
 
     fn apply_ime(&mut self, event: ImeEvent) {
@@ -168,7 +217,7 @@ impl TextInputState {
     fn apply(&mut self, action: TextInputAction) {
         use TextInputAction::{
             DeleteBackward, DeleteForward, Ime, Insert, MoveEnd, MoveHome, MoveLeft, MoveRight,
-            SelectAll, SetCaretHidden, SetCursor,
+            MoveVertical, SelectAll, SetCaretHidden, SetCursor,
         };
         let collapsed = self.is_collapsed();
         let selection = self.selection();
@@ -210,9 +259,18 @@ impl TextInputState {
             SelectAll => {
                 self.anchor = 0;
                 self.cursor = self.text.len();
+                self.goal_x = None;
             }
             SetCursor { index, extend } => {
                 self.move_to(boundary_at_or_before(&self.text, index), extend);
+            }
+            MoveVertical {
+                index,
+                extend,
+                goal_x,
+            } => {
+                self.move_to(boundary_at_or_before(&self.text, index), extend);
+                self.goal_x = Some(goal_x);
             }
         }
     }
@@ -250,8 +308,11 @@ fn next_boundary(text: &str, index: usize) -> usize {
 }
 
 /// 入力を Action へ変換する。`ImeEvent` はそのまま、`Key`・`Text` は編集操作へ。
+///
+/// `multiline` のとき Enter (Ctrl・Command なし) は改行の挿入。ArrowUp・ArrowDown と、行内の Home・End は
+/// 行の折り返しを知るホストが `LineMap` で添字へ変換して送るため、ここでは `None` (Home・End は本文全体の端)。
 #[must_use]
-pub fn action_for(input: &Input) -> Option<TextInputAction> {
+pub fn action_for(input: &Input, multiline: bool) -> Option<TextInputAction> {
     use TextInputAction::{
         DeleteBackward, DeleteForward, Ime, Insert, MoveEnd, MoveHome, MoveLeft, MoveRight,
         SelectAll,
@@ -268,6 +329,7 @@ pub fn action_for(input: &Input) -> Option<TextInputAction> {
                 Key::End => Some(MoveEnd { extend }),
                 Key::Backspace => Some(DeleteBackward),
                 Key::Delete => Some(DeleteForward),
+                Key::Enter if multiline && !modifiers.command() => Some(Insert("\n".into())),
                 Key::Character('a') if modifiers.command() => Some(SelectAll),
                 _ => None,
             }
@@ -322,6 +384,18 @@ mod tests {
 
     fn caret(state: &TextInputState) -> (usize, usize) {
         (state.anchor, state.cursor)
+    }
+
+    fn vertical(index: usize, extend: bool, goal_x: u32) -> TextInputAction {
+        TextInputAction::MoveVertical {
+            index,
+            extend,
+            goal_x,
+        }
+    }
+
+    fn at(index: usize, extend: bool) -> TextInputAction {
+        TextInputAction::SetCursor { index, extend }
     }
 
     #[test]
@@ -534,6 +608,7 @@ mod tests {
                 index: 0,
                 extend: false,
             },
+            vertical(0, false, 64),
         ] {
             let mut state = base.clone();
             TextInput.reduce(&mut state, action.clone());
@@ -676,7 +751,7 @@ mod tests {
             (Input::Focus(true), None),
         ];
         for (input, expected) in table {
-            assert_eq!(action_for(&input), expected, "{input:?}");
+            assert_eq!(action_for(&input, false), expected, "{input:?}");
         }
     }
 
@@ -707,9 +782,128 @@ mod tests {
                 modifiers: Modifiers::default(),
             },
         ];
-        let state = run(inputs.iter().filter_map(action_for));
+        let state = run(inputs.iter().filter_map(|input| action_for(input, false)));
         assert_eq!(state.text, "a日");
         assert_eq!(state.preedit, None);
         assert!(state.ime_enabled);
+    }
+
+    #[test]
+    fn move_vertical_moves_the_cursor_and_stores_the_goal() {
+        let state = run([insert("ab\ncd"), vertical(1, false, 640)]);
+        assert_eq!(caret(&state), (1, 1));
+        assert_eq!(state.goal_x, Some(640));
+    }
+
+    #[test]
+    fn move_vertical_extends_from_the_anchor() {
+        let state = run([insert("ab\ncd"), at(1, false), vertical(4, true, 64)]);
+        assert_eq!(caret(&state), (1, 4));
+        assert_eq!(state.goal_x, Some(64));
+    }
+
+    #[test]
+    fn move_vertical_snaps_to_a_grapheme_boundary_and_clamps() {
+        let state = run([insert("a🇯🇵\nb"), vertical(3, false, 0)]);
+        assert_eq!(caret(&state), (1, 1));
+        let state = run([insert("ab"), vertical(99, false, 0)]);
+        assert_eq!(caret(&state), (2, 2));
+    }
+
+    #[test]
+    fn move_vertical_twice_keeps_the_latest_goal() {
+        let state = run([
+            insert("a\nb\nc"),
+            vertical(2, false, 100),
+            vertical(4, false, 100),
+        ]);
+        assert_eq!((caret(&state), state.goal_x), ((4, 4), Some(100)));
+    }
+
+    #[test]
+    fn other_cursor_changes_clear_the_goal() {
+        let actions = [
+            insert("x"),
+            TextInputAction::DeleteBackward,
+            TextInputAction::DeleteForward,
+            TextInputAction::MoveLeft { extend: false },
+            TextInputAction::MoveRight { extend: true },
+            TextInputAction::MoveHome { extend: false },
+            TextInputAction::MoveEnd { extend: false },
+            TextInputAction::SelectAll,
+            at(0, false),
+            commit("あ"),
+        ];
+        for action in actions {
+            let mut state = run([insert("abc\ndef"), vertical(1, false, 64)]);
+            assert_eq!(state.goal_x, Some(64));
+            TextInput.reduce(&mut state, action.clone());
+            assert_eq!(state.goal_x, None, "{action:?}");
+        }
+    }
+
+    #[test]
+    fn blink_and_preedit_keep_the_goal() {
+        let mut state = run([insert("abc"), vertical(1, false, 64)]);
+        for action in [
+            TextInputAction::SetCaretHidden(true),
+            TextInputAction::Ime(ImeEvent::Enabled),
+            preedit("あ", None),
+        ] {
+            TextInput.reduce(&mut state, action);
+        }
+        assert_eq!(state.goal_x, Some(64));
+    }
+
+    #[test]
+    fn goal_conversion_table() {
+        for (px, goal) in [
+            (0.0, 0),
+            (10.5, 672),
+            (0.01, 1),
+            (-3.0, 0),
+            (f32::NAN, 0),
+            (f32::INFINITY, u32::MAX),
+        ] {
+            assert_eq!(goal_from_px(px), goal, "{px}");
+        }
+        assert!((px_from_goal(672) - 10.5).abs() < f32::EPSILON);
+        assert!(px_from_goal(0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn action_for_multiline_table() {
+        let none = Modifiers::default();
+        let shift = Modifiers {
+            shift: true,
+            ..none
+        };
+        let command = if cfg!(target_os = "macos") {
+            Modifiers { logo: true, ..none }
+        } else {
+            Modifiers { ctrl: true, ..none }
+        };
+        let key = |key, modifiers| Input::Key { key, modifiers };
+        let table = [
+            (key(Key::Enter, none), true, Some(insert("\n"))),
+            (key(Key::Enter, shift), true, Some(insert("\n"))),
+            (key(Key::Enter, command), true, None),
+            (key(Key::Enter, none), false, None),
+            (key(Key::ArrowUp, none), true, None),
+            (key(Key::ArrowDown, shift), true, None),
+            (
+                key(Key::Home, none),
+                true,
+                Some(TextInputAction::MoveHome { extend: false }),
+            ),
+            (Input::Text("あ".into()), true, Some(insert("あ"))),
+        ];
+        for (input, multiline, expected) in table {
+            assert_eq!(
+                action_for(&input, multiline),
+                expected,
+                "{input:?} {multiline}"
+            );
+        }
     }
 }

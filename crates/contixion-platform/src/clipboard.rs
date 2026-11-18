@@ -54,11 +54,13 @@ pub const fn clipboard_command(input: &Input) -> Option<ClipboardCommand> {
     }
 }
 
-/// 1 行入力へ貼り付ける文字列。改行を空白へ、他の制御文字を削除する。
+/// 貼り付ける文字列。`multiline` なら `\n` を保ち `\r` を削除し、そうでなければ改行を空白へ置く。他の制御文字は削除する。
 #[must_use]
-fn sanitize_paste(text: &str) -> String {
+fn sanitize_paste(text: &str, multiline: bool) -> String {
     text.chars()
         .filter_map(|c| match c {
+            '\n' if multiline => Some('\n'),
+            '\r' if multiline => None,
             '\r' | '\n' => Some(' '),
             c if c.is_control() => None,
             c => Some(c),
@@ -72,6 +74,7 @@ pub fn run_command(
     command: ClipboardCommand,
     state: &TextInputState,
     clipboard: &mut impl ClipboardBackend,
+    multiline: bool,
 ) -> Vec<TextInputAction> {
     if state.preedit.is_some() {
         return Vec::new();
@@ -93,7 +96,7 @@ pub fn run_command(
         }
         ClipboardCommand::Paste => clipboard
             .get()
-            .map(|text| sanitize_paste(&text))
+            .map(|text| sanitize_paste(&text, multiline))
             .filter(|text| !text.is_empty())
             .map(TextInputAction::Insert)
             .into_iter()
@@ -178,7 +181,7 @@ mod tests {
     fn copy_writes_the_selection_and_keeps_the_text() {
         let mut state = selected("a日b", 1, 4);
         let mut clipboard = Memory::default();
-        let actions = run_command(ClipboardCommand::Copy, &state, &mut clipboard);
+        let actions = run_command(ClipboardCommand::Copy, &state, &mut clipboard, false);
         apply(&mut state, actions);
         assert_eq!(clipboard.0.as_deref(), Some("日"));
         assert_eq!(state.text, "a日b");
@@ -188,7 +191,7 @@ mod tests {
     fn copy_without_selection_keeps_the_clipboard() {
         let state = selected("ab", 1, 1);
         let mut clipboard = Memory(Some("old".into()));
-        run_command(ClipboardCommand::Copy, &state, &mut clipboard);
+        run_command(ClipboardCommand::Copy, &state, &mut clipboard, false);
         assert_eq!(clipboard.0.as_deref(), Some("old"));
     }
 
@@ -196,7 +199,7 @@ mod tests {
     fn cut_writes_the_selection_and_deletes_it() {
         let mut state = selected("a日b", 1, 4);
         let mut clipboard = Memory::default();
-        let actions = run_command(ClipboardCommand::Cut, &state, &mut clipboard);
+        let actions = run_command(ClipboardCommand::Cut, &state, &mut clipboard, false);
         apply(&mut state, actions);
         assert_eq!(clipboard.0.as_deref(), Some("日"));
         assert_eq!(state.text, "ab");
@@ -207,7 +210,7 @@ mod tests {
     fn cut_without_selection_changes_nothing() {
         let mut state = selected("ab", 2, 2);
         let mut clipboard = Memory::default();
-        let actions = run_command(ClipboardCommand::Cut, &state, &mut clipboard);
+        let actions = run_command(ClipboardCommand::Cut, &state, &mut clipboard, false);
         apply(&mut state, actions);
         assert_eq!(state.text, "ab");
         assert_eq!(clipboard.0, None);
@@ -217,10 +220,19 @@ mod tests {
     fn paste_replaces_the_selection_with_sanitized_text() {
         let mut state = selected("abcd", 1, 3);
         let mut clipboard = Memory(Some("x\r\ny\u{7}z".into()));
-        let actions = run_command(ClipboardCommand::Paste, &state, &mut clipboard);
+        let actions = run_command(ClipboardCommand::Paste, &state, &mut clipboard, false);
         apply(&mut state, actions);
         assert_eq!(state.text, "ax  yzd");
         assert_eq!((state.anchor, state.cursor), (6, 6));
+    }
+
+    #[test]
+    fn multiline_paste_keeps_line_feeds_and_drops_carriage_returns() {
+        let mut state = selected("", 0, 0);
+        let mut clipboard = Memory(Some("x\r\ny\u{7}z".into()));
+        let actions = run_command(ClipboardCommand::Paste, &state, &mut clipboard, true);
+        apply(&mut state, actions);
+        assert_eq!(state.text, "x\nyz");
     }
 
     #[test]
@@ -228,11 +240,16 @@ mod tests {
         let state = selected("ab", 0, 2);
         let mut clipboard = Memory(Some("\u{7}".into()));
         assert_eq!(
-            run_command(ClipboardCommand::Paste, &state, &mut clipboard),
+            run_command(ClipboardCommand::Paste, &state, &mut clipboard, false),
             Vec::new()
         );
         assert_eq!(
-            run_command(ClipboardCommand::Paste, &state, &mut Memory::default()),
+            run_command(
+                ClipboardCommand::Paste,
+                &state,
+                &mut Memory::default(),
+                false
+            ),
             Vec::new()
         );
     }
@@ -250,7 +267,10 @@ mod tests {
             ClipboardCommand::Cut,
             ClipboardCommand::Paste,
         ] {
-            assert_eq!(run_command(command, &state, &mut clipboard), Vec::new());
+            assert_eq!(
+                run_command(command, &state, &mut clipboard, false),
+                Vec::new()
+            );
         }
         assert_eq!(clipboard.0.as_deref(), Some("v"));
     }

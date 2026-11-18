@@ -10,9 +10,10 @@ use contixion::platform::accesskit::{
 use contixion::platform::blink::{caret_visible, until_toggle};
 use contixion::platform::{
     Handler, ImeEvent, Input, Key, PointerButton, SystemClipboard, TextInputAction, TextInputState,
-    Waker, Window, WindowConfig, action_for, clipboard_command, run, run_command,
+    Waker, Window, WindowConfig, action_for, clipboard_command, goal_from_px, px_from_goal, run,
+    run_command,
 };
-use contixion::text::{FontSystem, Scene, Shaper, TextStyle};
+use contixion::text::{FontSystem, LineMap, Scene, Shaper, TextStyle, Vertical};
 use contixion::tokens::{Scale, Theme};
 use contixion::widgets::host::{PointerCapture, Target, hit_test};
 use contixion::widgets::view::{self, Built, Measure};
@@ -40,6 +41,7 @@ use contixion::widgets::{
 };
 use std::cell::RefCell;
 use std::f32::consts::TAU;
+use std::ops::Range;
 use std::time::Instant;
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -99,6 +101,7 @@ enum Slot {
     ProgressBar,
     ProgressCircle,
     TextField,
+    TextArea,
     Checkbox,
     Radio,
     Switch,
@@ -139,13 +142,21 @@ enum Slot {
 impl Slot {
     /// IME を有効にする文字入力欄。数値・色コードは ASCII のみのため IME を使わない。
     const fn has_ime(self) -> bool {
-        matches!(self, Self::TextField | Self::Search | Self::Combobox)
+        matches!(
+            self,
+            Self::TextField | Self::TextArea | Self::Search | Self::Combobox
+        )
     }
 
     const fn is_text(self) -> bool {
         matches!(
             self,
-            Self::TextField | Self::Search | Self::NumberField | Self::Combobox | Self::ColorField
+            Self::TextField
+                | Self::TextArea
+                | Self::Search
+                | Self::NumberField
+                | Self::Combobox
+                | Self::ColorField
         )
     }
 
@@ -332,6 +343,16 @@ struct GalleryApp {
     progress_circle: ProgressCircleState,
 
     text_field: TextFieldState,
+    text_area: TextFieldState,
+    /// フォーカス中の文字入力欄のスクロール。単一行は横、複数行は縦。
+    edit_scroll: ScrollViewState,
+    /// 直前に `ScrollIntoView` したキャレットの矩形 (内容座標)。変わったときだけ再び表示する。
+    edit_caret: Option<[f32; 4]>,
+    /// `text_area` の折り返し (物理 px)。
+    area_map: Option<LineMap>,
+    /// `area_map` の各行の描画範囲。
+    area_lines: Vec<Range<usize>>,
+    area_width: f32,
     checkbox: CheckboxState,
     radio: RadioState,
     switch: SwitchState,
@@ -392,6 +413,13 @@ impl GalleryApp {
         app.picker.selected_value = Some(PICKER_OPTIONS[0].into());
         app.combobox = ComboboxState::with_value("Spectrum");
         app.search.placeholder = "Search widgets...".into();
+        app.text_area = TextFieldState {
+            multiline: true,
+            placeholder: "Notes".into(),
+            ..TextFieldState::new(
+                "日本語の折り返しを確認する長い文章です。変換中の文字も行内に表示されます。\nSecond line with English words that wrap at word boundaries.\n\nالسطر الرابع",
+            )
+        };
         app.avatar.alt_text = "Adobe Spectrum".into();
         app.accordion.open_indexes = vec![0];
         app.sidenav.selected_index = Some(0);
@@ -420,42 +448,54 @@ impl GalleryApp {
         );
     }
 
+    fn sample_accordion() -> AccordionState {
+        let mut state = AccordionState::new();
+        state.items.push(AccordionItem::new("Section 1", "Content"));
+        state.items.push(AccordionItem::new("Section 2", "Content"));
+        state
+    }
+
+    fn sample_breadcrumbs() -> BreadcrumbsState {
+        let mut state = BreadcrumbsState::new();
+        state.items.push(BreadcrumbItem::new("Home"));
+        state.items.push(BreadcrumbItem::new("Components"));
+        state
+    }
+
+    fn sample_sidenav() -> SidenavState {
+        let mut state = SidenavState::new();
+        state.items.push(SidenavItem::new("Dashboard", "dash"));
+        state.items.push(SidenavItem::new("Settings", "set"));
+        state
+    }
+
+    fn sample_tabs() -> TabsState {
+        let mut state = TabsState::new();
+        state.items.push(TabItem::new("Tab 1"));
+        state.items.push(TabItem::new("Tab 2"));
+        state
+    }
+
+    fn sample_top_nav() -> TopNavState {
+        let mut state = TopNavState::new();
+        state.items.push(TopNavItem::new("Home"));
+        state.items.push(TopNavItem::new("Docs"));
+        state
+    }
+
+    fn sample_swatch_group() -> SwatchGroupState {
+        let mut state = SwatchGroupState::new();
+        for (label, rgba) in [
+            ("#e00", [0.9, 0.1, 0.1, 1.0]),
+            ("#0b0", [0.1, 0.7, 0.1, 1.0]),
+            ("#00e", [0.1, 0.1, 0.9, 1.0]),
+        ] {
+            state.items.push(SwatchGroupItem::new(label, rgba));
+        }
+        state
+    }
+
     fn build(fonts: FontSystem) -> Self {
-        let mut accordion = AccordionState::new();
-        accordion
-            .items
-            .push(AccordionItem::new("Section 1", "Content"));
-        accordion
-            .items
-            .push(AccordionItem::new("Section 2", "Content"));
-
-        let mut breadcrumbs = BreadcrumbsState::new();
-        breadcrumbs.items.push(BreadcrumbItem::new("Home"));
-        breadcrumbs.items.push(BreadcrumbItem::new("Components"));
-
-        let mut sidenav = SidenavState::new();
-        sidenav.items.push(SidenavItem::new("Dashboard", "dash"));
-        sidenav.items.push(SidenavItem::new("Settings", "set"));
-
-        let mut tabs = TabsState::new();
-        tabs.items.push(TabItem::new("Tab 1"));
-        tabs.items.push(TabItem::new("Tab 2"));
-
-        let mut top_nav = TopNavState::new();
-        top_nav.items.push(TopNavItem::new("Home"));
-        top_nav.items.push(TopNavItem::new("Docs"));
-
-        let mut swatch_group = SwatchGroupState::new();
-        swatch_group
-            .items
-            .push(SwatchGroupItem::new("#e00", [0.9, 0.1, 0.1, 1.0]));
-        swatch_group
-            .items
-            .push(SwatchGroupItem::new("#0b0", [0.1, 0.7, 0.1, 1.0]));
-        swatch_group
-            .items
-            .push(SwatchGroupItem::new("#00e", [0.1, 0.1, 0.9, 1.0]));
-
         Self {
             stage: Stage::W1,
             theme: Theme::Light,
@@ -496,6 +536,12 @@ impl GalleryApp {
             progress_circle: ProgressCircleState::new().with_value(0.4),
 
             text_field: TextFieldState::new("Contixion UI"),
+            text_area: TextFieldState::default(),
+            edit_scroll: ScrollViewState::default(),
+            edit_caret: None,
+            area_map: None,
+            area_lines: Vec::new(),
+            area_width: 300.0,
             checkbox: CheckboxState::new("Enable Notifications"),
             radio: RadioState::new("Option Selected"),
             switch: SwitchState::new("Dark Mode"),
@@ -515,22 +561,22 @@ impl GalleryApp {
             toast: ToastState::new("Action saved successfully!"),
             tray: TrayState::new(),
 
-            accordion,
+            accordion: Self::sample_accordion(),
             avatar: AvatarState::new(),
-            breadcrumbs,
+            breadcrumbs: Self::sample_breadcrumbs(),
             card: CardState::new("Project Card"),
-            sidenav,
+            sidenav: Self::sample_sidenav(),
             split_view: SplitViewState::new(),
             table: TableState::new(10),
-            tabs,
-            top_nav,
+            tabs: Self::sample_tabs(),
+            top_nav: Self::sample_top_nav(),
 
             color_area: ColorAreaState::new(),
             color_slider: ColorSliderState::new(),
             color_wheel: ColorWheelState::new(),
             color_field: ColorFieldState::new(),
             swatch: SwatchState::new([0.2, 0.5, 0.9, 1.0]),
-            swatch_group,
+            swatch_group: Self::sample_swatch_group(),
         }
     }
 
@@ -641,6 +687,7 @@ impl GalleryApp {
                     .fill(card_bg)
                     .border(1.0, card_border)
                     .radius(8.0);
+                let widget = self.scrolled(slot, widget);
                 let widget = if slot.on_card() {
                     card = card.target(tag(slot, None));
                     entries.push(Entry { slot, item: None });
@@ -701,6 +748,7 @@ impl GalleryApp {
 
         let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
         let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
+        self.update_area(card_w);
         let (content, mut entries) = self.cards(columns, card_w);
 
         let footer = Self::footer(lw, lh, footer_bg, sub);
@@ -724,7 +772,6 @@ impl GalleryApp {
                 .map_or([0.0, run.size * 1.3], |l| [l.width, l.ascent + l.descent])
         };
         let measure: Measure<'_> = &measure;
-        // `Measured` で状態が変わった場合に限り、1 回だけ再レイアウトする。
         let mut relayout = true;
         let (
             Built {
@@ -784,7 +831,11 @@ impl GalleryApp {
     fn frame(&mut self, window: &Window) {
         self.blink();
         let size = window.size();
-        if self.compose(size, f64_f32(window.scale_factor())).is_none() {
+        let sf = f64_f32(window.scale_factor());
+        if self.compose(size, sf).is_none() {
+            return;
+        }
+        if self.fit_edit_scroll() && self.compose(size, sf).is_none() {
             return;
         }
         self.place_ime(window);
@@ -889,6 +940,14 @@ impl GalleryApp {
                 "TextInput",
                 format!("Text: {}", self.text_field.input.text),
                 self.text_field.view(self.theme, self.scale),
+            ),
+            (
+                Slot::TextArea,
+                "MultilineTextInput",
+                format!("Lines: {}", self.area_lines.len()),
+                self.text_area
+                    .view_with_lines(self.theme, self.scale, &self.area_lines)
+                    .width(self.area_width),
             ),
             (
                 Slot::Checkbox,
@@ -1238,6 +1297,11 @@ impl GalleryApp {
             TextFieldAction::Hover(on(Slot::TextField))
         );
         send!(
+            TextField,
+            self.text_area,
+            TextFieldAction::Hover(on(Slot::TextArea))
+        );
+        send!(
             Checkbox,
             self.checkbox,
             CheckboxAction::Hover(on(Slot::Checkbox))
@@ -1265,7 +1329,17 @@ impl GalleryApp {
         } else if slot.has_ime() {
             self.send_text(slot, TextInputAction::Ime(ImeEvent::Disabled));
         }
+        if on && slot.is_text() {
+            let axes = if slot == Slot::TextArea {
+                ScrollAxes::Vertical
+            } else {
+                ScrollAxes::Horizontal
+            };
+            self.edit_scroll = ScrollViewState::new(axes);
+            self.edit_caret = None;
+        }
         match slot {
+            Slot::TextArea => send!(TextField, self.text_area, TextFieldAction::Focus(on)),
             Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Focus(on)),
             Slot::Search => send!(Search, self.search, SearchAction::Focus(on)),
             Slot::NumberField => {
@@ -1301,6 +1375,7 @@ impl GalleryApp {
     const fn text_input(&self, slot: Slot) -> Option<&TextInputState> {
         match slot {
             Slot::TextField => Some(&self.text_field.input),
+            Slot::TextArea => Some(&self.text_area.input),
             Slot::Search => Some(&self.search.input),
             Slot::Combobox => Some(&self.combobox.input),
             Slot::NumberField => Some(&self.number_field.input),
@@ -1312,6 +1387,7 @@ impl GalleryApp {
     fn send_text(&mut self, slot: Slot, action: TextInputAction) {
         match slot {
             Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Input(action)),
+            Slot::TextArea => send!(TextField, self.text_area, TextFieldAction::Input(action)),
             Slot::Search => send!(Search, self.search, SearchAction::Input(action)),
             Slot::Combobox => send!(Combobox, self.combobox, ComboboxAction::Input(action)),
             Slot::NumberField => {
@@ -1342,6 +1418,10 @@ impl GalleryApp {
     fn text_nodes(&self, slot: Slot) -> Option<(usize, Option<usize>)> {
         match slot {
             Slot::TextField => Some((TextFieldState::text_node(), self.text_field.caret_node())),
+            Slot::TextArea => Some((
+                TextFieldState::text_node(),
+                self.text_area.caret_node_in(&self.area_lines),
+            )),
             Slot::Search => Some((SearchState::text_node(), self.search.caret_node())),
             Slot::Combobox => Some((ComboboxState::text_node(), self.combobox.caret_node())),
             Slot::NumberField => Some((
@@ -1374,7 +1454,12 @@ impl GalleryApp {
             return;
         }
         let text = input.text.clone();
-        let Some(origin) = self.layout.rects.get(hit.widget + text_node).map(|r| r.x) else {
+        let Some(origin) = self
+            .layout
+            .rects
+            .get(hit.widget + text_node + 1)
+            .map(|r| r.x)
+        else {
             return;
         };
         let style = TextStyle {
@@ -1406,6 +1491,148 @@ impl GalleryApp {
                 extend,
             },
         );
+    }
+
+    /// `[x, y]` (物理 px) の行と、行内で最も近い書記素境界へカーソルを移す。変換中は動かさない。
+    fn place_caret_area(&mut self, hit: Hit, [x, y]: [f32; 2], extend: bool) {
+        if self.text_area.input.preedit.is_some() {
+            return;
+        }
+        let Some(map) = &self.area_map else {
+            return;
+        };
+        let rows: Vec<LayoutRect> = (0..map.count())
+            .filter_map(|line| {
+                let node = self.text_area.line_node(&self.area_lines, line)?;
+                self.layout.rects.get(hit.widget + node).copied()
+            })
+            .collect();
+        let Some(line) = rows
+            .iter()
+            .position(|r| y < r.y + r.height)
+            .or_else(|| rows.len().checked_sub(1))
+        else {
+            return;
+        };
+        let Some(row) = rows.get(line) else {
+            return;
+        };
+        let index = map.index_at(line, x - row.x);
+        self.send_text(Slot::TextArea, TextInputAction::SetCursor { index, extend });
+    }
+
+    /// 複数行入力の `ArrowUp` / `ArrowDown` / `Home` / `End`。`LineMap` で添字へ変換して送る。変換中と対象外のキーは `false`。
+    fn area_key(&mut self, input: &Input) -> bool {
+        let Input::Key { key, modifiers } = input else {
+            return false;
+        };
+        let state = &self.text_area.input;
+        let (Some(map), None) = (&self.area_map, &state.preedit) else {
+            return false;
+        };
+        let extend = modifiers.shift;
+        let line = map.line_of(state.cursor);
+        let action = match key {
+            Key::ArrowUp | Key::ArrowDown => {
+                let direction = if *key == Key::ArrowUp {
+                    Vertical::Up
+                } else {
+                    Vertical::Down
+                };
+                let goal = state.goal_x.map(|g| px_from_goal(g) * self.dpi);
+                let (index, x) = map.vertical(state.cursor, goal, direction);
+                TextInputAction::MoveVertical {
+                    index,
+                    extend,
+                    goal_x: goal_from_px(x / self.dpi),
+                }
+            }
+            Key::Home if !modifiers.command() => TextInputAction::SetCursor {
+                index: map.line_start(line),
+                extend,
+            },
+            Key::End if !modifiers.command() => TextInputAction::SetCursor {
+                index: map.line_end(line),
+                extend,
+            },
+            _ => return false,
+        };
+        self.send_text(Slot::TextArea, action);
+        true
+    }
+
+    /// フォーカス中の欄のスクロール量を、キャレットが見えるように更新する。変わったら `true`。
+    fn fit_edit_scroll(&mut self) -> bool {
+        let Some(slot) = self.focus.filter(|slot| slot.is_text()) else {
+            return false;
+        };
+        let (Some(widget), Some((text_node, caret_node))) =
+            (self.node_of(slot, None), self.text_nodes(slot))
+        else {
+            return false;
+        };
+        let rect = |node: usize| self.layout.rects.get(widget + node).copied();
+        let (Some(view), Some(content)) = (rect(text_node), rect(text_node + 1)) else {
+            return false;
+        };
+        let caret = caret_node.and_then(rect);
+        let sf = self.dpi;
+        let before = self.edit_scroll.clone();
+        let reveal = caret.map(|c| {
+            let (x, y) = ((c.x - content.x) / sf, (c.y - content.y) / sf);
+            [x, y, x + c.width / sf, y + c.height / sf]
+        });
+        let content_size = [
+            reveal.map_or(0.0, |r| r[2]).max(content.width / sf),
+            content.height / sf,
+        ];
+        send!(
+            ScrollView,
+            self.edit_scroll,
+            ScrollViewAction::Measured {
+                viewport: [view.width / sf, view.height / sf],
+                content: content_size,
+            }
+        );
+        if let Some(rect) = reveal.filter(|r| self.edit_caret != Some(*r)) {
+            self.edit_caret = Some(rect);
+            send!(
+                ScrollView,
+                self.edit_scroll,
+                ScrollViewAction::ScrollIntoView { rect }
+            );
+        }
+        self.edit_scroll != before
+    }
+
+    /// フォーカス中の文字入力欄の根 (`Clip`) へ、スクロール量を設定する。
+    fn scrolled(&self, slot: Slot, mut widget: View) -> View {
+        if self.focus != Some(slot) || !slot.is_text() {
+            return widget;
+        }
+        if let Some((text_node, _)) = self.text_nodes(slot)
+            && let Some(node) = widget.node_mut(text_node)
+        {
+            node.layout.scroll = self.edit_scroll.offset;
+        }
+        widget
+    }
+
+    /// `text_area` を `card_w` (論理 px) のカード内で折り返す。
+    fn update_area(&mut self, card_w: f32) {
+        self.area_width = (card_w - 34.0).max(192.0);
+        let text = self.text_area.input.composition().text;
+        let style = TextStyle {
+            size: view::font(self.text_area.size, self.scale) * self.dpi,
+            weight: 400.0,
+        };
+        let wrap = (self.area_width - 24.0) * self.dpi;
+        self.area_map = LineMap::wrap(&mut self.shaper, &mut self.fonts, &text, &style, wrap).ok();
+        self.area_lines = self.area_map.as_ref().map_or_else(Vec::new, |map| {
+            (0..map.count())
+                .map(|line| map.line_start(line)..map.line_end(line))
+                .collect()
+        });
     }
 
     fn blink(&mut self) {
@@ -1523,6 +1750,7 @@ impl GalleryApp {
             | Slot::SplitView => self.drag(hit, at),
             Slot::Scroll => self.press_scroll(hit, at),
             Slot::TextField
+            | Slot::TextArea
             | Slot::Search
             | Slot::NumberField
             | Slot::Combobox
@@ -1588,6 +1816,7 @@ impl GalleryApp {
         let side = x >= 28.0f32.mul_add(-self.dpi, field.x + field.width);
         match hit.slot {
             Slot::TextField | Slot::ColorField => self.place_caret(hit, x, self.shift),
+            Slot::TextArea => self.place_caret_area(hit, [x, y], self.shift),
             Slot::Search => {
                 if side && !self.search.input.text.is_empty() {
                     send!(Search, self.search, SearchAction::Clear);
@@ -1784,6 +2013,7 @@ impl GalleryApp {
                 self.progress_circle,
                 ProgressCircleAction::SetValue(Some(turn_at(&r, x, y)))
             ),
+            Slot::TextArea => self.place_caret_area(hit, [x, y], true),
             Slot::TextField
             | Slot::Search
             | Slot::Combobox
@@ -1881,13 +2111,22 @@ impl GalleryApp {
 
     /// フォーカス中の文字入力欄が消費した入力なら `true`。Esc と Enter は、変換中でなければフォーカスを外す。
     fn edit(&mut self, window: &Window, input: &Input) -> bool {
+        let area = self.focus == Some(Slot::TextArea);
         if matches!(
             input,
             Input::Key {
-                key: Key::Escape | Key::Enter,
+                key: Key::Escape,
                 ..
             }
-        ) {
+        ) || (!area
+            && matches!(
+                input,
+                Input::Key {
+                    key: Key::Enter,
+                    ..
+                }
+            ))
+        {
             if !self.composing() {
                 self.set_focus(window, None);
             }
@@ -1898,6 +2137,7 @@ impl GalleryApp {
         };
         match slot {
             Slot::TextField
+            | Slot::TextArea
             | Slot::Search
             | Slot::Combobox
             | Slot::NumberField
@@ -1908,17 +2148,23 @@ impl GalleryApp {
     }
 
     fn edit_text_input(&mut self, slot: Slot, input: &Input) {
+        let multiline = slot == Slot::TextArea;
+        if multiline && self.area_key(input) {
+            return;
+        }
         let actions = if let Some(command) = clipboard_command(input) {
             if self.clipboard.is_none() {
                 self.clipboard = SystemClipboard::new();
             }
             let state = self.text_input(slot).cloned();
             match (state, &mut self.clipboard) {
-                (Some(state), Some(clipboard)) => run_command(command, &state, clipboard),
+                (Some(state), Some(clipboard)) => {
+                    run_command(command, &state, clipboard, multiline)
+                }
                 _ => Vec::new(),
             }
         } else {
-            action_for(input).into_iter().collect()
+            action_for(input, multiline).into_iter().collect()
         };
         for action in actions {
             self.send_text(slot, action);
@@ -2048,7 +2294,12 @@ impl Handler for GalleryApp {
             }
             Input::Wheel { dx, dy, .. } => {
                 let action = ScrollViewAction::Wheel { dx, dy };
-                if self.hot == Some(Slot::ScrollView) {
+                let in_area = self.hot == Some(Slot::TextArea)
+                    && self.focus == Some(Slot::TextArea)
+                    && self.edit_scroll.max_offset(ScrollAxis::Vertical) > 0.0;
+                if in_area {
+                    send!(ScrollView, self.edit_scroll, action);
+                } else if self.hot == Some(Slot::ScrollView) {
                     send!(ScrollView, self.demo, action);
                 } else {
                     send!(ScrollView, self.scroll, action);

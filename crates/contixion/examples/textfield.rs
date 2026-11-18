@@ -298,11 +298,11 @@ impl Handler for App {
                 self.clipboard = SystemClipboard::new();
             }
             if let Some(clipboard) = &mut self.clipboard {
-                for action in run_command(command, self.store.state(), clipboard) {
+                for action in run_command(command, self.store.state(), clipboard, false) {
                     self.send(action);
                 }
             }
-        } else if let Some(action) = action_for(&input) {
+        } else if let Some(action) = action_for(&input, false) {
             self.send(action);
         }
     }

@@ -12,10 +12,12 @@
 
 mod fonts;
 mod icon;
+mod lines;
 mod num;
 mod scene;
 mod shape;
 
 pub use fonts::{FontError, FontId, FontSystem};
+pub use lines::{LineMap, Vertical};
 pub use scene::{Atlas, GlyphInstance, Scene, SceneError};
 pub use shape::{ShapedGlyph, ShapedLine, Shaper, TextError, TextStyle};

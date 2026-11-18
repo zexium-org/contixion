@@ -49,6 +49,12 @@ sequence = ["Select(0)", "Select(2)"]
 expected = ["selected=2"]
 
 [[behaviors]]
+name = "single_click_selected_deselects"
+initial = { items = "4" }
+sequence = ["Select(1)", "Select(1)"]
+expected = ["selected="]
+
+[[behaviors]]
 name = "explicit_multiple_toggles"
 initial = { items = "4", selects = "multiple" }
 sequence = ["Select(0)", "Select(2)"]

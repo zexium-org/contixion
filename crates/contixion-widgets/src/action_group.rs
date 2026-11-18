@@ -7,8 +7,8 @@
 //! roving focus: 進行方向のキーで `focused_index` を有効な項目へ移す。端では反対の端へ回る。disabled 項目は飛ばす。
 //! 水平は `ArrowRight` / `ArrowLeft`、`vertical` は `ArrowDown` / `ArrowUp`。`Home` / `End` は最初と最後の有効項目。
 //!
-//! `compact` の外観: 項目間を 0 px にし、両端以外の項目の角丸を 0 にする。`Paint` は単一の角丸値のみを持つため、
-//! 両端項目の内側の角は丸いまま残る。
+//! `compact` の外観: 項目間を 0 px にし、隣接する角の丸めを 0 にする。丸めは先頭項目の先端側と末尾項目の終端側だけに残す
+//! (`Paint` の角丸は [左上, 右上, 右下, 左下] の 4 値)。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -52,10 +52,13 @@ impl ActionGroupState {
         }
     }
 
-    /// `ToggleButtonGroup` (S2)。`selects` の既定は `Single`。
+    /// `ToggleButtonGroup` (S2)。`selects` の既定は `Single` で、選択済みの項目の再押下で解除する
+    /// (S2 の `disallowEmptySelection` の既定は偽)。
     #[must_use]
-    pub const fn toggle_button_group() -> Self {
-        Self::new(SelectionMode::Single)
+    pub fn toggle_button_group() -> Self {
+        let mut group = Self::new(SelectionMode::Single);
+        group.selection = Selection::new(SelectionMode::Single).with_single_deselect(true);
+        group
     }
 
     /// `ActionButtonGroup` (S2)。`selects` の既定は `None`。
@@ -99,6 +102,17 @@ impl ActionGroupState {
             SelectionMode::Single => Role::RadioButton,
             SelectionMode::Multiple => Role::CheckBox,
             SelectionMode::None => Role::Button,
+        }
+    }
+
+    /// `compact` の項目の角丸 [左上, 右上, 右下, 左下]。先頭項目の始端側と末尾項目の終端側だけを丸める。
+    const fn joined_radii(&self, radius: f32, index: usize, last: usize) -> [f32; 4] {
+        let lead = if index == 0 { radius } else { 0.0 };
+        let trail = if index == last { radius } else { 0.0 };
+        if self.vertical {
+            [lead, lead, trail, trail]
+        } else {
+            [lead, trail, trail, lead]
         }
     }
 
@@ -261,12 +275,13 @@ impl ActionGroupState {
             button.selected = self.selection.contains(&index);
             button.focused = self.focused_index == Some(index);
             button.disabled |= self.disabled;
+            let radius = button.corner_radius(scale);
             let mut view = button.view(theme, scale);
             if self.justified {
                 view = view.grow(1.0);
             }
-            if self.compact && !self.quiet && index != 0 && index != last {
-                view = view.radius(0.0);
+            if self.compact && !self.quiet {
+                view = view.radii(self.joined_radii(radius, index, last));
             }
             view
         });

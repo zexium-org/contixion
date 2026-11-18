@@ -18,26 +18,28 @@ use contixion::tokens::{Scale, Theme};
 use contixion::widgets::host::{PointerCapture, Target, hit_test};
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
-    Accordion, AccordionAction, AccordionItem, AccordionState, ActionButton, ActionButtonAction,
-    ActionButtonState, AvatarState, BadgeState, BreadcrumbItem, Breadcrumbs, BreadcrumbsAction,
-    BreadcrumbsState, Button, ButtonAction, ButtonState, Card, CardAction, CardState, Checkbox,
-    CheckboxAction, CheckboxState, ColorArea, ColorAreaAction, ColorAreaState, ColorField,
-    ColorFieldAction, ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState,
-    ColorWheel, ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, Dialog,
-    DialogAction, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
-    Link, LinkAction, LinkState, Menu, MenuAction, MenuItemData, MenuState, NumberField,
-    NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Picker,
-    PickerAction, PickerState, Placed, PlacedIcon, Popover, PopoverAction, PopoverState,
-    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
-    ProgressCircleState, Radio, RadioAction, RadioState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollDir, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction,
-    SearchState, Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider, SliderAction,
-    SliderState, SplitView, SplitViewAction, SplitViewState, StatusLightState, Swatch,
-    SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState, SwatchState,
-    Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TableState, Tabs, TabsAction,
-    TabsState, TextField, TextFieldAction, TextFieldState, TextRun, Toast, ToastAction, ToastState,
-    Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem, TopNavState, Tray,
-    TrayAction, TrayState, View,
+    Accordion, AccordionAction, AccordionItem, AccordionState, ActionBar, ActionBarAction,
+    ActionBarState, ActionButton, ActionButtonAction, ActionButtonState, ActionGroup,
+    ActionGroupAction, ActionGroupState, AvatarState, BadgeState, BreadcrumbItem, Breadcrumbs,
+    BreadcrumbsAction, BreadcrumbsState, Button, ButtonAction, ButtonGroup, ButtonGroupAction,
+    ButtonGroupState, ButtonState, Card, CardAction, CardState, Checkbox, CheckboxAction,
+    CheckboxState, CloseButton, CloseButtonAction, CloseButtonState, ColorArea, ColorAreaAction,
+    ColorAreaState, ColorField, ColorFieldAction, ColorFieldState, ColorSlider, ColorSliderAction,
+    ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, Combobox, ComboboxAction,
+    ComboboxState, Dialog, DialogAction, DialogState, DividerState, FieldLabelState, HelpTextState,
+    IconName, IconState, Link, LinkAction, LinkState, Menu, MenuAction, MenuItemData, MenuState,
+    Modifiers, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
+    OverlayState, Picker, PickerAction, PickerState, Placed, PlacedIcon, Popover, PopoverAction,
+    PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
+    ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState, ScrollAxes,
+    ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView, ScrollViewAction,
+    ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction,
+    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
+    SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
+    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
+    Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
+    TextFieldState, TextRun, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState,
+    TopNav, TopNavAction, TopNavItem, TopNavState, Tray, TrayAction, TrayState, View,
 };
 use std::cell::RefCell;
 use std::f32::consts::TAU;
@@ -63,6 +65,7 @@ enum Stage {
     W4,
     W5,
     M1,
+    M3,
 }
 
 impl Stage {
@@ -73,14 +76,16 @@ impl Stage {
             Self::W3 => Self::W4,
             Self::W4 => Self::W5,
             Self::W5 => Self::M1,
-            Self::M1 => Self::W1,
+            Self::M1 => Self::M3,
+            Self::M3 => Self::W1,
         }
     }
 
     const fn prev(self) -> Self {
         match self {
-            Self::W1 => Self::M1,
+            Self::W1 => Self::M3,
             Self::W2 => Self::W1,
+            Self::M3 => Self::M1,
             Self::W3 => Self::W2,
             Self::W4 => Self::W3,
             Self::W5 => Self::W4,
@@ -137,6 +142,12 @@ enum Slot {
     Scroll,
     ScrollBar,
     ScrollView,
+    ActionGroup,
+    ToggleButtonGroup,
+    ActionButtonGroup,
+    ButtonGroup,
+    ActionBar,
+    CloseButton,
 }
 
 impl Slot {
@@ -157,6 +168,14 @@ impl Slot {
                 | Self::NumberField
                 | Self::Combobox
                 | Self::ColorField
+        )
+    }
+
+    /// roving focus を持つ選択グループ。
+    const fn is_group(self) -> bool {
+        matches!(
+            self,
+            Self::ActionGroup | Self::ToggleButtonGroup | Self::ActionButtonGroup
         )
     }
 
@@ -331,6 +350,15 @@ struct GalleryApp {
     clipboard: Option<SystemClipboard>,
     button_clicks: u32,
     link_clicks: u32,
+    close_clicks: u32,
+    hot_item: Option<usize>,
+    button_group_clicked: Option<usize>,
+    action_group: ActionGroupState,
+    toggle_group: ActionGroupState,
+    action_button_group: ActionGroupState,
+    button_group: ButtonGroupState,
+    action_bar: ActionBarState,
+    close_button: CloseButtonState,
 
     button: ButtonState,
     action_button: ActionButtonState,
@@ -439,6 +467,8 @@ impl GalleryApp {
     fn set_stage(&mut self, window: &Window, stage: Stage) {
         self.set_focus(window, None);
         self.set_hot(None);
+        self.hot_item = None;
+        self.sync_item_hover();
         self.release();
         self.stage = stage;
         send!(
@@ -483,6 +513,28 @@ impl GalleryApp {
         state
     }
 
+    fn sample_group(mut group: ActionGroupState, disable_last: bool) -> ActionGroupState {
+        for (index, label) in ["Edit", "Copy", "Delete"].into_iter().enumerate() {
+            let mut item = ActionButtonState::new().with_label(label);
+            item.disabled = disable_last && index == 2;
+            group = group.with_item(item);
+        }
+        group
+    }
+
+    fn sample_button_group() -> ButtonGroupState {
+        ButtonGroupState::new()
+            .with_item(ButtonState::new("Cancel"))
+            .with_item(ButtonState::new("Save"))
+    }
+
+    fn sample_action_bar() -> ActionBarState {
+        let mut state = ActionBarState::new();
+        state.open = true;
+        state.count = 2;
+        state
+    }
+
     fn sample_swatch_group() -> SwatchGroupState {
         let mut state = SwatchGroupState::new();
         for (label, rgba) in [
@@ -524,6 +576,15 @@ impl GalleryApp {
             clipboard: None,
             button_clicks: 0,
             link_clicks: 0,
+            close_clicks: 0,
+            hot_item: None,
+            button_group_clicked: None,
+            action_group: Self::sample_group(ActionGroupState::new(SelectionMode::Multiple), true),
+            toggle_group: Self::sample_group(ActionGroupState::toggle_button_group(), false),
+            action_button_group: Self::sample_group(ActionGroupState::action_button_group(), false),
+            button_group: Self::sample_button_group(),
+            action_bar: Self::sample_action_bar(),
+            close_button: CloseButtonState::new(),
 
             button: ButtonState::new("Button"),
             action_button: ActionButtonState::new().with_label("Action"),
@@ -590,7 +651,7 @@ impl GalleryApp {
     }
 
     fn header(&self, lw: f32, header_bg: [f32; 4], text: [f32; 4]) -> View {
-        let tab_w = (lw - 40.0) / 6.0;
+        let tab_w = (lw - 40.0) / 7.0;
         let mut header = View::row()
             .size(lw, HEADER_H)
             .pad(20.0, 10.0, 20.0, 10.0)
@@ -602,6 +663,7 @@ impl GalleryApp {
             "W4: ナビゲーション",
             "W5: カラー",
             "M1: スクロール",
+            "M3: 選択",
         ]
         .into_iter()
         .enumerate()
@@ -643,7 +705,12 @@ impl GalleryApp {
             | Slot::Sidenav
             | Slot::Table
             | Slot::TopNav
-            | Slot::SwatchGroup => Some(&mut widget.children),
+            | Slot::SwatchGroup
+            | Slot::ActionGroup
+            | Slot::ToggleButtonGroup
+            | Slot::ActionButtonGroup
+            | Slot::ButtonGroup
+            | Slot::ActionBar => Some(&mut widget.children),
             Slot::Tabs if self.tabs.vertical || self.tabs.quiet => Some(&mut widget.children),
             Slot::Tabs => widget.children.first_mut().map(|list| &mut list.children),
             _ => None,
@@ -857,6 +924,7 @@ impl GalleryApp {
             Stage::W4 => self.stage_w4_items(),
             Stage::W5 => self.stage_w5_items(),
             Stage::M1 => self.stage_m1_items(),
+            Stage::M3 => self.stage_m3_items(),
         }
     }
 
@@ -1182,6 +1250,64 @@ impl GalleryApp {
         ]
     }
 
+    fn stage_m3_items(&self) -> Vec<StageItem> {
+        let selected =
+            |group: &ActionGroupState| format!("Selected: {:?}", group.selection.selected());
+        let bar = if self.action_bar.open {
+            let mut actions = ActionGroupState::new(SelectionMode::None);
+            actions.quiet = true;
+            actions.emphasized = self.action_bar.emphasized;
+            for label in ["Edit", "Delete"] {
+                actions = actions.with_item(ActionButtonState::new().with_label(label));
+            }
+            self.action_bar
+                .view_with(self.theme, self.scale, actions.view(self.theme, self.scale))
+        } else {
+            self.body("Closed (click to reopen)")
+        };
+        vec![
+            (
+                Slot::ActionGroup,
+                "Toolbar",
+                format!(
+                    "multiple, Shift: 範囲, ←→ Home End Enter: {}",
+                    selected(&self.action_group)
+                ),
+                self.action_group.view(self.theme, self.scale),
+            ),
+            (
+                Slot::ToggleButtonGroup,
+                "RadioGroup",
+                format!("selects: single, {}", selected(&self.toggle_group)),
+                self.toggle_group.view(self.theme, self.scale),
+            ),
+            (
+                Slot::ActionButtonGroup,
+                "Toolbar",
+                "selects: none".to_owned(),
+                self.action_button_group.view(self.theme, self.scale),
+            ),
+            (
+                Slot::ButtonGroup,
+                "Group",
+                format!("Clicked: {:?}", self.button_group_clicked),
+                self.button_group.view(self.theme, self.scale),
+            ),
+            (
+                Slot::ActionBar,
+                "Group",
+                format!("Count: {}, 左端の × で閉じる", self.action_bar.count),
+                bar,
+            ),
+            (
+                Slot::CloseButton,
+                "Button",
+                format!("Clicks: {}", self.close_clicks),
+                self.close_button.view(self.theme, self.scale),
+            ),
+        ]
+    }
+
     fn stage_w5_items(&self) -> Vec<StageItem> {
         vec![
             (
@@ -1292,6 +1418,11 @@ impl GalleryApp {
         );
         send!(Link, self.link, LinkAction::SetHovered(on(Slot::Link)));
         send!(
+            CloseButton,
+            self.close_button,
+            CloseButtonAction::SetHovered(on(Slot::CloseButton))
+        );
+        send!(
             TextField,
             self.text_field,
             TextFieldAction::Hover(on(Slot::TextField))
@@ -1339,6 +1470,11 @@ impl GalleryApp {
             self.edit_caret = None;
         }
         match slot {
+            Slot::ActionGroup | Slot::ToggleButtonGroup | Slot::ActionButtonGroup => {
+                if let Some(group) = self.group_mut(slot).filter(|_| !on) {
+                    group.focused_index = None;
+                }
+            }
             Slot::TextArea => send!(TextField, self.text_area, TextFieldAction::Focus(on)),
             Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Focus(on)),
             Slot::Search => send!(Search, self.search, SearchAction::Focus(on)),
@@ -1704,8 +1840,80 @@ impl GalleryApp {
         let band = Self::band(window);
         let inside = self.pointer[1] >= band[0] && self.pointer[1] < band[1];
         send!(ScrollView, self.scroll, ScrollViewAction::Hover(inside));
-        let hot = self.hit_at(self.pointer, band).map(|hit| hit.slot);
-        self.set_hot(hot);
+        let hit = self.hit_at(self.pointer, band);
+        self.set_hot(hit.map(|hit| hit.slot));
+        self.hot_item = hit.and_then(|hit| hit.item);
+        self.sync_item_hover();
+    }
+
+    /// `hot` のグループの `hot_item` だけを hover にし、他の項目の hover を外す。
+    fn sync_item_hover(&mut self) {
+        let (hot, item) = (self.hot, self.hot_item);
+        let at = |slot: Slot| if hot == Some(slot) { item } else { None };
+        for (slot, group) in [
+            (Slot::ActionGroup, &mut self.action_group),
+            (Slot::ToggleButtonGroup, &mut self.toggle_group),
+            (Slot::ActionButtonGroup, &mut self.action_button_group),
+        ] {
+            let on = at(slot);
+            for index in 0..group.items.len() {
+                let action = ActionButtonAction::SetHovered(on == Some(index));
+                send!(
+                    ActionGroup,
+                    *group,
+                    ActionGroupAction::Item { index, action }
+                );
+            }
+        }
+        let on = at(Slot::ButtonGroup);
+        for index in 0..self.button_group.items.len() {
+            let action = ButtonAction::SetHovered(on == Some(index));
+            send!(
+                ButtonGroup,
+                self.button_group,
+                ButtonGroupAction::Item { index, action }
+            );
+        }
+        let close = CloseButtonAction::SetHovered(at(Slot::ActionBar) == Some(0));
+        send!(
+            ActionBar,
+            self.action_bar,
+            ActionBarAction::CloseButton(close)
+        );
+    }
+
+    const fn group_mut(&mut self, slot: Slot) -> Option<&mut ActionGroupState> {
+        match slot {
+            Slot::ActionGroup => Some(&mut self.action_group),
+            Slot::ToggleButtonGroup => Some(&mut self.toggle_group),
+            Slot::ActionButtonGroup => Some(&mut self.action_button_group),
+            _ => None,
+        }
+    }
+
+    /// フォーカス中の選択グループへ roving focus のキーを送る。消費したら `true`。
+    fn group_key(&mut self, input: &Input) -> bool {
+        let key = match input {
+            Input::Key { key, .. } => *key,
+            Input::Text(text) if text == " " => Key::Character(' '),
+            _ => return false,
+        };
+        if !matches!(
+            key,
+            Key::ArrowLeft
+                | Key::ArrowRight
+                | Key::Home
+                | Key::End
+                | Key::Enter
+                | Key::Character(' ')
+        ) {
+            return false;
+        }
+        let Some(group) = self.focus.and_then(|slot| self.group_mut(slot)) else {
+            return false;
+        };
+        send!(ActionGroup, *group, ActionGroupAction::Key(key));
+        true
     }
 
     fn on_press(&mut self, window: &Window) {
@@ -1713,25 +1921,29 @@ impl GalleryApp {
         let sf = f64_f32(window.scale_factor());
         if y < HEADER_H * sf {
             let [win_w, _] = window.size();
-            let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 6.0;
-            if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 6.0) {
+            let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 7.0;
+            if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 7.0) {
                 let stage = match f32_usize(20.0f32.mul_add(-sf, x) / tab_w) {
                     0 => Stage::W1,
                     1 => Stage::W2,
                     2 => Stage::W3,
                     3 => Stage::W4,
                     4 => Stage::W5,
-                    _ => Stage::M1,
+                    5 => Stage::M1,
+                    _ => Stage::M3,
                 };
                 self.set_stage(window, stage);
             }
             return;
         }
         let hit = self.hit_at(self.pointer, Self::band(window));
-        if hit.is_none_or(|hit| !hit.slot.is_text()) {
+        if hit.is_none_or(|hit| !hit.slot.is_text() && !hit.slot.is_group()) {
             self.set_focus(window, None);
         }
         if let Some(hit) = hit {
+            if hit.slot.is_group() {
+                self.set_focus(window, Some(hit));
+            }
             self.press(window, hit);
         }
     }
@@ -1892,6 +2104,10 @@ impl GalleryApp {
                     );
                 }
             }
+            Slot::CloseButton => {
+                self.close_clicks += 1;
+                send!(CloseButton, self.close_button, CloseButtonAction::Click);
+            }
             Slot::Card => send!(Card, self.card, CardAction::ToggleSelected),
             Slot::Swatch => send!(Swatch, self.swatch, SwatchAction::ToggleSelected),
             Slot::Menu
@@ -1901,12 +2117,21 @@ impl GalleryApp {
             | Slot::Table
             | Slot::Tabs
             | Slot::TopNav
-            | Slot::SwatchGroup => self.activate_item(hit),
+            | Slot::SwatchGroup
+            | Slot::ActionGroup
+            | Slot::ToggleButtonGroup
+            | Slot::ActionButtonGroup
+            | Slot::ButtonGroup
+            | Slot::ActionBar => self.activate_item(hit),
             _ => {}
         }
     }
 
     fn activate_item(&mut self, hit: Hit) {
+        if hit.slot == Slot::ActionBar && hit.item.is_none() {
+            send!(ActionBar, self.action_bar, ActionBarAction::Open);
+            return;
+        }
         let Some(ordinal) = hit.item else {
             return;
         };
@@ -1950,6 +2175,33 @@ impl GalleryApp {
                 }
             }
             Slot::TopNav => send!(TopNav, self.top_nav, TopNavAction::Select(ordinal)),
+            Slot::ActionGroup | Slot::ToggleButtonGroup | Slot::ActionButtonGroup => {
+                let action = ActionGroupAction::Select {
+                    index: ordinal,
+                    modifiers: Modifiers {
+                        shift: self.shift,
+                        ..Modifiers::default()
+                    },
+                };
+                match hit.slot {
+                    Slot::ActionGroup => send!(ActionGroup, self.action_group, action),
+                    Slot::ToggleButtonGroup => send!(ActionGroup, self.toggle_group, action),
+                    _ => send!(ActionGroup, self.action_button_group, action),
+                }
+            }
+            Slot::ButtonGroup => {
+                if ordinal < self.button_group.items.len() {
+                    self.button_group_clicked = Some(ordinal);
+                }
+            }
+            Slot::ActionBar if ordinal == 0 => {
+                self.close_clicks += 1;
+                send!(
+                    ActionBar,
+                    self.action_bar,
+                    ActionBarAction::CloseButton(CloseButtonAction::Click)
+                );
+            }
             Slot::SwatchGroup => {
                 let value = self
                     .swatch_group
@@ -2212,6 +2464,7 @@ impl GalleryApp {
             "4" => self.set_stage(window, Stage::W4),
             "5" => self.set_stage(window, Stage::W5),
             "6" => self.set_stage(window, Stage::M1),
+            "7" => self.set_stage(window, Stage::M3),
             "t" | "T" => {
                 self.theme = match self.theme {
                     Theme::Light => Theme::Dark,
@@ -2265,6 +2518,10 @@ impl Handler for GalleryApp {
             Input::PointerMoved { .. } | Input::Resized { .. } | Input::Focus(_)
         ) {
             self.last_input = Instant::now();
+        }
+        if self.focus.is_some_and(Slot::is_group) && self.group_key(&input) {
+            window.request_redraw();
+            return;
         }
         if self.focus.is_some() && self.edit(window, &input) {
             window.request_redraw();

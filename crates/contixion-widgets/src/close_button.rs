@@ -1,10 +1,12 @@
 //! `CloseButton` ウィジェット (SWC)。円形の閉じるボタン。
 //!
 //! 寸法 (SWC 1.12.6 `spectrum-close-button.css`): 直径と角丸は `component-height-{75,100,200,300}`、
-//! アイコンは `cross-icon-size-{75,100,200,300}`。背景は常に透明で、アイコン色だけが状態で変わる。
+//! 十字の大きさは `cross-icon-size-{75,100,200,300}`。背景は常に透明で、アイコン色だけが状態で変わる。
 //! `close-button-*` 名のトークンは tokens 15.6.0 に存在しない (F11)。
 //!
-//! アイコンは `IconsUi` の取り込み (T-I8) が未完のため、`IconsWorkflow` の `Close` で代用する。
+//! アイコンは `IconsWorkflow` の `Close`。SWC の十字 (UI アイコン) は図形が箱いっぱいに広がるが、`Close` は
+//! 20 px の箱の中央 `GLYPH_EXTENT` (path の外接幅 12.54 / 20) にだけ描かれる。そのため、十字の大きさを
+//! `GLYPH_EXTENT` で割った箱でアイコンを描き、見える十字の大きさをトークンに一致させる。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -14,6 +16,9 @@ use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 use crate::button::ButtonStaticColor;
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::View;
+
+/// `Close.svg` の十字の外接幅を `viewBox` の幅 (20) で割った値。
+const GLYPH_EXTENT: f32 = 12.54 / 20.0;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CloseButtonState {
@@ -43,6 +48,7 @@ impl CloseButtonState {
         resolve_length_or(Some(token), Theme::Light, scale, 32.0)
     }
 
+    /// 見える十字の大きさ。
     #[must_use]
     pub fn icon_size(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.size {
@@ -116,7 +122,7 @@ impl CloseButtonState {
             .justify_center()
             .with(View::icon(
                 IconName::Close,
-                self.icon_size(scale),
+                self.icon_size(scale) / GLYPH_EXTENT,
                 self.icon_color(theme, scale),
             ))
     }

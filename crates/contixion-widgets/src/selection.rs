@@ -5,6 +5,7 @@
 //! 不変条件:
 //! - `SelectionMode::None` のとき `selected` と `anchor` は空。
 //! - `SelectionMode::Single` のとき `selected` の要素数は 1 以下で、`anchor` は選択中のキー。
+//! - `single_deselect` が偽のとき、`Single` の `Toggle` は選択済みのキーを維持する。真のとき解除する。
 //! - `Reducer` 相当の `apply` は `order` に含まれないキーを `selected` に加えない。
 
 use std::collections::BTreeSet;
@@ -28,7 +29,8 @@ pub enum SelectionAction<K> {
         key: K,
         modifiers: Modifiers,
     },
-    /// `Single` は `key` のみを選択し、選択済みでも維持する (SWC は radio 相当)。`Multiple` は反転する。
+    /// `Single` は `key` のみを選択する。選択済みの場合は `single_deselect` が偽なら維持し (SWC の radio 相当)、真なら解除する
+    /// (S2 `ToggleButtonGroup` の既定)。`Multiple` は反転する。
     Toggle(K),
     /// `anchor` から `key` までを選択する。`anchor` を持たない場合は `Toggle` と同じ。
     Range(K),
@@ -41,6 +43,7 @@ pub struct Selection<K> {
     mode: SelectionMode,
     anchor: Option<K>,
     selected: BTreeSet<K>,
+    single_deselect: bool,
 }
 
 impl<K: Ord + Copy> Selection<K> {
@@ -50,7 +53,15 @@ impl<K: Ord + Copy> Selection<K> {
             mode,
             anchor: None,
             selected: BTreeSet::new(),
+            single_deselect: false,
         }
+    }
+
+    /// `Single` で選択済みのキーの `Toggle` を解除にするか。既定は偽。
+    #[must_use]
+    pub const fn with_single_deselect(mut self, enabled: bool) -> Self {
+        self.single_deselect = enabled;
+        self
     }
 
     #[must_use]
@@ -115,7 +126,11 @@ impl<K: Ord + Copy> Selection<K> {
         match self.mode {
             SelectionMode::None => {}
             SelectionMode::Single => {
-                self.selected = BTreeSet::from([key]);
+                self.selected = if self.single_deselect && self.selected.contains(&key) {
+                    BTreeSet::new()
+                } else {
+                    BTreeSet::from([key])
+                };
                 self.anchor = Some(key);
             }
             SelectionMode::Multiple => {
@@ -207,6 +222,19 @@ mod tests {
         assert_eq!(single(&[click(1), click(1)]), [1]);
         assert_eq!(single(&[click(0), shift_click(3)]), [3]);
         assert_eq!(single(&[SelectionAction::SelectAll]), [] as [usize; 0]);
+    }
+
+    #[test]
+    fn single_deselect_toggles_off() {
+        let mut selection = Selection::new(SelectionMode::Single).with_single_deselect(true);
+        selection.apply(click(1), ORDER);
+        selection.apply(click(2), ORDER);
+        assert_eq!(
+            selection.selected().iter().copied().collect::<Vec<_>>(),
+            [2]
+        );
+        selection.apply(click(2), ORDER);
+        assert!(selection.selected().is_empty());
     }
 
     #[test]

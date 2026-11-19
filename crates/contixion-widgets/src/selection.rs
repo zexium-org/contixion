@@ -119,6 +119,12 @@ impl<K: Ord + Copy> Selection<K> {
         }
     }
 
+    /// `keep` が真のキーだけを残す。`anchor` は `keep` が偽なら `None`。行や項目の削除後に呼ぶ。
+    pub(crate) fn retain(&mut self, keep: impl Fn(&K) -> bool) {
+        self.selected.retain(&keep);
+        self.anchor = self.anchor.filter(&keep);
+    }
+
     fn toggle(&mut self, key: K, order: &[K]) {
         if !order.contains(&key) {
             return;
@@ -282,6 +288,19 @@ mod tests {
         assert_eq!(selection.anchor(), Some(0));
         selection.set_mode(SelectionMode::None);
         assert!(selection.selected().is_empty());
+        assert_eq!(selection.anchor(), None);
+    }
+
+    #[test]
+    fn retain_drops_removed_keys_and_their_anchor() {
+        let mut selection = Selection::new(SelectionMode::Multiple);
+        selection.apply(click(1), ORDER);
+        selection.apply(click(3), ORDER);
+        selection.retain(|&key| key < 2);
+        assert_eq!(
+            selection.selected().iter().copied().collect::<Vec<_>>(),
+            [1]
+        );
         assert_eq!(selection.anchor(), None);
     }
 }

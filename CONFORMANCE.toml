@@ -531,3 +531,17 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "NeoUtl"
 spec = "spec/menu-bar.toml"
+
+[[components]]
+name = "ListView"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "S2"
+spec = "spec/list-view.toml"
+
+[[components]]
+name = "TreeView"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "S2"
+spec = "spec/tree-view.toml"

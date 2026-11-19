@@ -9,6 +9,7 @@
 //!   M1: `ScrollView`, `ScrollBar`
 //!   M4: `Menu` 拡張, `ContextMenu`, `ActionMenu`, `MenuBar`, `place`, `OverlayStack`
 //!   M3: `Selection`, `ActionGroup` (`ToggleButtonGroup`, `ActionButtonGroup`), `ButtonGroup`, `ActionBar`, `CloseButton`
+//!   M5: `visible_range` (仮想化), `ListView`, `TreeView`, `Table` の仮想化
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
@@ -73,9 +74,12 @@ mod action_menu;
 mod button_group;
 mod close_button;
 mod context_menu;
+mod list_view;
 mod menu_bar;
 mod placement;
 mod selection;
+mod tree_view;
+mod virtual_list;
 
 mod color_area;
 mod color_field;
@@ -134,7 +138,7 @@ pub use breadcrumbs::{BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, Breadcrumb
 pub use card::{Card, CardAction, CardState};
 pub use sidenav::{Sidenav, SidenavAction, SidenavItem, SidenavState};
 pub use split_view::{SplitView, SplitViewAction, SplitViewState};
-pub use table::{Table, TableAction, TableDensity, TableState};
+pub use table::{Table, TableAction, TableDensity, TablePart, TableState};
 pub use tabs::{TabItem, Tabs, TabsAction, TabsState};
 pub use top_nav::{TopNav, TopNavAction, TopNavItem, TopNavState};
 
@@ -142,7 +146,10 @@ pub use action_bar::{ActionBar, ActionBarAction, ActionBarState};
 pub use action_group::{ActionGroup, ActionGroupAction, ActionGroupState};
 pub use button_group::{ButtonGroup, ButtonGroupAction, ButtonGroupState};
 pub use close_button::{CloseButton, CloseButtonAction, CloseButtonState};
+pub use list_view::{ListView, ListViewAction, ListViewPart, ListViewState};
 pub use selection::{Selection, SelectionAction, SelectionMode};
+pub use tree_view::{TreeRowMeta, TreeView, TreeViewAction, TreeViewPart, TreeViewState};
+pub use virtual_list::{FocusMove, OVERSCAN, spacer_heights, visible_range};
 
 pub use scroll_bar::{ScrollAxis, ScrollBarState};
 pub use scroll_view::{

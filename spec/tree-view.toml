@@ -1,0 +1,82 @@
+[meta]
+component = "TreeView"
+source_url = "https://react-spectrum.adobe.com/TreeView"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "m"
+property = "minimum-height"
+token = "tree-view-minimum-height"
+value_desktop = "40px"
+value_mobile = "50px"
+
+[[dimensions]]
+size = "m"
+property = "minimum-width"
+token = "tree-view-minimum-width"
+value_desktop = "160px"
+value_mobile = "200px"
+
+[[dimensions]]
+size = "m"
+property = "level-increment"
+token = "tree-view-level-increment"
+value_desktop = "16px"
+value_mobile = "20px"
+
+[[dimensions]]
+size = "m"
+property = "disclosure-indicator-width"
+token = "tree-view-disclosure-indicator-width"
+value_desktop = "34px"
+value_mobile = "42px"
+
+[[colors]]
+variant = "default"
+treatment = "regular"
+state = "selected"
+property = "selected-row-background"
+token = "tree-view-selected-row-background-default"
+
+[[behaviors]]
+name = "expand"
+initial = { selects = "single" }
+sequence = ["Expand(1)"]
+expected = ["rows=1,2,3", "expanded=1"]
+
+[[behaviors]]
+name = "right_expands_then_enters"
+initial = { selects = "single" }
+sequence = ["Focus(Down)", "Right", "Right"]
+expected = ["rows=1,2,3", "focused=2"]
+
+[[behaviors]]
+name = "left_collapses"
+initial = { selects = "single" }
+sequence = ["Focus(Down)", "Right", "Left"]
+expected = ["rows=1", "focused=1", "expanded="]
+
+[[behaviors]]
+name = "left_to_parent"
+initial = { selects = "single" }
+sequence = ["Expand(1)", "Focus(Down)", "Focus(Down)", "Left"]
+expected = ["focused=1", "rows=1,2,3"]
+
+[[behaviors]]
+name = "collapse_moves_focus"
+initial = { selects = "single" }
+sequence = ["Expand(1)", "Expand(2)", "Click(4)", "Collapse(1)"]
+expected = ["rows=1", "focused=1", "selected=4"]
+
+[[appearance]]
+name = "tree_view_default"
+size = "m"
+min_nodes = 15
+texts = ["Node 1", "Node 2", "Node 3"]
+
+[accessibility]
+role = "Tree"
+focusable = true

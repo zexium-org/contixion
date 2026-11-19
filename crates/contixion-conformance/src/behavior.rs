@@ -1,5 +1,7 @@
 //! 挙動テスト。仕様表の操作列をウィジェットの Reducer へ適用し、状態を照合する。
 
+use std::collections::BTreeSet;
+
 use contixion_core::Reducer;
 use contixion_widgets::{
     Accordion, AccordionAction, AccordionState, ActionBar, ActionBarAction, ActionBarState,
@@ -11,19 +13,20 @@ use contixion_widgets::{
     ColorArea, ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction, ColorFieldState,
     ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction,
     ColorWheelState, Combobox, ComboboxAction, ComboboxState, ContextMenu, ContextMenuAction,
-    ContextMenuState, Dialog, DialogAction, DialogState, Key, Link, LinkAction, LinkState, Menu,
-    MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuState, Modifiers,
-    NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Picker,
-    PickerAction, PickerState, Popover, PopoverAction, PopoverState, ProgressBar,
-    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
-    Radio, RadioAction, RadioState, ScrollAxes, ScrollAxis, ScrollDir, ScrollView,
-    ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav,
-    SidenavAction, SidenavState, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
-    SplitViewState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupState,
-    SwatchState, Switch, SwitchAction, SwitchState, Table, TableAction, TableState, Tabs,
-    TabsAction, TabsState, TextField, TextFieldAction, TextFieldState, Toast, ToastAction,
-    ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavState, Tray,
-    TrayAction, TrayState,
+    ContextMenuState, Dialog, DialogAction, DialogState, FocusMove, Key, Link, LinkAction,
+    LinkState, ListView, ListViewAction, ListViewState, Menu, MenuAction, MenuBar, MenuBarAction,
+    MenuBarState, MenuItemData, MenuState, Modifiers, NumberField, NumberFieldAction,
+    NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
+    Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState,
+    ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState,
+    ScrollAxes, ScrollAxis, ScrollDir, ScrollView, ScrollViewAction, ScrollViewState, Search,
+    SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction, SidenavState, Slider,
+    SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction,
+    SwatchGroup, SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction,
+    SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField,
+    TextFieldAction, TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction,
+    TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState, TreeRowMeta,
+    TreeView, TreeViewAction, TreeViewState,
 };
 
 use crate::schema::{BehaviorFailure, BehaviorTest, Spec};
@@ -731,20 +734,247 @@ fn behavior_split_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     }
 }
 
+/// 初期値なし (5 行)。操作: `SelectRow(i)`, `DeselectRow(i)`, `Click(i)`, `ShiftClick(i)`, `SelectAll`, `ClearSelection`。
+/// 期待値: `selected_rows=[i,j]`。
+fn table_action(text: &str) -> Option<TableAction> {
+    let (name, args) = call(text)?;
+    let row = || args.trim().parse::<usize>().ok();
+    let click = |shift| {
+        Some(TableAction::Click {
+            row: row()?,
+            modifiers: Modifiers {
+                shift,
+                ..Modifiers::default()
+            },
+        })
+    };
+    match name {
+        "SelectRow" => row().map(TableAction::SelectRow),
+        "DeselectRow" => row().map(TableAction::DeselectRow),
+        "Click" => click(false),
+        "ShiftClick" => click(true),
+        "SelectAll" => Some(TableAction::SelectAll),
+        "ClearSelection" => Some(TableAction::ClearSelection),
+        _ => None,
+    }
+}
+
+fn joined<T: ToString>(values: impl IntoIterator<Item = T>) -> String {
+    values
+        .into_iter()
+        .map(|value| value.to_string())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 fn behavior_table(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
-    let mut table = Table;
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
     let mut state = TableState::new(5);
-    for action_str in &b.sequence {
-        if action_str == "SelectRow(1)" {
-            table.reduce(&mut state, TableAction::SelectRow(1));
+    for text in &b.sequence {
+        match table_action(text) {
+            Some(action) => {
+                let _ = Table.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
         }
     }
+    let actual = format!(
+        "selected_rows=[{}]",
+        joined(state.selection.selected().iter())
+    );
     for exp in &b.expected {
-        if exp == "selected_rows=[1]" && state.selected_rows != vec![1] {
-            failures.push(BehaviorFailure {
-                name: b.name.clone(),
-                message: format!("期待値: selected_rows=[1], 実際: {:?}", state.selected_rows),
-            });
+        if *exp != actual {
+            fail(format!("期待値: {exp}, 実際: {actual}"));
+        }
+    }
+}
+
+fn focus_move(text: &str) -> Option<FocusMove> {
+    match text.trim() {
+        "Up" => Some(FocusMove::Up),
+        "Down" => Some(FocusMove::Down),
+        "Home" => Some(FocusMove::Home),
+        "End" => Some(FocusMove::End),
+        _ => None,
+    }
+}
+
+fn click_modifiers(name: &str) -> Option<Modifiers> {
+    let base = Modifiers::default();
+    match name {
+        "Click" => Some(base),
+        "ShiftClick" => Some(Modifiers {
+            shift: true,
+            ..base
+        }),
+        "CtrlClick" => Some(Modifiers { ctrl: true, ..base }),
+        _ => None,
+    }
+}
+
+fn list_view_action(text: &str) -> Option<ListViewAction> {
+    let (name, args) = call(text)?;
+    if let Some(modifiers) = click_modifiers(name) {
+        return Some(ListViewAction::Click {
+            index: args.trim().parse().ok()?,
+            modifiers,
+        });
+    }
+    match name {
+        "Focus" => focus_move(args).map(ListViewAction::Focus),
+        "Activate" => Some(ListViewAction::Activate),
+        "SelectAll" => Some(ListViewAction::SelectAll),
+        "Clear" => Some(ListViewAction::Clear),
+        "SetRowCount" => args.trim().parse().ok().map(ListViewAction::SetRowCount),
+        _ => None,
+    }
+}
+
+/// 初期値: `selects` (`single` / `multiple` / `none`)、`rows` (既定 5)。
+/// 操作: `Click(i)`, `ShiftClick(i)`, `CtrlClick(i)`, `Focus(Up|Down|Home|End)`, `Activate`, `SelectAll`, `Clear`, `SetRowCount(n)`。
+/// 期待値: `selected=i,j`, `focused=i`, `rows=n`。
+fn behavior_list_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let rows = b
+        .initial
+        .get("rows")
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(5);
+    let mut state = ListViewState::new(rows, selection_mode(b));
+    for text in &b.sequence {
+        match list_view_action(text) {
+            Some(action) => {
+                let _ = ListView.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    let selected = joined(state.selection.selected().iter());
+    let focused = index_text(state.focused);
+    let row_count = state.row_count.to_string();
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("selected", value)) => value == selected,
+            Some(("focused", value)) => value == focused,
+            Some(("rows", value)) => value == row_count,
+            _ => false,
+        };
+        if !ok {
+            fail(format!(
+                "期待値: {exp}, 実際: selected={selected} focused={focused} rows={row_count}"
+            ));
+        }
+    }
+}
+
+fn selection_mode(b: &BehaviorTest) -> SelectionMode {
+    match b.initial.get("selects").map(String::as_str) {
+        Some("multiple") => SelectionMode::Multiple,
+        Some("none") => SelectionMode::None,
+        _ => SelectionMode::Single,
+    }
+}
+
+/// 木 1(2(4, 5), 3)。(id, 親 (0 は根), 子を持つか)。
+const TREE: [(u64, u64, bool); 5] = [
+    (1, 0, true),
+    (2, 1, true),
+    (4, 2, false),
+    (5, 2, false),
+    (3, 1, false),
+];
+
+/// `TREE` を `expanded` に従って平坦化する。ホストの責務を模す。
+fn flatten_tree(parent: u64, depth: usize, expanded: &BTreeSet<u64>) -> Vec<TreeRowMeta> {
+    TREE.iter()
+        .filter(|&&(_, owner, _)| owner == parent)
+        .flat_map(|&(id, _, expandable)| {
+            let row = TreeRowMeta {
+                id,
+                depth,
+                expandable,
+            };
+            let children = if expanded.contains(&id) {
+                flatten_tree(id, depth + 1, expanded)
+            } else {
+                Vec::new()
+            };
+            std::iter::once(row).chain(children)
+        })
+        .collect()
+}
+
+fn tree_view_action(text: &str) -> Option<TreeViewAction> {
+    let (name, args) = call(text)?;
+    let id = || args.trim().parse::<u64>().ok();
+    if let Some(modifiers) = click_modifiers(name) {
+        return Some(TreeViewAction::Click {
+            id: id()?,
+            modifiers,
+        });
+    }
+    match name {
+        "Toggle" => id().map(TreeViewAction::Toggle),
+        "Expand" => id().map(TreeViewAction::Expand),
+        "Collapse" => id().map(TreeViewAction::Collapse),
+        "Focus" => focus_move(args).map(TreeViewAction::Focus),
+        "Left" => Some(TreeViewAction::Left),
+        "Right" => Some(TreeViewAction::Right),
+        "Activate" => Some(TreeViewAction::Activate),
+        _ => None,
+    }
+}
+
+/// 木 `TREE` を使う。操作: `Toggle(id)`, `Expand(id)`, `Collapse(id)`, `Click(id)`, `Focus(..)`, `Left`, `Right`, `Activate`。
+/// 操作ごとに平坦化し直して `SetRows` を送る。期待値: `rows=id,..`, `focused=id`, `expanded=id,..`, `selected=id,..`。
+fn behavior_tree_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let mut state = TreeViewState::new(selection_mode(b));
+    let reflow = |state: &mut TreeViewState| {
+        let rows = flatten_tree(0, 0, &state.expanded);
+        let _ = TreeView.reduce(state, TreeViewAction::SetRows(rows));
+    };
+    reflow(&mut state);
+    for text in &b.sequence {
+        match tree_view_action(text) {
+            Some(action) => {
+                let _ = TreeView.reduce(&mut state, action);
+                reflow(&mut state);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    let rows = joined(state.rows.iter().map(|row| row.id));
+    let focused = state.focused.map_or_else(String::new, |id| id.to_string());
+    let expanded = joined(state.expanded.iter());
+    let selected = joined(state.selection.selected().iter());
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("rows", value)) => value == rows,
+            Some(("focused", value)) => value == focused,
+            Some(("expanded", value)) => value == expanded,
+            Some(("selected", value)) => value == selected,
+            _ => false,
+        };
+        if !ok {
+            fail(format!(
+                "期待値: {exp}, 実際: rows={rows} focused={focused} expanded={expanded} selected={selected}"
+            ));
         }
     }
 }
@@ -1375,6 +1605,8 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
             "Sidenav" => behavior_sidenav(b, &mut failures),
             "SplitView" => behavior_split_view(b, &mut failures),
             "Table" => behavior_table(b, &mut failures),
+            "ListView" => behavior_list_view(b, &mut failures),
+            "TreeView" => behavior_tree_view(b, &mut failures),
             "Tabs" => behavior_tabs(b, &mut failures),
             "TopNav" => behavior_top_nav(b, &mut failures),
             "ColorArea" => behavior_color_area(b, &mut failures),

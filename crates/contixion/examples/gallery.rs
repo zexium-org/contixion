@@ -28,9 +28,10 @@ use contixion::widgets::{
     ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
     ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, ContextMenu,
     ContextMenuAction, ContextMenuState, Dialog, DialogAction, DialogState, DividerState,
-    FieldLabelState, HelpTextState, IconName, IconState, Link, LinkAction, LinkState, Menu,
-    MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuState, Modifiers,
-    NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayLayer,
+    FieldLabelState, FocusMove, HelpTextState, IconName, IconState, Link, LinkAction, LinkState,
+    ListView, ListViewAction, ListViewPart, ListViewState, Menu, MenuAction, MenuBar,
+    MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuState, Modifiers, NumberField,
+    NumberFieldAction, NumberFieldState, OVERSCAN, Overlay, OverlayAction, OverlayLayer,
     OverlayStack, OverlayStackAction, OverlayStackState, OverlayState, Picker, PickerAction,
     PickerState, Placed, PlacedIcon, Popover, PopoverAction, PopoverState, ProgressBar,
     ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
@@ -39,12 +40,14 @@ use contixion::widgets::{
     SelectionMode, Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider, SliderAction,
     SliderState, SplitView, SplitViewAction, SplitViewState, StatusLightState, Swatch,
     SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState, SwatchState,
-    Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TableState, Tabs, TabsAction,
-    TabsState, TextField, TextFieldAction, TextFieldState, TextRun, Toast, ToastAction, ToastState,
-    Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem, TopNavState, Tray,
-    TrayAction, TrayState, View,
+    Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TablePart, TableState, Tabs,
+    TabsAction, TabsState, TextField, TextFieldAction, TextFieldState, TextRun, Toast, ToastAction,
+    ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem,
+    TopNavState, Tray, TrayAction, TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewPart,
+    TreeViewState, View, visible_range,
 };
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::f32::consts::TAU;
 use std::ops::Range;
 use std::time::Instant;
@@ -54,6 +57,9 @@ const HEADER_H: f32 = 60.0;
 const FOOTER_H: f32 = 40.0;
 /// メニューの面の項目の `Entry::item` は `POPUP + 階層 × 100 + 添字`。
 const POPUP: usize = 1000;
+
+/// 見本の `Table` の全高 (論理 px)。
+const TABLE_HEIGHT: f32 = 200.0;
 const LAYER_CONTEXT: u32 = 1;
 const LAYER_ACTION: u32 = 2;
 const LAYER_BAR: u32 = 3;
@@ -75,6 +81,7 @@ enum Stage {
     M1,
     M3,
     M4,
+    M5,
 }
 
 impl Stage {
@@ -87,13 +94,15 @@ impl Stage {
             Self::W5 => Self::M1,
             Self::M1 => Self::M3,
             Self::M3 => Self::M4,
-            Self::M4 => Self::W1,
+            Self::M4 => Self::M5,
+            Self::M5 => Self::W1,
         }
     }
 
     const fn prev(self) -> Self {
         match self {
-            Self::W1 => Self::M4,
+            Self::W1 => Self::M5,
+            Self::M5 => Self::M4,
             Self::M4 => Self::M3,
             Self::W2 => Self::W1,
             Self::M3 => Self::M1,
@@ -162,6 +171,9 @@ enum Slot {
     ContextMenu,
     ActionMenu,
     MenuBar,
+    ListView,
+    TreeView,
+    VirtualTable,
 }
 
 impl Slot {
@@ -193,6 +205,16 @@ impl Slot {
         )
     }
 
+    /// キー操作のためフォーカスを持つ仮想化リスト。
+    const fn is_list(self) -> bool {
+        matches!(self, Self::ListView | Self::TreeView)
+    }
+
+    /// 仮想化された行を持つウィジェット。
+    const fn is_virtual(self) -> bool {
+        matches!(self, Self::ListView | Self::TreeView | Self::VirtualTable)
+    }
+
     /// 閉じた状態で寸法を持たないため、カード全体を操作対象にする。
     const fn on_card(self) -> bool {
         matches!(
@@ -210,10 +232,91 @@ struct Entry {
     item: Option<usize>,
 }
 
-/// `tag` はスロットの序数を上位 16 bit、項目の序数 + 1 を下位 16 bit に持つ。0 はウィジェット全体。
+/// `tag` の項目部の最大値 (24 bit)。
+const TAG_ITEM_MAX: u32 = 0x00FF_FFFF;
+
+/// `tag` はスロットの序数を上位 8 bit、項目の序数 + 1 を下位 24 bit に持つ。0 はウィジェット全体。
 fn tag(slot: Slot, item: Option<usize>) -> u32 {
-    let item = item.map_or(0, |i| u32::from(u16::try_from(i + 1).unwrap_or(u16::MAX)));
-    ((slot as u32) << 16) | item
+    let item = item.map_or(0, |i| {
+        u32::try_from(i + 1).map_or(TAG_ITEM_MAX, |n| n.min(TAG_ITEM_MAX))
+    });
+    ((slot as u32) << 24) | item
+}
+
+/// 仮想化リストの `Entry::item` の区分。行は添字または id、開閉記号は `DISCLOSURE + id`、
+/// `ScrollView` の部位は `VIRTUAL_SCROLL + demo_item`。
+const DISCLOSURE: usize = 1 << 21;
+const VIRTUAL_SCROLL: usize = 1 << 22;
+const VIRTUAL_ROWS: usize = 100_000;
+const TABLE_ROWS: usize = 10_000;
+const VIRTUAL_SIZE: [f32; 2] = [320.0, 240.0];
+/// 見本の木の節点数。id `i` の子は `4i + 1..=4i + 4` (節点数未満)。
+const TREE_NODES: u64 = 100_000;
+
+/// 仮想化リストの `ScrollViewState` の組。`self` 全体を借りずに済むよう、欄ごとに受け取る。
+fn virtual_scrolls(
+    list: &ListViewState,
+    tree: &TreeViewState,
+    table: &TableState,
+) -> [ScrollViewState; 3] {
+    [
+        list.scroll.clone(),
+        tree.scroll.clone(),
+        table.scroll.clone(),
+    ]
+}
+
+/// 仮想化リストの窓と内容の寸法を測って状態へ送る。
+fn measure_virtual(
+    list: &mut ListViewState,
+    tree: &mut TreeViewState,
+    table: &mut TableState,
+    built: &Built,
+    layout: &Layout,
+    sf: f32,
+) {
+    let measured = |slot: Slot| {
+        ScrollViewAction::measured(
+            &built.tree,
+            layout,
+            &built.targets,
+            move |part| virtual_scroll_tag(slot, part),
+            sf,
+        )
+    };
+    if let Some(action) = measured(Slot::ListView) {
+        send!(ListView, *list, ListViewAction::Scroll(action));
+    }
+    if let Some(action) = measured(Slot::TreeView) {
+        send!(TreeView, *tree, TreeViewAction::Scroll(action));
+    }
+    if let Some(action) = measured(Slot::VirtualTable) {
+        send!(Table, *table, TableAction::Scroll(action));
+    }
+}
+
+fn virtual_scroll_tag(slot: Slot, part: ScrollPart) -> u32 {
+    tag(slot, Some(VIRTUAL_SCROLL + demo_item(part)))
+}
+
+/// 見本の木を `expanded` に従って平坦化する。ホストの責務。
+fn flatten_tree(expanded: &BTreeSet<u64>) -> Vec<TreeRowMeta> {
+    let mut rows = Vec::new();
+    let mut stack = vec![(0_u64, 0_usize)];
+    while let Some((id, depth)) = stack.pop() {
+        let first = 4 * id + 1;
+        let expandable = first < TREE_NODES;
+        rows.push(TreeRowMeta {
+            id,
+            depth,
+            expandable,
+        });
+        if expandable && expanded.contains(&id) {
+            let end = (first + 4).min(TREE_NODES);
+            stack.extend((first..end).rev().map(|child| (child, depth + 1)));
+        }
+    }
+    rows
 }
 
 /// `ScrollView` の部位の `Entry::item`。窓は `None`。
@@ -285,6 +388,32 @@ fn take_label(menu: &mut MenuState) -> Option<String> {
         menu.item(&path)
             .map_or_else(String::new, |item| item.label.clone()),
     )
+}
+
+fn sample_context_menu() -> ContextMenuState {
+    ContextMenuState {
+        menu: sample_menu_items(),
+        ..ContextMenuState::new()
+    }
+}
+
+fn sample_action_menu() -> ActionMenuState {
+    ActionMenuState {
+        menu: sample_menu_items(),
+        ..ActionMenuState::new()
+    }
+}
+
+fn sample_menu_bar() -> MenuBarState {
+    MenuBarState::new()
+        .with_menu("File", sample_menu_items())
+        .with_menu("Edit", sample_menu_items())
+}
+
+fn sample_big_cells() -> Vec<Vec<String>> {
+    (0..TABLE_ROWS)
+        .map(|row| vec![format!("Item {row}"), (row * 7 % 1000).to_string()])
+        .collect()
 }
 
 fn sample_menu_items() -> MenuState {
@@ -377,6 +506,45 @@ struct Plan {
     bg: [f32; 4],
     anchor_action: Option<[f32; 4]>,
     anchor_bar: Option<[f32; 4]>,
+}
+
+/// メニュー系オーバーレイの共通描画条件。
+struct PopupSite<'m> {
+    theme: Theme,
+    scale: Scale,
+    measure: Measure<'m>,
+    viewport: [f32; 2],
+}
+
+fn menu_popups(
+    site: &PopupSite<'_>,
+    (context, action, bar): (&ContextMenuState, &ActionMenuState, &MenuBarState),
+    (anchor_action, anchor_bar): (Option<[f32; 4]>, Option<[f32; 4]>),
+) -> Vec<View> {
+    let PopupSite {
+        theme,
+        scale,
+        measure,
+        viewport,
+    } = *site;
+    let mut popups = context.overlays(theme, scale, measure, viewport, |part| {
+        menu_tag(Slot::ContextMenu, part)
+    });
+    if let Some(anchor) = anchor_action {
+        popups.extend(
+            action.overlays(theme, scale, measure, anchor, viewport, |part| {
+                menu_tag(Slot::ActionMenu, part)
+            }),
+        );
+    }
+    if let Some(anchor) = anchor_bar {
+        popups.extend(
+            bar.overlays(theme, scale, measure, anchor, viewport, |part| {
+                menu_tag(Slot::MenuBar, part)
+            }),
+        );
+    }
+    popups
 }
 
 struct Drawn<'a> {
@@ -512,6 +680,10 @@ struct GalleryApp {
     sidenav: SidenavState,
     split_view: SplitViewState,
     table: TableState,
+    list_view: ListViewState,
+    tree_view: TreeViewState,
+    big_table: TableState,
+    big_cells: Vec<Vec<String>>,
     tabs: TabsState,
     top_nav: TopNavState,
 
@@ -558,7 +730,9 @@ impl GalleryApp {
         app.top_nav.selected_index = Some(0);
         app.slider.value = 40.0;
         app.table.row_count = 4;
-        app.table.selected_rows = vec![1];
+        let _ = Table.reduce(&mut app.table, TableAction::SelectRow(1));
+        app.tree_view.expanded.insert(0);
+        app.reflow_tree();
         app.swatch_group.selected = Some("#e00".into());
         app.color_field = ColorFieldState::with_value("#3366ff");
         app.color_slider.value = 0.3;
@@ -738,6 +912,10 @@ impl GalleryApp {
             sidenav: Self::sample_sidenav(),
             split_view: SplitViewState::new(),
             table: TableState::new(10),
+            list_view: ListViewState::new(VIRTUAL_ROWS, SelectionMode::Multiple),
+            tree_view: TreeViewState::new(SelectionMode::Multiple),
+            big_table: TableState::new(TABLE_ROWS),
+            big_cells: sample_big_cells(),
             tabs: Self::sample_tabs(),
             top_nav: Self::sample_top_nav(),
 
@@ -747,17 +925,9 @@ impl GalleryApp {
             color_field: ColorFieldState::new(),
             swatch: SwatchState::new([0.2, 0.5, 0.9, 1.0]),
             swatch_group: Self::sample_swatch_group(),
-            context_menu: ContextMenuState {
-                menu: sample_menu_items(),
-                ..ContextMenuState::new()
-            },
-            action_menu: ActionMenuState {
-                menu: sample_menu_items(),
-                ..ActionMenuState::new()
-            },
-            menu_bar: MenuBarState::new()
-                .with_menu("File", sample_menu_items())
-                .with_menu("Edit", sample_menu_items()),
+            context_menu: sample_context_menu(),
+            action_menu: sample_action_menu(),
+            menu_bar: sample_menu_bar(),
             layers: OverlayStackState::new(),
             bar_active: false,
             menu_log: String::new(),
@@ -774,7 +944,7 @@ impl GalleryApp {
     }
 
     fn header(&self, lw: f32, header_bg: [f32; 4], text: [f32; 4]) -> View {
-        let tab_w = (lw - 40.0) / 8.0;
+        let tab_w = (lw - 40.0) / 9.0;
         let mut header = View::row()
             .size(lw, HEADER_H)
             .pad(20.0, 10.0, 20.0, 10.0)
@@ -788,6 +958,7 @@ impl GalleryApp {
             "M1: スクロール",
             "M3: 選択",
             "M4: メニュー",
+            "M5: 仮想化",
         ]
         .into_iter()
         .enumerate()
@@ -827,7 +998,6 @@ impl GalleryApp {
             | Slot::Accordion
             | Slot::Breadcrumbs
             | Slot::Sidenav
-            | Slot::Table
             | Slot::TopNav
             | Slot::SwatchGroup
             | Slot::ActionGroup
@@ -855,7 +1025,233 @@ impl GalleryApp {
                 });
             }
         }
+        if slot == Slot::Table {
+            entries.extend((0..self.table.row_count).map(|row| Entry {
+                slot,
+                item: Some(row),
+            }));
+        }
+        entries.extend(self.virtual_items(slot).into_iter().map(|item| Entry {
+            slot,
+            item: Some(item),
+        }));
         widget
+    }
+
+    /// 仮想化リストの、生成中の行の `Entry::item`。`view_with` と同じ `visible_range` を使う。
+    fn virtual_items(&self, slot: Slot) -> Vec<usize> {
+        let row_range = |offset: f32, viewport: f32, pitch: f32, count: usize| {
+            visible_range(offset, viewport, pitch, count, OVERSCAN)
+        };
+        match slot {
+            Slot::ListView => row_range(
+                self.list_view.scroll.offset[1],
+                VIRTUAL_SIZE[1],
+                ListViewState::row_height(self.scale),
+                self.list_view.row_count,
+            )
+            .collect(),
+            Slot::VirtualTable => {
+                let pitch = self.big_table.row_pitch(self.scale);
+                row_range(
+                    self.big_table.scroll.offset[1],
+                    (VIRTUAL_SIZE[1] - pitch).max(0.0),
+                    pitch,
+                    self.big_table.row_count,
+                )
+                .collect()
+            }
+            Slot::TreeView => {
+                let range = row_range(
+                    self.tree_view.scroll.offset[1],
+                    VIRTUAL_SIZE[1],
+                    TreeViewState::row_height(self.scale),
+                    self.tree_view.rows.len(),
+                );
+                self.tree_view
+                    .rows
+                    .get(range)
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(|row| usize::try_from(row.id).ok())
+                    .flat_map(|id| [id, DISCLOSURE + id])
+                    .collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn reflow_tree(&mut self) {
+        let rows = flatten_tree(&self.tree_view.expanded);
+        send!(TreeView, self.tree_view, TreeViewAction::SetRows(rows));
+    }
+
+    fn scroll_virtual(&mut self, slot: Slot, action: ScrollViewAction) {
+        match slot {
+            Slot::ListView => send!(ListView, self.list_view, ListViewAction::Scroll(action)),
+            Slot::TreeView => send!(TreeView, self.tree_view, TreeViewAction::Scroll(action)),
+            Slot::VirtualTable => send!(Table, self.big_table, TableAction::Scroll(action)),
+            _ => {}
+        }
+    }
+
+    fn activate_virtual(&mut self, hit: Hit) {
+        let Some(item) = hit.item.filter(|&item| item < VIRTUAL_SCROLL) else {
+            return;
+        };
+        let modifiers = Modifiers {
+            shift: self.shift,
+            ..Modifiers::default()
+        };
+        match hit.slot {
+            Slot::ListView => send!(
+                ListView,
+                self.list_view,
+                ListViewAction::Click {
+                    index: item,
+                    modifiers
+                }
+            ),
+            Slot::VirtualTable => send!(
+                Table,
+                self.big_table,
+                TableAction::Click {
+                    row: item,
+                    modifiers
+                }
+            ),
+            Slot::TreeView => {
+                let (id, toggle) = item
+                    .checked_sub(DISCLOSURE)
+                    .map_or((item, false), |id| (id, true));
+                let Ok(id) = u64::try_from(id) else {
+                    return;
+                };
+                if toggle {
+                    send!(TreeView, self.tree_view, TreeViewAction::Toggle(id));
+                    self.reflow_tree();
+                } else {
+                    send!(
+                        TreeView,
+                        self.tree_view,
+                        TreeViewAction::Click { id, modifiers }
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// フォーカス中の `ListView` と `TreeView` へキーを送る。消費したら `true`。
+    fn list_key(&mut self, input: &Input) -> bool {
+        let key = match input {
+            Input::Key { key, .. } => *key,
+            Input::Text(text) if text == " " => Key::Character(' '),
+            _ => return false,
+        };
+        let step = match key {
+            Key::ArrowUp => Some(FocusMove::Up),
+            Key::ArrowDown => Some(FocusMove::Down),
+            Key::Home => Some(FocusMove::Home),
+            Key::End => Some(FocusMove::End),
+            _ => None,
+        };
+        let activate = matches!(key, Key::Enter | Key::Character(' '));
+        match self.focus {
+            Some(Slot::ListView) => {
+                if let Some(step) = step {
+                    send!(ListView, self.list_view, ListViewAction::Focus(step));
+                    self.list_view.reveal_focused(self.scale);
+                } else if activate {
+                    send!(ListView, self.list_view, ListViewAction::Activate);
+                } else {
+                    return false;
+                }
+                true
+            }
+            Some(Slot::TreeView) => {
+                let action = match (step, key) {
+                    (Some(step), _) => TreeViewAction::Focus(step),
+                    (None, Key::ArrowLeft) => TreeViewAction::Left,
+                    (None, Key::ArrowRight) => TreeViewAction::Right,
+                    _ if activate => TreeViewAction::Activate,
+                    _ => return false,
+                };
+                send!(TreeView, self.tree_view, action);
+                self.reflow_tree();
+                self.tree_view.reveal_focused(self.scale);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn stage_m5_items(&self) -> Vec<StageItem> {
+        let tree_item = |id: u64, base: usize| usize::try_from(id).ok().map(|id| base + id);
+        vec![
+            (
+                Slot::ListView,
+                "List",
+                format!(
+                    "Rows: {VIRTUAL_ROWS}, Selected: {}, Focus: {:?}",
+                    self.list_view.selection.selected().len(),
+                    self.list_view.focused
+                ),
+                self.list_view.view_with(
+                    self.theme,
+                    self.scale,
+                    VIRTUAL_SIZE,
+                    |index| format!("Row {index}"),
+                    |part| match part {
+                        ListViewPart::Row(index) => tag(Slot::ListView, Some(index)),
+                        ListViewPart::Scroll(part) => virtual_scroll_tag(Slot::ListView, part),
+                    },
+                ),
+            ),
+            (
+                Slot::TreeView,
+                "Tree",
+                format!(
+                    "Visible: {}, Expanded: {}, Selected: {}, Focus: {:?}",
+                    self.tree_view.rows.len(),
+                    self.tree_view.expanded.len(),
+                    self.tree_view.selection.selected().len(),
+                    self.tree_view.focused
+                ),
+                self.tree_view.view_with(
+                    self.theme,
+                    self.scale,
+                    VIRTUAL_SIZE,
+                    |id| format!("Node {id}"),
+                    |part| match part {
+                        TreeViewPart::Row(id) => tag(Slot::TreeView, tree_item(id, 0)),
+                        TreeViewPart::Disclosure(id) => {
+                            tag(Slot::TreeView, tree_item(id, DISCLOSURE))
+                        }
+                        TreeViewPart::Scroll(part) => virtual_scroll_tag(Slot::TreeView, part),
+                    },
+                ),
+            ),
+            (
+                Slot::VirtualTable,
+                "Table",
+                format!(
+                    "Rows: {TABLE_ROWS}, Selected: {}",
+                    self.big_table.selection.selected().len()
+                ),
+                self.big_table.view_with(
+                    self.theme,
+                    self.scale,
+                    VIRTUAL_SIZE[1],
+                    &["Name".to_string(), "Value".to_string()],
+                    &self.big_cells,
+                    |part| match part {
+                        TablePart::Row(row) => tag(Slot::VirtualTable, Some(row)),
+                        TablePart::Scroll(part) => virtual_scroll_tag(Slot::VirtualTable, part),
+                    },
+                ),
+            ),
+        ]
     }
 
     fn cards(&self, columns: usize, card_w: f32) -> (View, Vec<Entry>) {
@@ -992,31 +1388,14 @@ impl GalleryApp {
         let measure = |run: &TextRun| measure_run(&typesetter, run);
         let measure: Measure<'_> = &measure;
         let (theme, scale, viewport) = (self.theme, self.scale, [lw, lh]);
-        let mut popups = self
-            .context_menu
-            .overlays(theme, scale, measure, viewport, |part| {
-                menu_tag(Slot::ContextMenu, part)
-            });
-        if let Some(anchor) = anchor_action {
-            popups.extend(self.action_menu.overlays(
-                theme,
-                scale,
-                measure,
-                anchor,
-                viewport,
-                |part| menu_tag(Slot::ActionMenu, part),
-            ));
-        }
-        if let Some(anchor) = anchor_bar {
-            popups.extend(self.menu_bar.overlays(
-                theme,
-                scale,
-                measure,
-                anchor,
-                viewport,
-                |part| menu_tag(Slot::MenuBar, part),
-            ));
-        }
+        let site = PopupSite {
+            theme,
+            scale,
+            measure,
+            viewport,
+        };
+        let menus = (&self.context_menu, &self.action_menu, &self.menu_bar);
+        let popups = menu_popups(&site, menus, (anchor_action, anchor_bar));
         let mut relayout = true;
         let (
             Built {
@@ -1044,13 +1423,29 @@ impl GalleryApp {
             let layout = compute(&built.tree, [u32_f32(win_w), u32_f32(win_h)]);
             let before = self.scroll.clone();
             let demo_before = self.demo.clone();
+            let virtual_before = virtual_scrolls(&self.list_view, &self.tree_view, &self.big_table);
             if let Some(action) =
                 ScrollViewAction::measured(&built.tree, &layout, &built.targets, scroll_tag, sf)
             {
                 send!(ScrollView, self.scroll, action);
             }
             measure_demo(&mut self.demo, self.stage, &built, &layout, sf);
-            if relayout && (self.scroll != before || self.demo != demo_before) {
+            if self.stage == Stage::M5 {
+                measure_virtual(
+                    &mut self.list_view,
+                    &mut self.tree_view,
+                    &mut self.big_table,
+                    &built,
+                    &layout,
+                    sf,
+                );
+            }
+            if relayout
+                && (self.scroll != before
+                    || self.demo != demo_before
+                    || virtual_scrolls(&self.list_view, &self.tree_view, &self.big_table)
+                        != virtual_before)
+            {
                 relayout = false;
                 continue;
             }
@@ -1105,6 +1500,7 @@ impl GalleryApp {
             Stage::M1 => self.stage_m1_items(),
             Stage::M3 => self.stage_m3_items(),
             Stage::M4 => self.stage_m4_items(),
+            Stage::M5 => self.stage_m5_items(),
         }
     }
 
@@ -1359,10 +1755,11 @@ impl GalleryApp {
             (
                 Slot::Table,
                 "Table",
-                format!("Selected: {:?}", self.table.selected_rows),
+                format!("Selected: {:?}", self.table.selection.selected()),
                 self.table.view_with(
                     self.theme,
                     self.scale,
+                    TABLE_HEIGHT,
                     &["Name".to_string(), "Type".to_string()],
                     &[
                         vec!["Item 1".to_string(), "Value".to_string()],
@@ -1370,6 +1767,10 @@ impl GalleryApp {
                         vec!["Item 3".to_string(), "Value".to_string()],
                         vec!["Item 4".to_string(), "Value".to_string()],
                     ],
+                    |part| match part {
+                        TablePart::Row(row) => tag(Slot::Table, Some(row)),
+                        TablePart::Scroll(_) => tag(Slot::Table, Some(POPUP)),
+                    },
                 ),
             ),
             (
@@ -2326,8 +2727,8 @@ impl GalleryApp {
         let sf = f64_f32(window.scale_factor());
         if y < HEADER_H * sf {
             let [win_w, _] = window.size();
-            let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 8.0;
-            if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 8.0) {
+            let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 9.0;
+            if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 9.0) {
                 let stage = match f32_usize(20.0f32.mul_add(-sf, x) / tab_w) {
                     0 => Stage::W1,
                     1 => Stage::W2,
@@ -2336,7 +2737,8 @@ impl GalleryApp {
                     4 => Stage::W5,
                     5 => Stage::M1,
                     6 => Stage::M3,
-                    _ => Stage::M4,
+                    7 => Stage::M4,
+                    _ => Stage::M5,
                 };
                 self.set_stage(window, stage);
             }
@@ -2344,11 +2746,12 @@ impl GalleryApp {
         }
         let hit = self.hit_at(self.pointer, Self::band(window));
         self.dismiss_outside(hit);
-        if hit.is_none_or(|hit| !hit.slot.is_text() && !hit.slot.is_group()) {
+        if hit.is_none_or(|hit| !hit.slot.is_text() && !hit.slot.is_group() && !hit.slot.is_list())
+        {
             self.set_focus(window, None);
         }
         if let Some(hit) = hit {
-            if hit.slot.is_group() {
+            if hit.slot.is_group() || hit.slot.is_list() {
                 self.set_focus(window, Some(hit));
             }
             self.press(window, hit);
@@ -2531,6 +2934,7 @@ impl GalleryApp {
             | Slot::ButtonGroup
             | Slot::ActionBar => self.activate_item(hit),
             Slot::ContextMenu | Slot::ActionMenu | Slot::MenuBar => self.activate_menu(hit),
+            Slot::ListView | Slot::TreeView | Slot::VirtualTable => self.activate_virtual(hit),
             _ => {}
         }
     }
@@ -2562,12 +2966,11 @@ impl GalleryApp {
             }
             Slot::Sidenav => send!(Sidenav, self.sidenav, SidenavAction::Select(ordinal)),
             Slot::Table => {
-                let row = ordinal.saturating_sub(2) / 2;
-                if ordinal >= 2 && ordinal == 2 + row * 2 && row < self.table.row_count {
-                    let action = if self.table.selected_rows.contains(&row) {
-                        TableAction::DeselectRow(row)
+                if ordinal < self.table.row_count {
+                    let action = if self.table.selection.contains(&ordinal) {
+                        TableAction::DeselectRow(ordinal)
                     } else {
-                        TableAction::SelectRow(row)
+                        TableAction::SelectRow(ordinal)
                     };
                     send!(Table, self.table, action);
                 }
@@ -2874,6 +3277,7 @@ impl GalleryApp {
             "6" => self.set_stage(window, Stage::M1),
             "7" => self.set_stage(window, Stage::M3),
             "8" => self.set_stage(window, Stage::M4),
+            "9" => self.set_stage(window, Stage::M5),
             "m" | "M" if self.stage == Stage::M4 => {
                 self.bar_active = true;
                 self.menu_bar.focused = Some(0);
@@ -2940,6 +3344,10 @@ impl Handler for GalleryApp {
             window.request_redraw();
             return;
         }
+        if self.focus.is_some_and(Slot::is_list) && self.list_key(&input) {
+            window.request_redraw();
+            return;
+        }
         if self.focus.is_some() && self.edit(window, &input) {
             window.request_redraw();
             return;
@@ -2980,6 +3388,8 @@ impl Handler for GalleryApp {
                     send!(ScrollView, self.edit_scroll, action);
                 } else if self.hot == Some(Slot::ScrollView) {
                     send!(ScrollView, self.demo, action);
+                } else if let Some(slot) = self.hot.filter(|slot| slot.is_virtual()) {
+                    self.scroll_virtual(slot, action);
                 } else {
                     send!(ScrollView, self.scroll, action);
                 }

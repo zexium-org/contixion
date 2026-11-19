@@ -19,3 +19,4 @@ contixion-tokens.workspace = true
 
 [dev-dependencies]
 contixion-runtime.workspace = true
+proptest.workspace = true

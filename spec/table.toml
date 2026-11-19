@@ -50,6 +50,16 @@ name = "select_row"
 sequence = ["SelectRow(1)"]
 expected = ["selected_rows=[1]"]
 
+[[behaviors]]
+name = "select_range"
+sequence = ["Click(1)", "ShiftClick(3)"]
+expected = ["selected_rows=[1,2,3]"]
+
+[[behaviors]]
+name = "select_all_then_clear_one"
+sequence = ["SelectAll", "DeselectRow(0)"]
+expected = ["selected_rows=[1,2,3,4]"]
+
 [[appearance]]
 name = "table_default"
 size = "m"

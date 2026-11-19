@@ -19,13 +19,14 @@ use contixion_widgets::{
     Built, ButtonGroupState, ButtonState, ButtonTreatment, ButtonVariant, CardState, CheckboxState,
     CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
     ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState, HelpTextState,
-    IconName, IconState, LinkState, MenuBarState, MenuItemData, MenuState, NumberFieldState,
-    OverlayState, PickerState, PopoverState, ProgressBarState, ProgressCircleState, RadioState,
-    ScrollAxes, ScrollAxis, ScrollBarState, ScrollView, ScrollViewAction, ScrollViewState,
-    SearchState, SelectionMode, SidenavItem, SidenavState, Size, SliderState, SplitViewState,
-    StatusLightState, StatusLightVariant, SwatchGroupItem, SwatchGroupState, SwatchState,
-    SwitchState, TabItem, TableState, TabsState, TextFieldState, TextRun, ToastState, TooltipState,
-    TopNavItem, TopNavState, TrayState, View, view,
+    IconName, IconState, LinkState, ListView, ListViewAction, ListViewState, MenuBarState,
+    MenuItemData, MenuState, Modifiers, NumberFieldState, OverlayState, PickerState, PopoverState,
+    ProgressBarState, ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState,
+    ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
+    SidenavState, Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant,
+    SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem, Table, TableAction,
+    TableState, TabsState, TextFieldState, TextRun, ToastState, TooltipState, TopNavItem,
+    TopNavState, TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewState, View, view,
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
@@ -372,12 +373,56 @@ fn sample_switch(size: Size, theme: Theme, scale: Scale) -> View {
 
 fn sample_table(theme: Theme, scale: Scale) -> View {
     let mut v = TableState::new(3);
-    v.selected_rows = vec![1];
+    let _ = Table.reduce(&mut v, TableAction::SelectRow(1));
     let header = ["Name".to_string(), "Type".to_string()];
     let cells: Vec<Vec<String>> = (1..=3)
         .map(|r| vec![format!("Item {r}"), "Value".to_string()])
         .collect();
-    v.view_with(theme, scale, &header, &cells)
+    v.view_with(theme, scale, 200.0, &header, &cells, |_| 0)
+}
+
+fn sample_list_view(theme: Theme, scale: Scale) -> View {
+    let mut v = ListViewState::new(3, SelectionMode::Single);
+    let _ = ListView.reduce(
+        &mut v,
+        ListViewAction::Click {
+            index: 1,
+            modifiers: Modifiers::default(),
+        },
+    );
+    v.view_with(
+        theme,
+        scale,
+        [240.0, 200.0],
+        |index| format!("Item {}", index + 1),
+        |_| 0,
+    )
+}
+
+fn sample_tree_view(theme: Theme, scale: Scale) -> View {
+    let mut v = TreeViewState::new(SelectionMode::Single);
+    let row = |id, depth, expandable| TreeRowMeta {
+        id,
+        depth,
+        expandable,
+    };
+    let rows = vec![row(1, 0, true), row(2, 1, true), row(3, 1, false)];
+    let _ = TreeView.reduce(&mut v, TreeViewAction::SetRows(rows));
+    let _ = TreeView.reduce(&mut v, TreeViewAction::Expand(1));
+    let _ = TreeView.reduce(
+        &mut v,
+        TreeViewAction::Click {
+            id: 2,
+            modifiers: Modifiers::default(),
+        },
+    );
+    v.view_with(
+        theme,
+        scale,
+        [240.0, 200.0],
+        |id| format!("Node {id}"),
+        |_| 0,
+    )
 }
 
 fn sample_tabs(theme: Theme, scale: Scale) -> View {
@@ -540,6 +585,8 @@ fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
         "SwatchGroup" => sample_swatch_group(size, theme, Scale::Desktop),
         "Switch" => sample_switch(size, theme, Scale::Desktop),
         "Table" => sample_table(theme, Scale::Desktop),
+        "ListView" => sample_list_view(theme, Scale::Desktop),
+        "TreeView" => sample_tree_view(theme, Scale::Desktop),
         "Tabs" => sample_tabs(theme, Scale::Desktop),
         "TextField" => sample_text_field(size, theme, Scale::Desktop),
         "Toast" => sample_toast(theme, Scale::Desktop),

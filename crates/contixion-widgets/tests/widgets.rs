@@ -521,15 +521,23 @@ fn table_reducer_and_selection() {
     state.size = Size::XL;
     assert_close!(state.row_height(Scale::Desktop), 56.0);
 
-    assert_eq!(state.selected_rows, Vec::<usize>::new());
+    let selected = |state: &TableState| {
+        state
+            .selection
+            .selected()
+            .iter()
+            .copied()
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(selected(&state), Vec::<usize>::new());
     table.reduce(&mut state, TableAction::SelectRow(2));
-    assert_eq!(state.selected_rows, vec![2]);
+    assert_eq!(selected(&state), vec![2]);
     table.reduce(&mut state, TableAction::SelectRow(0));
-    assert_eq!(state.selected_rows, vec![0, 2]);
+    assert_eq!(selected(&state), vec![0, 2]);
     table.reduce(&mut state, TableAction::DeselectRow(2));
-    assert_eq!(state.selected_rows, vec![0]);
+    assert_eq!(selected(&state), vec![0]);
     table.reduce(&mut state, TableAction::ClearSelection);
-    assert_eq!(state.selected_rows, Vec::<usize>::new());
+    assert_eq!(selected(&state), Vec::<usize>::new());
 }
 
 #[test]

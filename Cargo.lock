@@ -880,6 +880,7 @@ dependencies = [
  "contixion-layout",
  "contixion-runtime",
  "contixion-tokens",
+ "proptest",
 ]
 
 [[package]]

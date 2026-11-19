@@ -6,11 +6,12 @@ use contixion_widgets::{
     AvatarState, BadgeState, BreadcrumbsState, ButtonGroupState, ButtonState, CardState,
     CheckboxState, CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState,
     ColorWheelState, ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState,
-    HelpTextState, IconName, IconState, LinkState, MenuBarState, MenuState, NumberFieldState,
-    OverlayState, PickerState, PopoverState, ProgressBarState, ProgressCircleState, RadioState,
-    ScrollAxes, ScrollAxis, ScrollBarState, ScrollViewState, SearchState, SidenavState,
-    SliderState, SplitViewState, StatusLightState, SwatchGroupState, SwatchState, SwitchState,
-    TableState, TabsState, TextFieldState, ToastState, TooltipState, TopNavState, TrayState,
+    HelpTextState, IconName, IconState, LinkState, ListViewState, MenuBarState, MenuState,
+    NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
+    ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollViewState,
+    SearchState, SelectionMode, SidenavState, SliderState, SplitViewState, StatusLightState,
+    SwatchGroupState, SwatchState, SwitchState, TableState, TabsState, TextFieldState, ToastState,
+    TooltipState, TopNavState, TrayState, TreeViewState,
 };
 
 use crate::schema::{AccessibilityFailure, Spec};
@@ -71,6 +72,8 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Sidenav" => SidenavState::new().role(),
         "SplitView" => SplitViewState::new().role(),
         "Table" => TableState::new(0).role(),
+        "ListView" => ListViewState::new(0, SelectionMode::None).role(),
+        "TreeView" => TreeViewState::new(SelectionMode::None).role(),
         "Tabs" => TabsState::new().role(),
         "TopNav" => TopNavState::new().role(),
         "ColorArea" => ColorAreaState::new().role(),

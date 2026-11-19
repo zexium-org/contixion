@@ -150,6 +150,16 @@
 
 ### M5 仮想化リスト、TreeView、ListView
 
+実装済み (2026-11-19)。実装で確定した事項:
+- `virtual_list.rs`: `visible_range(offset, viewport, row_height, count, overscan)`、`spacer_heights`、`FocusMove`。`row_height` が正の有限値でないとき範囲は空。`f32` の除算の丸め (最大 1 行) は `overscan >= 1` が吸収する。
+- `Selection::retain` を追加した (行数・項目の減少時に範囲外のキーと `anchor` を除く)。
+- Table: `selected_rows` を `selection: Selection<usize>` へ置換した。呼び出し元 (`behavior.rs`, `appearance.rs`, `gallery.rs`, `tests/widgets.rs`) を同一変更で修正した。`view_with` は `height`, `tag` を取り、`TablePart::Row` を行の `View::target` にする。ヘッダは `ScrollView` の外。行の送り幅は `row_height + divider_width`。
+- ListView: `row_count` と `label(index)` を描画時に受け取る (全行の `String` を持たない)。`reveal_focused(scale)` はホストが `Focus` の後に呼ぶ。
+- TreeView: `focused` は id。`expanded` と `selection` は行が不可視になっても保持する。`Collapse` は子孫にあるフォーカスを畳む行へ移す。範囲選択と全選択の対象は可視行のみ。`TreeViewPart::Disclosure(id)` の押下で `Toggle` を送る。
+- アクセシビリティ: `item_node` が `level`, `expanded`, `selected`, `position_in_set`, `size_of_set` を出力する (accesskit 0.25 の `size_of_set` は可視行数)。
+- 仕様表: `spec/list-view.toml`, `spec/tree-view.toml` (stage `S2`)、`spec/table.toml` に挙動 2 行を追加した。`source_url` は React Spectrum の URL で、取得して確認していない。
+- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`, 100,000 行の `load_and_draw` 4 ms 測定 (環境にツールチェインと GPU がない)。`gallery.rs` の段階 M5 (ショートカット `9`) に ListView (100,000 行)、TreeView (4 分木 100,000 節点)、Table (10,000 行) を登録した。操作は行の押下、開閉記号の押下、ホイール、キー (ArrowUp / ArrowDown / Home / End / ArrowLeft / ArrowRight / Enter / Space)。スクロールバーのつまみのドラッグは未対応。`tag` を スロット 8 bit + 項目 24 bit に変更した。`CONFORMANCE.md` の件数は仕様表から手計算した。
+
 | 項目 | 内容 |
 |---|---|
 | 前提 | M1, M3, T-I8 |

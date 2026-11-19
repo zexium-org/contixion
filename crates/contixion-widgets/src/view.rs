@@ -571,6 +571,65 @@ pub fn disc(d: f32, color: [f32; 4]) -> View {
     View::boxed().size(d, d).radius(d / 2.0).fill(color)
 }
 
+/// スライダー系の軌道。幅 `width`、高さ `height` の中に、太さ `thickness` の溝と直径 `handle` のつまみを置く。
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SliderTrack {
+    pub(crate) width: f32,
+    pub(crate) height: f32,
+    pub(crate) handle: f32,
+    pub(crate) thickness: f32,
+    pub(crate) rail: [f32; 4],
+    pub(crate) accent: [f32; 4],
+    pub(crate) knob: [f32; 4],
+}
+
+impl SliderTrack {
+    /// 比率 `ratio` (0.0..=1.0) のつまみの左端 x。
+    pub(crate) const fn handle_x(&self, ratio: f32) -> f32 {
+        ratio * (self.width - self.handle)
+    }
+
+    /// 比率 `ratio` (0.0..=1.0) のつまみの中心 x。
+    pub(crate) const fn center_x(&self, ratio: f32) -> f32 {
+        self.handle_x(ratio) + self.handle / 2.0
+    }
+}
+
+/// 溝、塗り、つまみの順に子を持つ軌道。塗りは x が `fill[0]..fill[1]`、つまみは `handles` の比率ごとに 1 つ。
+#[must_use]
+pub(crate) fn slider_track(track: &SliderTrack, fill: [f32; 2], handles: &[f32]) -> View {
+    let SliderTrack {
+        width,
+        height,
+        handle,
+        thickness,
+        rail,
+        accent,
+        knob,
+    } = *track;
+    let groove_y = (height - thickness) / 2.0;
+    let bar = |length: f32, x: f32, color: [f32; 4]| {
+        View::boxed()
+            .size(length, thickness)
+            .at(x, groove_y)
+            .radius(thickness / 2.0)
+            .fill(color)
+    };
+    handles.iter().fold(
+        View::boxed()
+            .size(width, height)
+            .with(bar(width, 0.0, rail))
+            .with(bar(fill[1] - fill[0], fill[0], accent)),
+        |view, &ratio| {
+            view.with(
+                disc(handle, knob)
+                    .at(track.handle_x(ratio), (height - handle) / 2.0)
+                    .border(2.0, accent),
+            )
+        },
+    )
+}
+
 #[must_use]
 pub(crate) fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
     View::boxed()

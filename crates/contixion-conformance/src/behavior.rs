@@ -19,14 +19,15 @@ use contixion_widgets::{
     NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
     Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState,
     ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState,
-    ScrollAxes, ScrollAxis, ScrollDir, ScrollView, ScrollViewAction, ScrollViewState, Search,
-    SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction, SidenavState, Slider,
-    SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction,
-    SwatchGroup, SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction,
-    SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField,
-    TextFieldAction, TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction,
-    TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState, TreeRowMeta,
-    TreeView, TreeViewAction, TreeViewState,
+    RangeHandle, RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes, ScrollAxis,
+    ScrollDir, ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState,
+    SelectionMode, Sidenav, SidenavAction, SidenavState, Slider, SliderAction, SliderState,
+    SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction, SwatchGroup,
+    SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, Table,
+    TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
+    TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav,
+    TopNavAction, TopNavState, Tray, TrayAction, TrayState, TreeRowMeta, TreeView, TreeViewAction,
+    TreeViewState,
 };
 
 use crate::schema::{BehaviorFailure, BehaviorTest, Spec};
@@ -1566,6 +1567,90 @@ fn behavior_action_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     }
 }
 
+fn range_handle(text: &str) -> Option<RangeHandle> {
+    match text.trim() {
+        "Start" => Some(RangeHandle::Start),
+        "End" => Some(RangeHandle::End),
+        _ => None,
+    }
+}
+
+fn range_slider_action(text: &str) -> Option<RangeSliderAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "SetStart" => Some(RangeSliderAction::SetStart(args.trim().parse().ok()?)),
+        "SetEnd" => Some(RangeSliderAction::SetEnd(args.trim().parse().ok()?)),
+        "StepUp" => Some(RangeSliderAction::StepUp(range_handle(args)?)),
+        "StepDown" => Some(RangeSliderAction::StepDown(range_handle(args)?)),
+        "Press" => Some(RangeSliderAction::Press(range_handle(args)?)),
+        "Release" => Some(RangeSliderAction::Release),
+        _ => None,
+    }
+}
+
+/// 初期値の数値。未指定または解釈できなければ `default`。
+fn initial_number(b: &BehaviorTest, key: &str, default: f64) -> f64 {
+    b.initial
+        .get(key)
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(default)
+}
+
+/// 初期値: `min`, `max`, `step`, `min_distance`, `start`, `end`, `disabled`。
+/// 操作列: `SetStart(n)`, `SetEnd(n)`, `StepUp(つまみ)`, `StepDown(つまみ)`, `Press(つまみ)`, `Release`。
+/// 期待値: `start=n`, `end=n`, `active=Start|End|` (空は押下なし)。
+fn behavior_range_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let min = initial_number(b, "min", 0.0);
+    let max = initial_number(b, "max", 100.0);
+    let mut state = RangeSliderState::new("Test", min, max)
+        .with_step(initial_number(b, "step", 1.0))
+        .with_min_distance(initial_number(b, "min_distance", 0.0))
+        .with_values(
+            initial_number(b, "start", min),
+            initial_number(b, "end", max),
+        );
+    state.disabled = initial_flag(b, "disabled");
+    let mut slider = RangeSlider;
+    for text in &b.sequence {
+        match range_slider_action(text) {
+            Some(action) => {
+                let _ = slider.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    let active = state
+        .active
+        .map_or_else(String::new, |handle| format!("{handle:?}"));
+    let equals = |value: &str, actual: f64| {
+        value
+            .trim()
+            .parse::<f64>()
+            .is_ok_and(|expected| (expected - actual).abs() < 1e-9)
+    };
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("start", value)) => equals(value, state.start()),
+            Some(("end", value)) => equals(value, state.end()),
+            Some(("active", value)) => value == active,
+            _ => false,
+        };
+        if !ok {
+            fail(format!(
+                "期待値: {exp}, 実際: start={} end={} active={active}",
+                state.start(),
+                state.end()
+            ));
+        }
+    }
+}
+
 /// 挙動テストを実行する。
 #[must_use]
 pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
@@ -1621,6 +1706,7 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
             "ButtonGroup" => behavior_button_group(b, &mut failures),
             "CloseButton" => behavior_close_button(b, &mut failures),
             "ActionBar" => behavior_action_bar(b, &mut failures),
+            "RangeSlider" => behavior_range_slider(b, &mut failures),
             _ => {}
         }
     }

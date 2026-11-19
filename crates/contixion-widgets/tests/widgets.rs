@@ -37,13 +37,14 @@ use contixion_widgets::{
     NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
     Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState,
     ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState,
-    Search, SearchAction, SearchState, Sidenav, SidenavAction, SidenavItem, SidenavState, Size,
-    Slider, SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState,
-    StatusLightState, StatusLightVariant, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
-    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
-    Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
-    TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav,
-    TopNavAction, TopNavItem, TopNavState, Tray, TrayAction, TrayState,
+    RangeHandle, RangeSlider, RangeSliderAction, RangeSliderState, Search, SearchAction,
+    SearchState, Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider, SliderAction,
+    SliderState, SplitView, SplitViewAction, SplitViewState, StatusLightState, StatusLightVariant,
+    Swatch, SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState,
+    SwatchState, Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TableState, Tabs,
+    TabsAction, TabsState, TextField, TextFieldAction, TextFieldState, Toast, ToastAction,
+    ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem,
+    TopNavState, Tray, TrayAction, TrayState,
 };
 
 #[test]
@@ -232,6 +233,100 @@ fn slider_reducer_and_clamping() {
 
     sl.reduce(&mut state, SliderAction::SetValue(150.0));
     assert_close!(state.value, 100.0);
+}
+
+#[test]
+fn range_slider_keeps_min_distance_and_bounds() {
+    let mut rs = RangeSlider;
+    let mut state = RangeSliderState::new("Range", 0.0, 100.0)
+        .with_min_distance(10.0)
+        .with_values(20.0, 80.0);
+    assert_eq!(state.role(), accesskit::Role::Slider);
+    for (action, start, end) in [
+        (RangeSliderAction::SetStart(95.0), 70.0, 80.0),
+        (RangeSliderAction::SetEnd(0.0), 70.0, 80.0),
+        (RangeSliderAction::SetStart(-5.0), 0.0, 80.0),
+        (RangeSliderAction::SetEnd(150.0), 0.0, 100.0),
+        (RangeSliderAction::StepUp(RangeHandle::End), 0.0, 100.0),
+        (RangeSliderAction::StepDown(RangeHandle::End), 0.0, 99.0),
+    ] {
+        rs.reduce(&mut state, action);
+        assert_close!(state.start(), start);
+        assert_close!(state.end(), end);
+    }
+}
+
+#[test]
+fn range_slider_press_release_and_disabled() {
+    let mut rs = RangeSlider;
+    let mut state = RangeSliderState::new("Range", 0.0, 100.0).with_values(20.0, 80.0);
+    rs.reduce(&mut state, RangeSliderAction::Press(RangeHandle::End));
+    assert_eq!(state.active, Some(RangeHandle::End));
+    rs.reduce(&mut state, RangeSliderAction::SetDisabled(true));
+    assert_eq!(state.active, None);
+    rs.reduce(&mut state, RangeSliderAction::SetStart(50.0));
+    rs.reduce(&mut state, RangeSliderAction::Press(RangeHandle::Start));
+    assert_close!(state.start(), 20.0);
+    assert_eq!(state.active, None);
+    rs.reduce(&mut state, RangeSliderAction::SetDisabled(false));
+    rs.reduce(&mut state, RangeSliderAction::Press(RangeHandle::Start));
+    assert_eq!(state.active, Some(RangeHandle::Start));
+    rs.reduce(&mut state, RangeSliderAction::Release);
+    assert_eq!(state.active, None);
+}
+
+#[test]
+fn range_slider_pointer_mapping() {
+    let state = RangeSliderState::new("Range", 0.0, 100.0)
+        .with_step(5.0)
+        .with_values(20.0, 80.0);
+    for (fraction, ratio) in [(-1.0, 0.0), (0.0, 0.0), (0.5, 0.5), (1.0, 1.0)] {
+        assert_close!(state.ratio_at(fraction, Scale::Desktop), ratio);
+    }
+    for (ratio, value) in [(0.5, 50.0), (0.52, 50.0), (0.54, 55.0)] {
+        assert_close!(state.value_at(ratio), value);
+    }
+    for (ratio, handle) in [
+        (0.1, RangeHandle::Start),
+        (0.49, RangeHandle::Start),
+        (0.51, RangeHandle::End),
+        (0.9, RangeHandle::End),
+    ] {
+        assert_eq!(state.handle_near(ratio), handle, "{ratio}");
+    }
+    let low = RangeSliderState::new("Range", 0.0, 100.0).with_values(0.0, 0.0);
+    assert_eq!(low.handle_near(0.0), RangeHandle::End);
+    let high = RangeSliderState::new("Range", 0.0, 100.0).with_values(100.0, 100.0);
+    assert_eq!(high.handle_near(1.0), RangeHandle::Start);
+}
+
+#[test]
+fn range_slider_view_adds_one_handle_over_slider() {
+    let range = RangeSliderState::new("Range", 0.0, 100.0).with_values(20.0, 80.0);
+    let slider = SliderState::new("Range");
+    assert_eq!(
+        range.view(Theme::Light, Scale::Desktop).node_count(),
+        slider.view(Theme::Light, Scale::Desktop).node_count() + 1
+    );
+}
+
+#[test]
+fn range_slider_handle_nodes_expose_bounds() {
+    let state = RangeSliderState::new("Range", 0.0, 100.0)
+        .with_step(5.0)
+        .with_min_distance(10.0)
+        .with_values(20.0, 80.0);
+    let start = state.handle_node(RangeHandle::Start);
+    assert_eq!(start.role(), accesskit::Role::Slider);
+    assert_eq!(start.label(), Some("Range (start)"));
+    assert_eq!(start.numeric_value(), Some(20.0));
+    assert_eq!(start.min_numeric_value(), Some(0.0));
+    assert_eq!(start.max_numeric_value(), Some(70.0));
+    assert_eq!(start.numeric_value_step(), Some(5.0));
+    let end = state.handle_node(RangeHandle::End);
+    assert_eq!(end.label(), Some("Range (end)"));
+    assert_eq!(end.min_numeric_value(), Some(30.0));
+    assert_eq!(end.max_numeric_value(), Some(100.0));
 }
 
 #[test]

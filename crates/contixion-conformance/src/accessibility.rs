@@ -8,10 +8,10 @@ use contixion_widgets::{
     ColorWheelState, ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState,
     HelpTextState, IconName, IconState, LinkState, ListViewState, MenuBarState, MenuState,
     NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
-    ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollViewState,
-    SearchState, SelectionMode, SidenavState, SliderState, SplitViewState, StatusLightState,
-    SwatchGroupState, SwatchState, SwitchState, TableState, TabsState, TextFieldState, ToastState,
-    TooltipState, TopNavState, TrayState, TreeViewState,
+    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
+    ScrollViewState, SearchState, SelectionMode, SidenavState, SliderState, SplitViewState,
+    StatusLightState, SwatchGroupState, SwatchState, SwitchState, TableState, TabsState,
+    TextFieldState, ToastState, TooltipState, TopNavState, TrayState, TreeViewState,
 };
 
 use crate::schema::{AccessibilityFailure, Spec};
@@ -46,6 +46,7 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Radio" => RadioState::new("Test").role(),
         "Switch" => SwitchState::new("Test").role(),
         "Slider" => SliderState::new("Test").role(),
+        "RangeSlider" => RangeSliderState::new("Test", 0.0, 100.0).role(),
         "TextField" => TextFieldState::new("Test").role(),
         "ScrollView" => ScrollViewState::new(ScrollAxes::Both).role(),
         "ScrollBar" => ScrollBarState::new(ScrollAxis::Vertical).role(),

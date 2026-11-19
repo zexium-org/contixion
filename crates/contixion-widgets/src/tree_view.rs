@@ -388,7 +388,6 @@ mod tests {
 
     /// 木: 1(2(4, 5), 3)。`expanded` に応じて平坦化する。
     const TREE: [(u64, u64, bool); 5] = [
-        // (id, 親 (0 は根), 子を持つか)
         (1, 0, true),
         (2, 1, true),
         (4, 2, false),

@@ -6,6 +6,7 @@ use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::num::f64_f32;
+use crate::view::{self, SliderTrack, View};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SliderState {
@@ -36,6 +37,107 @@ impl Default for SliderState {
     }
 }
 
+/// 軌道の幅 (論理 px)。
+pub const TRACK_WIDTH: f32 = 192.0;
+
+/// 大きさ `size` のつまみの直径。
+pub fn handle_size(size: Size, scale: Scale) -> f32 {
+    let (token, fallback) = match size {
+        Size::S => (TokenName::SliderHandleSizeSmall, 14.0),
+        Size::M => (TokenName::SliderHandleSizeMedium, 16.0),
+        Size::L => (TokenName::SliderHandleSizeLarge, 18.0),
+        Size::XL => (TokenName::SliderHandleSizeExtraLarge, 20.0),
+    };
+    resolve_length_or(Some(token), Theme::Light, scale, fallback)
+}
+
+/// 大きさ `size` の操作部の高さ。
+pub fn control_height(size: Size, scale: Scale) -> f32 {
+    let (token, fallback) = match size {
+        Size::S => (TokenName::SliderControlHeightSmall, 14.0),
+        Size::M => (TokenName::SliderControlHeightMedium, 16.0),
+        Size::L => (TokenName::SliderControlHeightLarge, 18.0),
+        Size::XL => (TokenName::SliderControlHeightExtraLarge, 20.0),
+    };
+    resolve_length_or(Some(token), Theme::Light, scale, fallback)
+}
+
+pub fn label_color(disabled: bool, theme: Theme, scale: Scale) -> [f32; 4] {
+    if disabled {
+        resolve_color_or(
+            Some(TokenName::DisabledContentColor),
+            theme,
+            scale,
+            [0.55, 0.55, 0.55, 1.0],
+        )
+    } else {
+        resolve_color_or(
+            Some(TokenName::NeutralContentColorDefault),
+            theme,
+            scale,
+            [0.15, 0.15, 0.15, 1.0],
+        )
+    }
+}
+
+/// `value` の `min..=max` 内の位置 (0.0..=1.0)。幅が 0 以下なら 0.0。
+pub const fn ratio(value: f64, min: f64, max: f64) -> f32 {
+    let span = max - min;
+    if span > 0.0 {
+        f64_f32(((value - min) / span).clamp(0.0, 1.0))
+    } else {
+        0.0
+    }
+}
+
+/// Slider と `RangeSlider` が共有する軌道の寸法と配色。
+pub fn track(size: Size, disabled: bool, theme: Theme, scale: Scale) -> SliderTrack {
+    let handle = handle_size(size, scale);
+    let rail = view::gray(300, theme, scale);
+    SliderTrack {
+        width: TRACK_WIDTH,
+        height: control_height(size, scale).max(handle),
+        handle,
+        thickness: resolve_length_or(
+            token_by_name("slider-track-thickness"),
+            Theme::Light,
+            scale,
+            4.0,
+        ),
+        rail,
+        accent: if disabled {
+            rail
+        } else {
+            view::accent_color(theme, scale)
+        },
+        knob: view::gray(50, theme, scale),
+    }
+}
+
+/// 見出し行 (`label` と `value`) の下に `control` を縦に並べる。
+pub fn labeled(
+    size: Size,
+    disabled: bool,
+    (label, value): (&str, String),
+    theme: Theme,
+    scale: Scale,
+    control: View,
+) -> View {
+    let fs = view::font(size, scale);
+    let fg = label_color(disabled, theme, scale);
+    let head = View::row()
+        .between()
+        .align_center()
+        .with(View::text(label, fs, 400.0, fg))
+        .with(View::text(value, fs, 400.0, fg));
+    View::column()
+        .width(TRACK_WIDTH)
+        .gap(4.0)
+        .stretch()
+        .with(head)
+        .with(control)
+}
+
 impl SliderState {
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
@@ -47,63 +149,12 @@ impl SliderState {
 
     #[must_use]
     pub fn handle_size(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::SliderHandleSizeSmall,
-            Size::M => TokenName::SliderHandleSizeMedium,
-            Size::L => TokenName::SliderHandleSizeLarge,
-            Size::XL => TokenName::SliderHandleSizeExtraLarge,
-        };
-        resolve_length_or(
-            Some(tok),
-            Theme::Light,
-            scale,
-            match self.size {
-                Size::S => 14.0,
-                Size::M => 16.0,
-                Size::L => 18.0,
-                Size::XL => 20.0,
-            },
-        )
+        handle_size(self.size, scale)
     }
 
     #[must_use]
     pub fn control_height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::SliderControlHeightSmall,
-            Size::M => TokenName::SliderControlHeightMedium,
-            Size::L => TokenName::SliderControlHeightLarge,
-            Size::XL => TokenName::SliderControlHeightExtraLarge,
-        };
-        resolve_length_or(
-            Some(tok),
-            Theme::Light,
-            scale,
-            match self.size {
-                Size::S => 14.0,
-                Size::M => 16.0,
-                Size::L => 18.0,
-                Size::XL => 20.0,
-            },
-        )
-    }
-
-    #[must_use]
-    pub(crate) fn label_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled {
-            resolve_color_or(
-                Some(TokenName::DisabledContentColor),
-                theme,
-                scale,
-                [0.55, 0.55, 0.55, 1.0],
-            )
-        } else {
-            resolve_color_or(
-                Some(TokenName::NeutralContentColorDefault),
-                theme,
-                scale,
-                [0.15, 0.15, 0.15, 1.0],
-            )
-        }
+        control_height(self.size, scale)
     }
 
     #[must_use]
@@ -157,68 +208,19 @@ impl Reducer for Slider {
     }
 }
 
-use crate::view::{self, View};
-
 impl SliderState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        const WIDTH: f32 = 192.0;
-        let hs = self.handle_size(scale);
-        let ch = self.control_height(scale).max(hs);
-        let t = resolve_length_or(
-            token_by_name("slider-track-thickness"),
-            Theme::Light,
+        let track = track(self.size, self.disabled, theme, scale);
+        let at = ratio(self.value, self.min, self.max);
+        let control = view::slider_track(&track, [0.0, track.center_x(at)], &[at]);
+        labeled(
+            self.size,
+            self.disabled,
+            (&self.label, self.value.to_string()),
+            theme,
             scale,
-            4.0,
-        );
-        let span = self.max - self.min;
-        let ratio = if span > 0.0 {
-            f64_f32(((self.value - self.min) / span).clamp(0.0, 1.0))
-        } else {
-            0.0
-        };
-        let x = ratio * (WIDTH - hs);
-        let accent = if self.disabled {
-            view::gray(300, theme, scale)
-        } else {
-            view::accent_color(theme, scale)
-        };
-        let fs = view::font(self.size, scale);
-        let fg = self.label_color(theme, scale);
-        let head = View::row()
-            .between()
-            .align_center()
-            .with(View::text(self.label.clone(), fs, 400.0, fg))
-            .with(View::text(format!("{}", self.value), fs, 400.0, fg));
-        let control = View::boxed()
-            .size(WIDTH, ch)
-            .with(
-                View::boxed()
-                    .size(WIDTH, t)
-                    .at(0.0, (ch - t) / 2.0)
-                    .radius(t / 2.0)
-                    .fill(view::gray(300, theme, scale)),
-            )
-            .with(
-                View::boxed()
-                    .size(x + hs / 2.0, t)
-                    .at(0.0, (ch - t) / 2.0)
-                    .radius(t / 2.0)
-                    .fill(accent),
-            )
-            .with(
-                View::boxed()
-                    .size(hs, hs)
-                    .at(x, (ch - hs) / 2.0)
-                    .radius(hs / 2.0)
-                    .fill(view::gray(50, theme, scale))
-                    .border(2.0, accent),
-            );
-        View::column()
-            .width(WIDTH)
-            .gap(4.0)
-            .stretch()
-            .with(head)
-            .with(control)
+            control,
+        )
     }
 }

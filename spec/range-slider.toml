@@ -1,0 +1,130 @@
+[meta]
+component = "RangeSlider"
+source_url = "https://react-spectrum.adobe.com/RangeSlider"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "s"
+property = "handle-size"
+token = "slider-handle-size-small"
+value_desktop = "14px"
+value_mobile = "18px"
+
+[[dimensions]]
+size = "s"
+property = "control-height"
+token = "slider-control-height-small"
+value_desktop = "14px"
+value_mobile = "18px"
+
+[[dimensions]]
+size = "m"
+property = "handle-size"
+token = "slider-handle-size-medium"
+value_desktop = "16px"
+value_mobile = "20px"
+
+[[dimensions]]
+size = "m"
+property = "control-height"
+token = "slider-control-height-medium"
+value_desktop = "16px"
+value_mobile = "20px"
+
+[[dimensions]]
+size = "l"
+property = "handle-size"
+token = "slider-handle-size-large"
+value_desktop = "18px"
+value_mobile = "22px"
+
+[[dimensions]]
+size = "l"
+property = "control-height"
+token = "slider-control-height-large"
+value_desktop = "18px"
+value_mobile = "22px"
+
+[[dimensions]]
+size = "xl"
+property = "handle-size"
+token = "slider-handle-size-extra-large"
+value_desktop = "20px"
+value_mobile = "26px"
+
+[[dimensions]]
+size = "xl"
+property = "control-height"
+token = "slider-control-height-extra-large"
+value_desktop = "20px"
+value_mobile = "26px"
+
+[[colors]]
+property = "label"
+token = "neutral-content-color-default"
+
+[[colors]]
+property = "label-disabled"
+token = "disabled-content-color"
+
+[[behaviors]]
+name = "step_start"
+initial = { min = "0", max = "100", step = "10", start = "20", end = "80" }
+sequence = ["StepUp(Start)", "StepUp(Start)"]
+expected = ["start=40", "end=80", "active="]
+
+[[behaviors]]
+name = "step_end_down"
+initial = { min = "0", max = "100", step = "10", start = "20", end = "80" }
+sequence = ["StepDown(End)"]
+expected = ["start=20", "end=70"]
+
+[[behaviors]]
+name = "set_clamps_to_bounds"
+initial = { min = "0", max = "100", step = "1", start = "20", end = "80" }
+sequence = ["SetEnd(150)", "SetStart(-5)"]
+expected = ["start=0", "end=100"]
+
+[[behaviors]]
+name = "start_stops_at_min_distance"
+initial = { min = "0", max = "100", step = "1", min_distance = "10", start = "20", end = "80" }
+sequence = ["SetStart(95)"]
+expected = ["start=70", "end=80"]
+
+[[behaviors]]
+name = "end_stops_at_min_distance"
+initial = { min = "0", max = "100", step = "1", min_distance = "10", start = "20", end = "80" }
+sequence = ["SetEnd(0)"]
+expected = ["start=20", "end=30"]
+
+[[behaviors]]
+name = "press_end"
+initial = { min = "0", max = "100", start = "20", end = "80" }
+sequence = ["Press(End)"]
+expected = ["active=End"]
+
+[[behaviors]]
+name = "release"
+initial = { min = "0", max = "100", start = "20", end = "80" }
+sequence = ["Press(Start)", "Release"]
+expected = ["active="]
+
+[[behaviors]]
+name = "disabled_ignores_input"
+initial = { min = "0", max = "100", start = "20", end = "80", disabled = "true" }
+sequence = ["StepUp(Start)", "SetEnd(50)", "Press(Start)"]
+expected = ["start=20", "end=80", "active="]
+
+[[appearance]]
+name = "range_slider_default_m"
+size = "m"
+min_nodes = 9
+texts = ["Range", "20 – 80"]
+max_diff = 0.001
+
+[accessibility]
+role = "Slider"
+focusable = true

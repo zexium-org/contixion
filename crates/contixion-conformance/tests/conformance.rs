@@ -159,6 +159,12 @@ fn m4_components_conformance() -> TestResult {
     ])
 }
 
+/// M6 の範囲スライダーの 5 項目準拠テスト。
+#[test]
+fn m6_components_conformance() -> TestResult {
+    assert_conformance(&["range-slider.toml"])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

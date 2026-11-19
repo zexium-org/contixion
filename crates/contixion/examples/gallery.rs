@@ -35,16 +35,17 @@ use contixion::widgets::{
     OverlayStack, OverlayStackAction, OverlayStackState, OverlayState, Picker, PickerAction,
     PickerState, Placed, PlacedIcon, Popover, PopoverAction, PopoverState, ProgressBar,
     ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
-    Radio, RadioAction, RadioState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir, ScrollPart,
-    ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState,
-    SelectionMode, Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider, SliderAction,
-    SliderState, SplitView, SplitViewAction, SplitViewState, StatusLightState, Swatch,
-    SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState, SwatchState,
-    Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TablePart, TableState, Tabs,
-    TabsAction, TabsState, TextField, TextFieldAction, TextFieldState, TextRun, Toast, ToastAction,
-    ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem,
-    TopNavState, Tray, TrayAction, TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewPart,
-    TreeViewState, View, visible_range,
+    Radio, RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes,
+    ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView, ScrollViewAction,
+    ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction,
+    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
+    SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
+    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
+    Table, TableAction, TablePart, TableState, Tabs, TabsAction, TabsState, TextField,
+    TextFieldAction, TextFieldState, TextRun, Toast, ToastAction, ToastState, Tooltip,
+    TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem, TopNavState, Tray, TrayAction,
+    TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewPart, TreeViewState, View,
+    visible_range,
 };
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -174,6 +175,7 @@ enum Slot {
     ListView,
     TreeView,
     VirtualTable,
+    RangeSlider,
 }
 
 impl Slot {
@@ -658,6 +660,7 @@ struct GalleryApp {
     radio: RadioState,
     switch: SwitchState,
     slider: SliderState,
+    range_slider: RangeSliderState,
     number_field: NumberFieldState,
     search: SearchState,
     field_label: FieldLabelState,
@@ -818,6 +821,10 @@ impl GalleryApp {
         state
     }
 
+    fn sample_range_slider() -> RangeSliderState {
+        RangeSliderState::new("Range", 0.0, 100.0).with_values(20.0, 80.0)
+    }
+
     fn sample_swatch_group() -> SwatchGroupState {
         let mut state = SwatchGroupState::new();
         for (label, rgba) in [
@@ -890,6 +897,7 @@ impl GalleryApp {
             radio: RadioState::new("Option Selected"),
             switch: SwitchState::new("Dark Mode"),
             slider: SliderState::new("Volume"),
+            range_slider: Self::sample_range_slider(),
             number_field: NumberFieldState::new(Some(42.0)),
             search: SearchState::new(""),
             field_label: FieldLabelState::new("User Name"),
@@ -994,6 +1002,7 @@ impl GalleryApp {
     fn items_mut<'a>(&self, slot: Slot, widget: &'a mut View) -> Option<&'a mut Vec<View>> {
         match slot {
             Slot::Slider
+            | Slot::RangeSlider
             | Slot::Menu
             | Slot::Accordion
             | Slot::Breadcrumbs
@@ -1616,6 +1625,16 @@ impl GalleryApp {
                 "Slider",
                 format!("Val: {:.1}", self.slider.value),
                 self.slider.view(self.theme, self.scale),
+            ),
+            (
+                Slot::RangeSlider,
+                "Slider",
+                format!(
+                    "Range: {:.0} – {:.0}",
+                    self.range_slider.start(),
+                    self.range_slider.end()
+                ),
+                self.range_slider.view(self.theme, self.scale),
             ),
             (
                 Slot::NumberField,
@@ -2246,6 +2265,11 @@ impl GalleryApp {
         send!(Switch, self.switch, SwitchAction::Hover(on(Slot::Switch)));
         send!(Slider, self.slider, SliderAction::Hover(on(Slot::Slider)));
         send!(
+            RangeSlider,
+            self.range_slider,
+            RangeSliderAction::Hover(on(Slot::RangeSlider))
+        );
+        send!(
             NumberField,
             self.number_field,
             NumberFieldAction::Hover(on(Slot::NumberField))
@@ -2614,6 +2638,12 @@ impl GalleryApp {
             }
             Slot::Link => send!(Link, self.link, LinkAction::SetActive(on)),
             Slot::Slider => send!(Slider, self.slider, SliderAction::Focus(on)),
+            Slot::RangeSlider => {
+                send!(RangeSlider, self.range_slider, RangeSliderAction::Focus(on));
+                if !on {
+                    send!(RangeSlider, self.range_slider, RangeSliderAction::Release);
+                }
+            }
             Slot::ColorArea => {
                 send!(ColorArea, self.color_area, ColorAreaAction::SetFocused(on));
             }
@@ -2766,6 +2796,7 @@ impl GalleryApp {
             Slot::ProgressBar
             | Slot::ProgressCircle
             | Slot::Slider
+            | Slot::RangeSlider
             | Slot::ColorArea
             | Slot::ColorSlider
             | Slot::ColorWheel
@@ -3083,6 +3114,7 @@ impl GalleryApp {
             | Slot::NumberField
             | Slot::ColorField => self.place_caret(hit, x, true),
             Slot::Slider => self.drag_slider(x),
+            Slot::RangeSlider => self.drag_range_slider(x),
             Slot::Scroll => self.drag_scroll(hit, [x, y]),
             Slot::ColorArea => send!(
                 ColorArea,
@@ -3138,6 +3170,27 @@ impl GalleryApp {
             raw
         };
         send!(Slider, self.slider, SliderAction::SetValue(value));
+    }
+
+    /// 範囲スライダーの子の 2 番目 (序数 1) が軌道。押下位置に近いつまみを選び、解放まで固定する。
+    fn drag_range_slider(&mut self, x: f32) {
+        let Some(track) = self.rect_of(Slot::RangeSlider, Some(1)) else {
+            return;
+        };
+        let state = &self.range_slider;
+        let ratio = state.ratio_at(fraction(x, track.x, track.width), self.scale);
+        let handle = state.active.unwrap_or_else(|| state.handle_near(ratio));
+        let value = state.value_at(ratio);
+        send!(
+            RangeSlider,
+            self.range_slider,
+            RangeSliderAction::Press(handle)
+        );
+        send!(
+            RangeSlider,
+            self.range_slider,
+            RangeSliderAction::set(handle, value)
+        );
     }
 
     fn release(&mut self) {

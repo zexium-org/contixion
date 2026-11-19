@@ -21,12 +21,13 @@ use contixion_widgets::{
     ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState, HelpTextState,
     IconName, IconState, LinkState, ListView, ListViewAction, ListViewState, MenuBarState,
     MenuItemData, MenuState, Modifiers, NumberFieldState, OverlayState, PickerState, PopoverState,
-    ProgressBarState, ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
-    SidenavState, Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant,
-    SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem, Table, TableAction,
-    TableState, TabsState, TextFieldState, TextRun, ToastState, TooltipState, TopNavItem,
-    TopNavState, TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewState, View, view,
+    ProgressBarState, ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis,
+    ScrollBarState, ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode,
+    SidenavItem, SidenavState, Size, SliderState, SplitViewState, StatusLightState,
+    StatusLightVariant, SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem,
+    Table, TableAction, TableState, TabsState, TextFieldState, TextRun, ToastState, TooltipState,
+    TopNavItem, TopNavState, TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewState, View,
+    view,
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
@@ -295,6 +296,12 @@ fn sample_slider(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = SliderState::new("Slider");
     v.size = size;
     v.value = 40.0;
+    v.view(theme, scale)
+}
+
+fn sample_range_slider(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = RangeSliderState::new("Range", 0.0, 100.0).with_values(20.0, 80.0);
+    v.size = size;
     v.view(theme, scale)
 }
 
@@ -574,6 +581,7 @@ fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
         "ProgressBar" => sample_progress_bar(size, theme, Scale::Desktop),
         "ProgressCircle" => sample_progress_circle(size, theme, Scale::Desktop),
         "Radio" => sample_radio(size, theme, Scale::Desktop),
+        "RangeSlider" => sample_range_slider(size, theme, Scale::Desktop),
         "Search" => sample_search(size, theme, Scale::Desktop),
         "Sidenav" => sample_sidenav(theme, Scale::Desktop),
         "ScrollBar" => sample_scroll_bar(theme, Scale::Desktop),

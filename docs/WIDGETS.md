@@ -173,6 +173,15 @@
 
 ### M6 範囲スライダー (RangeSlider)
 
+実装済み (2026-11-19)。実装で確定した事項:
+- `range_slider.rs`: `RangeSliderState` の `start`, `end`, `min`, `max`, `step`, `min_distance` は非公開。構築子 (`new`, `with_step`, `with_min_distance`, `with_values`) と全 Action が `bound` を通り、`min ≤ start`、`start + min_distance ≤ end`、`end ≤ max` を常に保つ。`active`, `disabled`, `hovered`, `focused` は公開。
+- つまみの型名は `RangeHandle` (`Start`, `End`)。Action は `SetStart`, `SetEnd`, `StepUp(RangeHandle)`, `StepDown(RangeHandle)`, `Press(RangeHandle)`, `Release`, `Hover`, `Focus`, `SetDisabled`。`RangeSliderAction::set(handle, value)` が `SetStart` / `SetEnd` を選ぶ。無効時は `SetDisabled` 以外を無視し、無効化で `active` を解除する。
+- ポインタ: `ratio_at` (軌道全幅の位置 → つまみ中心の移動範囲の比率)、`value_at` (`step` へ丸め)、`handle_near` (2 つのつまみの中点より下なら `Start`、上なら `End`。中点上では範囲の下半分なら `End`、上半分なら `Start`) が純関数。ホストは押下で `handle_near` → `Press`、ドラッグ中は `active` のつまみへ `set` を送り、解放で `Release` を送る (`PointerCapture` は gallery が従来どおり使う)。
+- 描画: `view::slider_track(&SliderTrack, fill, handles)` を抽出し、Slider と共用した。`slider.rs` の `track`, `labeled`, `ratio` も共用。Slider の子の構成と寸法は変更なし。
+- アクセシビリティ: `handle_node(RangeHandle)` が `Role::Slider` の node を返す。`numeric_value`, `min_numeric_value`, `max_numeric_value` は、そのつまみが取れる範囲 (`bounds`)。
+- 仕様表: `spec/range-slider.toml` (stage `S2`)。寸法と色は `slider-*` トークン。挙動 8 行。`source_url` は React Spectrum の URL で、取得して確認していない。
+- 未実施: `cargo test`, `cargo clippy`, `cargo fmt` (環境にツールチェインがない)。`CONFORMANCE.md` の行は仕様表から手計算した。`gallery.rs` の段階 W2 に配置した。キー操作 (`StepUp` / `StepDown`) は gallery 未接続。
+
 | 項目 | 内容 |
 |---|---|
 | 前提 | M0 (`PointerCapture`) |

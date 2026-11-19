@@ -10,6 +10,7 @@
 //!   M4: `Menu` 拡張, `ContextMenu`, `ActionMenu`, `MenuBar`, `place`, `OverlayStack`
 //!   M3: `Selection`, `ActionGroup` (`ToggleButtonGroup`, `ActionButtonGroup`), `ButtonGroup`, `ActionBar`, `CloseButton`
 //!   M5: `visible_range` (仮想化), `ListView`, `TreeView`, `Table` の仮想化
+//!   M6: `RangeSlider`
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
@@ -80,6 +81,8 @@ mod placement;
 mod selection;
 mod tree_view;
 mod virtual_list;
+
+mod range_slider;
 
 mod color_area;
 mod color_field;
@@ -155,6 +158,8 @@ pub use scroll_bar::{ScrollAxis, ScrollBarState};
 pub use scroll_view::{
     ScrollAxes, ScrollDir, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState,
 };
+
+pub use range_slider::{RangeHandle, RangeSlider, RangeSliderAction, RangeSliderState};
 
 pub use color_area::{ColorArea, ColorAreaAction, ColorAreaState};
 pub use color_field::{ColorField, ColorFieldAction, ColorFieldState};

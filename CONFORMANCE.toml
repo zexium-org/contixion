@@ -545,3 +545,10 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "S2"
 spec = "spec/tree-view.toml"
+
+[[components]]
+name = "RangeSlider"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "S2"
+spec = "spec/range-slider.toml"

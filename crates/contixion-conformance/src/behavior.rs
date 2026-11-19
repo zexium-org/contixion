@@ -13,9 +13,10 @@ use contixion_widgets::{
     ColorArea, ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction, ColorFieldState,
     ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction,
     ColorWheelState, Combobox, ComboboxAction, ComboboxState, ContextMenu, ContextMenuAction,
-    ContextMenuState, Dialog, DialogAction, DialogState, FocusMove, Key, Link, LinkAction,
-    LinkState, ListView, ListViewAction, ListViewState, Menu, MenuAction, MenuBar, MenuBarAction,
-    MenuBarState, MenuItemData, MenuState, Modifiers, NumberField, NumberFieldAction,
+    ContextMenuState, Dialog, DialogAction, DialogState, FocusMove, Key, LevelMeter,
+    LevelMeterAction, LevelMeterState, Link, LinkAction, LinkState, ListView, ListViewAction,
+    ListViewState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuState,
+    Meter, MeterAction, MeterState, MeterVariant, Modifiers, NumberField, NumberFieldAction,
     NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
     Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState,
     ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState,
@@ -1651,6 +1652,125 @@ fn behavior_range_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) 
     }
 }
 
+fn meter_variant(text: &str) -> Option<MeterVariant> {
+    match text.trim() {
+        "Informative" => Some(MeterVariant::Informative),
+        "Positive" => Some(MeterVariant::Positive),
+        "Notice" => Some(MeterVariant::Notice),
+        "Negative" => Some(MeterVariant::Negative),
+        _ => None,
+    }
+}
+
+fn meter_action(text: &str) -> Option<MeterAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "SetProgress" => Some(MeterAction::SetProgress(args.trim().parse().ok()?)),
+        "SetVariant" => Some(MeterAction::SetVariant(meter_variant(args)?)),
+        _ => None,
+    }
+}
+
+/// 操作列: `SetProgress(n)`, `SetVariant(変種名)`。期待値: `progress=n`, `variant=変種名`。
+fn behavior_meter(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let mut state = MeterState::new();
+    let mut meter = Meter;
+    for text in &b.sequence {
+        match meter_action(text) {
+            Some(action) => {
+                let _ = meter.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("progress", value)) => value
+                .trim()
+                .parse::<f32>()
+                .is_ok_and(|expected| (expected - state.progress()).abs() < 1e-4),
+            Some(("variant", value)) => value.trim() == format!("{:?}", state.variant),
+            _ => false,
+        };
+        if !ok {
+            fail(format!(
+                "期待値: {exp}, 実際: progress={} variant={:?}",
+                state.progress(),
+                state.variant
+            ));
+        }
+    }
+}
+
+/// `"-20,-10"` を値の列にする。空文字列は空。解釈できない要素があれば `None`。
+fn float_list(text: &str) -> Option<Vec<f32>> {
+    text.split(',')
+        .filter(|part| !part.trim().is_empty())
+        .map(|part| part.trim().parse().ok())
+        .collect()
+}
+
+/// `Update(levels;elapsed_ms)`。`levels` は `,` 区切りの dB。
+fn level_meter_action(text: &str) -> Option<LevelMeterAction> {
+    let (name, args) = call(text)?;
+    if name != "Update" {
+        return None;
+    }
+    let (levels, elapsed_ms) = args.split_once(';')?;
+    Some(LevelMeterAction::Update {
+        levels: float_list(levels)?,
+        elapsed_ms: elapsed_ms.trim().parse().ok()?,
+    })
+}
+
+/// 操作列: `Update(dB,dB,...;経過ms)`。期待値: `levels=dB,...`, `peaks=dB,...`。
+fn behavior_level_meter(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let mut state = LevelMeterState::new("Test");
+    let mut meter = LevelMeter;
+    for text in &b.sequence {
+        match level_meter_action(text) {
+            Some(action) => {
+                let _ = meter.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    let (levels, peaks): (Vec<f32>, Vec<f32>) = (state.levels().collect(), state.peaks().collect());
+    let equals = |value: &str, actual: &[f32]| {
+        float_list(value).is_some_and(|expected| {
+            expected.len() == actual.len()
+                && expected
+                    .iter()
+                    .zip(actual)
+                    .all(|(want, got)| (want - got).abs() < 1e-4)
+        })
+    };
+    for exp in &b.expected {
+        let ok = match exp.split_once('=') {
+            Some(("levels", value)) => equals(value, &levels),
+            Some(("peaks", value)) => equals(value, &peaks),
+            _ => false,
+        };
+        if !ok {
+            fail(format!(
+                "期待値: {exp}, 実際: levels={levels:?} peaks={peaks:?}"
+            ));
+        }
+    }
+}
+
 /// 挙動テストを実行する。
 #[must_use]
 pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
@@ -1707,6 +1827,8 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
             "CloseButton" => behavior_close_button(b, &mut failures),
             "ActionBar" => behavior_action_bar(b, &mut failures),
             "RangeSlider" => behavior_range_slider(b, &mut failures),
+            "Meter" => behavior_meter(b, &mut failures),
+            "LevelMeter" => behavior_level_meter(b, &mut failures),
             _ => {}
         }
     }

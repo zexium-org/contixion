@@ -19,15 +19,15 @@ use contixion_widgets::{
     Built, ButtonGroupState, ButtonState, ButtonTreatment, ButtonVariant, CardState, CheckboxState,
     CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
     ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState, HelpTextState,
-    IconName, IconState, LinkState, ListView, ListViewAction, ListViewState, MenuBarState,
-    MenuItemData, MenuState, Modifiers, NumberFieldState, OverlayState, PickerState, PopoverState,
-    ProgressBarState, ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis,
-    ScrollBarState, ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode,
-    SidenavItem, SidenavState, Size, SliderState, SplitViewState, StatusLightState,
-    StatusLightVariant, SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem,
-    Table, TableAction, TableState, TabsState, TextFieldState, TextRun, ToastState, TooltipState,
-    TopNavItem, TopNavState, TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewState, View,
-    view,
+    IconName, IconState, LevelMeter, LevelMeterAction, LevelMeterState, LinkState, ListView,
+    ListViewAction, ListViewState, MenuBarState, MenuItemData, MenuState, MeterState, MeterVariant,
+    Modifiers, NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
+    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
+    ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
+    SidenavState, Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant,
+    SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem, Table, TableAction,
+    TableState, TabsState, TextFieldState, TextRun, ToastState, TooltipState, TopNavItem,
+    TopNavState, TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewState, View, view,
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
@@ -305,6 +305,36 @@ fn sample_range_slider(size: Size, theme: Theme, scale: Scale) -> View {
     v.view(theme, scale)
 }
 
+fn sample_meter(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
+    let variant = match app.variant.as_str() {
+        "positive" => MeterVariant::Positive,
+        "notice" => MeterVariant::Notice,
+        "negative" => MeterVariant::Negative,
+        _ => MeterVariant::Informative,
+    };
+    MeterState::new()
+        .with_label("Storage")
+        .with_progress(40.0)
+        .with_variant(variant)
+        .with_size(size)
+        .with_side_label(app.treatment == "side-label")
+        .view(theme, scale)
+}
+
+/// 2 チャンネル。-20 dB は 1 帯、-8 dB は 2 帯を塗る。
+fn sample_level_meter(size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = LevelMeterState::new("Level");
+    v.size = size;
+    let _ = LevelMeter.reduce(
+        &mut v,
+        LevelMeterAction::Update {
+            levels: vec![-20.0, -8.0],
+            elapsed_ms: 0,
+        },
+    );
+    v.view(theme, scale)
+}
+
 fn sample_scroll_bar(theme: Theme, scale: Scale) -> View {
     let mut v = ScrollBarState::new(ScrollAxis::Vertical);
     v.viewport = 100.0;
@@ -570,10 +600,12 @@ fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
         "HelpText" => sample_help_text(size, theme, Scale::Desktop),
         "Icon" => sample_icon(size, theme, Scale::Desktop),
         "Link" => sample_link(theme, Scale::Desktop),
+        "LevelMeter" => sample_level_meter(size, theme, Scale::Desktop),
         "Menu" => sample_menu(theme, Scale::Desktop),
         "ContextMenu" => sample_context_menu(theme, Scale::Desktop),
         "ActionMenu" => sample_action_menu(theme, Scale::Desktop),
         "MenuBar" => sample_menu_bar(theme, Scale::Desktop),
+        "Meter" => sample_meter(app, size, theme, Scale::Desktop),
         "NumberField" => sample_number_field(size, theme, Scale::Desktop),
         "Overlay" => sample_overlay(theme, Scale::Desktop),
         "Picker" => sample_picker(size, theme, Scale::Desktop),

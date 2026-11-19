@@ -172,17 +172,11 @@ impl ProgressBarState {
             }
             v = v.with(head);
         }
-        v.with(
-            View::boxed()
-                .height(t)
-                .radius(t / 2.0)
-                .fill(Self::track_color(theme, scale))
-                .with(
-                    View::boxed()
-                        .size(w * ratio, t)
-                        .radius(t / 2.0)
-                        .fill(Self::fill_color(theme, scale)),
-                ),
-        )
+        v.with(view::bar(
+            w * ratio,
+            t,
+            Self::track_color(theme, scale),
+            Self::fill_color(theme, scale),
+        ))
     }
 }

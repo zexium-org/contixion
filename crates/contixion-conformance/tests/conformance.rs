@@ -165,6 +165,12 @@ fn m6_components_conformance() -> TestResult {
     assert_conformance(&["range-slider.toml"])
 }
 
+/// M7 の Meter と `LevelMeter` の 5 項目準拠テスト。
+#[test]
+fn m7_components_conformance() -> TestResult {
+    assert_conformance(&["meter.toml", "level-meter.toml"])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

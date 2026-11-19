@@ -552,3 +552,10 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "S2"
 spec = "spec/range-slider.toml"
+
+[[components]]
+name = "LevelMeter"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "NeoUtl"
+spec = "spec/level-meter.toml"

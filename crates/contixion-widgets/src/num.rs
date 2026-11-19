@@ -29,10 +29,10 @@ pub const fn f32_u32(value: f32) -> u32 {
     value as u32
 }
 
-/// `value` は 0.0..=1.0 の比率。
+/// `value` は f32 の範囲内 (比率、dB 値)。精度だけが f32 へ丸められる。
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "引数は 0.0..=1.0 で f32 の精度に収まる"
+    reason = "引数は f32 の範囲内で、失われるのは精度だけである"
 )]
 pub const fn f64_f32(value: f64) -> f32 {
     value as f32

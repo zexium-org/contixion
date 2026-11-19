@@ -194,6 +194,21 @@
 
 ### M7 Meter (と LevelMeter の判断)
 
+実装済み (2026-11-19)。実装で確定した事項:
+- 判断: Q2 の既定に従い、`LevelMeter` は contixion が所有する (stage `NeoUtl`)。`Meter` は `CONFORMANCE.toml` の既存行 (stage `Extended`) を使う。
+- `view::bar(length, thickness, rail, fill)` を抽出し、`ProgressBar` と `Meter` が共用する。`ProgressBar` の子の構成と寸法は変更なし。
+- `meter.rs`: `MeterState` の `label: Option<String>`, `variant`, `size`, `side_label` は公開。`progress` (百分率) は非公開で、構築子と `SetProgress` が `0.0..=100.0` へ収める (`NaN` は 0)。`MeterVariant` は `Informative` (既定), `Positive`, `Notice`, `Negative`。Action は `SetProgress(f32)`, `SetVariant(MeterVariant)`。
+- `Meter` の寸法は `meter-thickness-{small,medium,large,extra-large}` と `meter-{default,minimum,maximum}-width`。棒の色は変種ごとの `*-visual-color`、溝は `gray-300`。`role` は `Role::Meter`。
+- `Meter` の描画: 通常は 見出し行 (`label` と `NN%`) の下に棒。`side_label` は 1 行に `label`, 棒, `NN%`。
+- `level_meter.rs`: チャンネルは `level`, `peak`, 保持時間を 1 つの非公開型に持つ。`levels()` と `peaks()` は同じ長さの反復子を返す。dB 値は `-60..=0` へ収める (`NaN` は -60)。
+- `LevelMeterAction::Update { levels, elapsed_ms }` のみ。チャンネル数は `levels` の長さへ合わせる。時刻は Action で与え、Reducer は時計を持たない。
+- ピーク規則: 値がピーク以上ならピーク = 値、保持時間 = 0。それ以外は保持時間を `elapsed_ms` だけ進め、`1500 ms` を超えた分だけ `20 dB/s` で降下する。降下は値で止まる。
+- `LevelMeter` の帯: `-60..=-18` positive、`-18..=-6` notice、`-6..=0` negative (境界は上の帯に含めない)。ピーク表示は幅 2 px で、ピークが属する帯の色。
+- アクセシビリティ: `Meter` は `node()`、`LevelMeter` は `channel_node(index)` が `Role::Meter` の node を返す。
+- 仕様表: `spec/meter.toml` (寸法 8, 色 6, 挙動 6, 外観 3, a11y 1)、`spec/level-meter.toml` (寸法 7, 色 4, 挙動 9, 外観 1, a11y 1)。`LevelMeter` は上流に対応物がなく `source_url` は空。`Meter` の `source_url` は SWC の package で、取得して確認していない。変種と色トークンの対応も SWC の CSS で確認していない。
+- テスト: `tests/m7.rs` (進捗の範囲、変種、描画ノード数、`ProgressBar` との構造一致、ピークホールドと減衰の表駆動 9 行、ピーク ≥ 値の不変条件、決定性、a11y)。
+- 未実施: `cargo test`, `cargo clippy`, `cargo fmt` (環境にツールチェインがない)。`CONFORMANCE.md` の 2 行は仕様表から手計算した。`gallery.rs` へ未配置。
+
 | 項目 | 内容 |
 |---|---|
 | Meter | SWC。`variant`, `size`, `progress`, `label`, `side-label`。tokens `meter-*` 8 件 (F11)。`progress_bar.rs` と重複する描画部分を `view::bar` へ抽出する |

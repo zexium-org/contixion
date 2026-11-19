@@ -6,12 +6,12 @@ use contixion_widgets::{
     AvatarState, BadgeState, BreadcrumbsState, ButtonGroupState, ButtonState, CardState,
     CheckboxState, CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState,
     ColorWheelState, ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState,
-    HelpTextState, IconName, IconState, LinkState, ListViewState, MenuBarState, MenuState,
-    NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
-    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollViewState, SearchState, SelectionMode, SidenavState, SliderState, SplitViewState,
-    StatusLightState, SwatchGroupState, SwatchState, SwitchState, TableState, TabsState,
-    TextFieldState, ToastState, TooltipState, TopNavState, TrayState, TreeViewState,
+    HelpTextState, IconName, IconState, LevelMeterState, LinkState, ListViewState, MenuBarState,
+    MenuState, MeterState, NumberFieldState, OverlayState, PickerState, PopoverState,
+    ProgressBarState, ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis,
+    ScrollBarState, ScrollViewState, SearchState, SelectionMode, SidenavState, SliderState,
+    SplitViewState, StatusLightState, SwatchGroupState, SwatchState, SwitchState, TableState,
+    TabsState, TextFieldState, ToastState, TooltipState, TopNavState, TrayState, TreeViewState,
 };
 
 use crate::schema::{AccessibilityFailure, Spec};
@@ -47,6 +47,8 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Switch" => SwitchState::new("Test").role(),
         "Slider" => SliderState::new("Test").role(),
         "RangeSlider" => RangeSliderState::new("Test", 0.0, 100.0).role(),
+        "Meter" => MeterState::new().role(),
+        "LevelMeter" => LevelMeterState::new("Test").role(),
         "TextField" => TextFieldState::new("Test").role(),
         "ScrollView" => ScrollViewState::new(ScrollAxes::Both).role(),
         "ScrollBar" => ScrollBarState::new(ScrollAxis::Vertical).role(),

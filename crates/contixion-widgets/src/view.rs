@@ -571,6 +571,22 @@ pub fn disc(d: f32, color: [f32; 4]) -> View {
     View::boxed().size(d, d).radius(d / 2.0).fill(color)
 }
 
+/// 溝 (太さ `thickness`) の左端から `length` だけ塗った棒。溝の幅は親が決める。両端は丸める。
+#[must_use]
+pub(crate) fn bar(length: f32, thickness: f32, rail: [f32; 4], fill: [f32; 4]) -> View {
+    let radius = thickness / 2.0;
+    View::boxed()
+        .height(thickness)
+        .radius(radius)
+        .fill(rail)
+        .with(
+            View::boxed()
+                .size(length, thickness)
+                .radius(radius)
+                .fill(fill),
+        )
+}
+
 /// スライダー系の軌道。幅 `width`、高さ `height` の中に、太さ `thickness` の溝と直径 `handle` のつまみを置く。
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct SliderTrack {

@@ -28,14 +28,15 @@ use contixion::widgets::{
     ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
     ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, ContextMenu,
     ContextMenuAction, ContextMenuState, Dialog, DialogAction, DialogState, DividerState,
-    FieldLabelState, FocusMove, HelpTextState, IconName, IconState, Link, LinkAction, LinkState,
-    ListView, ListViewAction, ListViewPart, ListViewState, Menu, MenuAction, MenuBar,
-    MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuState, Modifiers, NumberField,
-    NumberFieldAction, NumberFieldState, OVERSCAN, Overlay, OverlayAction, OverlayLayer,
-    OverlayStack, OverlayStackAction, OverlayStackState, OverlayState, Picker, PickerAction,
-    PickerState, Placed, PlacedIcon, Popover, PopoverAction, PopoverState, ProgressBar,
-    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
-    Radio, RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes,
+    FieldLabelState, FocusMove, HelpTextState, IconName, IconState, LevelMeter, LevelMeterAction,
+    LevelMeterState, Link, LinkAction, LinkState, ListView, ListViewAction, ListViewPart,
+    ListViewState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuPart,
+    MenuState, Meter, MeterAction, MeterState, Modifiers, NumberField, NumberFieldAction,
+    NumberFieldState, OVERSCAN, Overlay, OverlayAction, OverlayLayer, OverlayStack,
+    OverlayStackAction, OverlayStackState, OverlayState, Picker, PickerAction, PickerState, Placed,
+    PlacedIcon, Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction,
+    ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio,
+    RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes,
     ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView, ScrollViewAction,
     ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction,
     SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
@@ -51,7 +52,7 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::f32::consts::TAU;
 use std::ops::Range;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use unicode_segmentation::UnicodeSegmentation;
 
 const HEADER_H: f32 = 60.0;
@@ -65,6 +66,8 @@ const LAYER_CONTEXT: u32 = 1;
 const LAYER_ACTION: u32 = 2;
 const LAYER_BAR: u32 = 3;
 const PICKER_OPTIONS: [&str; 3] = ["Option 1", "Option 2", "Option 3"];
+/// `LevelMeter` を進める間隔。
+const LEVEL_FRAME: Duration = Duration::from_millis(16);
 
 macro_rules! send {
     ($reducer:expr, $state:expr, $action:expr) => {{
@@ -176,6 +179,8 @@ enum Slot {
     TreeView,
     VirtualTable,
     RangeSlider,
+    Meter,
+    LevelMeter,
 }
 
 impl Slot {
@@ -644,6 +649,12 @@ struct GalleryApp {
     badge: BadgeState,
     progress_bar: ProgressBarState,
     progress_circle: ProgressCircleState,
+    meter: MeterState,
+    level_meter: LevelMeterState,
+    /// `LevelMeter` へ与える合成信号の時刻の起点。
+    started: Instant,
+    /// `LevelMeter` を最後に進めた時刻。
+    level_tick: Instant,
 
     text_field: TextFieldState,
     text_area: TextFieldState,
@@ -885,6 +896,10 @@ impl GalleryApp {
             badge: BadgeState::new("v1.12.6"),
             progress_bar: ProgressBarState::new().with_value(0.65),
             progress_circle: ProgressCircleState::new().with_value(0.4),
+            meter: MeterState::new().with_label("Storage").with_progress(65.0),
+            level_meter: LevelMeterState::new("Level"),
+            started: Instant::now(),
+            level_tick: Instant::now(),
 
             text_field: TextFieldState::new("Contixion UI"),
             text_area: TextFieldState::default(),
@@ -1480,6 +1495,7 @@ impl GalleryApp {
 
     fn frame(&mut self, window: &Window) {
         self.blink();
+        self.tick_level_meter();
         let size = window.size();
         let sf = f64_f32(window.scale_factor());
         if self.compose(size, sf).is_none() {
@@ -1582,6 +1598,25 @@ impl GalleryApp {
                     self.progress_circle.value.unwrap_or(0.0) * 100.0
                 ),
                 self.progress_circle.view(self.theme, self.scale),
+            ),
+            (
+                Slot::Meter,
+                "Meter",
+                format!("Progress: {:.0}%", self.meter.progress()),
+                self.meter.view(self.theme, self.scale),
+            ),
+            (
+                Slot::LevelMeter,
+                "Meter",
+                format!(
+                    "Peak dB: {}",
+                    self.level_meter
+                        .peaks()
+                        .map(|peak| format!("{peak:.0}"))
+                        .collect::<Vec<_>>()
+                        .join(" / ")
+                ),
+                self.level_meter.view(self.theme, self.scale),
             ),
         ]
     }
@@ -2600,6 +2635,28 @@ impl GalleryApp {
         });
     }
 
+    /// W1 を表示している間、合成した音量信号で `LevelMeter` を進める。
+    fn tick_level_meter(&mut self) {
+        let now = Instant::now();
+        let elapsed = now.duration_since(self.level_tick);
+        self.level_tick = now;
+        if self.stage != Stage::W1 {
+            return;
+        }
+        let t = now.duration_since(self.started).as_secs_f32();
+        send!(
+            LevelMeter,
+            self.level_meter,
+            LevelMeterAction::Update {
+                levels: vec![
+                    swing(-30.0, 24.0, 0.5, 0.0, t),
+                    swing(-24.0, 20.0, 0.35, 1.0, t)
+                ],
+                elapsed_ms: u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX),
+            }
+        );
+    }
+
     fn blink(&mut self) {
         if let Some(slot) = self.focus.filter(|slot| slot.is_text()) {
             let hidden = !caret_visible(self.last_input.elapsed());
@@ -2795,6 +2852,7 @@ impl GalleryApp {
         match hit.slot {
             Slot::ProgressBar
             | Slot::ProgressCircle
+            | Slot::Meter
             | Slot::Slider
             | Slot::RangeSlider
             | Slot::ColorArea
@@ -3107,6 +3165,11 @@ impl GalleryApp {
                 self.progress_circle,
                 ProgressCircleAction::SetValue(Some(turn_at(&r, x, y)))
             ),
+            Slot::Meter => send!(
+                Meter,
+                self.meter,
+                MeterAction::SetProgress(fraction(x, r.x, r.width) * 100.0)
+            ),
             Slot::TextArea => self.place_caret_area(hit, [x, y], true),
             Slot::TextField
             | Slot::Search
@@ -3346,6 +3409,11 @@ impl GalleryApp {
     }
 }
 
+/// 中心 `center`、振幅 `amplitude`、周波数 `hz` (Hz)、位相 `phase` (rad) の正弦波の時刻 `t` (秒) の値。
+fn swing(center: f32, amplitude: f32, hz: f32, phase: f32, t: f32) -> f32 {
+    amplitude.mul_add((TAU * hz).mul_add(t, phase).sin(), center)
+}
+
 impl Handler for GalleryApp {
     fn ready(&mut self, window: &Window) {
         match pollster::block_on(Gpu::request_with_surface(window.clone(), window.size())) {
@@ -3377,9 +3445,12 @@ impl Handler for GalleryApp {
     fn access_action(&mut self, _window: &Window, _request: ActionRequest) {}
 
     fn deadline(&mut self) -> Option<Instant> {
-        self.focus
+        let blink = self
+            .focus
             .filter(|slot| slot.has_ime())
-            .map(|_| Instant::now() + until_toggle(self.last_input.elapsed()))
+            .map(|_| Instant::now() + until_toggle(self.last_input.elapsed()));
+        let animate = (self.stage == Stage::W1).then(|| Instant::now() + LEVEL_FRAME);
+        blink.into_iter().chain(animate).min()
     }
 
     fn input(&mut self, window: &Window, input: Input) {

@@ -124,6 +124,15 @@
 
 ### M4 メニュー (Menu 拡張, ContextMenu, ActionMenu, MenuBar)
 
+実装済み (2026-11-19)。実装で確定した事項:
+- `place` の `anchor` は [x, y, 幅, 高さ]。交差軸は始端揃え → 終端揃え → 画面内へ固定の順 (SWC の `*-start`)。返す配置は主軸の結果のみ。
+- 重なりの規則は `overlay.rs` の `OverlayStack` (`Open`, `Close`, `Escape`, `OutsidePress { inside }`)。既存の `OverlayState` は変更しない。
+- `MenuState::levels` が開いている全階層を `at` で画面座標へ置いた `Vec<View>` で返す。寸法は仮の親へ置いたレイアウトで測る。
+- 長いメニューの `ScrollView` 包みは根の階層のみ。サブメニューは包まない。キー移動後はホストが `reveal_focused` を呼ぶ。
+- `ActionMenu` は `Scope` で `ActionButton`, `Popover`, `Menu` を合成する。
+- 未実施: `cargo test`, `cargo clippy`, `cargo fmt` (環境にツールチェインなし)。`CONFORMANCE.md` の件数は仕様表から手計算した。
+
+
 | 項目 | 内容 |
 |---|---|
 | 前提 | M0, M1, M3 |

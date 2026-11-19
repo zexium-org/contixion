@@ -20,26 +20,29 @@ use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
     Accordion, AccordionAction, AccordionItem, AccordionState, ActionBar, ActionBarAction,
     ActionBarState, ActionButton, ActionButtonAction, ActionButtonState, ActionGroup,
-    ActionGroupAction, ActionGroupState, AvatarState, BadgeState, BreadcrumbItem, Breadcrumbs,
-    BreadcrumbsAction, BreadcrumbsState, Button, ButtonAction, ButtonGroup, ButtonGroupAction,
-    ButtonGroupState, ButtonState, Card, CardAction, CardState, Checkbox, CheckboxAction,
-    CheckboxState, CloseButton, CloseButtonAction, CloseButtonState, ColorArea, ColorAreaAction,
-    ColorAreaState, ColorField, ColorFieldAction, ColorFieldState, ColorSlider, ColorSliderAction,
-    ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, Combobox, ComboboxAction,
-    ComboboxState, Dialog, DialogAction, DialogState, DividerState, FieldLabelState, HelpTextState,
-    IconName, IconState, Link, LinkAction, LinkState, Menu, MenuAction, MenuItemData, MenuState,
-    Modifiers, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
-    OverlayState, Picker, PickerAction, PickerState, Placed, PlacedIcon, Popover, PopoverAction,
-    PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
-    ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState, ScrollAxes,
-    ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView, ScrollViewAction,
-    ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction,
-    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
-    SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
-    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
-    Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
-    TextFieldState, TextRun, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState,
-    TopNav, TopNavAction, TopNavItem, TopNavState, Tray, TrayAction, TrayState, View,
+    ActionGroupAction, ActionGroupState, ActionMenu, ActionMenuAction, ActionMenuState,
+    AvatarState, BadgeState, BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState,
+    Button, ButtonAction, ButtonGroup, ButtonGroupAction, ButtonGroupState, ButtonState, Card,
+    CardAction, CardState, Checkbox, CheckboxAction, CheckboxState, CloseButton, CloseButtonAction,
+    CloseButtonState, ColorArea, ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction,
+    ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
+    ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, ContextMenu,
+    ContextMenuAction, ContextMenuState, Dialog, DialogAction, DialogState, DividerState,
+    FieldLabelState, HelpTextState, IconName, IconState, Link, LinkAction, LinkState, Menu,
+    MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuState, Modifiers,
+    NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayLayer,
+    OverlayStack, OverlayStackAction, OverlayStackState, OverlayState, Picker, PickerAction,
+    PickerState, Placed, PlacedIcon, Popover, PopoverAction, PopoverState, ProgressBar,
+    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
+    Radio, RadioAction, RadioState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir, ScrollPart,
+    ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState,
+    SelectionMode, Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider, SliderAction,
+    SliderState, SplitView, SplitViewAction, SplitViewState, StatusLightState, Swatch,
+    SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState, SwatchState,
+    Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TableState, Tabs, TabsAction,
+    TabsState, TextField, TextFieldAction, TextFieldState, TextRun, Toast, ToastAction, ToastState,
+    Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem, TopNavState, Tray,
+    TrayAction, TrayState, View,
 };
 use std::cell::RefCell;
 use std::f32::consts::TAU;
@@ -49,6 +52,11 @@ use unicode_segmentation::UnicodeSegmentation;
 
 const HEADER_H: f32 = 60.0;
 const FOOTER_H: f32 = 40.0;
+/// メニューの面の項目の `Entry::item` は `POPUP + 階層 × 100 + 添字`。
+const POPUP: usize = 1000;
+const LAYER_CONTEXT: u32 = 1;
+const LAYER_ACTION: u32 = 2;
+const LAYER_BAR: u32 = 3;
 const PICKER_OPTIONS: [&str; 3] = ["Option 1", "Option 2", "Option 3"];
 
 macro_rules! send {
@@ -66,6 +74,7 @@ enum Stage {
     W5,
     M1,
     M3,
+    M4,
 }
 
 impl Stage {
@@ -77,13 +86,15 @@ impl Stage {
             Self::W4 => Self::W5,
             Self::W5 => Self::M1,
             Self::M1 => Self::M3,
-            Self::M3 => Self::W1,
+            Self::M3 => Self::M4,
+            Self::M4 => Self::W1,
         }
     }
 
     const fn prev(self) -> Self {
         match self {
-            Self::W1 => Self::M3,
+            Self::W1 => Self::M4,
+            Self::M4 => Self::M3,
             Self::W2 => Self::W1,
             Self::M3 => Self::M1,
             Self::W3 => Self::W2,
@@ -148,6 +159,9 @@ enum Slot {
     ButtonGroup,
     ActionBar,
     CloseButton,
+    ContextMenu,
+    ActionMenu,
+    MenuBar,
 }
 
 impl Slot {
@@ -239,6 +253,66 @@ const SCROLL_PARTS: [ScrollPart; 6] = [
     ScrollPart::Thumb(ScrollAxis::Horizontal),
 ];
 
+/// メニューの面の部位の `tag`。`ScrollView` の部位はこの画面では現れない。
+fn menu_tag(slot: Slot, part: MenuPart) -> u32 {
+    match part {
+        MenuPart::Item { level, index } => tag(slot, Some(POPUP + level * 100 + index)),
+        MenuPart::Scroll(part) => tag(slot, Some(POPUP * 10 + scroll_item(part).unwrap_or(0))),
+    }
+}
+
+/// `menu` の開いている全階層の項目の `Entry`。
+fn popup_entries(slot: Slot, menu: &MenuState) -> Vec<Entry> {
+    let depth = menu.open_submenu.len();
+    (0..=depth)
+        .flat_map(|level| {
+            let count = match menu.open_submenu.get(..level) {
+                Some([]) | None => menu.items.len(),
+                Some(path) => menu.item(path).map_or(0, |item| item.children.len()),
+            };
+            (0..count).map(move |index| Entry {
+                slot,
+                item: Some(POPUP + level * 100 + index),
+            })
+        })
+        .collect()
+}
+
+/// 実行された項目のラベルを取り出す。
+fn take_label(menu: &mut MenuState) -> Option<String> {
+    let path = menu.take_activated()?;
+    Some(
+        menu.item(&path)
+            .map_or_else(String::new, |item| item.label.clone()),
+    )
+}
+
+fn sample_menu_items() -> MenuState {
+    let mut menu = MenuState::new();
+    menu.items = vec![
+        MenuItemData::new("Cut")
+            .with_icon(IconName::Cut)
+            .with_shortcut("Ctrl+X"),
+        MenuItemData::new("Copy")
+            .with_icon(IconName::Copy)
+            .with_shortcut("Ctrl+C"),
+        MenuItemData::new("Paste")
+            .with_icon(IconName::Paste)
+            .with_shortcut("Ctrl+V"),
+        MenuItemData::divider(),
+        MenuItemData::new("Wrap").with_checked(true),
+        MenuItemData::new("Disabled").with_disabled(true),
+        MenuItemData::submenu(
+            "More",
+            vec![
+                MenuItemData::new("Alpha"),
+                MenuItemData::submenu("Beta", vec![MenuItemData::new("Deep")]),
+            ],
+        ),
+    ];
+    menu
+}
+
 fn scroll_tag(part: ScrollPart) -> u32 {
     tag(Slot::Scroll, scroll_item(part))
 }
@@ -280,6 +354,31 @@ fn measure_demo(demo: &mut ScrollViewState, stage: Stage, built: &Built, layout:
 }
 
 /// `push_scene` が描く、テキストとアイコンの配置。
+/// 共有 `Shaper` による `TextRun` の実測寸法。
+fn measure_run(typesetter: &RefCell<(&mut FontSystem, &mut Shaper)>, run: &TextRun) -> [f32; 2] {
+    let mut guard = typesetter.borrow_mut();
+    let (fonts, shaper) = &mut *guard;
+    let style = TextStyle {
+        size: run.size,
+        weight: run.weight,
+    };
+    shaper
+        .shape(fonts, &run.text, &style)
+        .map_or([0.0, run.size * 1.3], |l| [l.width, l.ascent + l.descent])
+}
+
+/// `compose` の事前計算結果。
+struct Plan {
+    header: View,
+    content: View,
+    footer: View,
+    entries: Vec<Entry>,
+    window: [f32; 2],
+    bg: [f32; 4],
+    anchor_action: Option<[f32; 4]>,
+    anchor_bar: Option<[f32; 4]>,
+}
+
 struct Drawn<'a> {
     tree: &'a Tree,
     layout: &'a Layout,
@@ -359,6 +458,12 @@ struct GalleryApp {
     button_group: ButtonGroupState,
     action_bar: ActionBarState,
     close_button: CloseButtonState,
+    context_menu: ContextMenuState,
+    action_menu: ActionMenuState,
+    menu_bar: MenuBarState,
+    layers: OverlayStackState,
+    bar_active: bool,
+    menu_log: String,
 
     button: ButtonState,
     action_button: ActionButtonState,
@@ -432,9 +537,8 @@ impl GalleryApp {
         app.overlay.open = true;
         for (i, label) in ["Cut", "Copy", "Paste"].into_iter().enumerate() {
             app.menu.items.push(MenuItemData {
-                label: label.into(),
-                disabled: false,
                 selected: i == 1,
+                ..MenuItemData::new(label)
             });
         }
         app.menu.selected_index = Some(1);
@@ -470,6 +574,11 @@ impl GalleryApp {
         self.hot_item = None;
         self.sync_item_hover();
         self.release();
+        self.bar_active = false;
+        for id in [LAYER_CONTEXT, LAYER_ACTION, LAYER_BAR] {
+            self.close_layer(id);
+        }
+        self.layers = OverlayStackState::new();
         self.stage = stage;
         send!(
             ScrollView,
@@ -638,6 +747,20 @@ impl GalleryApp {
             color_field: ColorFieldState::new(),
             swatch: SwatchState::new([0.2, 0.5, 0.9, 1.0]),
             swatch_group: Self::sample_swatch_group(),
+            context_menu: ContextMenuState {
+                menu: sample_menu_items(),
+                ..ContextMenuState::new()
+            },
+            action_menu: ActionMenuState {
+                menu: sample_menu_items(),
+                ..ActionMenuState::new()
+            },
+            menu_bar: MenuBarState::new()
+                .with_menu("File", sample_menu_items())
+                .with_menu("Edit", sample_menu_items()),
+            layers: OverlayStackState::new(),
+            bar_active: false,
+            menu_log: String::new(),
         }
     }
 
@@ -651,7 +774,7 @@ impl GalleryApp {
     }
 
     fn header(&self, lw: f32, header_bg: [f32; 4], text: [f32; 4]) -> View {
-        let tab_w = (lw - 40.0) / 7.0;
+        let tab_w = (lw - 40.0) / 8.0;
         let mut header = View::row()
             .size(lw, HEADER_H)
             .pad(20.0, 10.0, 20.0, 10.0)
@@ -664,6 +787,7 @@ impl GalleryApp {
             "W5: カラー",
             "M1: スクロール",
             "M3: 選択",
+            "M4: メニュー",
         ]
         .into_iter()
         .enumerate()
@@ -710,7 +834,8 @@ impl GalleryApp {
             | Slot::ToggleButtonGroup
             | Slot::ActionButtonGroup
             | Slot::ButtonGroup
-            | Slot::ActionBar => Some(&mut widget.children),
+            | Slot::ActionBar
+            | Slot::MenuBar => Some(&mut widget.children),
             Slot::Tabs if self.tabs.vertical || self.tabs.quiet => Some(&mut widget.children),
             Slot::Tabs => widget.children.first_mut().map(|list| &mut list.children),
             _ => None,
@@ -799,9 +924,7 @@ impl GalleryApp {
             ))
     }
 
-    fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<()> {
-        self.dpi = sf;
-        let (lw, lh) = (u32_f32(win_w) / sf, u32_f32(win_h) / sf);
+    fn plan(&mut self, lw: f32, lh: f32) -> Plan {
         let Palette {
             bg,
             header_bg,
@@ -826,19 +949,74 @@ impl GalleryApp {
             item: scroll_item(part),
         }));
 
+        let anchor_action = self.anchor_of(Slot::ActionMenu, None);
+        let anchor_bar = self
+            .menu_bar
+            .open
+            .and_then(|index| self.anchor_of(Slot::MenuBar, Some(index)));
+        if self.context_menu.open {
+            entries.extend(popup_entries(Slot::ContextMenu, &self.context_menu.menu));
+        }
+        if self.action_menu.popover.open {
+            entries.extend(popup_entries(Slot::ActionMenu, &self.action_menu.menu));
+        }
+        if let Some(menu) = self.menu_bar.open.and_then(|i| self.menu_bar.menus.get(i)) {
+            entries.extend(popup_entries(Slot::MenuBar, &menu.1));
+        }
+        Plan {
+            header,
+            content,
+            footer,
+            entries,
+            window,
+            bg,
+            anchor_action,
+            anchor_bar,
+        }
+    }
+
+    fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<()> {
+        self.dpi = sf;
+        let (lw, lh) = (u32_f32(win_w) / sf, u32_f32(win_h) / sf);
+        let Plan {
+            header,
+            content,
+            footer,
+            entries,
+            window,
+            bg,
+            anchor_action,
+            anchor_bar,
+        } = self.plan(lw, lh);
         let typesetter = RefCell::new((&mut self.fonts, &mut self.shaper));
-        let measure = |run: &TextRun| -> [f32; 2] {
-            let mut guard = typesetter.borrow_mut();
-            let (fonts, shaper) = &mut *guard;
-            let style = TextStyle {
-                size: run.size,
-                weight: run.weight,
-            };
-            shaper
-                .shape(fonts, &run.text, &style)
-                .map_or([0.0, run.size * 1.3], |l| [l.width, l.ascent + l.descent])
-        };
+        let measure = |run: &TextRun| measure_run(&typesetter, run);
         let measure: Measure<'_> = &measure;
+        let (theme, scale, viewport) = (self.theme, self.scale, [lw, lh]);
+        let mut popups = self
+            .context_menu
+            .overlays(theme, scale, measure, viewport, |part| {
+                menu_tag(Slot::ContextMenu, part)
+            });
+        if let Some(anchor) = anchor_action {
+            popups.extend(self.action_menu.overlays(
+                theme,
+                scale,
+                measure,
+                anchor,
+                viewport,
+                |part| menu_tag(Slot::ActionMenu, part),
+            ));
+        }
+        if let Some(anchor) = anchor_bar {
+            popups.extend(self.menu_bar.overlays(
+                theme,
+                scale,
+                measure,
+                anchor,
+                viewport,
+                |part| menu_tag(Slot::MenuBar, part),
+            ));
+        }
         let mut relayout = true;
         let (
             Built {
@@ -860,6 +1038,7 @@ impl GalleryApp {
                 )
                 .with(header.clone())
                 .with(footer.clone())
+                .with_all(popups.iter().cloned())
                 .scaled(sf);
             let built = page.build(measure).ok()?;
             let layout = compute(&built.tree, [u32_f32(win_w), u32_f32(win_h)]);
@@ -925,6 +1104,7 @@ impl GalleryApp {
             Stage::W5 => self.stage_w5_items(),
             Stage::M1 => self.stage_m1_items(),
             Stage::M3 => self.stage_m3_items(),
+            Stage::M4 => self.stage_m4_items(),
         }
     }
 
@@ -1308,6 +1488,37 @@ impl GalleryApp {
         ]
     }
 
+    fn stage_m4_items(&self) -> Vec<StageItem> {
+        let area = View::column()
+            .size(300.0, 96.0)
+            .pad_all(12.0)
+            .border(1.0, view::gray(300, self.theme, self.scale))
+            .radius(6.0)
+            .with(self.body("Right-click here"));
+        vec![
+            (
+                Slot::ContextMenu,
+                "Menu",
+                format!("右クリックで開く。画面端で反転。Last: {}", self.menu_log),
+                area,
+            ),
+            (
+                Slot::ActionMenu,
+                "Button",
+                format!("Open: {}", self.action_menu.popover.open),
+                self.action_menu.view(self.theme, self.scale),
+            ),
+            (
+                Slot::MenuBar,
+                "MenuBar",
+                "[M] でキー操作: ←→ ↑↓ Enter Esc、文字でタイプアヘッド".to_owned(),
+                self.menu_bar.view(self.theme, self.scale, |index| {
+                    tag(Slot::MenuBar, Some(index))
+                }),
+            ),
+        ]
+    }
+
     fn stage_w5_items(&self) -> Vec<StageItem> {
         vec![
             (
@@ -1348,6 +1559,199 @@ impl GalleryApp {
                 self.swatch_group.view(self.theme, self.scale),
             ),
         ]
+    }
+
+    /// 直前のフレームの `slot` / `item` の矩形 (論理 px の [x, y, 幅, 高さ])。
+    fn anchor_of(&self, slot: Slot, item: Option<usize>) -> Option<[f32; 4]> {
+        let r = self.rect_of(slot, item)?;
+        let k = self.dpi;
+        Some([r.x / k, r.y / k, r.width / k, r.height / k])
+    }
+
+    /// ポインタ下の対象が属する重なりの層。トリガー自身も含める (押下で開閉を切り替えるため)。
+    const fn layer_of(hit: Hit) -> Option<u32> {
+        match hit.slot {
+            Slot::ContextMenu if hit.item.is_some() => Some(LAYER_CONTEXT),
+            Slot::ActionMenu => Some(LAYER_ACTION),
+            Slot::MenuBar => Some(LAYER_BAR),
+            _ => None,
+        }
+    }
+
+    fn close_layer(&mut self, id: u32) {
+        match id {
+            LAYER_CONTEXT => send!(ContextMenu, self.context_menu, ContextMenuAction::Close),
+            LAYER_ACTION => send!(
+                ActionMenu,
+                self.action_menu,
+                ActionMenuAction::Popover(PopoverAction::Close)
+            ),
+            _ => send!(MenuBar, self.menu_bar, MenuBarAction::Close),
+        }
+    }
+
+    /// 開閉の状態を `layers` へ反映する。新しく開いた面は最前面へ置く。
+    fn sync_layers(&mut self) {
+        for (id, open) in [
+            (LAYER_CONTEXT, self.context_menu.open),
+            (LAYER_ACTION, self.action_menu.popover.open),
+            (LAYER_BAR, self.menu_bar.open.is_some()),
+        ] {
+            let contained = self.layers.contains(id);
+            if open && !contained {
+                let layer = OverlayLayer { id, modal: false };
+                send!(OverlayStack, self.layers, OverlayStackAction::Open(layer));
+            } else if !open && contained {
+                send!(OverlayStack, self.layers, OverlayStackAction::Close(id));
+            }
+        }
+    }
+
+    /// 外側の押下で、重なりの規則 (`OverlayStack`) が閉じた層の面を閉じる。
+    fn dismiss_outside(&mut self, hit: Option<Hit>) {
+        let inside = hit.and_then(Self::layer_of);
+        let before: Vec<u32> = self.layers.layers().iter().map(|layer| layer.id).collect();
+        send!(
+            OverlayStack,
+            self.layers,
+            OverlayStackAction::OutsidePress { inside }
+        );
+        for id in before {
+            if !self.layers.contains(id) {
+                self.close_layer(id);
+            }
+        }
+    }
+
+    fn log_activation(&mut self) {
+        let logged = take_label(&mut self.context_menu.menu)
+            .or_else(|| take_label(&mut self.action_menu.menu))
+            .or_else(|| {
+                self.menu_bar
+                    .menus
+                    .iter_mut()
+                    .find_map(|(_, menu)| take_label(menu))
+            });
+        if let Some(label) = logged {
+            self.menu_log = label;
+        }
+    }
+
+    fn after_menu(&mut self) {
+        self.log_activation();
+        self.sync_layers();
+    }
+
+    fn hover_menus(&mut self, hit: Option<Hit>) {
+        let Some(Hit {
+            slot,
+            item: Some(item),
+            ..
+        }) = hit
+        else {
+            return;
+        };
+        let popup = item.checked_sub(POPUP).map(|n| (n / 100, n % 100));
+        match (slot, popup) {
+            (Slot::ContextMenu, Some((level, index))) => send!(
+                ContextMenu,
+                self.context_menu,
+                ContextMenuAction::Menu(MenuAction::Hover { level, index })
+            ),
+            (Slot::ActionMenu, Some((level, index))) => send!(
+                ActionMenu,
+                self.action_menu,
+                ActionMenuAction::Menu(MenuAction::Hover { level, index })
+            ),
+            (Slot::MenuBar, Some((level, index))) => send!(
+                MenuBar,
+                self.menu_bar,
+                MenuBarAction::Menu(MenuAction::Hover { level, index })
+            ),
+            (Slot::MenuBar, None) => send!(MenuBar, self.menu_bar, MenuBarAction::Hover(item)),
+            _ => {}
+        }
+    }
+
+    fn activate_menu(&mut self, hit: Hit) {
+        let popup = hit
+            .item
+            .and_then(|item| item.checked_sub(POPUP))
+            .map(|n| (n / 100, n % 100));
+        match (hit.slot, popup, hit.item) {
+            (Slot::ContextMenu, Some((level, index)), _) => send!(
+                ContextMenu,
+                self.context_menu,
+                ContextMenuAction::Menu(MenuAction::Activate { level, index })
+            ),
+            (Slot::ActionMenu, Some((level, index)), _) => send!(
+                ActionMenu,
+                self.action_menu,
+                ActionMenuAction::Menu(MenuAction::Activate { level, index })
+            ),
+            (Slot::ActionMenu, None, _) => send!(
+                ActionMenu,
+                self.action_menu,
+                ActionMenuAction::Button(ActionButtonAction::Click)
+            ),
+            (Slot::MenuBar, Some((level, index)), _) => send!(
+                MenuBar,
+                self.menu_bar,
+                MenuBarAction::Menu(MenuAction::Activate { level, index })
+            ),
+            (Slot::MenuBar, None, Some(index)) => {
+                send!(MenuBar, self.menu_bar, MenuBarAction::Open(index));
+            }
+            _ => {}
+        }
+        self.after_menu();
+    }
+
+    fn on_secondary(&mut self, window: &Window) {
+        let hit = self.hit_at(self.pointer, Self::band(window));
+        self.dismiss_outside(hit);
+        if hit.is_some_and(|hit| hit.slot == Slot::ContextMenu && hit.item.is_none()) {
+            let at = [self.pointer[0] / self.dpi, self.pointer[1] / self.dpi];
+            send!(
+                ContextMenu,
+                self.context_menu,
+                ContextMenuAction::Open { at }
+            );
+        }
+        self.sync_layers();
+    }
+
+    /// 開いているメニュー、またはキー操作中のメニューバーへキーを送る。消費したら `true`。
+    fn menu_key(&mut self, input: &Input) -> bool {
+        let key = match input {
+            Input::Key { key, .. } => *key,
+            Input::Text(text) => match (text.chars().next(), text.chars().count()) {
+                (Some(c), 1) => Key::Character(c.to_ascii_lowercase()),
+                _ => return false,
+            },
+            _ => return false,
+        };
+        let front = self.layers.frontmost().map(|layer| layer.id);
+        let Some(id) = front.or_else(|| self.bar_active.then_some(LAYER_BAR)) else {
+            return false;
+        };
+        match id {
+            LAYER_CONTEXT => send!(
+                ContextMenu,
+                self.context_menu,
+                ContextMenuAction::Menu(MenuAction::Key(key))
+            ),
+            LAYER_ACTION => send!(ActionMenu, self.action_menu, ActionMenuAction::Key(key)),
+            _ => {
+                send!(MenuBar, self.menu_bar, MenuBarAction::Key(key));
+                if self.menu_bar.open.is_none() && key == Key::Escape {
+                    self.bar_active = false;
+                    self.menu_bar.focused = None;
+                }
+            }
+        }
+        self.after_menu();
+        true
     }
 
     fn band(window: &Window) -> [f32; 2] {
@@ -1844,6 +2248,7 @@ impl GalleryApp {
         self.set_hot(hit.map(|hit| hit.slot));
         self.hot_item = hit.and_then(|hit| hit.item);
         self.sync_item_hover();
+        self.hover_menus(hit);
     }
 
     /// `hot` のグループの `hot_item` だけを hover にし、他の項目の hover を外す。
@@ -1921,8 +2326,8 @@ impl GalleryApp {
         let sf = f64_f32(window.scale_factor());
         if y < HEADER_H * sf {
             let [win_w, _] = window.size();
-            let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 7.0;
-            if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 7.0) {
+            let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 8.0;
+            if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 8.0) {
                 let stage = match f32_usize(20.0f32.mul_add(-sf, x) / tab_w) {
                     0 => Stage::W1,
                     1 => Stage::W2,
@@ -1930,13 +2335,15 @@ impl GalleryApp {
                     3 => Stage::W4,
                     4 => Stage::W5,
                     5 => Stage::M1,
-                    _ => Stage::M3,
+                    6 => Stage::M3,
+                    _ => Stage::M4,
                 };
                 self.set_stage(window, stage);
             }
             return;
         }
         let hit = self.hit_at(self.pointer, Self::band(window));
+        self.dismiss_outside(hit);
         if hit.is_none_or(|hit| !hit.slot.is_text() && !hit.slot.is_group()) {
             self.set_focus(window, None);
         }
@@ -2123,6 +2530,7 @@ impl GalleryApp {
             | Slot::ActionButtonGroup
             | Slot::ButtonGroup
             | Slot::ActionBar => self.activate_item(hit),
+            Slot::ContextMenu | Slot::ActionMenu | Slot::MenuBar => self.activate_menu(hit),
             _ => {}
         }
     }
@@ -2465,6 +2873,11 @@ impl GalleryApp {
             "5" => self.set_stage(window, Stage::W5),
             "6" => self.set_stage(window, Stage::M1),
             "7" => self.set_stage(window, Stage::M3),
+            "8" => self.set_stage(window, Stage::M4),
+            "m" | "M" if self.stage == Stage::M4 => {
+                self.bar_active = true;
+                self.menu_bar.focused = Some(0);
+            }
             "t" | "T" => {
                 self.theme = match self.theme {
                     Theme::Light => Theme::Dark,
@@ -2519,6 +2932,10 @@ impl Handler for GalleryApp {
         ) {
             self.last_input = Instant::now();
         }
+        if self.menu_key(&input) {
+            window.request_redraw();
+            return;
+        }
         if self.focus.is_some_and(Slot::is_group) && self.group_key(&input) {
             window.request_redraw();
             return;
@@ -2549,6 +2966,11 @@ impl Handler for GalleryApp {
                     self.release();
                 }
             }
+            Input::PointerButton {
+                button: PointerButton::Secondary,
+                pressed: true,
+                ..
+            } => self.on_secondary(window),
             Input::Wheel { dx, dy, .. } => {
                 let action = ScrollViewAction::Wheel { dx, dy };
                 let in_area = self.hot == Some(Slot::TextArea)

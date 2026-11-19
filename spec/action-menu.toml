@@ -1,0 +1,66 @@
+[meta]
+component = "ActionMenu"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/action-menu"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[behaviors]]
+name = "click_opens"
+sequence = ["Click"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "click_toggles_closed"
+sequence = ["Click", "Click"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "arrow_down_opens_first"
+sequence = ["Key(ArrowDown)"]
+expected = ["open=true", "focused=0"]
+
+[[behaviors]]
+name = "arrow_up_opens_last"
+sequence = ["Key(ArrowUp)"]
+expected = ["open=true", "focused=5"]
+
+[[behaviors]]
+name = "enter_opens_first"
+sequence = ["Key(Enter)"]
+expected = ["open=true", "focused=0"]
+
+[[behaviors]]
+name = "closed_ignores_menu_actions"
+sequence = ["Activate(0,0)"]
+expected = ["open=false", "activated="]
+
+[[behaviors]]
+name = "activate_closes"
+sequence = ["Click", "Activate(0,0)"]
+expected = ["open=false", "activated=0"]
+
+[[behaviors]]
+name = "escape_closes"
+sequence = ["Click", "Key(Escape)"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "escape_closes_submenu_first"
+sequence = ["Click", "Activate(0,4)", "Key(Escape)"]
+expected = ["open=true", "open_submenu="]
+
+[[behaviors]]
+name = "reopen_resets_focus"
+sequence = ["Click", "Key(ArrowDown)", "Click", "Click"]
+expected = ["open=true", "focused="]
+
+[[appearance]]
+name = "action_menu_closed"
+size = "m"
+min_nodes = 1
+max_diff = 0.001
+
+[accessibility]
+role = "Button"
+focusable = true

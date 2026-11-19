@@ -517,3 +517,17 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "S2"
 spec = "spec/action-button-group.toml"
+
+[[components]]
+name = "ContextMenu"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "NeoUtl"
+spec = "spec/context-menu.toml"
+
+[[components]]
+name = "MenuBar"
+package = "contixion-widgets"
+version = "1.12.6"
+stage = "NeoUtl"
+spec = "spec/menu-bar.toml"

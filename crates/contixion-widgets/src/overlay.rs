@@ -96,3 +96,87 @@ impl OverlayState {
             })
     }
 }
+
+/// 重なった面の 1 層。`id` はホストが決める識別子で、スタック内で一意にする。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OverlayLayer {
+    pub id: u32,
+    /// `OutsidePress` で閉じない。`Escape` では閉じる。
+    pub modal: bool,
+}
+
+/// 開いている面の重なり。層は背面から前面の順に並び、後に開いた層が前面になる。
+///
+/// 閉じる規則:
+/// - `Escape`: 最前面の 1 層を閉じる (`modal` でも閉じる)。
+/// - `OutsidePress { inside }`: `inside` はポインタの下にある最前面の層 (どの層にもなければ `None`)。
+///   `inside` より前面の層を、前面から順に閉じる。`modal` の層に達したら止める。
+///   `None` のときは、どの層も閉じ元にならないため、`modal` の層に達するまで全ての層を閉じる。
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct OverlayStackState {
+    layers: Vec<OverlayLayer>,
+}
+
+impl OverlayStackState {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { layers: Vec::new() }
+    }
+
+    /// 背面から前面の順の層。
+    #[must_use]
+    pub fn layers(&self) -> &[OverlayLayer] {
+        &self.layers
+    }
+
+    #[must_use]
+    pub fn contains(&self, id: u32) -> bool {
+        self.layers.iter().any(|layer| layer.id == id)
+    }
+
+    #[must_use]
+    pub fn frontmost(&self) -> Option<OverlayLayer> {
+        self.layers.last().copied()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OverlayStackAction {
+    /// `layer` を最前面へ置く。同じ `id` の層があれば置き換える。
+    Open(OverlayLayer),
+    Close(u32),
+    Escape,
+    OutsidePress {
+        inside: Option<u32>,
+    },
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct OverlayStack;
+
+impl Reducer for OverlayStack {
+    type State = OverlayStackState;
+    type Action = OverlayStackAction;
+
+    fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        match action {
+            OverlayStackAction::Open(layer) => {
+                state.layers.retain(|open| open.id != layer.id);
+                state.layers.push(layer);
+            }
+            OverlayStackAction::Close(id) => state.layers.retain(|layer| layer.id != id),
+            OverlayStackAction::Escape => {
+                state.layers.pop();
+            }
+            OverlayStackAction::OutsidePress { inside } => {
+                while let Some(front) = state.frontmost() {
+                    if Some(front.id) == inside || front.modal {
+                        break;
+                    }
+                    state.layers.pop();
+                }
+            }
+        }
+        Effect::none()
+    }
+}

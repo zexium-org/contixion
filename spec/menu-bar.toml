@@ -1,0 +1,102 @@
+[meta]
+component = "MenuBar"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/menu"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[behaviors]]
+name = "click_opens"
+sequence = ["Open(0)"]
+expected = ["open=0", "bar_focused=0"]
+
+[[behaviors]]
+name = "click_toggles_closed"
+sequence = ["Open(0)", "Open(0)"]
+expected = ["open="]
+
+[[behaviors]]
+name = "close_action"
+sequence = ["Open(0)", "Close"]
+expected = ["open="]
+
+[[behaviors]]
+name = "hover_while_closed_ignored"
+sequence = ["Hover(1)"]
+expected = ["open="]
+
+[[behaviors]]
+name = "hover_while_open_switches"
+sequence = ["Open(0)", "Hover(1)"]
+expected = ["open=1"]
+
+[[behaviors]]
+name = "closed_arrow_right_moves_focus"
+sequence = ["Key(ArrowRight)"]
+expected = ["bar_focused=1", "open="]
+
+[[behaviors]]
+name = "closed_arrow_left_wraps"
+sequence = ["Key(ArrowLeft)"]
+expected = ["bar_focused=1"]
+
+[[behaviors]]
+name = "closed_arrow_down_opens_first"
+sequence = ["Key(ArrowDown)"]
+expected = ["open=0", "focused=0"]
+
+[[behaviors]]
+name = "closed_arrow_up_opens_last"
+sequence = ["Key(ArrowUp)"]
+expected = ["open=0", "focused=5"]
+
+[[behaviors]]
+name = "open_arrow_right_switches"
+sequence = ["Open(0)", "Key(ArrowRight)"]
+expected = ["open=1", "focused=0"]
+
+[[behaviors]]
+name = "open_arrow_left_wraps"
+sequence = ["Open(0)", "Key(ArrowLeft)"]
+expected = ["open=1"]
+
+[[behaviors]]
+name = "arrow_right_on_leaf_switches"
+sequence = ["Key(ArrowDown)", "Key(ArrowRight)"]
+expected = ["open=1"]
+
+[[behaviors]]
+name = "arrow_right_opens_submenu"
+sequence = ["Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowRight)"]
+expected = ["open=0", "open_submenu=4", "focused=0"]
+
+[[behaviors]]
+name = "arrow_left_closes_submenu"
+sequence = ["Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowRight)", "Key(ArrowLeft)"]
+expected = ["open=0", "open_submenu=", "focused=4"]
+
+[[behaviors]]
+name = "escape_steps_out"
+sequence = ["Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowRight)", "Key(Escape)", "Key(Escape)"]
+expected = ["open="]
+
+[[behaviors]]
+name = "enter_activates_and_closes"
+sequence = ["Key(ArrowDown)", "Key(Enter)"]
+expected = ["open=", "activated=0"]
+
+[[behaviors]]
+name = "pointer_activates_and_closes"
+sequence = ["Open(0)", "Activate(0,1)"]
+expected = ["open=", "activated=1"]
+
+[[appearance]]
+name = "menu_bar_default"
+size = "m"
+min_nodes = 4
+texts = ["File", "Edit"]
+max_diff = 0.001
+
+[accessibility]
+role = "MenuBar"
+focusable = true

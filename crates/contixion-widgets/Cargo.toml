@@ -16,3 +16,6 @@ contixion-icons.workspace = true
 contixion-layout.workspace = true
 contixion-input.workspace = true
 contixion-tokens.workspace = true
+
+[dev-dependencies]
+contixion-runtime.workspace = true

@@ -7,6 +7,7 @@
 //!   W4: Tabs, Accordion, Sidenav, `TopNav`, Breadcrumbs, `SplitView`, Table, Card, Avatar
 //!   W5: `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorField`, Swatch, `SwatchGroup`
 //!   M1: `ScrollView`, `ScrollBar`
+//!   M4: `Menu` 拡張, `ContextMenu`, `ActionMenu`, `MenuBar`, `place`, `OverlayStack`
 //!   M3: `Selection`, `ActionGroup` (`ToggleButtonGroup`, `ActionButtonGroup`), `ButtonGroup`, `ActionBar`, `CloseButton`
 #![allow(
     clippy::multiple_crate_versions,
@@ -68,8 +69,12 @@ mod scroll_view;
 
 mod action_bar;
 mod action_group;
+mod action_menu;
 mod button_group;
 mod close_button;
+mod context_menu;
+mod menu_bar;
+mod placement;
 mod selection;
 
 mod color_area;
@@ -106,11 +111,18 @@ pub use slider::{Slider, SliderAction, SliderState};
 pub use switch::{Switch, SwitchAction, SwitchState};
 pub use text_field::{TextField, TextFieldAction, TextFieldState};
 
+pub use action_menu::{ActionMenu, ActionMenuAction, ActionMenuState};
 pub use combobox::{Combobox, ComboboxAction, ComboboxState};
+pub use context_menu::{ContextMenu, ContextMenuAction, ContextMenuState};
 pub use dialog::{Dialog, DialogAction, DialogState};
-pub use menu::{Menu, MenuAction, MenuItemData, MenuState};
-pub use overlay::{Overlay, OverlayAction, OverlayState};
+pub use menu::{Menu, MenuAction, MenuItemData, MenuItemKind, MenuPart, MenuSite, MenuState};
+pub use menu_bar::{MenuBar, MenuBarAction, MenuBarState};
+pub use overlay::{
+    Overlay, OverlayAction, OverlayLayer, OverlayStack, OverlayStackAction, OverlayStackState,
+    OverlayState,
+};
 pub use picker::{Picker, PickerAction, PickerState};
+pub use placement::place;
 pub use popover::{Popover, PopoverAction, PopoverPlacement, PopoverState};
 pub use toast::{Toast, ToastAction, ToastState};
 pub use tooltip::{Tooltip, TooltipAction, TooltipPlacement, TooltipState};

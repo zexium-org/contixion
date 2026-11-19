@@ -1,0 +1,106 @@
+//! `ContextMenu` ウィジェット (stage `NeoUtl`)。ポインタ位置に開く `Menu`。
+//!
+//! ホストは `PointerButton::Secondary` の押下で `Open { at }` を送る。`at` は論理 px の画面座標。
+//! 配置は `at` を左上とし、画面端では `place` が反転する。項目が実行されるか、根の階層で `Escape` を受けると閉じる。
+//! 外側クリックで閉じる規則は `OverlayStack` が持つ。
+
+use accesskit::Role;
+use contixion_core::{Effect, Reducer};
+use contixion_tokens::{Scale, Theme};
+
+use crate::menu::{Menu, MenuAction, MenuPart, MenuSite, MenuState};
+use crate::popover::PopoverPlacement;
+use crate::view::{Measure, View};
+use contixion_input::Key;
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ContextMenuState {
+    pub open: bool,
+    pub at: [f32; 2],
+    pub menu: MenuState,
+}
+
+impl ContextMenuState {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    #[must_use]
+    pub const fn role(&self) -> Role {
+        Role::Menu
+    }
+
+    /// 開いているとき、根の階層の面。閉じているときは空。
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        if self.open {
+            self.menu.view(theme, scale)
+        } else {
+            View::empty()
+        }
+    }
+
+    /// 開いている全階層の面 (`MenuState::levels`)。閉じているときは空。
+    #[must_use]
+    pub fn overlays(
+        &self,
+        theme: Theme,
+        scale: Scale,
+        measure: Measure<'_>,
+        viewport: [f32; 2],
+        tag: impl Fn(MenuPart) -> u32,
+    ) -> Vec<View> {
+        if !self.open {
+            return Vec::new();
+        }
+        let site = MenuSite {
+            anchor: [self.at[0], self.at[1], 0.0, 0.0],
+            placement: PopoverPlacement::Bottom,
+            offset: 0.0,
+            viewport,
+        };
+        self.menu.levels(theme, scale, measure, site, tag)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ContextMenuAction {
+    Open { at: [f32; 2] },
+    Close,
+    Menu(MenuAction),
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ContextMenu;
+
+impl Reducer for ContextMenu {
+    type State = ContextMenuState;
+    type Action = ContextMenuAction;
+
+    fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        match action {
+            ContextMenuAction::Open { at } => {
+                state.menu.reset();
+                state.at = at;
+                state.open = true;
+            }
+            ContextMenuAction::Close => state.open = false,
+            ContextMenuAction::Menu(action) => {
+                if !state.open {
+                    return Effect::none();
+                }
+                if action == MenuAction::Key(Key::Escape) && state.menu.at_root() {
+                    state.open = false;
+                    return Effect::none();
+                }
+                let effect = Menu.reduce(&mut state.menu, action);
+                if state.menu.activated().is_some() {
+                    state.open = false;
+                }
+                return effect.map(ContextMenuAction::Menu);
+            }
+        }
+        Effect::none()
+    }
+}

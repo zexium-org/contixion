@@ -9,7 +9,7 @@
 | ActionBar | Extended | - | - | - | - | - | 未実装 |
 | ActionButton | W1 | 5/5 合格 | 4/4 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ActionGroup | Extended | - | - | - | - | - | 未実装 |
-| ActionMenu | Extended | - | - | - | - | - | 未実装 |
+| ActionMenu | Extended | 0/0 合格 | 0/0 合格 | 10/10 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | AlertBanner | Extended | - | - | - | - | - | 未実装 |
 | AlertDialog | Extended | - | - | - | - | - | 未実装 |
 | Asset | Extended | - | - | - | - | - | 未実装 |
@@ -45,7 +45,7 @@
 | IllustratedMessage | Extended | - | - | - | - | - | 未実装 |
 | InfieldButton | Extended | - | - | - | - | - | 未実装 |
 | Link | W1 | 0/0 合格 | 6/6 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| Menu | W3 | 1/1 合格 | 2/2 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Menu | W3 | 3/3 合格 | 5/5 合格 | 19/19 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Meter | Extended | - | - | - | - | - | 未実装 |
 | Modal | Extended | - | - | - | - | - | 未実装 |
 | NumberField | W2 | 4/4 合格 | 2/2 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -76,3 +76,5 @@
 | SwatchGroup | W5 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ScrollView | NeoUtl | 1/1 合格 | 1/1 合格 | 10/10 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ScrollBar | NeoUtl | 3/3 合格 | 3/3 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| ContextMenu | NeoUtl | 0/0 合格 | 0/0 合格 | 9/9 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| MenuBar | NeoUtl | 0/0 合格 | 0/0 合格 | 17/17 合格 | 1/1 合格 | 1/1 合格 | **合格** |

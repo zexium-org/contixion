@@ -2,15 +2,15 @@
 
 use accesskit::Role;
 use contixion_widgets::{
-    AccordionState, ActionBarState, ActionButtonState, ActionGroupState, AvatarState, BadgeState,
-    BreadcrumbsState, ButtonGroupState, ButtonState, CardState, CheckboxState, CloseButtonState,
-    ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState, ComboboxState, DialogState,
-    DividerState, FieldLabelState, HelpTextState, IconName, IconState, LinkState, MenuState,
-    NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
-    ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollViewState,
-    SearchState, SidenavState, SliderState, SplitViewState, StatusLightState, SwatchGroupState,
-    SwatchState, SwitchState, TableState, TabsState, TextFieldState, ToastState, TooltipState,
-    TopNavState, TrayState,
+    AccordionState, ActionBarState, ActionButtonState, ActionGroupState, ActionMenuState,
+    AvatarState, BadgeState, BreadcrumbsState, ButtonGroupState, ButtonState, CardState,
+    CheckboxState, CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState,
+    ColorWheelState, ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState,
+    HelpTextState, IconName, IconState, LinkState, MenuBarState, MenuState, NumberFieldState,
+    OverlayState, PickerState, PopoverState, ProgressBarState, ProgressCircleState, RadioState,
+    ScrollAxes, ScrollAxis, ScrollBarState, ScrollViewState, SearchState, SidenavState,
+    SliderState, SplitViewState, StatusLightState, SwatchGroupState, SwatchState, SwitchState,
+    TableState, TabsState, TextFieldState, ToastState, TooltipState, TopNavState, TrayState,
 };
 
 use crate::schema::{AccessibilityFailure, Spec};
@@ -56,6 +56,9 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "Popover" => PopoverState::new().role(),
         "Tooltip" => TooltipState::new("Tip").role(),
         "Menu" => MenuState::new().role(),
+        "ContextMenu" => ContextMenuState::new().role(),
+        "ActionMenu" => ActionMenuState::new().role(),
+        "MenuBar" => MenuBarState::new().role(),
         "Picker" => PickerState::new().role(),
         "Combobox" => ComboboxState::new().role(),
         "Dialog" => DialogState::new("Title").role(),

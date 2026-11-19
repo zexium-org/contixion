@@ -148,6 +148,17 @@ fn m3_components_conformance() -> TestResult {
     ])
 }
 
+/// M4 のメニューの 5 項目準拠テスト。
+#[test]
+fn m4_components_conformance() -> TestResult {
+    assert_conformance(&[
+        "menu.toml",
+        "context-menu.toml",
+        "action-menu.toml",
+        "menu-bar.toml",
+    ])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

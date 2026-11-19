@@ -15,17 +15,17 @@ use contixion_layout::compute;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::{
     AccordionItem, AccordionState, ActionBarState, ActionButtonState, ActionGroupState,
-    AvatarState, BadgeState, BadgeVariant, BreadcrumbItem, BreadcrumbsState, Built,
-    ButtonGroupState, ButtonState, ButtonTreatment, ButtonVariant, CardState, CheckboxState,
+    ActionMenuState, AvatarState, BadgeState, BadgeVariant, BreadcrumbItem, BreadcrumbsState,
+    Built, ButtonGroupState, ButtonState, ButtonTreatment, ButtonVariant, CardState, CheckboxState,
     CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
-    ComboboxState, DialogState, DividerState, FieldLabelState, HelpTextState, IconName, IconState,
-    LinkState, MenuItemData, MenuState, NumberFieldState, OverlayState, PickerState, PopoverState,
-    ProgressBarState, ProgressCircleState, RadioState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
-    SidenavState, Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant,
-    SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem, TableState, TabsState,
-    TextFieldState, TextRun, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, View,
-    view,
+    ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState, HelpTextState,
+    IconName, IconState, LinkState, MenuBarState, MenuItemData, MenuState, NumberFieldState,
+    OverlayState, PickerState, PopoverState, ProgressBarState, ProgressCircleState, RadioState,
+    ScrollAxes, ScrollAxis, ScrollBarState, ScrollView, ScrollViewAction, ScrollViewState,
+    SearchState, SelectionMode, SidenavItem, SidenavState, Size, SliderState, SplitViewState,
+    StatusLightState, StatusLightVariant, SwatchGroupItem, SwatchGroupState, SwatchState,
+    SwitchState, TabItem, TableState, TabsState, TextFieldState, TextRun, ToastState, TooltipState,
+    TopNavItem, TopNavState, TrayState, View, view,
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
@@ -192,14 +192,38 @@ fn sample_link(theme: Theme, scale: Scale) -> View {
 
 fn sample_menu(theme: Theme, scale: Scale) -> View {
     let mut v = MenuState::new();
-    for (i, name) in ["Cut", "Copy", "Paste"].into_iter().enumerate() {
-        v.items.push(MenuItemData {
-            label: name.into(),
-            disabled: false,
-            selected: i == 1,
-        });
-    }
+    v.items = vec![
+        MenuItemData::section("Edit"),
+        MenuItemData::new("Cut").with_shortcut("Ctrl+X"),
+        MenuItemData::new("Copy").with_icon(IconName::Copy),
+        MenuItemData::new("Paste"),
+        MenuItemData::divider(),
+        MenuItemData::new("Wrap").with_checked(true),
+        MenuItemData::submenu("More", vec![MenuItemData::new("Nested")]),
+    ];
+    v.items
+        .iter_mut()
+        .for_each(|item| item.selected = item.label == "Copy");
     v.view(theme, scale)
+}
+
+fn sample_context_menu(theme: Theme, scale: Scale) -> View {
+    let mut v = ContextMenuState::new();
+    v.open = true;
+    v.menu.items = vec![MenuItemData::new("Cut"), MenuItemData::new("Paste")];
+    v.view(theme, scale)
+}
+
+fn sample_action_menu(theme: Theme, scale: Scale) -> View {
+    ActionMenuState::new().view(theme, scale)
+}
+
+fn sample_menu_bar(theme: Theme, scale: Scale) -> View {
+    let menu = MenuState::new();
+    MenuBarState::new()
+        .with_menu("File", menu.clone())
+        .with_menu("Edit", menu)
+        .view(theme, scale, |index| u32::try_from(index).unwrap_or(0))
 }
 
 fn sample_number_field(size: Size, theme: Theme, scale: Scale) -> View {
@@ -495,6 +519,9 @@ fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
         "Icon" => sample_icon(size, theme, Scale::Desktop),
         "Link" => sample_link(theme, Scale::Desktop),
         "Menu" => sample_menu(theme, Scale::Desktop),
+        "ContextMenu" => sample_context_menu(theme, Scale::Desktop),
+        "ActionMenu" => sample_action_menu(theme, Scale::Desktop),
+        "MenuBar" => sample_menu_bar(theme, Scale::Desktop),
         "NumberField" => sample_number_field(size, theme, Scale::Desktop),
         "Overlay" => sample_overlay(theme, Scale::Desktop),
         "Picker" => sample_picker(size, theme, Scale::Desktop),

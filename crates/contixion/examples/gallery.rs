@@ -15,7 +15,10 @@ use contixion::platform::{
 };
 use contixion::text::{FontSystem, LineMap, Scene, Shaper, TextStyle, Vertical};
 use contixion::tokens::{Scale, Theme};
-use contixion::widgets::host::{PointerCapture, Target, hit_test};
+use contixion::widgets::host::{
+    DRAG_THRESHOLD, DragPayload, DragSession, PointerCapture, Target, edge_scroll, hit_test,
+    move_item,
+};
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
     Accordion, AccordionAction, AccordionItem, AccordionState, ActionBar, ActionBarAction,
@@ -27,23 +30,23 @@ use contixion::widgets::{
     CloseButtonState, ColorArea, ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction,
     ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
     ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, ContextMenu,
-    ContextMenuAction, ContextMenuState, Dialog, DialogAction, DialogState, DividerState,
-    FieldLabelState, FocusMove, HelpTextState, IconName, IconState, LevelMeter, LevelMeterAction,
-    LevelMeterState, Link, LinkAction, LinkState, ListView, ListViewAction, ListViewPart,
-    ListViewState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuPart,
-    MenuState, Meter, MeterAction, MeterState, Modifiers, NumberField, NumberFieldAction,
-    NumberFieldState, OVERSCAN, Overlay, OverlayAction, OverlayLayer, OverlayStack,
-    OverlayStackAction, OverlayStackState, OverlayState, Picker, PickerAction, PickerState, Placed,
-    PlacedIcon, Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction,
-    ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio,
-    RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes,
-    ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView, ScrollViewAction,
-    ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction,
-    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
-    SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
-    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
-    Table, TableAction, TablePart, TableState, Tabs, TabsAction, TabsState, TextField,
-    TextFieldAction, TextFieldState, TextRun, Toast, ToastAction, ToastState, Tooltip,
+    ContextMenuAction, ContextMenuState, Dialog, DialogAction, DialogState, DividerState, Dropzone,
+    DropzoneAction, DropzoneState, FILES, FieldLabelState, FocusMove, HelpTextState, IconName,
+    IconState, LevelMeter, LevelMeterAction, LevelMeterState, Link, LinkAction, LinkState,
+    ListView, ListViewAction, ListViewPart, ListViewState, Menu, MenuAction, MenuBar,
+    MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuState, Meter, MeterAction, MeterState,
+    Modifiers, NumberField, NumberFieldAction, NumberFieldState, OVERSCAN, Overlay, OverlayAction,
+    OverlayLayer, OverlayStack, OverlayStackAction, OverlayStackState, OverlayState, Picker,
+    PickerAction, PickerState, Placed, PlacedIcon, Popover, PopoverAction, PopoverState,
+    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
+    ProgressCircleState, Radio, RadioAction, RadioState, RangeSlider, RangeSliderAction,
+    RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView,
+    ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav,
+    SidenavAction, SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView,
+    SplitViewAction, SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup,
+    SwatchGroupAction, SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction,
+    SwitchState, TabItem, Table, TableAction, TablePart, TableState, Tabs, TabsAction, TabsState,
+    TextField, TextFieldAction, TextFieldState, TextRun, Toast, ToastAction, ToastState, Tooltip,
     TooltipAction, TooltipState, TopNav, TopNavAction, TopNavItem, TopNavState, Tray, TrayAction,
     TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewPart, TreeViewState, View,
     visible_range,
@@ -52,6 +55,7 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::f32::consts::TAU;
 use std::ops::Range;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -66,6 +70,10 @@ const LAYER_CONTEXT: u32 = 1;
 const LAYER_ACTION: u32 = 2;
 const LAYER_BAR: u32 = 3;
 const PICKER_OPTIONS: [&str; 3] = ["Option 1", "Option 2", "Option 3"];
+/// 内部ドラッグで `ListView` の行を運ぶ種類。
+const ROW_KIND: u32 = 1;
+/// 端スクロールの最大速度 (論理 px / 秒)。
+const EDGE_SPEED_MAX: f32 = 900.0;
 /// `LevelMeter` を進める間隔。
 const LEVEL_FRAME: Duration = Duration::from_millis(16);
 
@@ -181,6 +189,7 @@ enum Slot {
     RangeSlider,
     Meter,
     LevelMeter,
+    Dropzone,
 }
 
 impl Slot {
@@ -599,6 +608,14 @@ fn push_scene(scene: &mut Scene, fonts: &mut FontSystem, shaper: &mut Shaper, dr
     }
 }
 
+/// 操作回数のカウンタ群。
+#[derive(Default)]
+struct Clicks {
+    button: u32,
+    link: u32,
+    close: u32,
+}
+
 struct GalleryApp {
     stage: Stage,
     theme: Theme,
@@ -622,9 +639,7 @@ struct GalleryApp {
     shift: bool,
     last_input: Instant,
     clipboard: Option<SystemClipboard>,
-    button_clicks: u32,
-    link_clicks: u32,
-    close_clicks: u32,
+    clicks: Clicks,
     hot_item: Option<usize>,
     button_group_clicked: Option<usize>,
     action_group: ActionGroupState,
@@ -651,6 +666,12 @@ struct GalleryApp {
     progress_circle: ProgressCircleState,
     meter: MeterState,
     level_meter: LevelMeterState,
+    dropzone: DropzoneState,
+    /// 落とされた物の名前。OS のファイルは名前、内部ドラッグは行の名前。
+    dropped: Vec<String>,
+    /// `ListView` の表示順。添字は表示位置、値は行の番号。
+    order: Vec<usize>,
+    drag: Option<DragSession>,
     /// `LevelMeter` へ与える合成信号の時刻の起点。
     started: Instant,
     /// `LevelMeter` を最後に進めた時刻。
@@ -848,6 +869,19 @@ impl GalleryApp {
         state
     }
 
+    const fn empty_layout() -> Layout {
+        Layout {
+            rects: Vec::new(),
+            clips: Vec::new(),
+        }
+    }
+
+    fn sample_dropzone() -> DropzoneState {
+        DropzoneState::new("Drag and drop a file")
+            .with_body("OS のファイル、または一覧の行")
+            .with_accepts([FILES, ROW_KIND])
+    }
+
     fn build(fonts: FontSystem) -> Self {
         Self {
             stage: Stage::W1,
@@ -863,10 +897,7 @@ impl GalleryApp {
             dpi: 1.0,
 
             tree: None,
-            layout: Layout {
-                rects: Vec::new(),
-                clips: Vec::new(),
-            },
+            layout: Self::empty_layout(),
             targets: Vec::new(),
             entries: Vec::new(),
             hot: None,
@@ -875,9 +906,7 @@ impl GalleryApp {
             shift: false,
             last_input: Instant::now(),
             clipboard: None,
-            button_clicks: 0,
-            link_clicks: 0,
-            close_clicks: 0,
+            clicks: Clicks::default(),
             hot_item: None,
             button_group_clicked: None,
             action_group: Self::sample_group(ActionGroupState::new(SelectionMode::Multiple), true),
@@ -898,6 +927,10 @@ impl GalleryApp {
             progress_circle: ProgressCircleState::new().with_value(0.4),
             meter: MeterState::new().with_label("Storage").with_progress(65.0),
             level_meter: LevelMeterState::new("Level"),
+            dropzone: Self::sample_dropzone(),
+            dropped: Vec::new(),
+            order: (0..VIRTUAL_ROWS).collect(),
+            drag: None,
             started: Instant::now(),
             level_tick: Instant::now(),
 
@@ -981,7 +1014,7 @@ impl GalleryApp {
             "M1: スクロール",
             "M3: 選択",
             "M4: メニュー",
-            "M5: 仮想化",
+            "M5: 仮想化・DnD",
         ]
         .into_iter()
         .enumerate()
@@ -1128,14 +1161,17 @@ impl GalleryApp {
             ..Modifiers::default()
         };
         match hit.slot {
-            Slot::ListView => send!(
-                ListView,
-                self.list_view,
-                ListViewAction::Click {
-                    index: item,
-                    modifiers
-                }
-            ),
+            Slot::ListView => {
+                send!(
+                    ListView,
+                    self.list_view,
+                    ListViewAction::Click {
+                        index: item,
+                        modifiers
+                    }
+                );
+                self.begin_row_drag(item);
+            }
             Slot::VirtualTable => send!(
                 Table,
                 self.big_table,
@@ -1225,7 +1261,7 @@ impl GalleryApp {
                     self.theme,
                     self.scale,
                     VIRTUAL_SIZE,
-                    |index| format!("Row {index}"),
+                    |index| format!("Row {}", self.order.get(index).copied().unwrap_or(index)),
                     |part| match part {
                         ListViewPart::Row(index) => tag(Slot::ListView, Some(index)),
                         ListViewPart::Scroll(part) => virtual_scroll_tag(Slot::ListView, part),
@@ -1274,6 +1310,16 @@ impl GalleryApp {
                         TablePart::Scroll(part) => virtual_scroll_tag(Slot::VirtualTable, part),
                     },
                 ),
+            ),
+            (
+                Slot::Dropzone,
+                "Dropzone",
+                format!(
+                    "Dropped: {}, Last: {}",
+                    self.dropped.len(),
+                    self.dropped.last().map_or("-", String::as_str)
+                ),
+                self.dropzone.view(self.theme, self.scale),
             ),
         ]
     }
@@ -1408,6 +1454,7 @@ impl GalleryApp {
             anchor_action,
             anchor_bar,
         } = self.plan(lw, lh);
+        let drag_image = self.drag_image();
         let typesetter = RefCell::new((&mut self.fonts, &mut self.shaper));
         let measure = |run: &TextRun| measure_run(&typesetter, run);
         let measure: Measure<'_> = &measure;
@@ -1442,6 +1489,7 @@ impl GalleryApp {
                 .with(header.clone())
                 .with(footer.clone())
                 .with_all(popups.iter().cloned())
+                .with_all(drag_image.iter().cloned())
                 .scaled(sf);
             let built = page.build(measure).ok()?;
             let layout = compute(&built.tree, [u32_f32(win_w), u32_f32(win_h)]);
@@ -1495,7 +1543,7 @@ impl GalleryApp {
 
     fn frame(&mut self, window: &Window) {
         self.blink();
-        self.tick_level_meter();
+        self.tick();
         let size = window.size();
         let sf = f64_f32(window.scale_factor());
         if self.compose(size, sf).is_none() {
@@ -1537,7 +1585,7 @@ impl GalleryApp {
                 format!(
                     "H: {:.0}px, Clicks: {}",
                     self.button.height(self.scale),
-                    self.button_clicks
+                    self.clicks.button
                 ),
                 self.button.view(self.theme, self.scale),
             ),
@@ -1566,7 +1614,7 @@ impl GalleryApp {
             (
                 Slot::Link,
                 "Link",
-                format!("href: {}, Clicks: {}", self.link.href, self.link_clicks),
+                format!("href: {}, Clicks: {}", self.link.href, self.clicks.link),
                 self.link.view(self.theme, self.scale),
             ),
             (
@@ -1937,7 +1985,7 @@ impl GalleryApp {
             (
                 Slot::CloseButton,
                 "Button",
-                format!("Clicks: {}", self.close_clicks),
+                format!("Clicks: {}", self.clicks.close),
                 self.close_button.view(self.theme, self.scale),
             ),
         ]
@@ -2635,11 +2683,12 @@ impl GalleryApp {
         });
     }
 
-    /// W1 を表示している間、合成した音量信号で `LevelMeter` を進める。
-    fn tick_level_meter(&mut self) {
+    /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
+    fn tick(&mut self) {
         let now = Instant::now();
         let elapsed = now.duration_since(self.level_tick);
         self.level_tick = now;
+        self.edge_scroll_list(elapsed.as_secs_f32());
         if self.stage != Stage::W1 {
             return;
         }
@@ -2655,6 +2704,138 @@ impl GalleryApp {
                 elapsed_ms: u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX),
             }
         );
+    }
+
+    /// ドラッグ中のポインタが `ListView` の上端・下端から 24 px 以内なら、一覧をスクロールする。
+    fn edge_scroll_list(&mut self, seconds: f32) {
+        if self.hot != Some(Slot::ListView) || !self.drag.is_some_and(|session| session.is_active())
+        {
+            return;
+        }
+        let Some(rect) = self.rect_of(Slot::ListView, None) else {
+            return;
+        };
+        let y = self.pointer[1];
+        let top = (y - rect.y) / self.dpi;
+        let bottom = (rect.y + rect.height - y) / self.dpi;
+        let speed = edge_scroll(top, EDGE_SPEED_MAX) - edge_scroll(bottom, EDGE_SPEED_MAX);
+        let action = ScrollViewAction::Wheel {
+            dx: 0.0,
+            dy: speed * seconds,
+        };
+        self.scroll_virtual(Slot::ListView, action);
+    }
+
+    /// 行 `item` の押下で内部ドラッグの候補を作る。開始は `advance_drag` が移動量で決める。
+    fn begin_row_drag(&mut self, item: usize) {
+        self.drag = u64::try_from(item).ok().map(|tag| {
+            let payload = DragPayload {
+                kind: ROW_KIND,
+                tag,
+            };
+            DragSession::new(payload, self.pointer, DRAG_THRESHOLD * self.dpi)
+        });
+    }
+
+    /// ポインタの移動をドラッグへ伝え、`Dropzone` の上にある間だけ `drag_over` にする。
+    fn advance_drag(&mut self) {
+        let Some(session) = self.drag.as_mut() else {
+            return;
+        };
+        if !session.moved(self.pointer) {
+            return;
+        }
+        let kind = session.payload().kind;
+        let over = self.hot == Some(Slot::Dropzone) && self.dropzone.can_accept(kind);
+        let action = if over {
+            DropzoneAction::DragEnter(kind)
+        } else {
+            DropzoneAction::DragLeave
+        };
+        send!(Dropzone, self.dropzone, action);
+    }
+
+    /// 解放時にドラッグを終える。`Dropzone` の上なら名前を記録し、`ListView` の上なら行を並び替える。
+    fn finish_drag(&mut self) {
+        let Some(session) = self.drag.take() else {
+            return;
+        };
+        if session.is_active() {
+            let payload = session.payload();
+            if self.hot == Some(Slot::Dropzone) && self.dropzone.can_accept(payload.kind) {
+                send!(Dropzone, self.dropzone, DropzoneAction::Drop(payload.kind));
+                if let Some(row) = usize::try_from(payload.tag)
+                    .ok()
+                    .and_then(|index| self.order.get(index))
+                {
+                    self.dropped.push(format!("Row {row}"));
+                }
+            } else if self.hot == Some(Slot::ListView) {
+                self.reorder_rows(payload.tag);
+            }
+        }
+        send!(Dropzone, self.dropzone, DropzoneAction::DragLeave);
+    }
+
+    /// 行 `tag` を、ポインタ下の行の位置へ移す。下へ運ぶときは、その行の後ろへ入れる。
+    fn reorder_rows(&mut self, tag: u64) {
+        let target = self.hot_item.filter(|&item| item < VIRTUAL_SCROLL);
+        let (Ok(from), Some(target)) = (usize::try_from(tag), target) else {
+            return;
+        };
+        let gap = if target <= from { target } else { target + 1 };
+        let _ = move_item(&mut self.order, from, gap);
+    }
+
+    /// OS のファイルがウィンドウの上に入った (`true`) か、出た (`false`)。
+    fn file_hover(&mut self, on: bool) {
+        let action = if on {
+            DropzoneAction::DragEnter(FILES)
+        } else {
+            DropzoneAction::DragLeave
+        };
+        send!(Dropzone, self.dropzone, action);
+    }
+
+    /// OS のファイルが落とされた。受理するなら名前を記録する。
+    fn file_drop(&mut self, paths: &[PathBuf]) {
+        if self.dropzone.can_accept(FILES) {
+            self.dropped.extend(paths.iter().map(|path| {
+                path.file_name().map_or_else(
+                    || path.display().to_string(),
+                    |name| name.to_string_lossy().into_owned(),
+                )
+            }));
+        }
+        send!(Dropzone, self.dropzone, DropzoneAction::Drop(FILES));
+    }
+
+    /// ドラッグ中の行を示す像。ポインタの右下に置く。
+    fn drag_image(&self) -> Option<View> {
+        let session = self.drag.filter(DragSession::is_active)?;
+        let row = self
+            .order
+            .get(usize::try_from(session.payload().tag).ok()?)?;
+        let [x, y] = self.pointer;
+        Some(
+            View::row()
+                .size(96.0, 28.0)
+                .radius(6.0)
+                .fill(view::token_color(
+                    "accent-background-color-default",
+                    self.theme,
+                    self.scale,
+                ))
+                .align_center()
+                .justify_center()
+                .at(x / self.dpi + 8.0, y / self.dpi + 8.0)
+                .with(View::text(
+                    format!("Row {row}"),
+                    13.0,
+                    500.0,
+                    view::token_color("static-white-text-color", self.theme, self.scale),
+                )),
+        )
     }
 
     fn blink(&mut self) {
@@ -2737,6 +2918,7 @@ impl GalleryApp {
         self.hot_item = hit.and_then(|hit| hit.item);
         self.sync_item_hover();
         self.hover_menus(hit);
+        self.advance_drag();
     }
 
     /// `hot` のグループの `hot_item` だけを hover にし、他の項目の hover を外す。
@@ -3004,7 +3186,7 @@ impl GalleryApp {
                 }
             }
             Slot::CloseButton => {
-                self.close_clicks += 1;
+                self.clicks.close += 1;
                 send!(CloseButton, self.close_button, CloseButtonAction::Click);
             }
             Slot::Card => send!(Card, self.card, CardAction::ToggleSelected),
@@ -3095,7 +3277,7 @@ impl GalleryApp {
                 }
             }
             Slot::ActionBar if ordinal == 0 => {
-                self.close_clicks += 1;
+                self.clicks.close += 1;
                 send!(
                     ActionBar,
                     self.action_bar,
@@ -3257,6 +3439,7 @@ impl GalleryApp {
     }
 
     fn release(&mut self) {
+        self.finish_drag();
         send!(ScrollView, self.scroll, ScrollViewAction::ThumbRelease);
         let hit = self.captured();
         self.pressed.end();
@@ -3270,7 +3453,7 @@ impl GalleryApp {
         match hit.slot {
             Slot::Button => {
                 send!(Button, self.button, ButtonAction::Click);
-                self.button_clicks += 1;
+                self.clicks.button += 1;
             }
             Slot::ActionButton => {
                 send!(
@@ -3282,7 +3465,7 @@ impl GalleryApp {
             }
             Slot::Link => {
                 send!(Link, self.link, LinkAction::Click);
-                self.link_clicks += 1;
+                self.clicks.link += 1;
             }
             _ => {}
         }
@@ -3449,7 +3632,8 @@ impl Handler for GalleryApp {
             .focus
             .filter(|slot| slot.has_ime())
             .map(|_| Instant::now() + until_toggle(self.last_input.elapsed()));
-        let animate = (self.stage == Stage::W1).then(|| Instant::now() + LEVEL_FRAME);
+        let animate =
+            (self.stage == Stage::W1 || self.drag.is_some()).then(|| Instant::now() + LEVEL_FRAME);
         blink.into_iter().chain(animate).min()
     }
 
@@ -3482,6 +3666,9 @@ impl Handler for GalleryApp {
                     presenter.resize([width, height]);
                 }
             }
+            Input::FileHovered { .. } => self.file_hover(true),
+            Input::FileHoverCancelled => self.file_hover(false),
+            Input::FileDropped { paths } => self.file_drop(&paths),
             Input::PointerMoved { x, y } => {
                 self.pointer = [x, y];
                 self.on_pointer_moved(window);

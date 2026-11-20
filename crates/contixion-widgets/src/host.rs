@@ -1,4 +1,4 @@
-//! ホスト共通部品: ヒット判定とポインタの捕捉。
+//! ホスト共通部品: ヒット判定、ポインタの捕捉、内部ドラッグ。
 //!
 //! ホストは `View::target` で対象に `tag` を付け、`View::build` が返す `Built::targets` と
 //! `compute` の `Layout` を `hit_test` へ渡す。`tag` の意味はホストが決める。
@@ -44,6 +44,86 @@ fn covers(layout: &Layout, index: usize, [x, y]: [f32; 2]) -> bool {
         && x < (rect.x + rect.width).min(clip.x1)
         && y >= rect.y.max(clip.y0)
         && y < (rect.y + rect.height).min(clip.y1)
+}
+
+/// ドラッグを開始する移動量 (論理 px)。
+pub const DRAG_THRESHOLD: f32 = 4.0;
+
+/// 端スクロールを始める、端からの距離 (論理 px)。
+pub const EDGE_SCROLL_PX: f32 = 24.0;
+
+/// 内部ドラッグの中身。`kind` は種類、`tag` は種類ごとの識別子 (行番号など)。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DragPayload {
+    pub kind: u32,
+    pub tag: u64,
+}
+
+/// 押下から解放までの内部ドラッグ。押下位置から `threshold` を超えて動くと開始し、
+/// 解放まで継続する。ポインタ下の対象は `hit_test` で求める。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DragSession {
+    payload: DragPayload,
+    origin: [f32; 2],
+    threshold: f32,
+    active: bool,
+}
+
+impl DragSession {
+    /// `origin` は押下位置。`origin` と `threshold` と `moved` の点は同じ単位で渡す。
+    #[must_use]
+    pub const fn new(payload: DragPayload, origin: [f32; 2], threshold: f32) -> Self {
+        Self {
+            payload,
+            origin,
+            threshold,
+            active: false,
+        }
+    }
+
+    /// ポインタが `point` へ動いたことを伝え、ドラッグ中なら真を返す。非有限の点は開始しない。
+    pub fn moved(&mut self, [x, y]: [f32; 2]) -> bool {
+        if !self.active {
+            self.active = (x - self.origin[0]).hypot(y - self.origin[1]) > self.threshold;
+        }
+        self.active
+    }
+
+    #[must_use]
+    pub const fn is_active(&self) -> bool {
+        self.active
+    }
+
+    #[must_use]
+    pub const fn payload(&self) -> DragPayload {
+        self.payload
+    }
+}
+
+/// 端からの距離 `distance` (論理 px、負は端の外) でのスクロール速度の大きさ。
+/// `EDGE_SCROLL_PX` 以上で 0、端で `speed_max`、その間は線形。非数は 0。
+/// 向きは呼び出し側が端ごとに決める。
+#[must_use]
+pub const fn edge_scroll(distance: f32, speed_max: f32) -> f32 {
+    if distance.is_nan() {
+        return 0.0;
+    }
+    speed_max * ((EDGE_SCROLL_PX - distance) / EDGE_SCROLL_PX).clamp(0.0, 1.0)
+}
+
+/// `items[from]` を挿入位置 `gap` (`0..=len`、取り出す前の添字で数える) へ移し、移した先の添字を返す。
+/// 範囲外なら何も変えず `None`。
+pub fn move_item<T>(items: &mut [T], from: usize, gap: usize) -> Option<usize> {
+    if from >= items.len() || gap > items.len() {
+        return None;
+    }
+    let to = if gap > from { gap - 1 } else { gap };
+    if to >= from {
+        items.get_mut(from..=to)?.rotate_left(1);
+    } else {
+        items.get_mut(to..=from)?.rotate_right(1);
+    }
+    Some(to)
 }
 
 /// 押下から解放までポインタの対象を 1 つに固定する。
@@ -291,5 +371,72 @@ mod tests {
         let vanished = frame([3, 4])?;
         assert_eq!(capture.resolve(&vanished.targets, None), None);
         Ok(())
+    }
+
+    #[test]
+    fn drag_session_starts_beyond_the_threshold() {
+        let payload = DragPayload { kind: 1, tag: 9 };
+        let mut session = DragSession::new(payload, [10.0, 10.0], DRAG_THRESHOLD);
+        let steps: [([f32; 2], bool); 6] = [
+            ([10.0, 10.0], false),
+            ([12.0, 13.0], false),
+            ([14.0, 10.0], false),
+            ([13.0, 14.0], true),
+            ([10.0, 10.0], true),
+            ([f32::NAN, 0.0], true),
+        ];
+        for (point, expected) in steps {
+            assert_eq!(session.moved(point), expected, "{point:?}");
+            assert_eq!(session.is_active(), expected, "{point:?}");
+        }
+        assert_eq!(session.payload(), payload);
+    }
+
+    #[test]
+    fn drag_session_ignores_non_finite_points() {
+        let mut session = DragSession::new(DragPayload { kind: 0, tag: 0 }, [0.0, 0.0], 4.0);
+        for point in [[f32::NAN, 0.0], [0.0, f32::NAN], [f32::NAN, f32::NAN]] {
+            assert!(!session.moved(point), "{point:?}");
+        }
+    }
+
+    #[test]
+    fn edge_scroll_table() {
+        let cases = [
+            (24.0, 0.0),
+            (100.0, 0.0),
+            (f32::INFINITY, 0.0),
+            (f32::NAN, 0.0),
+            (12.0, 50.0),
+            (6.0, 75.0),
+            (0.0, 100.0),
+            (-10.0, 100.0),
+            (f32::NEG_INFINITY, 100.0),
+        ];
+        for (distance, expected) in cases {
+            let speed = edge_scroll(distance, 100.0);
+            assert!((speed - expected).abs() < 1e-4, "{distance}: {speed}");
+        }
+    }
+
+    #[test]
+    fn move_item_table() {
+        type Case = (usize, usize, [i32; 4], Option<usize>);
+        let cases: [Case; 9] = [
+            (0, 0, [1, 2, 3, 4], Some(0)),
+            (0, 1, [1, 2, 3, 4], Some(0)),
+            (0, 3, [2, 3, 1, 4], Some(2)),
+            (0, 4, [2, 3, 4, 1], Some(3)),
+            (3, 0, [4, 1, 2, 3], Some(0)),
+            (3, 1, [1, 4, 2, 3], Some(1)),
+            (2, 2, [1, 2, 3, 4], Some(2)),
+            (4, 0, [1, 2, 3, 4], None),
+            (0, 5, [1, 2, 3, 4], None),
+        ];
+        for (from, gap, expected, moved) in cases {
+            let mut items = [1, 2, 3, 4];
+            assert_eq!(move_item(&mut items, from, gap), moved, "{from} -> {gap}");
+            assert_eq!(items, expected, "{from} -> {gap}");
+        }
     }
 }

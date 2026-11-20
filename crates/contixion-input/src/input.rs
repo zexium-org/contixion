@@ -1,5 +1,7 @@
 //! プラットフォーム非依存の入力型。
 
+use std::path::PathBuf;
+
 #[expect(
     clippy::struct_excessive_bools,
     reason = "4 つの修飾キーは独立した押下状態"
@@ -89,6 +91,15 @@ pub enum Input {
         modifiers: Modifiers,
     },
     Focus(bool),
+    /// OS のファイルがウィンドウの上へ入った。winit は 1 ファイルにつき 1 回届けるため、変換は `paths` を 1 件にする。
+    FileHovered {
+        paths: Vec<PathBuf>,
+    },
+    /// OS のファイルが落とされた。1 回の落下は、ファイルごとに 1 回届く。
+    FileDropped {
+        paths: Vec<PathBuf>,
+    },
+    FileHoverCancelled,
     Resized {
         width: u32,
         height: u32,

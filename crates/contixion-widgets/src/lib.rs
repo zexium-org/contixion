@@ -12,6 +12,7 @@
 //!   M5: `visible_range` (仮想化), `ListView`, `TreeView`, `Table` の仮想化
 //!   M6: `RangeSlider`
 //!   M7: `Meter`, `LevelMeter`
+//!   M8: `Dropzone`
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
@@ -28,6 +29,7 @@ mod badge;
 mod button;
 mod common;
 mod divider;
+mod dropzone;
 mod icon;
 mod link;
 mod progress_bar;
@@ -165,6 +167,7 @@ pub use scroll_view::{
 
 pub use range_slider::{RangeHandle, RangeSlider, RangeSliderAction, RangeSliderState};
 
+pub use dropzone::{Dropzone, DropzoneAction, DropzoneState, FILES};
 pub use level_meter::{LevelMeter, LevelMeterAction, LevelMeterState};
 pub use meter::{Meter, MeterAction, MeterState, MeterVariant};
 

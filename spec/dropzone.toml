@@ -1,0 +1,107 @@
+[meta]
+component = "Dropzone"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/dropzone"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "*"
+property = "width"
+token = "drop-zone-width"
+value = "428px"
+
+[[dimensions]]
+size = "*"
+property = "title-size"
+token = "drop-zone-title-font-size"
+value_desktop = "20px"
+value_mobile = "24px"
+
+[[dimensions]]
+size = "*"
+property = "body-size"
+token = "drop-zone-body-font-size"
+value_desktop = "14px"
+value_mobile = "17px"
+
+[[dimensions]]
+size = "*"
+property = "dash-length"
+token = "drop-zone-border-dash-length"
+value = "8px"
+
+[[dimensions]]
+size = "*"
+property = "dash-gap"
+token = "drop-zone-border-dash-gap"
+value = "6px"
+
+[[colors]]
+property = "background-color"
+token = "drop-zone-background-color"
+
+[[behaviors]]
+name = "default_state"
+sequence = []
+expected = ["drag_over=false", "disabled=false", "focused=false"]
+
+[[behaviors]]
+name = "drag_enter_accepted_kind"
+sequence = ["DragEnter(0)"]
+expected = ["drag_over=true"]
+
+[[behaviors]]
+name = "drag_enter_rejected_kind"
+sequence = ["DragEnter(7)"]
+expected = ["drag_over=false"]
+
+[[behaviors]]
+name = "drag_leave"
+sequence = ["DragEnter(0)", "DragLeave"]
+expected = ["drag_over=false"]
+
+[[behaviors]]
+name = "drop_clears_drag_over"
+sequence = ["DragEnter(0)", "Drop(0)"]
+expected = ["drag_over=false"]
+
+[[behaviors]]
+name = "disabled_rejects_drag"
+sequence = ["SetDisabled(true)", "DragEnter(0)"]
+expected = ["drag_over=false", "disabled=true"]
+
+[[behaviors]]
+name = "disabling_clears_drag_over"
+sequence = ["DragEnter(0)", "SetDisabled(true)"]
+expected = ["drag_over=false", "disabled=true"]
+
+[[behaviors]]
+name = "set_focused"
+sequence = ["SetFocused(true)"]
+expected = ["focused=true"]
+
+[[behaviors]]
+name = "disabled_clears_focus"
+sequence = ["SetFocused(true)", "SetDisabled(true)"]
+expected = ["focused=false"]
+
+[[appearance]]
+name = "dropzone_m"
+size = "m"
+min_nodes = 80
+texts = ["Drag and drop a file", "or click to browse"]
+max_diff = 0.001
+
+[[appearance]]
+name = "dropzone_drag_over"
+size = "m"
+treatment = "drag-over"
+min_nodes = 80
+texts = ["Drag and drop a file", "or click to browse"]
+max_diff = 0.001
+
+[accessibility]
+role = "Group"
+focusable = false

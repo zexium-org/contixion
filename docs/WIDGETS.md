@@ -218,6 +218,20 @@
 
 ### M8 Dropzone とドラッグ & ドロップ
 
+実装済み (2026-11-20)。実装で確定した事項:
+- `Input::FileHovered { paths }`, `FileDropped { paths }`, `FileHoverCancelled` を `contixion-input` に追加し、`contixion-platform` の `from_window_event` が `HoveredFile`, `DroppedFile`, `HoveredFileCancelled` から変換する。winit は 1 ファイルにつき 1 回届けるため、変換結果の `paths` は常に 1 件。複数ファイルの落下はホストが蓄積する。
+- `host.rs`: `DragPayload { kind: u32, tag: u64 }`、`DragSession` (`new(payload, origin, threshold)`, `moved(point)`, `is_active`, `payload`)、`DRAG_THRESHOLD = 4.0`、`EDGE_SCROLL_PX = 24.0`、`edge_scroll(distance, speed_max)`、`move_item(items, from, gap)`。`DragSession` は押下位置からの距離が `threshold` を超えると開始し、解放まで継続する。非有限の点は開始しない。単位は呼び出し側が揃える (gallery は物理 px で `DRAG_THRESHOLD × dpi`)。
+- `edge_scroll`: 端からの距離 24 px 以上で 0、端と端の外で `speed_max`、間は線形。非数は 0。向きは呼び出し側が端ごとに決める。
+- `move_item`: `gap` は取り出す前の添字で数えた挿入位置 (`0..=len`)。移した先の添字を返す。範囲外は `None` で何も変えない。
+- `dropzone.rs`: `DropzoneState { title, body, accepts, focused }` は公開、`drag_over` と `disabled` は非公開で、`drag_over()`, `is_disabled()`, `can_accept(kind)` を持つ。無効のとき `drag_over` と `focused` は偽。Action は `DragEnter(kind)`, `DragLeave`, `Drop(kind)`, `SetFocused`, `SetDisabled`。種類 `FILES = 0` は OS のファイル。内部ドラッグの種類はホストが決める。受理しない種類の `DragEnter` は `drag_over` を偽にする。`role` は `Role::Group`。
+- tokens に `drop-zone-*` がある (D7 の記録対象は高さと破線の太さのみ)。使用: `drop-zone-width` (428 px)、`drop-zone-title-font-size` (20 / 24 px)、`drop-zone-body-font-size` (14 / 17 px)、`drop-zone-border-dash-length` (8 px)、`drop-zone-border-dash-gap` (6 px)、`drop-zone-background-color` と `drop-zone-background-color-opacity` (0.1、ドラッグ中の塗り)。未使用: `drop-zone-background-color-opacity-filled`, `drop-zone-content-maximum-width`, `drop-zone-cjk-title-font-size`。
+- D7: 高さ 160 px と破線の太さ 2 px は tokens にない。`dropzone.rs` の定数で持ち、`tests/m8.rs` の節点数 (破線 86 本を含む) で固定する。
+- 描画: 破線は `View::boxed` の小片を 4 辺に並べる (`Paint` に破線がないため)。枠の色は 無効 `gray-300`、ドラッグ中 `drop-zone-background-color`、フォーカス `focus-indicator-color`、通常 `gray-400`。
+- 仕様表: `spec/dropzone.toml` (寸法 5, 色 1, 挙動 9, 外観 2, a11y 1)。`source_css` は空で、枠の色と高さは SWC の CSS で確認していない。
+- gallery: 段階 M5 (タブ「M5: 仮想化・DnD」) に Dropzone を置く。OS のファイルは窓全体のイベントで `drag_over` になり、落とすと名前を記録する (winit は OS ドラッグ中のポインタ位置を全環境では送らない)。`ListView` の行は押下 → 4 px 超の移動でドラッグを開始し、ドラッグ像を画面根に `at()` で置く。`Dropzone` の上で解放すると行名を記録し、`ListView` の上で解放すると表示順 (`order`) を並び替える。ポインタが一覧の上端・下端から 24 px 以内なら、毎フレーム `edge_scroll` で一覧をスクロールする。
+- 計画との差: 端スクロールの送信は `Effect` のタイマーではなく、gallery のフレーム処理 (`deadline` が 16 ms ごとに起こす) で行う。`TreeView` の並び替えは未配線 (`payload` と `move_item` は共用できる)。
+- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`、実機での OS ファイルのドロップ。`CONFORMANCE.md` の 1 行は仕様表から手計算した。
+
 | 項目 | 内容 |
 |---|---|
 | 前提 | M0, M1 (端スクロール) |

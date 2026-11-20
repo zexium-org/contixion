@@ -126,6 +126,13 @@ pub fn from_window_event(event: &WindowEvent, modifiers: &mut Modifiers) -> Opti
             })
         }
         WindowEvent::Focused(focused) => Some(Input::Focus(*focused)),
+        WindowEvent::HoveredFile(path) => Some(Input::FileHovered {
+            paths: vec![path.clone()],
+        }),
+        WindowEvent::DroppedFile(path) => Some(Input::FileDropped {
+            paths: vec![path.clone()],
+        }),
+        WindowEvent::HoveredFileCancelled => Some(Input::FileHoverCancelled),
         WindowEvent::Resized(size) => Some(Input::Resized {
             width: size.width,
             height: size.height,
@@ -400,6 +407,34 @@ mod tests {
                     dy: -40.0,
                     modifiers,
                 })
+            );
+        }
+    }
+
+    #[test]
+    fn file_event_table() {
+        let path = || std::path::PathBuf::from("a.png");
+        let mut modifiers = NONE;
+        let cases = [
+            (
+                WindowEvent::HoveredFile(path()),
+                Input::FileHovered {
+                    paths: vec![path()],
+                },
+            ),
+            (
+                WindowEvent::DroppedFile(path()),
+                Input::FileDropped {
+                    paths: vec![path()],
+                },
+            ),
+            (WindowEvent::HoveredFileCancelled, Input::FileHoverCancelled),
+        ];
+        for (event, expected) in cases {
+            assert_eq!(
+                from_window_event(&event, &mut modifiers),
+                Some(expected),
+                "{event:?}"
             );
         }
     }

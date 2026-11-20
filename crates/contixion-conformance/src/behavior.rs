@@ -13,22 +13,22 @@ use contixion_widgets::{
     ColorArea, ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction, ColorFieldState,
     ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction,
     ColorWheelState, Combobox, ComboboxAction, ComboboxState, ContextMenu, ContextMenuAction,
-    ContextMenuState, Dialog, DialogAction, DialogState, FocusMove, Key, LevelMeter,
-    LevelMeterAction, LevelMeterState, Link, LinkAction, LinkState, ListView, ListViewAction,
-    ListViewState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuState,
-    Meter, MeterAction, MeterState, MeterVariant, Modifiers, NumberField, NumberFieldAction,
-    NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
-    Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState,
-    ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState,
-    RangeHandle, RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes, ScrollAxis,
-    ScrollDir, ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction, SearchState,
-    SelectionMode, Sidenav, SidenavAction, SidenavState, Slider, SliderAction, SliderState,
-    SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction, SwatchGroup,
-    SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, Table,
-    TableAction, TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction,
-    TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav,
-    TopNavAction, TopNavState, Tray, TrayAction, TrayState, TreeRowMeta, TreeView, TreeViewAction,
-    TreeViewState,
+    ContextMenuState, Dialog, DialogAction, DialogState, Dropzone, DropzoneAction, DropzoneState,
+    FocusMove, Key, LevelMeter, LevelMeterAction, LevelMeterState, Link, LinkAction, LinkState,
+    ListView, ListViewAction, ListViewState, Menu, MenuAction, MenuBar, MenuBarAction,
+    MenuBarState, MenuItemData, MenuState, Meter, MeterAction, MeterState, MeterVariant, Modifiers,
+    NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Picker,
+    PickerAction, PickerState, Popover, PopoverAction, PopoverState, ProgressBar,
+    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
+    Radio, RadioAction, RadioState, RangeHandle, RangeSlider, RangeSliderAction, RangeSliderState,
+    ScrollAxes, ScrollAxis, ScrollDir, ScrollView, ScrollViewAction, ScrollViewState, Search,
+    SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction, SidenavState, Slider,
+    SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction,
+    SwatchGroup, SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction,
+    SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState, TextField,
+    TextFieldAction, TextFieldState, Toast, ToastAction, ToastState, Tooltip, TooltipAction,
+    TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState, TreeRowMeta,
+    TreeView, TreeViewAction, TreeViewState,
 };
 
 use crate::schema::{BehaviorFailure, BehaviorTest, Spec};
@@ -1771,6 +1771,58 @@ fn behavior_level_meter(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     }
 }
 
+fn dropzone_action(text: &str) -> Option<DropzoneAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "DragEnter" => Some(DropzoneAction::DragEnter(args.trim().parse().ok()?)),
+        "DragLeave" => Some(DropzoneAction::DragLeave),
+        "Drop" => Some(DropzoneAction::Drop(args.trim().parse().ok()?)),
+        "SetFocused" => Some(DropzoneAction::SetFocused(flag_arg(args)?)),
+        "SetDisabled" => Some(DropzoneAction::SetDisabled(flag_arg(args)?)),
+        _ => None,
+    }
+}
+
+/// 操作列: `DragEnter(種類)`, `DragLeave`, `Drop(種類)`, `SetFocused(真偽)`, `SetDisabled(真偽)`。
+/// 期待値: `drag_over=真偽`, `disabled=真偽`, `focused=真偽`。種類 0 は OS のファイル。
+fn behavior_dropzone(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut fail = |message: String| {
+        failures.push(BehaviorFailure {
+            name: b.name.clone(),
+            message,
+        });
+    };
+    let mut state = DropzoneState::new("Test");
+    let mut dropzone = Dropzone;
+    for text in &b.sequence {
+        match dropzone_action(text) {
+            Some(action) => {
+                let _ = dropzone.reduce(&mut state, action);
+            }
+            None => fail(format!("解釈できない操作: {text}")),
+        }
+    }
+    for exp in &b.expected {
+        let actual = match exp.split_once('=') {
+            Some(("drag_over", _)) => Some(state.drag_over()),
+            Some(("disabled", _)) => Some(state.is_disabled()),
+            Some(("focused", _)) => Some(state.focused),
+            _ => None,
+        };
+        let expected = exp
+            .split_once('=')
+            .and_then(|(_, value)| value.trim().parse::<bool>().ok());
+        if actual.is_none() || actual != expected {
+            fail(format!(
+                "期待値: {exp}, 実際: drag_over={} disabled={} focused={}",
+                state.drag_over(),
+                state.is_disabled(),
+                state.focused
+            ));
+        }
+    }
+}
+
 /// 挙動テストを実行する。
 #[must_use]
 pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
@@ -1828,6 +1880,7 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
             "ActionBar" => behavior_action_bar(b, &mut failures),
             "RangeSlider" => behavior_range_slider(b, &mut failures),
             "Meter" => behavior_meter(b, &mut failures),
+            "Dropzone" => behavior_dropzone(b, &mut failures),
             "LevelMeter" => behavior_level_meter(b, &mut failures),
             _ => {}
         }

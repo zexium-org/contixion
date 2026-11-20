@@ -18,16 +18,17 @@ use contixion_widgets::{
     ActionMenuState, AvatarState, BadgeState, BadgeVariant, BreadcrumbItem, BreadcrumbsState,
     Built, ButtonGroupState, ButtonState, ButtonTreatment, ButtonVariant, CardState, CheckboxState,
     CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
-    ComboboxState, ContextMenuState, DialogState, DividerState, FieldLabelState, HelpTextState,
-    IconName, IconState, LevelMeter, LevelMeterAction, LevelMeterState, LinkState, ListView,
-    ListViewAction, ListViewState, MenuBarState, MenuItemData, MenuState, MeterState, MeterVariant,
-    Modifiers, NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
-    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
-    SidenavState, Size, SliderState, SplitViewState, StatusLightState, StatusLightVariant,
-    SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem, Table, TableAction,
-    TableState, TabsState, TextFieldState, TextRun, ToastState, TooltipState, TopNavItem,
-    TopNavState, TrayState, TreeRowMeta, TreeView, TreeViewAction, TreeViewState, View, view,
+    ComboboxState, ContextMenuState, DialogState, DividerState, Dropzone, DropzoneAction,
+    DropzoneState, FILES, FieldLabelState, HelpTextState, IconName, IconState, LevelMeter,
+    LevelMeterAction, LevelMeterState, LinkState, ListView, ListViewAction, ListViewState,
+    MenuBarState, MenuItemData, MenuState, MeterState, MeterVariant, Modifiers, NumberFieldState,
+    OverlayState, PickerState, PopoverState, ProgressBarState, ProgressCircleState, RadioState,
+    RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollView, ScrollViewAction,
+    ScrollViewState, SearchState, SelectionMode, SidenavItem, SidenavState, Size, SliderState,
+    SplitViewState, StatusLightState, StatusLightVariant, SwatchGroupItem, SwatchGroupState,
+    SwatchState, SwitchState, TabItem, Table, TableAction, TableState, TabsState, TextFieldState,
+    TextRun, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeRowMeta, TreeView,
+    TreeViewAction, TreeViewState, View, view,
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
@@ -321,6 +322,15 @@ fn sample_meter(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) ->
         .view(theme, scale)
 }
 
+/// `treatment = "drag-over"` はファイルがゾーンの上にある状態。
+fn sample_dropzone(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
+    let mut state = DropzoneState::new("Drag and drop a file").with_body("or click to browse");
+    if app.treatment == "drag-over" {
+        let _ = Dropzone.reduce(&mut state, DropzoneAction::DragEnter(FILES));
+    }
+    state.view(theme, scale)
+}
+
 /// 2 チャンネル。-20 dB は 1 帯、-8 dB は 2 帯を塗る。
 fn sample_level_meter(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = LevelMeterState::new("Level");
@@ -606,6 +616,7 @@ fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
         "ActionMenu" => sample_action_menu(theme, Scale::Desktop),
         "MenuBar" => sample_menu_bar(theme, Scale::Desktop),
         "Meter" => sample_meter(app, size, theme, Scale::Desktop),
+        "Dropzone" => sample_dropzone(app, theme, Scale::Desktop),
         "NumberField" => sample_number_field(size, theme, Scale::Desktop),
         "Overlay" => sample_overlay(theme, Scale::Desktop),
         "Picker" => sample_picker(size, theme, Scale::Desktop),

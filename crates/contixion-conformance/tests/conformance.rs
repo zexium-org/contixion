@@ -171,6 +171,12 @@ fn m7_components_conformance() -> TestResult {
     assert_conformance(&["meter.toml", "level-meter.toml"])
 }
 
+/// M8 の Dropzone の 5 項目準拠テスト。
+#[test]
+fn m8_dropzone_conformance() -> TestResult {
+    assert_conformance(&["dropzone.toml"])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

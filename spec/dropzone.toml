@@ -17,14 +17,14 @@ size = "*"
 property = "title-size"
 token = "drop-zone-title-font-size"
 value_desktop = "20px"
-value_mobile = "24px"
+value_mobile = "22px"
 
 [[dimensions]]
 size = "*"
 property = "body-size"
 token = "drop-zone-body-font-size"
 value_desktop = "14px"
-value_mobile = "17px"
+value_mobile = "15px"
 
 [[dimensions]]
 size = "*"

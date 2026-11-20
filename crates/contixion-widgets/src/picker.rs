@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_length_or};
@@ -107,6 +106,7 @@ impl Reducer for Picker {
     }
 }
 
+use crate::infield_button::InfieldButtonState;
 use crate::view::{self, View};
 
 impl PickerState {
@@ -134,10 +134,11 @@ impl PickerState {
                 )
                 .grow(1.0),
             )
-            .with(View::icon(
-                IconName::ChevronDown,
-                view::font(self.size, scale) * 1.2,
-                view::content_color(theme, scale, self.disabled),
-            ))
+            .with(
+                InfieldButtonState::picker()
+                    .with_size(self.size)
+                    .with_disabled(self.disabled)
+                    .field_view(theme, scale),
+            )
     }
 }

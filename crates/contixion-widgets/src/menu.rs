@@ -581,7 +581,7 @@ fn probe(view: &View, measure: Measure<'_>, row_tag: Option<u32>) -> Option<Prob
         .build(measure)
         .ok()?;
     let layout = compute(&built.tree, [PROBE, PROBE]);
-    let surface = layout.rects.get(1)?;
+    let surface = layout.rects.get(2)?;
     let row = row_tag.and_then(|wanted| {
         let target = built.targets.iter().find(|target| target.tag == wanted)?;
         let rect = layout.rects.get(built.tree.index(target.node))?;

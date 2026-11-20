@@ -6,10 +6,11 @@ use contixion_core::Reducer;
 use contixion_tokens::{Scale, Theme};
 use contixion_widgets::{
     AlertBanner, AlertBannerAction, AlertBannerState, AlertBannerVariant, AlertDialog,
-    AlertDialogAction, AlertDialogState, ContextualHelp, ContextualHelpAction, ContextualHelpState,
-    FieldGroupLayout, FieldGroupState, IconName, InfieldButton, InfieldButtonAction,
-    InfieldButtonKind, InfieldButtonState, Modal, ModalAction, ModalKind, ModalState, Size, Tags,
-    TagsAction, TagsState, Underlay, UnderlayAction, UnderlayState, View,
+    AlertDialogAction, AlertDialogState, ComboboxState, ContextualHelp, ContextualHelpAction,
+    ContextualHelpState, FieldGroupLayout, FieldGroupState, IconName, InfieldButton,
+    InfieldButtonAction, InfieldButtonKind, InfieldButtonState, Modal, ModalAction, ModalKind,
+    ModalState, NumberFieldState, PickerState, SearchState, Size, Tags, TagsAction, TagsState,
+    Underlay, UnderlayAction, UnderlayState, View,
 };
 
 const SCALES: [Scale; 2] = [Scale::Desktop, Scale::Mobile];
@@ -41,14 +42,10 @@ fn alert_banner_reducer_and_view_table() {
     };
     for scale in SCALES {
         let count = |state: &AlertBannerState| state.view(Theme::Light, scale).node_count();
-        // 閉じた帯は大きさ 0 の空の節点 1 つ。
         assert_eq!(count(&state), 1, "{scale:?}: closed");
-        // 根と文字。
         assert_eq!(count(&open(AlertBannerVariant::Neutral, false)), 2);
-        // + アイコン。
         assert_eq!(count(&open(AlertBannerVariant::Info, false)), 3);
         assert_eq!(count(&open(AlertBannerVariant::Negative, false)), 3);
-        // + 閉じるアイコン。
         assert_eq!(count(&open(AlertBannerVariant::Negative, true)), 4);
     }
     assert_eq!(state.role(), Role::Alert);
@@ -137,7 +134,6 @@ fn underlay_color_and_reducer() {
 fn modal_content_rect_table() {
     let viewport = [800.0, 600.0];
     let content = [400.0, 200.0];
-    // (名前, 種類, 内容の矩形)
     let cases: [(&str, ModalKind, [f32; 4]); 3] = [
         ("default", ModalKind::Default, [200.0, 200.0, 400.0, 200.0]),
         (
@@ -158,7 +154,6 @@ fn modal_content_rect_table() {
             "{name}"
         );
     }
-    // 画面より大きい内容は左上へ寄せる。
     assert_eq!(
         ModalState::new(ModalKind::Default).content_rect([100.0, 100.0], [300.0, 400.0]),
         [0.0, 0.0, 300.0, 400.0]
@@ -192,7 +187,6 @@ fn modal_reducer_and_view() {
             [100.0, 50.0],
             View::boxed(),
         );
-        // 根、覆い (取って代わる空の節点を含む)、内容。
         assert_eq!(view.node_count(), 3, "{kind:?}");
     }
     run(&mut Modal, &mut state, [ModalAction::Close]);
@@ -250,9 +244,7 @@ fn contextual_help_view_node_counts() {
     let disabled_open = closed.clone().with_disabled(true).with_open(true);
     for scale in SCALES {
         let count = |state: &ContextualHelpState| state.view(Theme::Light, scale).node_count();
-        // 列、ボタン、アイコン。
         assert_eq!(count(&closed), 3, "{scale:?}: closed");
-        // + 面、見出し、本文。
         assert_eq!(count(&open), 6, "{scale:?}: open");
         assert_eq!(count(&disabled_open), 3, "{scale:?}: disabled never opens");
     }
@@ -268,7 +260,6 @@ fn field_group_layout_and_help_text() {
     for scale in SCALES {
         let count =
             |state: &FieldGroupState| state.view_with(Theme::Light, scale, fields()).node_count();
-        // 外の列、並びの箱、2 つの欄。
         assert_eq!(count(&plain), 4, "{scale:?}: plain");
         assert!(count(&helped) > count(&plain), "{scale:?}: help text");
         assert_eq!(count(&horizontal), count(&plain), "{scale:?}: horizontal");
@@ -420,7 +411,6 @@ fn tags_view_node_counts() {
                 .with_size(size)
                 .view(Theme::Light, scale)
                 .node_count();
-            // 根の行 + 項目ごとの行と文字 (3 組) + 削除できる 2 項目の閉じるアイコン。
             assert_eq!(count, 1 + 3 * 2 + 2, "{scale:?}/{size:?}");
         }
         let mut focused = state.clone();
@@ -506,7 +496,6 @@ fn infield_button_kinds_dimensions_and_view() {
         let mut state = InfieldButtonState::picker();
         state.size = size;
         for scale in SCALES {
-            // 行とアイコン。
             assert_eq!(
                 state.view(Theme::Light, scale).node_count(),
                 2,
@@ -519,4 +508,45 @@ fn infield_button_kinds_dimensions_and_view() {
         }
     }
     assert_eq!(medium.role(), Role::Button);
+}
+
+#[test]
+fn infield_button_field_view_and_host_widgets() {
+    assert_eq!(InfieldButtonState::step_up().icon(), IconName::ChevronUp);
+    assert_eq!(
+        InfieldButtonState::step_down().icon(),
+        IconName::ChevronDown
+    );
+    let fill = InfieldButtonState::clear().fill_side(Scale::Desktop);
+    assert!((fill - 20.0).abs() < 1e-6, "32 - 2 * 6");
+    for size in [Size::S, Size::M, Size::L, Size::XL] {
+        for scale in SCALES {
+            let button = InfieldButtonState::picker().with_size(size);
+            assert_eq!(button.field_view(Theme::Light, scale).node_count(), 2);
+            assert!(
+                button.fill_side(scale) < button.side(scale),
+                "{size:?}/{scale:?}"
+            );
+        }
+    }
+    assert!(InfieldButtonState::picker().with_disabled(true).disabled);
+
+    for scale in SCALES {
+        let count = |view: View| view.node_count();
+        assert_eq!(
+            count(NumberFieldState::new(Some(12.0)).view(Theme::Light, scale)),
+            9
+        );
+        assert_eq!(count(PickerState::new().view(Theme::Light, scale)), 4);
+        assert_eq!(
+            count(ComboboxState::with_value("a").view(Theme::Light, scale)),
+            6
+        );
+        let mut search = SearchState::new("");
+        assert_eq!(count(search.view(Theme::Light, scale)), 5);
+        search = SearchState::new("q");
+        assert_eq!(count(search.view(Theme::Light, scale)), 7);
+        search.disabled = true;
+        assert_eq!(count(search.view(Theme::Light, scale)), 5);
+    }
 }

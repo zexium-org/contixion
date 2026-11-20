@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_icons::IconName;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 use contixion_tokens::{Scale, Theme, TokenName};
 
@@ -194,6 +193,7 @@ impl Reducer for NumberField {
     }
 }
 
+use crate::infield_button::InfieldButtonState;
 use crate::view::{self, View};
 
 impl NumberFieldState {
@@ -207,12 +207,6 @@ impl NumberFieldState {
             focused: self.focused,
             ..view::FieldStyle::default()
         };
-        let stepper = view::font(self.size, scale) * 0.9;
-        let color = if self.disabled {
-            view::content_color(theme, scale, true)
-        } else {
-            view::subdued_color(theme, scale)
-        };
         view::field(theme, scale, &style)
             .with(view::text_edit(
                 &self.input,
@@ -225,9 +219,18 @@ impl NumberFieldState {
             ))
             .with(
                 View::column()
-                    .align_center()
-                    .with(View::icon(IconName::ChevronUp, stepper, color))
-                    .with(View::icon(IconName::ChevronDown, stepper, color)),
+                    .with(
+                        InfieldButtonState::step_up()
+                            .with_size(self.size)
+                            .with_disabled(self.disabled)
+                            .field_view(theme, scale),
+                    )
+                    .with(
+                        InfieldButtonState::step_down()
+                            .with_size(self.size)
+                            .with_disabled(self.disabled)
+                            .field_view(theme, scale),
+                    ),
             )
     }
 

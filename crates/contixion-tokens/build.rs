@@ -16,12 +16,6 @@ struct Source {
     version: String,
 }
 
-#[derive(Debug, serde::Deserialize)]
-struct JsonToken {
-    value: Option<Value>,
-    sets: Option<Value>,
-}
-
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=data/adobe-tokens.json");
     println!("cargo:rerun-if-changed=data/source.toml");
@@ -29,7 +23,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
     let source: Source = toml::from_str(&fs::read_to_string(root.join("data/source.toml"))?)?;
     let raw = fs::read_to_string(root.join("data/adobe-tokens.json"))?;
-    let tokens_raw: BTreeMap<String, JsonToken> = serde_json::from_str(&raw)?;
+    let tokens_raw: BTreeMap<String, Value> = serde_json::from_str(&raw)?;
 
     let names: Vec<&String> = tokens_raw.keys().collect();
     let resolved: Vec<Option<String>> = tokens_raw.values().flat_map(resolve_token).collect();
@@ -150,91 +144,34 @@ fn push_line(out: &mut String, text: &str) {
 }
 
 /// `(Theme, Scale)` の 4 組: (Light, Desktop), (Light, Mobile), (Dark, Desktop), (Dark, Mobile)
-fn resolve_token(token: &JsonToken) -> [Option<String>; 4] {
-    let none4 = || [None, None, None, None];
+fn resolve_token(token: &Value) -> [Option<String>; 4] {
+    [
+        ("light", "desktop"),
+        ("light", "mobile"),
+        ("dark", "desktop"),
+        ("dark", "mobile"),
+    ]
+    .map(|(theme, scale)| resolve_node(token, theme, scale))
+}
 
-    if let Some(value) = &token.value
-        && !value.is_null()
-    {
-        return value_to_simple_str(value).map_or_else(none4, |text| {
-            [
-                Some(text.clone()),
-                Some(text.clone()),
-                Some(text.clone()),
-                Some(text),
-            ]
-        });
+/// 値を持つ節点まで、`sets` の枝を階層ごとにたどる。
+///
+/// 階層ごとに、テーマの枝 (`light`, `dark`) か、スケールの枝 (`desktop`, `mobile`) のどちらかを持つ。
+/// 該当する枝がなければ `light` または `desktop` を使う。
+fn resolve_node(node: &Value, theme: &str, scale: &str) -> Option<String> {
+    let object = node.as_object()?;
+    if let Some(text) = object.get("value").and_then(value_to_simple_str) {
+        return Some(text);
     }
-
-    let Some(Value::Object(sets)) = &token.sets else {
-        return none4();
-    };
-    let Some(first) = sets.values().next() else {
-        return none4();
-    };
-
-    if first
-        .as_object()
-        .is_some_and(|object| object.contains_key("sets"))
-    {
-        return resolve_nested(sets);
-    }
-
-    let has_theme = sets.contains_key("light") || sets.contains_key("dark");
-    let has_scale = sets.contains_key("desktop") || sets.contains_key("mobile");
-
-    if has_theme && !has_scale {
-        let light = sets.get("light").and_then(get_value_str);
-        let dark = sets.get("dark").and_then(get_value_str);
-        [light.clone(), light, dark.clone(), dark]
-    } else if has_scale && !has_theme {
-        let desktop = sets.get("desktop").and_then(get_value_str);
-        let mobile = sets.get("mobile").and_then(get_value_str);
-        [desktop.clone(), mobile.clone(), desktop, mobile]
+    let sets = object.get("sets")?.as_object()?;
+    let branch = if sets.contains_key("light") || sets.contains_key("dark") {
+        sets.get(theme).or_else(|| sets.get("light"))
+    } else if sets.contains_key("desktop") || sets.contains_key("mobile") {
+        sets.get(scale).or_else(|| sets.get("desktop"))
     } else {
-        none4()
-    }
-}
-
-/// `sets.<theme>.sets` を持つトークンを解決する。
-fn resolve_nested(sets: &serde_json::Map<String, Value>) -> [Option<String>; 4] {
-    let mut result: [Option<String>; 4] = Default::default();
-    for (theme_index, theme_key) in ["light", "dark"].iter().enumerate() {
-        let slots = result.iter_mut().skip(theme_index * 2).take(2);
-        let Some(inner) = sets
-            .get(*theme_key)
-            .and_then(|theme| theme.get("sets"))
-            .and_then(Value::as_object)
-        else {
-            continue;
-        };
-        if inner.contains_key("desktop") || inner.contains_key("mobile") {
-            for (slot, scale_key) in slots.zip(["desktop", "mobile"]) {
-                if let Some(text) = inner.get(scale_key).and_then(get_value_str) {
-                    *slot = Some(text);
-                }
-            }
-        } else {
-            let text = inner
-                .get(*theme_key)
-                .or_else(|| inner.get("light"))
-                .or_else(|| inner.values().next())
-                .and_then(get_value_str);
-            if let Some(text) = text {
-                for slot in slots {
-                    *slot = Some(text.clone());
-                }
-            }
-        }
-    }
-    result
-}
-
-fn get_value_str(object: &Value) -> Option<String> {
-    object
-        .as_object()?
-        .get("value")
-        .and_then(value_to_simple_str)
+        None
+    };
+    resolve_node(branch?, theme, scale)
 }
 
 /// `serde_json::Value` を単純な文字列へ変換する。非リーフ値は `None`。

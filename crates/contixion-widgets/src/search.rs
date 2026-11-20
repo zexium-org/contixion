@@ -129,6 +129,7 @@ impl Reducer for Search {
     }
 }
 
+use crate::infield_button::InfieldButtonState;
 use crate::view::{self, View};
 
 impl SearchState {
@@ -157,7 +158,11 @@ impl SearchState {
                 scale,
             ));
         if !self.input.text.is_empty() && !self.disabled {
-            v = v.with(View::icon(IconName::Close, fs * 1.2, subdued));
+            v = v.with(
+                InfieldButtonState::clear()
+                    .with_size(self.size)
+                    .field_view(theme, scale),
+            );
         }
         v
     }

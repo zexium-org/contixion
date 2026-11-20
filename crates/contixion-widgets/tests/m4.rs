@@ -242,7 +242,7 @@ fn menu_min_width_is_180() -> Result<(), &'static str> {
         .fold(View::boxed().size(800.0, 600.0), View::with);
     let built = page.build(&measure).map_err(|_| "build")?;
     let layout = compute(&built.tree, [800.0, 600.0]);
-    let surface = layout.rects.get(1).ok_or("surface")?;
+    let surface = layout.rects.get(2).ok_or("surface")?;
     assert!((surface.width - 180.0).abs() < 1e-3);
     Ok(())
 }
@@ -262,7 +262,7 @@ fn long_menu_is_limited_to_max_height_and_scrolls_to_focus() -> Result<(), &'sta
         .fold(View::boxed().size(800.0, 600.0), View::with);
     let built = page.build(&measure).map_err(|_| "build")?;
     let layout = compute(&built.tree, [800.0, 600.0]);
-    let surface = layout.rects.get(1).ok_or("surface")?;
+    let surface = layout.rects.get(2).ok_or("surface")?;
     assert!((surface.height - 100.0).abs() < 1e-3);
 
     let measured = ScrollViewAction::Measured {

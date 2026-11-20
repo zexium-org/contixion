@@ -254,7 +254,7 @@
 - `Modal`: `content_rect` が配置の純関数。`Fullscreen` の余白 20 px は tokens にない (D7)。`FullscreenTakeover` は覆いを描かない。
 - `FieldGroup`: 欄の間隔 (横 16 px、縦 4 px) は tokens になく、`field_group.rs` の定数で持つ (D7)。`source_css` は未確認。
 - `Tags`: 焦点は端で止まる。削除できない項目と無効のときは `Remove` を無視する。
-- `InfieldButton`: `Search`, `NumberField`, `Picker`, `Combobox` の内部描画は置換していない。
+- `InfieldButton`: `Search` (消去)、`NumberField` (増減。`StepUp`, `StepDown`)、`Picker`, `Combobox` (展開) の内部描画を `field_view` へ置換した。塗りの一辺は `side - 2 * inset`、増減は半分の高さ。
 - 未実施: `cargo test`, `cargo clippy`, `cargo fmt`、gallery への配置、`CONFORMANCE.md` の再生成 (`generate_conformance_file` が書く)。
 
 第 2 弾以降 (未着手):

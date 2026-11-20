@@ -108,7 +108,6 @@ fn dropzone_view_node_counts() {
     let focused = run(with_body.clone(), vec![DropzoneAction::SetFocused(true)]);
     for scale in [Scale::Desktop, Scale::Mobile] {
         let count = |state: &DropzoneState| state.view(Theme::Light, scale).node_count();
-        // 根、内容の列、タイトル、本文 + 破線 (上下 31 本ずつ、左右 12 本ずつ)。
         assert_eq!(count(&plain), 2 + 1 + 86, "{scale:?}: plain");
         assert_eq!(count(&with_body), 2 + 2 + 86, "{scale:?}: body");
         assert_eq!(count(&dragged), count(&with_body), "{scale:?}: drag over");

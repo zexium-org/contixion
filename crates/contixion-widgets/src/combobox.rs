@@ -2,7 +2,6 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_icons::IconName;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 use contixion_tokens::{Scale, Theme, TokenName};
 
@@ -126,6 +125,7 @@ impl Reducer for Combobox {
     }
 }
 
+use crate::infield_button::InfieldButtonState;
 use crate::view::{self, View};
 
 impl ComboboxState {
@@ -150,11 +150,12 @@ impl ComboboxState {
                 theme,
                 scale,
             ))
-            .with(View::icon(
-                IconName::ChevronDown,
-                view::font(self.size, scale) * 1.2,
-                view::content_color(theme, scale, self.disabled),
-            ))
+            .with(
+                InfieldButtonState::picker()
+                    .with_size(self.size)
+                    .with_disabled(self.disabled)
+                    .field_view(theme, scale),
+            )
     }
 
     /// 欄の根から本文までの前順距離。

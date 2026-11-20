@@ -1,6 +1,6 @@
 //! contixion-widgets: 共通型とヘルパー。
 
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
+use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
 /// ウィジェットのサイズ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -64,4 +64,10 @@ pub fn resolve_length_or(
             _ => None,
         })
         .unwrap_or(fallback)
+}
+
+/// 名前で指定したトークンを長さとして解決する。未解決または長さでない値はフォールバックを返す。
+#[must_use]
+pub fn token_length(name: &str, scale: Scale, fallback: f32) -> f32 {
+    resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
 }

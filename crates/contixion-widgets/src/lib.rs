@@ -13,6 +13,7 @@
 //!   M6: `RangeSlider`
 //!   M7: `Meter`, `LevelMeter`
 //!   M8: `Dropzone`
+//!   M9: `AlertBanner`, `AlertDialog`, `Underlay`, `Modal`, `ContextualHelp`, `FieldGroup`, `Tags`, `InfieldButton` (`ClearButton`, `PickerButton`)
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
@@ -89,6 +90,14 @@ mod range_slider;
 
 mod level_meter;
 mod meter;
+
+mod alert_banner;
+mod alert_dialog;
+mod contextual_help;
+mod field_group;
+mod infield_button;
+mod modal;
+mod tags;
 
 mod color_area;
 mod color_field;
@@ -167,9 +176,22 @@ pub use scroll_view::{
 
 pub use range_slider::{RangeHandle, RangeSlider, RangeSliderAction, RangeSliderState};
 
+pub use alert_banner::{AlertBanner, AlertBannerAction, AlertBannerState, AlertBannerVariant};
+pub use alert_dialog::{AlertDialog, AlertDialogAction, AlertDialogState, AlertDialogVariant};
+pub use contextual_help::{
+    ContextualHelp, ContextualHelpAction, ContextualHelpState, ContextualHelpVariant,
+};
 pub use dropzone::{Dropzone, DropzoneAction, DropzoneState, FILES};
+pub use field_group::{FieldGroup, FieldGroupAction, FieldGroupLayout, FieldGroupState};
+pub use infield_button::{
+    InfieldButton, InfieldButtonAction, InfieldButtonKind, InfieldButtonState,
+};
 pub use level_meter::{LevelMeter, LevelMeterAction, LevelMeterState};
 pub use meter::{Meter, MeterAction, MeterState, MeterVariant};
+pub use modal::{
+    Modal, ModalAction, ModalKind, ModalState, Underlay, UnderlayAction, UnderlayState,
+};
+pub use tags::{TagItem, Tags, TagsAction, TagsState};
 
 pub use color_area::{ColorArea, ColorAreaAction, ColorAreaState};
 pub use color_field::{ColorField, ColorFieldAction, ColorFieldState};

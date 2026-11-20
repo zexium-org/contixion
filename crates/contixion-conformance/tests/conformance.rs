@@ -177,6 +177,23 @@ fn m8_dropzone_conformance() -> TestResult {
     assert_conformance(&["dropzone.toml"])
 }
 
+/// M9 の拡張コンポーネントの 5 項目準拠テスト。
+#[test]
+fn m9_components_conformance() -> TestResult {
+    assert_conformance(&[
+        "alert-banner.toml",
+        "alert-dialog.toml",
+        "underlay.toml",
+        "modal.toml",
+        "contextual-help.toml",
+        "field-group.toml",
+        "tags.toml",
+        "infield-button.toml",
+        "clear-button.toml",
+        "picker-button.toml",
+    ])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

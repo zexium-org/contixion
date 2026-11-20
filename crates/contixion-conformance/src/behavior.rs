@@ -31,6 +31,14 @@ use contixion_widgets::{
     TreeView, TreeViewAction, TreeViewState,
 };
 
+use contixion_widgets::{
+    AlertBanner, AlertBannerAction, AlertBannerState, AlertDialog, AlertDialogAction,
+    AlertDialogState, ContextualHelp, ContextualHelpAction, ContextualHelpState, FieldGroup,
+    FieldGroupAction, FieldGroupLayout, FieldGroupState, IconName, InfieldButton,
+    InfieldButtonAction, InfieldButtonKind, InfieldButtonState, Modal, ModalAction, ModalKind,
+    ModalState, Tags, TagsAction, TagsState, Underlay, UnderlayAction, UnderlayState,
+};
+
 use crate::schema::{BehaviorFailure, BehaviorTest, Spec};
 
 fn behavior_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
@@ -1823,6 +1831,256 @@ fn behavior_dropzone(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     }
 }
 
+/// 操作列 `b.sequence` を `parse` で操作へ直し、順に Reducer へ適用する。解釈できない操作は失敗にする。
+fn apply_all<R: Reducer>(
+    b: &BehaviorTest,
+    failures: &mut Vec<BehaviorFailure>,
+    reducer: &mut R,
+    state: &mut R::State,
+    parse: impl Fn(&str) -> Option<R::Action>,
+) {
+    for text in &b.sequence {
+        match parse(text) {
+            Some(action) => {
+                let _ = reducer.reduce(state, action);
+            }
+            None => failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("解釈できない操作: {text}"),
+            }),
+        }
+    }
+}
+
+/// 期待値 `名前=値` を、状態から求めた `(名前, 値)` の表と照合する。
+fn check_expected(
+    b: &BehaviorTest,
+    failures: &mut Vec<BehaviorFailure>,
+    actual: &[(&str, String)],
+) {
+    for exp in &b.expected {
+        let matched = exp.split_once('=').is_some_and(|(name, value)| {
+            actual
+                .iter()
+                .any(|(key, found)| *key == name.trim() && found == value.trim())
+        });
+        if !matched {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: {exp}, 実際: {actual:?}"),
+            });
+        }
+    }
+}
+
+/// 操作列: `Open`, `Close`。期待値: `open=真偽`。
+fn behavior_alert_banner(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut state = AlertBannerState::new("Test");
+    apply_all(
+        b,
+        failures,
+        &mut AlertBanner,
+        &mut state,
+        |text| match text {
+            "Open" => Some(AlertBannerAction::Open),
+            "Close" => Some(AlertBannerAction::Close),
+            _ => None,
+        },
+    );
+    check_expected(b, failures, &[("open", state.is_open().to_string())]);
+}
+
+/// 初期値: `secondary`, `cancel` (真ならそのラベルを持つ)。操作列: `Open`, `Confirm`, `Secondary`, `Cancel`。
+/// 期待値: `open=真偽`。
+fn behavior_alert_dialog(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut state = AlertDialogState::new("Test", "Test");
+    if initial_flag(b, "secondary") {
+        state = state.with_secondary("Secondary");
+    }
+    if initial_flag(b, "cancel") {
+        state = state.with_cancel("Cancel");
+    }
+    apply_all(
+        b,
+        failures,
+        &mut AlertDialog,
+        &mut state,
+        |text| match text {
+            "Open" => Some(AlertDialogAction::Open),
+            "Confirm" => Some(AlertDialogAction::Confirm),
+            "Secondary" => Some(AlertDialogAction::Secondary),
+            "Cancel" => Some(AlertDialogAction::Cancel),
+            _ => None,
+        },
+    );
+    check_expected(b, failures, &[("open", state.is_open().to_string())]);
+}
+
+/// 操作列: `Open`, `Close`。期待値: `open=真偽`。
+fn behavior_underlay(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut state = UnderlayState::new();
+    apply_all(b, failures, &mut Underlay, &mut state, |text| match text {
+        "Open" => Some(UnderlayAction::Open),
+        "Close" => Some(UnderlayAction::Close),
+        _ => None,
+    });
+    check_expected(b, failures, &[("open", state.is_open().to_string())]);
+}
+
+/// 初期値: `kind` (`default`, `fullscreen`, `takeover`)。操作列: `Open`, `Close`。
+/// 期待値: `open=真偽`、`rect=x,y,幅,高さ` (画面 800x600、内容 400x200 の場合の内容の矩形)。
+fn behavior_modal(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let kind = match b.initial.get("kind").map(String::as_str) {
+        Some("fullscreen") => ModalKind::Fullscreen,
+        Some("takeover") => ModalKind::FullscreenTakeover,
+        _ => ModalKind::Default,
+    };
+    let mut state = ModalState::new(kind);
+    apply_all(b, failures, &mut Modal, &mut state, |text| match text {
+        "Open" => Some(ModalAction::Open),
+        "Close" => Some(ModalAction::Close),
+        _ => None,
+    });
+    let rect = state
+        .content_rect([800.0, 600.0], [400.0, 200.0])
+        .map(|value| value.to_string())
+        .join(",");
+    check_expected(
+        b,
+        failures,
+        &[("open", state.is_open().to_string()), ("rect", rect)],
+    );
+}
+
+/// 操作列: `Toggle`, `Open`, `Close`, `SetDisabled(真偽)`。期待値: `open=真偽`, `disabled=真偽`。
+fn behavior_contextual_help(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut state = ContextualHelpState::new("Test", "Test");
+    apply_all(b, failures, &mut ContextualHelp, &mut state, |text| {
+        let (name, args) = call(text)?;
+        match name {
+            "Toggle" => Some(ContextualHelpAction::Toggle),
+            "Open" => Some(ContextualHelpAction::Open),
+            "Close" => Some(ContextualHelpAction::Close),
+            "SetDisabled" => Some(ContextualHelpAction::SetDisabled(flag_arg(args)?)),
+            _ => None,
+        }
+    });
+    check_expected(
+        b,
+        failures,
+        &[
+            ("open", state.is_open().to_string()),
+            ("disabled", state.is_disabled().to_string()),
+        ],
+    );
+}
+
+/// 操作列: `SetLayout(vertical|horizontal)`。期待値: `layout=vertical|horizontal`。
+fn behavior_field_group(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut state = FieldGroupState::new();
+    apply_all(b, failures, &mut FieldGroup, &mut state, |text| {
+        let (name, args) = call(text)?;
+        match (name, args.trim()) {
+            ("SetLayout", "vertical") => {
+                Some(FieldGroupAction::SetLayout(FieldGroupLayout::Vertical))
+            }
+            ("SetLayout", "horizontal") => {
+                Some(FieldGroupAction::SetLayout(FieldGroupLayout::Horizontal))
+            }
+            _ => None,
+        }
+    });
+    let layout = match state.layout {
+        FieldGroupLayout::Vertical => "vertical",
+        FieldGroupLayout::Horizontal => "horizontal",
+    };
+    check_expected(b, failures, &[("layout", layout.to_string())]);
+}
+
+fn tags_action(text: &str) -> Option<TagsAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "Remove" => Some(TagsAction::Remove(args.trim().parse().ok()?)),
+        "Add" => Some(TagsAction::Add(args.trim().to_owned())),
+        "SetFocused" => Some(TagsAction::SetFocused(match args.trim() {
+            "none" => None,
+            index => Some(index.parse().ok()?),
+        })),
+        "FocusNext" => Some(TagsAction::FocusNext),
+        "FocusPrevious" => Some(TagsAction::FocusPrevious),
+        "DeleteFocused" => Some(TagsAction::DeleteFocused),
+        "SetDisabled" => Some(TagsAction::SetDisabled(flag_arg(args)?)),
+        _ => None,
+    }
+}
+
+/// 初期値: `items` (`a,b,c`)、`fixed` (削除できない項目の添字 `1,2`)。
+/// 操作列: `Remove(添字)`, `Add(ラベル)`, `SetFocused(添字|none)`, `FocusNext`, `FocusPrevious`,
+/// `DeleteFocused`, `SetDisabled(真偽)`。期待値: `count`, `labels` (`,` 区切り), `focused` (`none` か添字), `disabled`。
+fn behavior_tags(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let fixed = b.initial.get("fixed").map_or_else(Vec::new, |v| indexes(v));
+    let labels = b.initial.get("items").map_or("", String::as_str);
+    let mut state = labels
+        .split(',')
+        .filter(|label| !label.is_empty())
+        .enumerate()
+        .fold(TagsState::new(), |state, (index, label)| {
+            state.with_item(label, !fixed.contains(&index))
+        });
+    apply_all(b, failures, &mut Tags, &mut state, tags_action);
+    let names = state
+        .items
+        .iter()
+        .map(|item| item.label.as_str())
+        .collect::<Vec<_>>()
+        .join(",");
+    check_expected(
+        b,
+        failures,
+        &[
+            ("count", state.items.len().to_string()),
+            ("labels", names),
+            (
+                "focused",
+                state
+                    .focused()
+                    .map_or_else(|| "none".to_owned(), |index| index.to_string()),
+            ),
+            ("disabled", state.is_disabled().to_string()),
+        ],
+    );
+}
+
+/// 操作列: `SetHovered(真偽)`, `SetFocused(真偽)`, `SetActive(真偽)`, `SetDisabled(真偽)`, `Click`。
+/// 期待値: `hovered`, `focused`, `active`, `disabled` の各 `=真偽`。
+fn behavior_infield_button(
+    b: &BehaviorTest,
+    failures: &mut Vec<BehaviorFailure>,
+    mut state: InfieldButtonState,
+) {
+    apply_all(b, failures, &mut InfieldButton, &mut state, |text| {
+        let (name, args) = call(text)?;
+        match name {
+            "SetHovered" => Some(InfieldButtonAction::SetHovered(flag_arg(args)?)),
+            "SetFocused" => Some(InfieldButtonAction::SetFocused(flag_arg(args)?)),
+            "SetActive" => Some(InfieldButtonAction::SetActive(flag_arg(args)?)),
+            "SetDisabled" => Some(InfieldButtonAction::SetDisabled(flag_arg(args)?)),
+            "Click" => Some(InfieldButtonAction::Click),
+            _ => None,
+        }
+    });
+    check_expected(
+        b,
+        failures,
+        &[
+            ("hovered", state.hovered.to_string()),
+            ("focused", state.focused.to_string()),
+            ("active", state.active.to_string()),
+            ("disabled", state.disabled.to_string()),
+        ],
+    );
+}
+
 /// 挙動テストを実行する。
 #[must_use]
 pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
@@ -1882,6 +2140,24 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
             "Meter" => behavior_meter(b, &mut failures),
             "Dropzone" => behavior_dropzone(b, &mut failures),
             "LevelMeter" => behavior_level_meter(b, &mut failures),
+            "AlertBanner" => behavior_alert_banner(b, &mut failures),
+            "AlertDialog" => behavior_alert_dialog(b, &mut failures),
+            "Underlay" => behavior_underlay(b, &mut failures),
+            "Modal" => behavior_modal(b, &mut failures),
+            "ContextualHelp" => behavior_contextual_help(b, &mut failures),
+            "FieldGroup" => behavior_field_group(b, &mut failures),
+            "Tags" => behavior_tags(b, &mut failures),
+            "ClearButton" => {
+                behavior_infield_button(b, &mut failures, InfieldButtonState::clear());
+            }
+            "PickerButton" => {
+                behavior_infield_button(b, &mut failures, InfieldButtonState::picker());
+            }
+            "InfieldButton" => behavior_infield_button(
+                b,
+                &mut failures,
+                InfieldButtonState::new(InfieldButtonKind::Icon(IconName::Add)),
+            ),
             _ => {}
         }
     }

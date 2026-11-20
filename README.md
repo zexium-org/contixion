@@ -88,7 +88,7 @@ cargo run -p contixion --example gallery --features gpu,platform
   - ドラッグ（Slider, ProgressBar, ColorArea, ColorSlider, ColorWheel, SplitView）
   - 文字入力（TextField, Search, NumberField, Combobox, ColorField）
   - 操作を持たないウィジェットは Icon, Divider, StatusLight, Badge, FieldLabel, HelpText, Avatar
-- **入力解除**: 文字入力中は `Esc` / `Enter`。入力中は `1`〜`5`・`T`・`J`・`K` が文字として入力されるます。
+- **入力解除**: 文字入力中は `Esc` / `Enter`。入力中は `1`〜`5`・`T`・`J`・`K` が文字として入力されます。
 
 ### 日本語 IME 入力テキストフィールド (`textfield`)
 ネイティブ IME のインライン変換、カーソル移動、選択範囲、点滅キャレット、AccessKit アクセシビリティのデモです。

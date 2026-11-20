@@ -616,6 +616,203 @@ struct Clicks {
     close: u32,
 }
 
+/// 基本部品 (W1) と指標の見本の状態。
+struct Basics {
+    button: ButtonState,
+    action_button: ActionButtonState,
+    icon: IconState,
+    divider: DividerState,
+    link: LinkState,
+    status_light: StatusLightState,
+    badge: BadgeState,
+    progress_bar: ProgressBarState,
+    progress_circle: ProgressCircleState,
+    meter: MeterState,
+    level_meter: LevelMeterState,
+}
+
+impl Basics {
+    fn new() -> Self {
+        Self {
+            button: ButtonState::new("Button"),
+            action_button: ActionButtonState::new().with_label("Action"),
+            icon: IconState::new(IconName::Settings),
+            divider: DividerState::new(),
+            link: LinkState::new("Spectrum Link", "https://spectrum.adobe.com"),
+            status_light: StatusLightState::new("Active System"),
+            badge: BadgeState::new("v1.12.6"),
+            progress_bar: ProgressBarState::new().with_value(0.65),
+            progress_circle: ProgressCircleState::new().with_value(0.4),
+            meter: MeterState::new().with_label("Storage").with_progress(65.0),
+            level_meter: LevelMeterState::new("Level"),
+        }
+    }
+}
+
+/// 入力部品 (W2) の見本の状態。
+struct Forms {
+    checkbox: CheckboxState,
+    radio: RadioState,
+    switch: SwitchState,
+    slider: SliderState,
+    range_slider: RangeSliderState,
+    number_field: NumberFieldState,
+    search: SearchState,
+    field_label: FieldLabelState,
+    help_text: HelpTextState,
+}
+
+impl Forms {
+    fn new() -> Self {
+        Self {
+            checkbox: CheckboxState::new("Enable Notifications"),
+            radio: RadioState::new("Option Selected"),
+            switch: SwitchState::new("Dark Mode"),
+            slider: SliderState::new("Volume"),
+            range_slider: GalleryApp::sample_range_slider(),
+            number_field: NumberFieldState::new(Some(42.0)),
+            search: SearchState::new(""),
+            field_label: FieldLabelState::new("User Name"),
+            help_text: HelpTextState::new("Enter 8 or more characters"),
+        }
+    }
+}
+
+/// 重なり部品 (W3) の見本の状態。
+struct Overlays {
+    overlay: OverlayState,
+    popover: PopoverState,
+    tooltip: TooltipState,
+    menu: MenuState,
+    picker: PickerState,
+    combobox: ComboboxState,
+    dialog: DialogState,
+    toast: ToastState,
+    tray: TrayState,
+}
+
+impl Overlays {
+    fn new() -> Self {
+        Self {
+            overlay: OverlayState::new(),
+            popover: PopoverState::new(),
+            tooltip: TooltipState::new("Tooltip information"),
+            menu: MenuState::new(),
+            picker: PickerState::new(),
+            combobox: ComboboxState::new(),
+            dialog: DialogState::new("Modal Dialog"),
+            toast: ToastState::new("Action saved successfully!"),
+            tray: TrayState::new(),
+        }
+    }
+}
+
+/// 構造部品 (W4, M5) の見本の状態。
+struct Layouts {
+    accordion: AccordionState,
+    avatar: AvatarState,
+    breadcrumbs: BreadcrumbsState,
+    card: CardState,
+    sidenav: SidenavState,
+    split_view: SplitViewState,
+    table: TableState,
+    list_view: ListViewState,
+    tree_view: TreeViewState,
+    big_table: TableState,
+    big_cells: Vec<Vec<String>>,
+    tabs: TabsState,
+    top_nav: TopNavState,
+}
+
+impl Layouts {
+    fn new() -> Self {
+        Self {
+            accordion: GalleryApp::sample_accordion(),
+            avatar: AvatarState::new(),
+            breadcrumbs: GalleryApp::sample_breadcrumbs(),
+            card: CardState::new("Project Card"),
+            sidenav: GalleryApp::sample_sidenav(),
+            split_view: SplitViewState::new(),
+            table: TableState::new(10),
+            list_view: ListViewState::new(VIRTUAL_ROWS, SelectionMode::Multiple),
+            tree_view: TreeViewState::new(SelectionMode::Multiple),
+            big_table: TableState::new(TABLE_ROWS),
+            big_cells: sample_big_cells(),
+            tabs: GalleryApp::sample_tabs(),
+            top_nav: GalleryApp::sample_top_nav(),
+        }
+    }
+
+    /// 仮想化リストのスクロール状態の写し。
+    fn virtual_scrolls(&self) -> [ScrollViewState; 3] {
+        virtual_scrolls(&self.list_view, &self.tree_view, &self.big_table)
+    }
+
+    /// 仮想化リストの窓と内容の寸法を測って状態へ送る。
+    fn measure_virtual_rows(&mut self, built: &Built, layout: &Layout, sf: f32) {
+        measure_virtual(
+            &mut self.list_view,
+            &mut self.tree_view,
+            &mut self.big_table,
+            built,
+            layout,
+            sf,
+        );
+    }
+}
+
+/// 色部品 (W5) の見本の状態。
+struct Colors {
+    color_area: ColorAreaState,
+    color_slider: ColorSliderState,
+    color_wheel: ColorWheelState,
+    color_field: ColorFieldState,
+    swatch: SwatchState,
+    swatch_group: SwatchGroupState,
+}
+
+impl Colors {
+    fn new() -> Self {
+        Self {
+            color_area: ColorAreaState::new(),
+            color_slider: ColorSliderState::new(),
+            color_wheel: ColorWheelState::new(),
+            color_field: ColorFieldState::new(),
+            swatch: SwatchState::new([0.2, 0.5, 0.9, 1.0]),
+            swatch_group: GalleryApp::sample_swatch_group(),
+        }
+    }
+}
+
+/// 選択とグループ (M3) の見本の状態。
+struct Groups {
+    action_group: ActionGroupState,
+    toggle_group: ActionGroupState,
+    action_button_group: ActionGroupState,
+    button_group: ButtonGroupState,
+    action_bar: ActionBarState,
+    close_button: CloseButtonState,
+}
+
+impl Groups {
+    fn new() -> Self {
+        Self {
+            action_group: GalleryApp::sample_group(
+                ActionGroupState::new(SelectionMode::Multiple),
+                true,
+            ),
+            toggle_group: GalleryApp::sample_group(ActionGroupState::toggle_button_group(), false),
+            action_button_group: GalleryApp::sample_group(
+                ActionGroupState::action_button_group(),
+                false,
+            ),
+            button_group: GalleryApp::sample_button_group(),
+            action_bar: GalleryApp::sample_action_bar(),
+            close_button: CloseButtonState::new(),
+        }
+    }
+}
+
 struct GalleryApp {
     stage: Stage,
     theme: Theme,
@@ -642,12 +839,7 @@ struct GalleryApp {
     clicks: Clicks,
     hot_item: Option<usize>,
     button_group_clicked: Option<usize>,
-    action_group: ActionGroupState,
-    toggle_group: ActionGroupState,
-    action_button_group: ActionGroupState,
-    button_group: ButtonGroupState,
-    action_bar: ActionBarState,
-    close_button: CloseButtonState,
+    groups: Groups,
     context_menu: ContextMenuState,
     action_menu: ActionMenuState,
     menu_bar: MenuBarState,
@@ -655,17 +847,7 @@ struct GalleryApp {
     bar_active: bool,
     menu_log: String,
 
-    button: ButtonState,
-    action_button: ActionButtonState,
-    icon: IconState,
-    divider: DividerState,
-    link: LinkState,
-    status_light: StatusLightState,
-    badge: BadgeState,
-    progress_bar: ProgressBarState,
-    progress_circle: ProgressCircleState,
-    meter: MeterState,
-    level_meter: LevelMeterState,
+    basics: Basics,
     dropzone: DropzoneState,
     /// 落とされた物の名前。OS のファイルは名前、内部ドラッグは行の名前。
     dropped: Vec<String>,
@@ -688,46 +870,13 @@ struct GalleryApp {
     /// `area_map` の各行の描画範囲。
     area_lines: Vec<Range<usize>>,
     area_width: f32,
-    checkbox: CheckboxState,
-    radio: RadioState,
-    switch: SwitchState,
-    slider: SliderState,
-    range_slider: RangeSliderState,
-    number_field: NumberFieldState,
-    search: SearchState,
-    field_label: FieldLabelState,
-    help_text: HelpTextState,
+    forms: Forms,
 
-    overlay: OverlayState,
-    popover: PopoverState,
-    tooltip: TooltipState,
-    menu: MenuState,
-    picker: PickerState,
-    combobox: ComboboxState,
-    dialog: DialogState,
-    toast: ToastState,
-    tray: TrayState,
+    overlays: Overlays,
 
-    accordion: AccordionState,
-    avatar: AvatarState,
-    breadcrumbs: BreadcrumbsState,
-    card: CardState,
-    sidenav: SidenavState,
-    split_view: SplitViewState,
-    table: TableState,
-    list_view: ListViewState,
-    tree_view: TreeViewState,
-    big_table: TableState,
-    big_cells: Vec<Vec<String>>,
-    tabs: TabsState,
-    top_nav: TopNavState,
+    layouts: Layouts,
 
-    color_area: ColorAreaState,
-    color_slider: ColorSliderState,
-    color_wheel: ColorWheelState,
-    color_field: ColorFieldState,
-    swatch: SwatchState,
-    swatch_group: SwatchGroupState,
+    colors: Colors,
 }
 
 type StageItem = (Slot, &'static str, String, View);
@@ -735,23 +884,23 @@ type StageItem = (Slot, &'static str, String, View);
 impl GalleryApp {
     fn new(fonts: FontSystem) -> Self {
         let mut app = Self::build(fonts);
-        app.popover.open = true;
-        app.tooltip.open = true;
-        app.dialog.open = true;
-        app.dialog.dismissable = true;
-        app.toast.open = true;
-        app.tray.open = true;
-        app.overlay.open = true;
+        app.overlays.popover.open = true;
+        app.overlays.tooltip.open = true;
+        app.overlays.dialog.open = true;
+        app.overlays.dialog.dismissable = true;
+        app.overlays.toast.open = true;
+        app.overlays.tray.open = true;
+        app.overlays.overlay.open = true;
         for (i, label) in ["Cut", "Copy", "Paste"].into_iter().enumerate() {
-            app.menu.items.push(MenuItemData {
+            app.overlays.menu.items.push(MenuItemData {
                 selected: i == 1,
                 ..MenuItemData::new(label)
             });
         }
-        app.menu.selected_index = Some(1);
-        app.picker.selected_value = Some(PICKER_OPTIONS[0].into());
-        app.combobox = ComboboxState::with_value("Spectrum");
-        app.search.placeholder = "Search widgets...".into();
+        app.overlays.menu.selected_index = Some(1);
+        app.overlays.picker.selected_value = Some(PICKER_OPTIONS[0].into());
+        app.overlays.combobox = ComboboxState::with_value("Spectrum");
+        app.forms.search.placeholder = "Search widgets...".into();
         app.text_area = TextFieldState {
             multiline: true,
             placeholder: "Notes".into(),
@@ -759,21 +908,21 @@ impl GalleryApp {
                 "日本語の折り返しを確認する長い文章です。変換中の文字も行内に表示されます。\nSecond line with English words that wrap at word boundaries.\n\nالسطر الرابع",
             )
         };
-        app.avatar.alt_text = "Adobe Spectrum".into();
-        app.accordion.open_indexes = vec![0];
-        app.sidenav.selected_index = Some(0);
-        app.top_nav.selected_index = Some(0);
-        app.slider.value = 40.0;
-        app.table.row_count = 4;
-        let _ = Table.reduce(&mut app.table, TableAction::SelectRow(1));
-        app.tree_view.expanded.insert(0);
+        app.layouts.avatar.alt_text = "Adobe Spectrum".into();
+        app.layouts.accordion.open_indexes = vec![0];
+        app.layouts.sidenav.selected_index = Some(0);
+        app.layouts.top_nav.selected_index = Some(0);
+        app.forms.slider.value = 40.0;
+        app.layouts.table.row_count = 4;
+        let _ = Table.reduce(&mut app.layouts.table, TableAction::SelectRow(1));
+        app.layouts.tree_view.expanded.insert(0);
         app.reflow_tree();
-        app.swatch_group.selected = Some("#e00".into());
-        app.color_field = ColorFieldState::with_value("#3366ff");
-        app.color_slider.value = 0.3;
-        app.color_area.x = 0.6;
-        app.color_area.y = 0.4;
-        app.color_wheel.hue = 120.0;
+        app.colors.swatch_group.selected = Some("#e00".into());
+        app.colors.color_field = ColorFieldState::with_value("#3366ff");
+        app.colors.color_slider.value = 0.3;
+        app.colors.color_area.x = 0.6;
+        app.colors.color_area.y = 0.4;
+        app.colors.color_wheel.hue = 120.0;
         app
     }
 
@@ -909,24 +1058,9 @@ impl GalleryApp {
             clicks: Clicks::default(),
             hot_item: None,
             button_group_clicked: None,
-            action_group: Self::sample_group(ActionGroupState::new(SelectionMode::Multiple), true),
-            toggle_group: Self::sample_group(ActionGroupState::toggle_button_group(), false),
-            action_button_group: Self::sample_group(ActionGroupState::action_button_group(), false),
-            button_group: Self::sample_button_group(),
-            action_bar: Self::sample_action_bar(),
-            close_button: CloseButtonState::new(),
+            groups: Groups::new(),
 
-            button: ButtonState::new("Button"),
-            action_button: ActionButtonState::new().with_label("Action"),
-            icon: IconState::new(IconName::Settings),
-            divider: DividerState::new(),
-            link: LinkState::new("Spectrum Link", "https://spectrum.adobe.com"),
-            status_light: StatusLightState::new("Active System"),
-            badge: BadgeState::new("v1.12.6"),
-            progress_bar: ProgressBarState::new().with_value(0.65),
-            progress_circle: ProgressCircleState::new().with_value(0.4),
-            meter: MeterState::new().with_label("Storage").with_progress(65.0),
-            level_meter: LevelMeterState::new("Level"),
+            basics: Basics::new(),
             dropzone: Self::sample_dropzone(),
             dropped: Vec::new(),
             order: (0..VIRTUAL_ROWS).collect(),
@@ -941,46 +1075,13 @@ impl GalleryApp {
             area_map: None,
             area_lines: Vec::new(),
             area_width: 300.0,
-            checkbox: CheckboxState::new("Enable Notifications"),
-            radio: RadioState::new("Option Selected"),
-            switch: SwitchState::new("Dark Mode"),
-            slider: SliderState::new("Volume"),
-            range_slider: Self::sample_range_slider(),
-            number_field: NumberFieldState::new(Some(42.0)),
-            search: SearchState::new(""),
-            field_label: FieldLabelState::new("User Name"),
-            help_text: HelpTextState::new("Enter 8 or more characters"),
+            forms: Forms::new(),
 
-            overlay: OverlayState::new(),
-            popover: PopoverState::new(),
-            tooltip: TooltipState::new("Tooltip information"),
-            menu: MenuState::new(),
-            picker: PickerState::new(),
-            combobox: ComboboxState::new(),
-            dialog: DialogState::new("Modal Dialog"),
-            toast: ToastState::new("Action saved successfully!"),
-            tray: TrayState::new(),
+            overlays: Overlays::new(),
 
-            accordion: Self::sample_accordion(),
-            avatar: AvatarState::new(),
-            breadcrumbs: Self::sample_breadcrumbs(),
-            card: CardState::new("Project Card"),
-            sidenav: Self::sample_sidenav(),
-            split_view: SplitViewState::new(),
-            table: TableState::new(10),
-            list_view: ListViewState::new(VIRTUAL_ROWS, SelectionMode::Multiple),
-            tree_view: TreeViewState::new(SelectionMode::Multiple),
-            big_table: TableState::new(TABLE_ROWS),
-            big_cells: sample_big_cells(),
-            tabs: Self::sample_tabs(),
-            top_nav: Self::sample_top_nav(),
+            layouts: Layouts::new(),
 
-            color_area: ColorAreaState::new(),
-            color_slider: ColorSliderState::new(),
-            color_wheel: ColorWheelState::new(),
-            color_field: ColorFieldState::new(),
-            swatch: SwatchState::new([0.2, 0.5, 0.9, 1.0]),
-            swatch_group: Self::sample_swatch_group(),
+            colors: Colors::new(),
             context_menu: sample_context_menu(),
             action_menu: sample_action_menu(),
             menu_bar: sample_menu_bar(),
@@ -1063,7 +1164,9 @@ impl GalleryApp {
             | Slot::ButtonGroup
             | Slot::ActionBar
             | Slot::MenuBar => Some(&mut widget.children),
-            Slot::Tabs if self.tabs.vertical || self.tabs.quiet => Some(&mut widget.children),
+            Slot::Tabs if self.layouts.tabs.vertical || self.layouts.tabs.quiet => {
+                Some(&mut widget.children)
+            }
             Slot::Tabs => widget.children.first_mut().map(|list| &mut list.children),
             _ => None,
         }
@@ -1083,7 +1186,7 @@ impl GalleryApp {
             }
         }
         if slot == Slot::Table {
-            entries.extend((0..self.table.row_count).map(|row| Entry {
+            entries.extend((0..self.layouts.table.row_count).map(|row| Entry {
                 slot,
                 item: Some(row),
             }));
@@ -1102,30 +1205,31 @@ impl GalleryApp {
         };
         match slot {
             Slot::ListView => row_range(
-                self.list_view.scroll.offset[1],
+                self.layouts.list_view.scroll.offset[1],
                 VIRTUAL_SIZE[1],
                 ListViewState::row_height(self.scale),
-                self.list_view.row_count,
+                self.layouts.list_view.row_count,
             )
             .collect(),
             Slot::VirtualTable => {
-                let pitch = self.big_table.row_pitch(self.scale);
+                let pitch = self.layouts.big_table.row_pitch(self.scale);
                 row_range(
-                    self.big_table.scroll.offset[1],
+                    self.layouts.big_table.scroll.offset[1],
                     (VIRTUAL_SIZE[1] - pitch).max(0.0),
                     pitch,
-                    self.big_table.row_count,
+                    self.layouts.big_table.row_count,
                 )
                 .collect()
             }
             Slot::TreeView => {
                 let range = row_range(
-                    self.tree_view.scroll.offset[1],
+                    self.layouts.tree_view.scroll.offset[1],
                     VIRTUAL_SIZE[1],
                     TreeViewState::row_height(self.scale),
-                    self.tree_view.rows.len(),
+                    self.layouts.tree_view.rows.len(),
                 );
-                self.tree_view
+                self.layouts
+                    .tree_view
                     .rows
                     .get(range)
                     .unwrap_or_default()
@@ -1139,15 +1243,27 @@ impl GalleryApp {
     }
 
     fn reflow_tree(&mut self) {
-        let rows = flatten_tree(&self.tree_view.expanded);
-        send!(TreeView, self.tree_view, TreeViewAction::SetRows(rows));
+        let rows = flatten_tree(&self.layouts.tree_view.expanded);
+        send!(
+            TreeView,
+            self.layouts.tree_view,
+            TreeViewAction::SetRows(rows)
+        );
     }
 
     fn scroll_virtual(&mut self, slot: Slot, action: ScrollViewAction) {
         match slot {
-            Slot::ListView => send!(ListView, self.list_view, ListViewAction::Scroll(action)),
-            Slot::TreeView => send!(TreeView, self.tree_view, TreeViewAction::Scroll(action)),
-            Slot::VirtualTable => send!(Table, self.big_table, TableAction::Scroll(action)),
+            Slot::ListView => send!(
+                ListView,
+                self.layouts.list_view,
+                ListViewAction::Scroll(action)
+            ),
+            Slot::TreeView => send!(
+                TreeView,
+                self.layouts.tree_view,
+                TreeViewAction::Scroll(action)
+            ),
+            Slot::VirtualTable => send!(Table, self.layouts.big_table, TableAction::Scroll(action)),
             _ => {}
         }
     }
@@ -1164,7 +1280,7 @@ impl GalleryApp {
             Slot::ListView => {
                 send!(
                     ListView,
-                    self.list_view,
+                    self.layouts.list_view,
                     ListViewAction::Click {
                         index: item,
                         modifiers
@@ -1174,7 +1290,7 @@ impl GalleryApp {
             }
             Slot::VirtualTable => send!(
                 Table,
-                self.big_table,
+                self.layouts.big_table,
                 TableAction::Click {
                     row: item,
                     modifiers
@@ -1188,12 +1304,12 @@ impl GalleryApp {
                     return;
                 };
                 if toggle {
-                    send!(TreeView, self.tree_view, TreeViewAction::Toggle(id));
+                    send!(TreeView, self.layouts.tree_view, TreeViewAction::Toggle(id));
                     self.reflow_tree();
                 } else {
                     send!(
                         TreeView,
-                        self.tree_view,
+                        self.layouts.tree_view,
                         TreeViewAction::Click { id, modifiers }
                     );
                 }
@@ -1220,10 +1336,14 @@ impl GalleryApp {
         match self.focus {
             Some(Slot::ListView) => {
                 if let Some(step) = step {
-                    send!(ListView, self.list_view, ListViewAction::Focus(step));
-                    self.list_view.reveal_focused(self.scale);
+                    send!(
+                        ListView,
+                        self.layouts.list_view,
+                        ListViewAction::Focus(step)
+                    );
+                    self.layouts.list_view.reveal_focused(self.scale);
                 } else if activate {
-                    send!(ListView, self.list_view, ListViewAction::Activate);
+                    send!(ListView, self.layouts.list_view, ListViewAction::Activate);
                 } else {
                     return false;
                 }
@@ -1237,9 +1357,9 @@ impl GalleryApp {
                     _ if activate => TreeViewAction::Activate,
                     _ => return false,
                 };
-                send!(TreeView, self.tree_view, action);
+                send!(TreeView, self.layouts.tree_view, action);
                 self.reflow_tree();
-                self.tree_view.reveal_focused(self.scale);
+                self.layouts.tree_view.reveal_focused(self.scale);
                 true
             }
             _ => false,
@@ -1254,10 +1374,10 @@ impl GalleryApp {
                 "List",
                 format!(
                     "Rows: {VIRTUAL_ROWS}, Selected: {}, Focus: {:?}",
-                    self.list_view.selection.selected().len(),
-                    self.list_view.focused
+                    self.layouts.list_view.selection.selected().len(),
+                    self.layouts.list_view.focused
                 ),
-                self.list_view.view_with(
+                self.layouts.list_view.view_with(
                     self.theme,
                     self.scale,
                     VIRTUAL_SIZE,
@@ -1273,12 +1393,12 @@ impl GalleryApp {
                 "Tree",
                 format!(
                     "Visible: {}, Expanded: {}, Selected: {}, Focus: {:?}",
-                    self.tree_view.rows.len(),
-                    self.tree_view.expanded.len(),
-                    self.tree_view.selection.selected().len(),
-                    self.tree_view.focused
+                    self.layouts.tree_view.rows.len(),
+                    self.layouts.tree_view.expanded.len(),
+                    self.layouts.tree_view.selection.selected().len(),
+                    self.layouts.tree_view.focused
                 ),
-                self.tree_view.view_with(
+                self.layouts.tree_view.view_with(
                     self.theme,
                     self.scale,
                     VIRTUAL_SIZE,
@@ -1297,14 +1417,14 @@ impl GalleryApp {
                 "Table",
                 format!(
                     "Rows: {TABLE_ROWS}, Selected: {}",
-                    self.big_table.selection.selected().len()
+                    self.layouts.big_table.selection.selected().len()
                 ),
-                self.big_table.view_with(
+                self.layouts.big_table.view_with(
                     self.theme,
                     self.scale,
                     VIRTUAL_SIZE[1],
                     &["Name".to_string(), "Value".to_string()],
-                    &self.big_cells,
+                    &self.layouts.big_cells,
                     |part| match part {
                         TablePart::Row(row) => tag(Slot::VirtualTable, Some(row)),
                         TablePart::Scroll(part) => virtual_scroll_tag(Slot::VirtualTable, part),
@@ -1495,7 +1615,7 @@ impl GalleryApp {
             let layout = compute(&built.tree, [u32_f32(win_w), u32_f32(win_h)]);
             let before = self.scroll.clone();
             let demo_before = self.demo.clone();
-            let virtual_before = virtual_scrolls(&self.list_view, &self.tree_view, &self.big_table);
+            let virtual_before = self.layouts.virtual_scrolls();
             if let Some(action) =
                 ScrollViewAction::measured(&built.tree, &layout, &built.targets, scroll_tag, sf)
             {
@@ -1503,20 +1623,12 @@ impl GalleryApp {
             }
             measure_demo(&mut self.demo, self.stage, &built, &layout, sf);
             if self.stage == Stage::M5 {
-                measure_virtual(
-                    &mut self.list_view,
-                    &mut self.tree_view,
-                    &mut self.big_table,
-                    &built,
-                    &layout,
-                    sf,
-                );
+                self.layouts.measure_virtual_rows(&built, &layout, sf);
             }
             if relayout
                 && (self.scroll != before
                     || self.demo != demo_before
-                    || virtual_scrolls(&self.list_view, &self.tree_view, &self.big_table)
-                        != virtual_before)
+                    || self.layouts.virtual_scrolls() != virtual_before)
             {
                 relayout = false;
                 continue;
@@ -1584,87 +1696,91 @@ impl GalleryApp {
                 "Button",
                 format!(
                     "H: {:.0}px, Clicks: {}",
-                    self.button.height(self.scale),
+                    self.basics.button.height(self.scale),
                     self.clicks.button
                 ),
-                self.button.view(self.theme, self.scale),
+                self.basics.button.view(self.theme, self.scale),
             ),
             (
                 Slot::ActionButton,
                 "Button",
                 format!(
                     "H: {:.0}px, Selected: {}",
-                    self.action_button.height(self.scale),
-                    self.action_button.selected
+                    self.basics.action_button.height(self.scale),
+                    self.basics.action_button.selected
                 ),
-                self.action_button.view(self.theme, self.scale),
+                self.basics.action_button.view(self.theme, self.scale),
             ),
             (
                 Slot::Icon,
                 "Image",
-                format!("Dim: {:.0}px", self.icon.dimension(self.scale)),
-                self.icon.view(self.theme, self.scale),
+                format!("Dim: {:.0}px", self.basics.icon.dimension(self.scale)),
+                self.basics.icon.view(self.theme, self.scale),
             ),
             (
                 Slot::Divider,
                 "Splitter",
-                format!("Thick: {:.0}px", self.divider.thickness(self.scale)),
-                self.divider.view(self.theme, self.scale),
+                format!("Thick: {:.0}px", self.basics.divider.thickness(self.scale)),
+                self.basics.divider.view(self.theme, self.scale),
             ),
             (
                 Slot::Link,
                 "Link",
-                format!("href: {}, Clicks: {}", self.link.href, self.clicks.link),
-                self.link.view(self.theme, self.scale),
+                format!(
+                    "href: {}, Clicks: {}",
+                    self.basics.link.href, self.clicks.link
+                ),
+                self.basics.link.view(self.theme, self.scale),
             ),
             (
                 Slot::StatusLight,
                 "Status",
-                format!("Variant: {:?}", self.status_light.variant),
-                self.status_light.view(self.theme, self.scale),
+                format!("Variant: {:?}", self.basics.status_light.variant),
+                self.basics.status_light.view(self.theme, self.scale),
             ),
             (
                 Slot::Badge,
                 "Status",
-                format!("Variant: {:?}", self.badge.variant),
-                self.badge.view(self.theme, self.scale),
+                format!("Variant: {:?}", self.basics.badge.variant),
+                self.basics.badge.view(self.theme, self.scale),
             ),
             (
                 Slot::ProgressBar,
                 "ProgressBar",
                 format!(
                     "Val: {:.0}%",
-                    self.progress_bar.value.unwrap_or(0.0) * 100.0
+                    self.basics.progress_bar.value.unwrap_or(0.0) * 100.0
                 ),
-                self.progress_bar.view(self.theme, self.scale),
+                self.basics.progress_bar.view(self.theme, self.scale),
             ),
             (
                 Slot::ProgressCircle,
                 "ProgressBar",
                 format!(
                     "Val: {:.0}%",
-                    self.progress_circle.value.unwrap_or(0.0) * 100.0
+                    self.basics.progress_circle.value.unwrap_or(0.0) * 100.0
                 ),
-                self.progress_circle.view(self.theme, self.scale),
+                self.basics.progress_circle.view(self.theme, self.scale),
             ),
             (
                 Slot::Meter,
                 "Meter",
-                format!("Progress: {:.0}%", self.meter.progress()),
-                self.meter.view(self.theme, self.scale),
+                format!("Progress: {:.0}%", self.basics.meter.progress()),
+                self.basics.meter.view(self.theme, self.scale),
             ),
             (
                 Slot::LevelMeter,
                 "Meter",
                 format!(
                     "Peak dB: {}",
-                    self.level_meter
+                    self.basics
+                        .level_meter
                         .peaks()
                         .map(|peak| format!("{peak:.0}"))
                         .collect::<Vec<_>>()
                         .join(" / ")
                 ),
-                self.level_meter.view(self.theme, self.scale),
+                self.basics.level_meter.view(self.theme, self.scale),
             ),
         ]
     }
@@ -1688,60 +1804,60 @@ impl GalleryApp {
             (
                 Slot::Checkbox,
                 "CheckBox",
-                format!("Checked: {}", self.checkbox.checked),
-                self.checkbox.view(self.theme, self.scale),
+                format!("Checked: {}", self.forms.checkbox.checked),
+                self.forms.checkbox.view(self.theme, self.scale),
             ),
             (
                 Slot::Radio,
                 "RadioButton",
-                format!("Checked: {}", self.radio.checked),
-                self.radio.view(self.theme, self.scale),
+                format!("Checked: {}", self.forms.radio.checked),
+                self.forms.radio.view(self.theme, self.scale),
             ),
             (
                 Slot::Switch,
                 "Switch",
-                format!("Checked: {}", self.switch.checked),
-                self.switch.view(self.theme, self.scale),
+                format!("Checked: {}", self.forms.switch.checked),
+                self.forms.switch.view(self.theme, self.scale),
             ),
             (
                 Slot::Slider,
                 "Slider",
-                format!("Val: {:.1}", self.slider.value),
-                self.slider.view(self.theme, self.scale),
+                format!("Val: {:.1}", self.forms.slider.value),
+                self.forms.slider.view(self.theme, self.scale),
             ),
             (
                 Slot::RangeSlider,
                 "Slider",
                 format!(
                     "Range: {:.0} – {:.0}",
-                    self.range_slider.start(),
-                    self.range_slider.end()
+                    self.forms.range_slider.start(),
+                    self.forms.range_slider.end()
                 ),
-                self.range_slider.view(self.theme, self.scale),
+                self.forms.range_slider.view(self.theme, self.scale),
             ),
             (
                 Slot::NumberField,
                 "SpinButton",
-                format!("Val: {:?}", self.number_field.value),
-                self.number_field.view(self.theme, self.scale),
+                format!("Val: {:?}", self.forms.number_field.value),
+                self.forms.number_field.view(self.theme, self.scale),
             ),
             (
                 Slot::Search,
                 "TextInput",
-                format!("Text: {}", self.search.input.text),
-                self.search.view(self.theme, self.scale),
+                format!("Text: {}", self.forms.search.input.text),
+                self.forms.search.view(self.theme, self.scale),
             ),
             (
                 Slot::FieldLabel,
                 "Label",
-                format!("label: {}", self.field_label.label),
-                self.field_label.view(self.theme, self.scale),
+                format!("label: {}", self.forms.field_label.label),
+                self.forms.field_label.view(self.theme, self.scale),
             ),
             (
                 Slot::HelpText,
                 "Label",
-                format!("variant: {:?}", self.help_text.variant),
-                self.help_text.view(self.theme, self.scale),
+                format!("variant: {:?}", self.forms.help_text.variant),
+                self.forms.help_text.view(self.theme, self.scale),
             ),
         ]
     }
@@ -1751,59 +1867,68 @@ impl GalleryApp {
             (
                 Slot::Overlay,
                 "Window",
-                format!("Open: {}", self.overlay.open),
-                self.overlay.view(self.theme, self.scale),
+                format!("Open: {}", self.overlays.overlay.open),
+                self.overlays.overlay.view(self.theme, self.scale),
             ),
             (
                 Slot::Popover,
                 "Group",
-                format!("Open: {}", self.popover.open),
-                self.popover
-                    .view_with(self.theme, self.scale, vec![self.body("Popover content")]),
+                format!("Open: {}", self.overlays.popover.open),
+                self.overlays.popover.view_with(
+                    self.theme,
+                    self.scale,
+                    vec![self.body("Popover content")],
+                ),
             ),
             (
                 Slot::Tooltip,
                 "Tooltip",
-                format!("Open: {}", self.tooltip.open),
-                self.tooltip.view(self.theme, self.scale),
+                format!("Open: {}", self.overlays.tooltip.open),
+                self.overlays.tooltip.view(self.theme, self.scale),
             ),
             (
                 Slot::Menu,
                 "Menu",
-                format!("Selected: {:?}", self.menu.selected_index),
-                self.menu.view(self.theme, self.scale),
+                format!("Selected: {:?}", self.overlays.menu.selected_index),
+                self.overlays.menu.view(self.theme, self.scale),
             ),
             (
                 Slot::Picker,
                 "ComboBox",
-                format!("Selected: {:?}", self.picker.selected_value),
-                self.picker.view(self.theme, self.scale),
+                format!("Selected: {:?}", self.overlays.picker.selected_value),
+                self.overlays.picker.view(self.theme, self.scale),
             ),
             (
                 Slot::Combobox,
                 "ComboBox",
-                format!("Val: {}", self.combobox.value()),
-                self.combobox.view(self.theme, self.scale),
+                format!("Val: {}", self.overlays.combobox.value()),
+                self.overlays.combobox.view(self.theme, self.scale),
             ),
             (
                 Slot::Dialog,
                 "Dialog",
-                format!("Open: {}", self.dialog.open),
-                self.dialog
-                    .view_with(self.theme, self.scale, vec![self.body("Dialog body text")]),
+                format!("Open: {}", self.overlays.dialog.open),
+                self.overlays.dialog.view_with(
+                    self.theme,
+                    self.scale,
+                    vec![self.body("Dialog body text")],
+                ),
             ),
             (
                 Slot::Toast,
                 "Alert",
-                format!("Open: {}", self.toast.open),
-                self.toast.view(self.theme, self.scale),
+                format!("Open: {}", self.overlays.toast.open),
+                self.overlays.toast.view(self.theme, self.scale),
             ),
             (
                 Slot::Tray,
                 "Dialog",
-                format!("Open: {}", self.tray.open),
-                self.tray
-                    .view_with(self.theme, self.scale, vec![self.body("Tray content")]),
+                format!("Open: {}", self.overlays.tray.open),
+                self.overlays.tray.view_with(
+                    self.theme,
+                    self.scale,
+                    vec![self.body("Tray content")],
+                ),
             ),
         ]
     }
@@ -1813,26 +1938,26 @@ impl GalleryApp {
             (
                 Slot::Accordion,
                 "Region",
-                format!("Open: {:?}", self.accordion.open_indexes),
-                self.accordion.view(self.theme, self.scale),
+                format!("Open: {:?}", self.layouts.accordion.open_indexes),
+                self.layouts.accordion.view(self.theme, self.scale),
             ),
             (
                 Slot::Avatar,
                 "Image",
-                format!("Dim: {:.0}px", self.avatar.dimension(self.scale)),
-                self.avatar.view(self.theme, self.scale),
+                format!("Dim: {:.0}px", self.layouts.avatar.dimension(self.scale)),
+                self.layouts.avatar.view(self.theme, self.scale),
             ),
             (
                 Slot::Breadcrumbs,
                 "Navigation",
-                format!("Selected: {:?}", self.breadcrumbs.selected_index),
-                self.breadcrumbs.view(self.theme, self.scale),
+                format!("Selected: {:?}", self.layouts.breadcrumbs.selected_index),
+                self.layouts.breadcrumbs.view(self.theme, self.scale),
             ),
             (
                 Slot::Card,
                 "Group",
-                format!("Selected: {}", self.card.selected),
-                self.card.view_with(
+                format!("Selected: {}", self.layouts.card.selected),
+                self.layouts.card.view_with(
                     self.theme,
                     self.scale,
                     vec![view::disc(48.0, view::gray(200, self.theme, self.scale))],
@@ -1841,14 +1966,14 @@ impl GalleryApp {
             (
                 Slot::Sidenav,
                 "Navigation",
-                format!("Selected: {:?}", self.sidenav.selected_index),
-                self.sidenav.view(self.theme, self.scale),
+                format!("Selected: {:?}", self.layouts.sidenav.selected_index),
+                self.layouts.sidenav.view(self.theme, self.scale),
             ),
             (
                 Slot::SplitView,
                 "Splitter",
-                format!("Pos: {:.2}", self.split_view.position),
-                self.split_view.view_with(
+                format!("Pos: {:.2}", self.layouts.split_view.position),
+                self.layouts.split_view.view_with(
                     self.theme,
                     self.scale,
                     vec![self.body("Pane 1"), self.body("Pane 2")],
@@ -1857,8 +1982,8 @@ impl GalleryApp {
             (
                 Slot::Table,
                 "Table",
-                format!("Selected: {:?}", self.table.selection.selected()),
-                self.table.view_with(
+                format!("Selected: {:?}", self.layouts.table.selection.selected()),
+                self.layouts.table.view_with(
                     self.theme,
                     self.scale,
                     TABLE_HEIGHT,
@@ -1878,14 +2003,14 @@ impl GalleryApp {
             (
                 Slot::Tabs,
                 "TabList",
-                format!("Selected: {}", self.tabs.selected_index),
-                self.tabs.view(self.theme, self.scale),
+                format!("Selected: {}", self.layouts.tabs.selected_index),
+                self.layouts.tabs.view(self.theme, self.scale),
             ),
             (
                 Slot::TopNav,
                 "Navigation",
-                format!("Selected: {:?}", self.top_nav.selected_index),
-                self.top_nav.view(self.theme, self.scale),
+                format!("Selected: {:?}", self.layouts.top_nav.selected_index),
+                self.layouts.top_nav.view(self.theme, self.scale),
             ),
         ]
     }
@@ -1936,15 +2061,18 @@ impl GalleryApp {
     fn stage_m3_items(&self) -> Vec<StageItem> {
         let selected =
             |group: &ActionGroupState| format!("Selected: {:?}", group.selection.selected());
-        let bar = if self.action_bar.open {
+        let bar = if self.groups.action_bar.open {
             let mut actions = ActionGroupState::new(SelectionMode::None);
             actions.quiet = true;
-            actions.emphasized = self.action_bar.emphasized;
+            actions.emphasized = self.groups.action_bar.emphasized;
             for label in ["Edit", "Delete"] {
                 actions = actions.with_item(ActionButtonState::new().with_label(label));
             }
-            self.action_bar
-                .view_with(self.theme, self.scale, actions.view(self.theme, self.scale))
+            self.groups.action_bar.view_with(
+                self.theme,
+                self.scale,
+                actions.view(self.theme, self.scale),
+            )
         } else {
             self.body("Closed (click to reopen)")
         };
@@ -1954,39 +2082,39 @@ impl GalleryApp {
                 "Toolbar",
                 format!(
                     "multiple, Shift: 範囲, ←→ Home End Enter: {}",
-                    selected(&self.action_group)
+                    selected(&self.groups.action_group)
                 ),
-                self.action_group.view(self.theme, self.scale),
+                self.groups.action_group.view(self.theme, self.scale),
             ),
             (
                 Slot::ToggleButtonGroup,
                 "RadioGroup",
-                format!("selects: single, {}", selected(&self.toggle_group)),
-                self.toggle_group.view(self.theme, self.scale),
+                format!("selects: single, {}", selected(&self.groups.toggle_group)),
+                self.groups.toggle_group.view(self.theme, self.scale),
             ),
             (
                 Slot::ActionButtonGroup,
                 "Toolbar",
                 "selects: none".to_owned(),
-                self.action_button_group.view(self.theme, self.scale),
+                self.groups.action_button_group.view(self.theme, self.scale),
             ),
             (
                 Slot::ButtonGroup,
                 "Group",
                 format!("Clicked: {:?}", self.button_group_clicked),
-                self.button_group.view(self.theme, self.scale),
+                self.groups.button_group.view(self.theme, self.scale),
             ),
             (
                 Slot::ActionBar,
                 "Group",
-                format!("Count: {}, 左端の × で閉じる", self.action_bar.count),
+                format!("Count: {}, 左端の × で閉じる", self.groups.action_bar.count),
                 bar,
             ),
             (
                 Slot::CloseButton,
                 "Button",
                 format!("Clicks: {}", self.clicks.close),
-                self.close_button.view(self.theme, self.scale),
+                self.groups.close_button.view(self.theme, self.scale),
             ),
         ]
     }
@@ -2027,39 +2155,45 @@ impl GalleryApp {
             (
                 Slot::ColorArea,
                 "Group",
-                format!("X: {:.2}, Y: {:.2}", self.color_area.x, self.color_area.y),
-                self.color_area
-                    .view_with_hue(self.theme, self.scale, self.color_wheel.hue),
+                format!(
+                    "X: {:.2}, Y: {:.2}",
+                    self.colors.color_area.x, self.colors.color_area.y
+                ),
+                self.colors.color_area.view_with_hue(
+                    self.theme,
+                    self.scale,
+                    self.colors.color_wheel.hue,
+                ),
             ),
             (
                 Slot::ColorSlider,
                 "Slider",
-                format!("Val: {:.2}", self.color_slider.value),
-                self.color_slider.view(self.theme, self.scale),
+                format!("Val: {:.2}", self.colors.color_slider.value),
+                self.colors.color_slider.view(self.theme, self.scale),
             ),
             (
                 Slot::ColorWheel,
                 "Slider",
-                format!("Hue: {:.0}°", self.color_wheel.hue),
-                self.color_wheel.view(self.theme, self.scale),
+                format!("Hue: {:.0}°", self.colors.color_wheel.hue),
+                self.colors.color_wheel.view(self.theme, self.scale),
             ),
             (
                 Slot::ColorField,
                 "TextInput",
-                format!("Val: {}", self.color_field.value()),
-                self.color_field.view(self.theme, self.scale),
+                format!("Val: {}", self.colors.color_field.value()),
+                self.colors.color_field.view(self.theme, self.scale),
             ),
             (
                 Slot::Swatch,
                 "Button",
-                format!("Selected: {}", self.swatch.selected),
-                self.swatch.view(self.theme, self.scale),
+                format!("Selected: {}", self.colors.swatch.selected),
+                self.colors.swatch.view(self.theme, self.scale),
             ),
             (
                 Slot::SwatchGroup,
                 "Group",
-                format!("Selected: {:?}", self.swatch_group.selected),
-                self.swatch_group.view(self.theme, self.scale),
+                format!("Selected: {:?}", self.colors.swatch_group.selected),
+                self.colors.swatch_group.view(self.theme, self.scale),
             ),
         ]
     }
@@ -2315,18 +2449,22 @@ impl GalleryApp {
         );
         send!(
             Button,
-            self.button,
+            self.basics.button,
             ButtonAction::SetHovered(on(Slot::Button))
         );
         send!(
             ActionButton,
-            self.action_button,
+            self.basics.action_button,
             ActionButtonAction::SetHovered(on(Slot::ActionButton))
         );
-        send!(Link, self.link, LinkAction::SetHovered(on(Slot::Link)));
+        send!(
+            Link,
+            self.basics.link,
+            LinkAction::SetHovered(on(Slot::Link))
+        );
         send!(
             CloseButton,
-            self.close_button,
+            self.groups.close_button,
             CloseButtonAction::SetHovered(on(Slot::CloseButton))
         );
         send!(
@@ -2341,27 +2479,43 @@ impl GalleryApp {
         );
         send!(
             Checkbox,
-            self.checkbox,
+            self.forms.checkbox,
             CheckboxAction::Hover(on(Slot::Checkbox))
         );
-        send!(Radio, self.radio, RadioAction::Hover(on(Slot::Radio)));
-        send!(Switch, self.switch, SwitchAction::Hover(on(Slot::Switch)));
-        send!(Slider, self.slider, SliderAction::Hover(on(Slot::Slider)));
+        send!(Radio, self.forms.radio, RadioAction::Hover(on(Slot::Radio)));
+        send!(
+            Switch,
+            self.forms.switch,
+            SwitchAction::Hover(on(Slot::Switch))
+        );
+        send!(
+            Slider,
+            self.forms.slider,
+            SliderAction::Hover(on(Slot::Slider))
+        );
         send!(
             RangeSlider,
-            self.range_slider,
+            self.forms.range_slider,
             RangeSliderAction::Hover(on(Slot::RangeSlider))
         );
         send!(
             NumberField,
-            self.number_field,
+            self.forms.number_field,
             NumberFieldAction::Hover(on(Slot::NumberField))
         );
-        send!(Search, self.search, SearchAction::Hover(on(Slot::Search)));
-        send!(Picker, self.picker, PickerAction::Hover(on(Slot::Picker)));
+        send!(
+            Search,
+            self.forms.search,
+            SearchAction::Hover(on(Slot::Search))
+        );
+        send!(
+            Picker,
+            self.overlays.picker,
+            PickerAction::Hover(on(Slot::Picker))
+        );
         send!(
             Combobox,
-            self.combobox,
+            self.overlays.combobox,
             ComboboxAction::Hover(on(Slot::Combobox))
         );
     }
@@ -2389,15 +2543,19 @@ impl GalleryApp {
             }
             Slot::TextArea => send!(TextField, self.text_area, TextFieldAction::Focus(on)),
             Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Focus(on)),
-            Slot::Search => send!(Search, self.search, SearchAction::Focus(on)),
+            Slot::Search => send!(Search, self.forms.search, SearchAction::Focus(on)),
             Slot::NumberField => {
-                send!(NumberField, self.number_field, NumberFieldAction::Focus(on));
+                send!(
+                    NumberField,
+                    self.forms.number_field,
+                    NumberFieldAction::Focus(on)
+                );
             }
-            Slot::Combobox => send!(Combobox, self.combobox, ComboboxAction::Focus(on)),
+            Slot::Combobox => send!(Combobox, self.overlays.combobox, ComboboxAction::Focus(on)),
             Slot::ColorField => {
                 send!(
                     ColorField,
-                    self.color_field,
+                    self.colors.color_field,
                     ColorFieldAction::SetFocused(on)
                 );
             }
@@ -2424,10 +2582,10 @@ impl GalleryApp {
         match slot {
             Slot::TextField => Some(&self.text_field.input),
             Slot::TextArea => Some(&self.text_area.input),
-            Slot::Search => Some(&self.search.input),
-            Slot::Combobox => Some(&self.combobox.input),
-            Slot::NumberField => Some(&self.number_field.input),
-            Slot::ColorField => Some(&self.color_field.input),
+            Slot::Search => Some(&self.forms.search.input),
+            Slot::Combobox => Some(&self.overlays.combobox.input),
+            Slot::NumberField => Some(&self.forms.number_field.input),
+            Slot::ColorField => Some(&self.colors.color_field.input),
             _ => None,
         }
     }
@@ -2436,19 +2594,23 @@ impl GalleryApp {
         match slot {
             Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Input(action)),
             Slot::TextArea => send!(TextField, self.text_area, TextFieldAction::Input(action)),
-            Slot::Search => send!(Search, self.search, SearchAction::Input(action)),
-            Slot::Combobox => send!(Combobox, self.combobox, ComboboxAction::Input(action)),
+            Slot::Search => send!(Search, self.forms.search, SearchAction::Input(action)),
+            Slot::Combobox => send!(
+                Combobox,
+                self.overlays.combobox,
+                ComboboxAction::Input(action)
+            ),
             Slot::NumberField => {
                 send!(
                     NumberField,
-                    self.number_field,
+                    self.forms.number_field,
                     NumberFieldAction::Input(action)
                 );
             }
             Slot::ColorField => {
                 send!(
                     ColorField,
-                    self.color_field,
+                    self.colors.color_field,
                     ColorFieldAction::Input(action)
                 );
             }
@@ -2470,22 +2632,28 @@ impl GalleryApp {
                 TextFieldState::text_node(),
                 self.text_area.caret_node_in(&self.area_lines),
             )),
-            Slot::Search => Some((SearchState::text_node(), self.search.caret_node())),
-            Slot::Combobox => Some((ComboboxState::text_node(), self.combobox.caret_node())),
+            Slot::Search => Some((SearchState::text_node(), self.forms.search.caret_node())),
+            Slot::Combobox => Some((
+                ComboboxState::text_node(),
+                self.overlays.combobox.caret_node(),
+            )),
             Slot::NumberField => Some((
                 NumberFieldState::text_node(),
-                self.number_field.caret_node(),
+                self.forms.number_field.caret_node(),
             )),
-            Slot::ColorField => Some((self.color_field.text_node(), self.color_field.caret_node())),
+            Slot::ColorField => Some((
+                self.colors.color_field.text_node(),
+                self.colors.color_field.caret_node(),
+            )),
             _ => None,
         }
     }
 
     const fn text_size(&self, slot: Slot) -> Size {
         match slot {
-            Slot::Search => self.search.size,
-            Slot::Combobox => self.combobox.size,
-            Slot::NumberField => self.number_field.size,
+            Slot::Search => self.forms.search.size,
+            Slot::Combobox => self.overlays.combobox.size,
+            Slot::NumberField => self.forms.number_field.size,
             Slot::ColorField => Size::M,
             _ => self.text_field.size,
         }
@@ -2695,7 +2863,7 @@ impl GalleryApp {
         let t = now.duration_since(self.started).as_secs_f32();
         send!(
             LevelMeter,
-            self.level_meter,
+            self.basics.level_meter,
             LevelMeterAction::Update {
                 levels: vec![
                     swing(-30.0, 24.0, 0.5, 0.0, t),
@@ -2866,41 +3034,57 @@ impl GalleryApp {
 
     fn hold(&mut self, slot: Slot, on: bool) {
         match slot {
-            Slot::Button => send!(Button, self.button, ButtonAction::SetActive(on)),
+            Slot::Button => send!(Button, self.basics.button, ButtonAction::SetActive(on)),
             Slot::ActionButton => {
                 send!(
                     ActionButton,
-                    self.action_button,
+                    self.basics.action_button,
                     ActionButtonAction::SetActive(on)
                 );
             }
-            Slot::Link => send!(Link, self.link, LinkAction::SetActive(on)),
-            Slot::Slider => send!(Slider, self.slider, SliderAction::Focus(on)),
+            Slot::Link => send!(Link, self.basics.link, LinkAction::SetActive(on)),
+            Slot::Slider => send!(Slider, self.forms.slider, SliderAction::Focus(on)),
             Slot::RangeSlider => {
-                send!(RangeSlider, self.range_slider, RangeSliderAction::Focus(on));
+                send!(
+                    RangeSlider,
+                    self.forms.range_slider,
+                    RangeSliderAction::Focus(on)
+                );
                 if !on {
-                    send!(RangeSlider, self.range_slider, RangeSliderAction::Release);
+                    send!(
+                        RangeSlider,
+                        self.forms.range_slider,
+                        RangeSliderAction::Release
+                    );
                 }
             }
             Slot::ColorArea => {
-                send!(ColorArea, self.color_area, ColorAreaAction::SetFocused(on));
+                send!(
+                    ColorArea,
+                    self.colors.color_area,
+                    ColorAreaAction::SetFocused(on)
+                );
             }
             Slot::ColorSlider => {
                 send!(
                     ColorSlider,
-                    self.color_slider,
+                    self.colors.color_slider,
                     ColorSliderAction::SetFocused(on)
                 );
             }
             Slot::ColorWheel => {
                 send!(
                     ColorWheel,
-                    self.color_wheel,
+                    self.colors.color_wheel,
                     ColorWheelAction::SetFocused(on)
                 );
             }
             Slot::SplitView => {
-                send!(SplitView, self.split_view, SplitViewAction::SetFocused(on));
+                send!(
+                    SplitView,
+                    self.layouts.split_view,
+                    SplitViewAction::SetFocused(on)
+                );
             }
             _ => {}
         }
@@ -2926,9 +3110,12 @@ impl GalleryApp {
         let (hot, item) = (self.hot, self.hot_item);
         let at = |slot: Slot| if hot == Some(slot) { item } else { None };
         for (slot, group) in [
-            (Slot::ActionGroup, &mut self.action_group),
-            (Slot::ToggleButtonGroup, &mut self.toggle_group),
-            (Slot::ActionButtonGroup, &mut self.action_button_group),
+            (Slot::ActionGroup, &mut self.groups.action_group),
+            (Slot::ToggleButtonGroup, &mut self.groups.toggle_group),
+            (
+                Slot::ActionButtonGroup,
+                &mut self.groups.action_button_group,
+            ),
         ] {
             let on = at(slot);
             for index in 0..group.items.len() {
@@ -2941,27 +3128,27 @@ impl GalleryApp {
             }
         }
         let on = at(Slot::ButtonGroup);
-        for index in 0..self.button_group.items.len() {
+        for index in 0..self.groups.button_group.items.len() {
             let action = ButtonAction::SetHovered(on == Some(index));
             send!(
                 ButtonGroup,
-                self.button_group,
+                self.groups.button_group,
                 ButtonGroupAction::Item { index, action }
             );
         }
         let close = CloseButtonAction::SetHovered(at(Slot::ActionBar) == Some(0));
         send!(
             ActionBar,
-            self.action_bar,
+            self.groups.action_bar,
             ActionBarAction::CloseButton(close)
         );
     }
 
     const fn group_mut(&mut self, slot: Slot) -> Option<&mut ActionGroupState> {
         match slot {
-            Slot::ActionGroup => Some(&mut self.action_group),
-            Slot::ToggleButtonGroup => Some(&mut self.toggle_group),
-            Slot::ActionButtonGroup => Some(&mut self.action_button_group),
+            Slot::ActionGroup => Some(&mut self.groups.action_group),
+            Slot::ToggleButtonGroup => Some(&mut self.groups.toggle_group),
+            Slot::ActionButtonGroup => Some(&mut self.groups.action_button_group),
             _ => None,
         }
     }
@@ -3111,8 +3298,8 @@ impl GalleryApp {
             Slot::TextField | Slot::ColorField => self.place_caret(hit, x, self.shift),
             Slot::TextArea => self.place_caret_area(hit, [x, y], self.shift),
             Slot::Search => {
-                if side && !self.search.input.text.is_empty() {
-                    send!(Search, self.search, SearchAction::Clear);
+                if side && !self.forms.search.input.text.is_empty() {
+                    send!(Search, self.forms.search, SearchAction::Clear);
                 } else {
                     self.place_caret(hit, x, self.shift);
                 }
@@ -3124,14 +3311,14 @@ impl GalleryApp {
                     } else {
                         NumberFieldAction::StepDown
                     };
-                    send!(NumberField, self.number_field, action);
+                    send!(NumberField, self.forms.number_field, action);
                 } else {
                     self.place_caret(hit, x, self.shift);
                 }
             }
             Slot::Combobox => {
                 if side {
-                    send!(Combobox, self.combobox, ComboboxAction::ToggleOpen);
+                    send!(Combobox, self.overlays.combobox, ComboboxAction::ToggleOpen);
                 } else {
                     self.place_caret(hit, x, self.shift);
                 }
@@ -3142,55 +3329,59 @@ impl GalleryApp {
 
     fn activate(&mut self, hit: Hit) {
         match hit.slot {
-            Slot::Checkbox => send!(Checkbox, self.checkbox, CheckboxAction::Toggle),
-            Slot::Radio => send!(Radio, self.radio, RadioAction::Select),
-            Slot::Switch => send!(Switch, self.switch, SwitchAction::Toggle),
-            Slot::Overlay => send!(Overlay, self.overlay, OverlayAction::Toggle),
-            Slot::Popover => send!(Popover, self.popover, PopoverAction::Toggle),
-            Slot::Tooltip => send!(Tooltip, self.tooltip, TooltipAction::Toggle),
+            Slot::Checkbox => send!(Checkbox, self.forms.checkbox, CheckboxAction::Toggle),
+            Slot::Radio => send!(Radio, self.forms.radio, RadioAction::Select),
+            Slot::Switch => send!(Switch, self.forms.switch, SwitchAction::Toggle),
+            Slot::Overlay => send!(Overlay, self.overlays.overlay, OverlayAction::Toggle),
+            Slot::Popover => send!(Popover, self.overlays.popover, PopoverAction::Toggle),
+            Slot::Tooltip => send!(Tooltip, self.overlays.tooltip, TooltipAction::Toggle),
             Slot::Dialog => {
-                let action = if self.dialog.open {
+                let action = if self.overlays.dialog.open {
                     DialogAction::Dismiss
                 } else {
                     DialogAction::Open
                 };
-                send!(Dialog, self.dialog, action);
+                send!(Dialog, self.overlays.dialog, action);
             }
             Slot::Toast => {
-                let action = if self.toast.open {
+                let action = if self.overlays.toast.open {
                     ToastAction::Close
                 } else {
                     ToastAction::Open
                 };
-                send!(Toast, self.toast, action);
+                send!(Toast, self.overlays.toast, action);
             }
             Slot::Tray => {
-                let action = if self.tray.open {
+                let action = if self.overlays.tray.open {
                     TrayAction::Close
                 } else {
                     TrayAction::Open
                 };
-                send!(Tray, self.tray, action);
+                send!(Tray, self.overlays.tray, action);
             }
             Slot::Picker => {
-                let current = PICKER_OPTIONS
-                    .iter()
-                    .position(|option| self.picker.selected_value.as_deref() == Some(*option));
+                let current = PICKER_OPTIONS.iter().position(|option| {
+                    self.overlays.picker.selected_value.as_deref() == Some(*option)
+                });
                 let next = current.map_or(0, |i| (i + 1) % PICKER_OPTIONS.len());
                 if let Some(option) = PICKER_OPTIONS.get(next) {
                     send!(
                         Picker,
-                        self.picker,
+                        self.overlays.picker,
                         PickerAction::Select((*option).to_owned())
                     );
                 }
             }
             Slot::CloseButton => {
                 self.clicks.close += 1;
-                send!(CloseButton, self.close_button, CloseButtonAction::Click);
+                send!(
+                    CloseButton,
+                    self.groups.close_button,
+                    CloseButtonAction::Click
+                );
             }
-            Slot::Card => send!(Card, self.card, CardAction::ToggleSelected),
-            Slot::Swatch => send!(Swatch, self.swatch, SwatchAction::ToggleSelected),
+            Slot::Card => send!(Card, self.layouts.card, CardAction::ToggleSelected),
+            Slot::Swatch => send!(Swatch, self.colors.swatch, SwatchAction::ToggleSelected),
             Slot::Menu
             | Slot::Accordion
             | Slot::Breadcrumbs
@@ -3210,19 +3401,52 @@ impl GalleryApp {
         }
     }
 
+    /// 選択グループ (`slot`) の `ordinal` 番目を、Shift の状態を添えて選ぶ。
+    fn select_in_group(&mut self, slot: Slot, ordinal: usize) {
+        let action = ActionGroupAction::Select {
+            index: ordinal,
+            modifiers: Modifiers {
+                shift: self.shift,
+                ..Modifiers::default()
+            },
+        };
+        match slot {
+            Slot::ActionGroup => send!(ActionGroup, self.groups.action_group, action),
+            Slot::ToggleButtonGroup => send!(ActionGroup, self.groups.toggle_group, action),
+            _ => send!(ActionGroup, self.groups.action_button_group, action),
+        }
+    }
+
+    /// `ordinal` 番目の色見本を選ぶ。選択済みなら解除する。
+    fn toggle_swatch(&mut self, ordinal: usize) {
+        let group = &mut self.colors.swatch_group;
+        let action = match group.items.get(ordinal).map(|item| item.value.clone()) {
+            Some(value) if group.selected.as_ref() == Some(&value) => {
+                SwatchGroupAction::ClearSelection
+            }
+            Some(value) => SwatchGroupAction::Select(value),
+            None => return,
+        };
+        send!(SwatchGroup, *group, action);
+    }
+
     fn activate_item(&mut self, hit: Hit) {
         if hit.slot == Slot::ActionBar && hit.item.is_none() {
-            send!(ActionBar, self.action_bar, ActionBarAction::Open);
+            send!(ActionBar, self.groups.action_bar, ActionBarAction::Open);
             return;
         }
         let Some(ordinal) = hit.item else {
             return;
         };
         match hit.slot {
-            Slot::Menu => send!(Menu, self.menu, MenuAction::Select(ordinal)),
+            Slot::Menu => send!(Menu, self.overlays.menu, MenuAction::Select(ordinal)),
             Slot::Accordion => {
                 if let Some(item) = self.accordion_item(ordinal) {
-                    send!(Accordion, self.accordion, AccordionAction::Toggle(item));
+                    send!(
+                        Accordion,
+                        self.layouts.accordion,
+                        AccordionAction::Toggle(item)
+                    );
                 }
             }
             Slot::Breadcrumbs => {
@@ -3230,49 +3454,43 @@ impl GalleryApp {
                 if ordinal == item * 2 {
                     send!(
                         Breadcrumbs,
-                        self.breadcrumbs,
+                        self.layouts.breadcrumbs,
                         BreadcrumbsAction::Select(item)
                     );
                 }
             }
-            Slot::Sidenav => send!(Sidenav, self.sidenav, SidenavAction::Select(ordinal)),
+            Slot::Sidenav => send!(
+                Sidenav,
+                self.layouts.sidenav,
+                SidenavAction::Select(ordinal)
+            ),
             Slot::Table => {
-                if ordinal < self.table.row_count {
-                    let action = if self.table.selection.contains(&ordinal) {
+                if ordinal < self.layouts.table.row_count {
+                    let action = if self.layouts.table.selection.contains(&ordinal) {
                         TableAction::DeselectRow(ordinal)
                     } else {
                         TableAction::SelectRow(ordinal)
                     };
-                    send!(Table, self.table, action);
+                    send!(Table, self.layouts.table, action);
                 }
             }
             Slot::Tabs => {
                 if self
+                    .layouts
                     .tabs
                     .items
                     .get(ordinal)
                     .is_some_and(|tab| !tab.disabled)
                 {
-                    send!(Tabs, self.tabs, TabsAction::SelectTab(ordinal));
+                    send!(Tabs, self.layouts.tabs, TabsAction::SelectTab(ordinal));
                 }
             }
-            Slot::TopNav => send!(TopNav, self.top_nav, TopNavAction::Select(ordinal)),
+            Slot::TopNav => send!(TopNav, self.layouts.top_nav, TopNavAction::Select(ordinal)),
             Slot::ActionGroup | Slot::ToggleButtonGroup | Slot::ActionButtonGroup => {
-                let action = ActionGroupAction::Select {
-                    index: ordinal,
-                    modifiers: Modifiers {
-                        shift: self.shift,
-                        ..Modifiers::default()
-                    },
-                };
-                match hit.slot {
-                    Slot::ActionGroup => send!(ActionGroup, self.action_group, action),
-                    Slot::ToggleButtonGroup => send!(ActionGroup, self.toggle_group, action),
-                    _ => send!(ActionGroup, self.action_button_group, action),
-                }
+                self.select_in_group(hit.slot, ordinal);
             }
             Slot::ButtonGroup => {
-                if ordinal < self.button_group.items.len() {
+                if ordinal < self.groups.button_group.items.len() {
                     self.button_group_clicked = Some(ordinal);
                 }
             }
@@ -3280,34 +3498,11 @@ impl GalleryApp {
                 self.clicks.close += 1;
                 send!(
                     ActionBar,
-                    self.action_bar,
+                    self.groups.action_bar,
                     ActionBarAction::CloseButton(CloseButtonAction::Click)
                 );
             }
-            Slot::SwatchGroup => {
-                let value = self
-                    .swatch_group
-                    .items
-                    .get(ordinal)
-                    .map(|item| item.value.clone());
-                match value {
-                    Some(value) if self.swatch_group.selected.as_ref() == Some(&value) => {
-                        send!(
-                            SwatchGroup,
-                            self.swatch_group,
-                            SwatchGroupAction::ClearSelection
-                        );
-                    }
-                    Some(value) => {
-                        send!(
-                            SwatchGroup,
-                            self.swatch_group,
-                            SwatchGroupAction::Select(value)
-                        );
-                    }
-                    None => {}
-                }
-            }
+            Slot::SwatchGroup => self.toggle_swatch(ordinal),
             _ => {}
         }
     }
@@ -3315,11 +3510,11 @@ impl GalleryApp {
     /// 子の並びは、項目ごとに見出し、開いていれば内容、区切り線の順。
     fn accordion_item(&self, ordinal: usize) -> Option<usize> {
         let mut at = 0;
-        for item in 0..self.accordion.items.len() {
+        for item in 0..self.layouts.accordion.items.len() {
             if at == ordinal {
                 return Some(item);
             }
-            at += if self.accordion.open_indexes.contains(&item) {
+            at += if self.layouts.accordion.open_indexes.contains(&item) {
                 3
             } else {
                 2
@@ -3334,22 +3529,22 @@ impl GalleryApp {
         };
         match hit.slot {
             Slot::ProgressBar => {
-                let (min, max) = (self.progress_bar.min, self.progress_bar.max);
+                let (min, max) = (self.basics.progress_bar.min, self.basics.progress_bar.max);
                 let value = fraction(x, r.x, r.width).mul_add(max - min, min);
                 send!(
                     ProgressBar,
-                    self.progress_bar,
+                    self.basics.progress_bar,
                     ProgressBarAction::SetValue(Some(value))
                 );
             }
             Slot::ProgressCircle => send!(
                 ProgressCircle,
-                self.progress_circle,
+                self.basics.progress_circle,
                 ProgressCircleAction::SetValue(Some(turn_at(&r, x, y)))
             ),
             Slot::Meter => send!(
                 Meter,
-                self.meter,
+                self.basics.meter,
                 MeterAction::SetProgress(fraction(x, r.x, r.width) * 100.0)
             ),
             Slot::TextArea => self.place_caret_area(hit, [x, y], true),
@@ -3363,38 +3558,38 @@ impl GalleryApp {
             Slot::Scroll => self.drag_scroll(hit, [x, y]),
             Slot::ColorArea => send!(
                 ColorArea,
-                self.color_area,
+                self.colors.color_area,
                 ColorAreaAction::SetCoordinates(
                     fraction(x, r.x, r.width),
                     1.0 - fraction(y, r.y, r.height)
                 )
             ),
             Slot::ColorSlider => {
-                let value = if self.color_slider.vertical {
+                let value = if self.colors.color_slider.vertical {
                     fraction(y, r.y, r.height)
                 } else {
                     fraction(x, r.x, r.width)
                 };
                 send!(
                     ColorSlider,
-                    self.color_slider,
+                    self.colors.color_slider,
                     ColorSliderAction::SetValue(value)
                 );
             }
             Slot::ColorWheel => send!(
                 ColorWheel,
-                self.color_wheel,
+                self.colors.color_wheel,
                 ColorWheelAction::SetHue(turn_at(&r, x, y) * 360.0)
             ),
             Slot::SplitView => {
-                let position = if self.split_view.horizontal {
+                let position = if self.layouts.split_view.horizontal {
                     fraction(y, r.y, r.height)
                 } else {
                     fraction(x, r.x, r.width)
                 };
                 send!(
                     SplitView,
-                    self.split_view,
+                    self.layouts.split_view,
                     SplitViewAction::SetPosition(position)
                 );
             }
@@ -3407,14 +3602,18 @@ impl GalleryApp {
         let Some(track) = self.rect_of(Slot::Slider, Some(1)) else {
             return;
         };
-        let (min, max, step) = (self.slider.min, self.slider.max, self.slider.step);
+        let (min, max, step) = (
+            self.forms.slider.min,
+            self.forms.slider.max,
+            self.forms.slider.step,
+        );
         let raw = f64::from(fraction(x, track.x, track.width)).mul_add(max - min, min);
         let value = if step > 0.0 {
             ((raw - min) / step).round().mul_add(step, min)
         } else {
             raw
         };
-        send!(Slider, self.slider, SliderAction::SetValue(value));
+        send!(Slider, self.forms.slider, SliderAction::SetValue(value));
     }
 
     /// 範囲スライダーの子の 2 番目 (序数 1) が軌道。押下位置に近いつまみを選び、解放まで固定する。
@@ -3422,18 +3621,18 @@ impl GalleryApp {
         let Some(track) = self.rect_of(Slot::RangeSlider, Some(1)) else {
             return;
         };
-        let state = &self.range_slider;
+        let state = &self.forms.range_slider;
         let ratio = state.ratio_at(fraction(x, track.x, track.width), self.scale);
         let handle = state.active.unwrap_or_else(|| state.handle_near(ratio));
         let value = state.value_at(ratio);
         send!(
             RangeSlider,
-            self.range_slider,
+            self.forms.range_slider,
             RangeSliderAction::Press(handle)
         );
         send!(
             RangeSlider,
-            self.range_slider,
+            self.forms.range_slider,
             RangeSliderAction::set(handle, value)
         );
     }
@@ -3452,19 +3651,23 @@ impl GalleryApp {
         }
         match hit.slot {
             Slot::Button => {
-                send!(Button, self.button, ButtonAction::Click);
+                send!(Button, self.basics.button, ButtonAction::Click);
                 self.clicks.button += 1;
             }
             Slot::ActionButton => {
                 send!(
                     ActionButton,
-                    self.action_button,
+                    self.basics.action_button,
                     ActionButtonAction::ToggleSelected
                 );
-                send!(ActionButton, self.action_button, ActionButtonAction::Click);
+                send!(
+                    ActionButton,
+                    self.basics.action_button,
+                    ActionButtonAction::Click
+                );
             }
             Slot::Link => {
-                send!(Link, self.link, LinkAction::Click);
+                send!(Link, self.basics.link, LinkAction::Click);
                 self.clicks.link += 1;
             }
             _ => {}

@@ -1,0 +1,98 @@
+[meta]
+component = "AlertDialog"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/alert-dialog"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "*"
+property = "minimum-width"
+token = "alert-dialog-minimum-width"
+value = "288px"
+
+[[dimensions]]
+size = "*"
+property = "maximum-width"
+token = "alert-dialog-maximum-width"
+value = "480px"
+
+[[dimensions]]
+size = "*"
+property = "title-size"
+token = "alert-dialog-title-font-size"
+value_desktop = "22px"
+value_mobile = "24px"
+
+[[dimensions]]
+size = "*"
+property = "description-size"
+token = "alert-dialog-description-font-size"
+value_desktop = "16px"
+value_mobile = "17px"
+
+[[colors]]
+property = "negative-background-color"
+token = "negative-background-color-default"
+
+[[behaviors]]
+name = "default_open"
+sequence = []
+expected = ["open=true"]
+
+[[behaviors]]
+name = "confirm_closes"
+sequence = ["Confirm"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "reopen"
+sequence = ["Confirm", "Open"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "secondary_with_label_closes"
+initial = { secondary = "true" }
+sequence = ["Secondary"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "secondary_without_label_ignored"
+sequence = ["Secondary"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "cancel_with_label_closes"
+initial = { cancel = "true" }
+sequence = ["Cancel"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "cancel_without_label_ignored"
+sequence = ["Cancel"]
+expected = ["open=true"]
+
+[[appearance]]
+name = "alert_dialog_confirmation"
+min_nodes = 8
+texts = ["Discard changes?", "Unsaved changes will be lost.", "Discard", "Cancel"]
+max_diff = 0.001
+
+[[appearance]]
+name = "alert_dialog_destructive"
+variant = "destructive"
+min_nodes = 8
+texts = ["Discard changes?", "Discard", "Cancel"]
+max_diff = 0.001
+
+[[appearance]]
+name = "alert_dialog_warning"
+variant = "warning"
+min_nodes = 9
+texts = ["Discard changes?", "Discard", "Cancel"]
+max_diff = 0.001
+
+[accessibility]
+role = "AlertDialog"
+focusable = false

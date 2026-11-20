@@ -1,0 +1,192 @@
+//! 入力欄の中のボタン。`InfieldButton` (任意のアイコン)、`ClearButton` (消去)、`PickerButton` (展開) を
+//! `InfieldButtonKind` で表す。
+//!
+//! 寸法: 一辺は `component-height-{75,100,200,300}`、欄の縁からの余白は `in-field-button-edge-to-fill-*`、
+//! アイコンは `workflow-icon-size-*`。色は `CloseButton` と同じ `neutral-content-color-*` の状態表を使う。
+//! `Search`, `NumberField`, `Picker`, `Combobox` の内部描画の置換は行っていない。
+
+use accesskit::Role;
+use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
+use contixion_tokens::{Scale, Theme};
+
+use crate::common::{Size, token_length};
+use crate::view::{self, View};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InfieldButtonKind {
+    /// 入力の消去。
+    Clear,
+    /// 選択肢の展開。
+    Picker,
+    /// 任意のアイコン。
+    Icon(IconName),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InfieldButtonState {
+    pub kind: InfieldButtonKind,
+    pub size: Size,
+    pub quiet: bool,
+    pub disabled: bool,
+    pub hovered: bool,
+    pub focused: bool,
+    pub active: bool,
+}
+
+impl InfieldButtonState {
+    #[must_use]
+    pub const fn new(kind: InfieldButtonKind) -> Self {
+        Self {
+            kind,
+            size: Size::M,
+            quiet: false,
+            disabled: false,
+            hovered: false,
+            focused: false,
+            active: false,
+        }
+    }
+
+    #[must_use]
+    pub const fn clear() -> Self {
+        Self::new(InfieldButtonKind::Clear)
+    }
+
+    #[must_use]
+    pub const fn picker() -> Self {
+        Self::new(InfieldButtonKind::Picker)
+    }
+
+    #[must_use]
+    pub const fn icon(&self) -> IconName {
+        match self.kind {
+            InfieldButtonKind::Clear => IconName::Close,
+            InfieldButtonKind::Picker => IconName::ChevronDown,
+            InfieldButtonKind::Icon(name) => name,
+        }
+    }
+
+    /// ボタンの一辺。
+    #[must_use]
+    pub fn side(&self, scale: Scale) -> f32 {
+        let (name, fallback) = match self.size {
+            Size::S => ("component-height-75", 24.0),
+            Size::M => ("component-height-100", 32.0),
+            Size::L => ("component-height-200", 40.0),
+            Size::XL => ("component-height-300", 48.0),
+        };
+        token_length(name, scale, fallback)
+    }
+
+    /// 欄の縁からボタンまでの余白。
+    #[must_use]
+    pub fn inset(&self, scale: Scale) -> f32 {
+        let (name, fallback) = match self.size {
+            Size::S => ("in-field-button-edge-to-fill-small", 4.0),
+            Size::M => ("in-field-button-edge-to-fill-medium", 6.0),
+            Size::L => ("in-field-button-edge-to-fill-large", 8.0),
+            Size::XL => ("in-field-button-edge-to-fill-extra-large", 8.0),
+        };
+        token_length(name, scale, fallback)
+    }
+
+    #[must_use]
+    pub fn icon_size(&self, scale: Scale) -> f32 {
+        let (name, fallback) = match self.size {
+            Size::S => ("workflow-icon-size-75", 16.0),
+            Size::M => ("workflow-icon-size-100", 20.0),
+            Size::L => ("workflow-icon-size-200", 22.0),
+            Size::XL => ("workflow-icon-size-300", 26.0),
+        };
+        token_length(name, scale, fallback)
+    }
+
+    #[must_use]
+    pub fn icon_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        let name = if self.disabled {
+            "disabled-content-color"
+        } else if self.active {
+            "neutral-content-color-down"
+        } else if self.focused {
+            "neutral-content-color-key-focus"
+        } else if self.hovered {
+            "neutral-content-color-hover"
+        } else {
+            "neutral-content-color-default"
+        };
+        view::token_color(name, theme, scale)
+    }
+
+    /// 背景。静かな型と、無効、操作のないときは透明。押下は `gray-300`、ホバーは `gray-200`。
+    #[must_use]
+    pub fn background(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        if self.disabled || self.quiet {
+            view::CLEAR
+        } else if self.active {
+            view::gray(300, theme, scale)
+        } else if self.hovered {
+            view::gray(200, theme, scale)
+        } else {
+            view::CLEAR
+        }
+    }
+
+    #[must_use]
+    pub const fn role(&self) -> Role {
+        Role::Button
+    }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let side = self.side(scale);
+        View::row()
+            .size(side, side)
+            .radius(token_length("corner-radius-100", scale, 4.0))
+            .align_center()
+            .justify_center()
+            .fill(self.background(theme, scale))
+            .with(View::icon(
+                self.icon(),
+                self.icon_size(scale),
+                self.icon_color(theme, scale),
+            ))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InfieldButtonAction {
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
+    SetDisabled(bool),
+    Click,
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct InfieldButton;
+
+impl Reducer for InfieldButton {
+    type State = InfieldButtonState;
+    type Action = InfieldButtonAction;
+
+    fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        if let InfieldButtonAction::SetDisabled(disabled) = action {
+            state.disabled = disabled;
+            if disabled {
+                (state.hovered, state.focused, state.active) = (false, false, false);
+            }
+            return Effect::none();
+        }
+        if state.disabled {
+            return Effect::none();
+        }
+        match action {
+            InfieldButtonAction::SetHovered(hovered) => state.hovered = hovered,
+            InfieldButtonAction::SetFocused(focused) => state.focused = focused,
+            InfieldButtonAction::SetActive(active) => state.active = active,
+            InfieldButtonAction::Click | InfieldButtonAction::SetDisabled(_) => {}
+        }
+        Effect::none()
+    }
+}

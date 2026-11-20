@@ -243,9 +243,29 @@
 | 完了条件 | 外部ファイルのドロップと、一覧内の項目の並び替えが動作する。5 項目の表駆動テストが全行合格 |
 | 対象外 | ファイルダイアログ、OS 通知 (M9)。 |
 
-### M9 後続 (着手条件を満たした時点で実施)
+### M9 後続
 
-着手条件: NeoUtl のタイムライン画面の仕様に参照が 1 件記録されたとき (原則 7)。
+着手条件: NeoUtl のタイムライン画面の仕様に参照が 1 件記録されたとき (原則 7)。依頼により 2026-11-20 に第 1 弾へ着手した。
+
+第 1 弾 (実装済み、未検証)。確定した事項:
+- 対象: `AlertBanner`, `AlertDialog`, `Underlay`, `Modal`, `ContextualHelp`, `FieldGroup`, `Tags`, `InfieldButton` / `ClearButton` / `PickerButton` (`InfieldButtonKind` で区別する)。仕様表 10 件を `spec/` に置き、`m9_components_conformance` と `tests/m9.rs` が検証する。
+- `AlertBanner`, `Underlay`, `Modal`, `ContextualHelp` は SWC に従い既定で閉じる。`AlertDialog` は開く。`open` は非公開で `is_open()` が返す。
+- `AlertDialog`: `Secondary` と `Cancel` はラベルがあるときだけ閉じる。確認ボタンは `Destructive` と `Error` で否定色。
+- `Modal`: `content_rect` が配置の純関数。`Fullscreen` の余白 20 px は tokens にない (D7)。`FullscreenTakeover` は覆いを描かない。
+- `FieldGroup`: 欄の間隔 (横 16 px、縦 4 px) は tokens になく、`field_group.rs` の定数で持つ (D7)。`source_css` は未確認。
+- `Tags`: 焦点は端で止まる。削除できない項目と無効のときは `Remove` を無視する。
+- `InfieldButton`: `Search`, `NumberField`, `Picker`, `Combobox` の内部描画は置換していない。
+- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`、gallery への配置、`CONFORMANCE.md` の再生成 (`generate_conformance_file` が書く)。
+
+第 2 弾以降 (未着手):
+- Coachmark (M4 の配置関数)
+- Calendar, DatePicker, DateRangePicker, TimeField (暦計算の依存を検査してから)
+- NotificationBadge, InlineAlert, SelectBoxGroup, Disclosure, TagGroup (S2)
+- CardView, TableView (M5)
+- ColorHandle, ColorLoupe (既存の色ウィジェットから描画を抽出)
+- Thumbnail, Asset, IllustratedMessage (Q4 の画像描画が前提)
+- Icons, Iconset (T-I8 の登録 API)
+- ファイルダイアログ、OS 通知 (`rfd` の `cargo deny` 検査後)
 
 | 項目 | 出典 | 前提 | 備考 |
 |---|---|---|---|

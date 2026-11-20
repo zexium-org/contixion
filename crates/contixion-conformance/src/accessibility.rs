@@ -14,6 +14,11 @@ use contixion_widgets::{
     TabsState, TextFieldState, ToastState, TooltipState, TopNavState, TrayState, TreeViewState,
 };
 
+use contixion_widgets::{
+    AlertBannerState, AlertDialogState, ContextualHelpState, FieldGroupState, InfieldButtonKind,
+    InfieldButtonState, ModalState, TagsState, UnderlayState,
+};
+
 use crate::schema::{AccessibilityFailure, Spec};
 
 /// アクセシビリティテストを実行する。
@@ -86,6 +91,16 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "ColorField" => ColorFieldState::new().role(),
         "Swatch" => SwatchState::new([0.0, 0.0, 0.0, 1.0]).role(),
         "SwatchGroup" => SwatchGroupState::new().role(),
+        "AlertBanner" => AlertBannerState::new("Test").role(),
+        "AlertDialog" => AlertDialogState::new("Title", "Description").role(),
+        "Underlay" => UnderlayState::new().role(),
+        "Modal" => ModalState::default().role(),
+        "ContextualHelp" => ContextualHelpState::new("Title", "Body").role(),
+        "FieldGroup" => FieldGroupState::new().role(),
+        "Tags" => TagsState::new().role(),
+        "ClearButton" => InfieldButtonState::clear().role(),
+        "PickerButton" => InfieldButtonState::picker().role(),
+        "InfieldButton" => InfieldButtonState::new(InfieldButtonKind::Icon(IconName::Add)).role(),
         _ => Role::Unknown,
     };
 

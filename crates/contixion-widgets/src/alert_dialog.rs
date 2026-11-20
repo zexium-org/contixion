@@ -1,0 +1,190 @@
+//! `AlertDialog` ウィジェット (SWC)。`Dialog` の拡張で、確認・警告・破壊的操作の応答を求める。
+//!
+//! 寸法: 幅は `alert-dialog-minimum-width` 以上 `alert-dialog-maximum-width` 以下、
+//! 見出しは `alert-dialog-title-font-size`、説明は `alert-dialog-description-font-size`。
+//! ボタンは確認、副操作、取り消しの順に並ぶ。確認ボタンは `Destructive` と `Error` で否定色になる。
+
+use accesskit::Role;
+use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
+use contixion_tokens::{Scale, Theme};
+
+use crate::button::{ButtonState, ButtonTreatment, ButtonVariant};
+use crate::common::token_length;
+use crate::view::{self, View};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AlertDialogVariant {
+    #[default]
+    Confirmation,
+    Information,
+    Warning,
+    Error,
+    Destructive,
+    Secondary,
+}
+
+impl AlertDialogVariant {
+    const fn icon(self) -> Option<IconName> {
+        match self {
+            Self::Warning => Some(IconName::AlertTriangle),
+            Self::Error => Some(IconName::AlertDiamond),
+            Self::Confirmation | Self::Information | Self::Destructive | Self::Secondary => None,
+        }
+    }
+
+    const fn confirm_variant(self) -> ButtonVariant {
+        match self {
+            Self::Error | Self::Destructive => ButtonVariant::Negative,
+            Self::Secondary => ButtonVariant::Secondary,
+            Self::Confirmation | Self::Information | Self::Warning => ButtonVariant::Accent,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlertDialogState {
+    pub headline: String,
+    pub description: String,
+    pub variant: AlertDialogVariant,
+    pub confirm_label: String,
+    pub secondary_label: Option<String>,
+    pub cancel_label: Option<String>,
+    open: bool,
+}
+
+impl AlertDialogState {
+    /// 開いた状態の確認ダイアログ。
+    #[must_use]
+    pub fn new(headline: impl Into<String>, description: impl Into<String>) -> Self {
+        Self {
+            headline: headline.into(),
+            description: description.into(),
+            variant: AlertDialogVariant::Confirmation,
+            confirm_label: String::from("OK"),
+            secondary_label: None,
+            cancel_label: None,
+            open: true,
+        }
+    }
+
+    #[must_use]
+    pub const fn with_variant(mut self, variant: AlertDialogVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    #[must_use]
+    pub fn with_confirm(mut self, label: impl Into<String>) -> Self {
+        self.confirm_label = label.into();
+        self
+    }
+
+    #[must_use]
+    pub fn with_secondary(mut self, label: impl Into<String>) -> Self {
+        self.secondary_label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_cancel(mut self, label: impl Into<String>) -> Self {
+        self.cancel_label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn is_open(&self) -> bool {
+        self.open
+    }
+
+    #[must_use]
+    pub const fn role(&self) -> Role {
+        Role::AlertDialog
+    }
+
+    fn button(label: &str, variant: ButtonVariant, treatment: ButtonTreatment) -> ButtonState {
+        let mut button = ButtonState::new(label);
+        button.variant = variant;
+        button.treatment = treatment;
+        button
+    }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        if !self.open {
+            return View::empty();
+        }
+        let color = view::content_color(theme, scale, false);
+        let title_size = token_length("alert-dialog-title-font-size", scale, 22.0);
+        let body_size = token_length("alert-dialog-description-font-size", scale, 16.0);
+        let head = View::row()
+            .gap(8.0)
+            .align_center()
+            .with_all(
+                self.variant
+                    .icon()
+                    .map(|name| View::icon(name, title_size, color)),
+            )
+            .with(View::text(self.headline.as_str(), title_size, 700.0, color));
+        let confirm = Self::button(
+            &self.confirm_label,
+            self.variant.confirm_variant(),
+            ButtonTreatment::Fill,
+        );
+        let outline = |label: &String| {
+            Self::button(label, ButtonVariant::Secondary, ButtonTreatment::Outline)
+                .view(theme, scale)
+        };
+        let buttons = View::row()
+            .gap(8.0)
+            .justify_end()
+            .with_all(self.cancel_label.as_ref().map(outline))
+            .with_all(self.secondary_label.as_ref().map(outline))
+            .with(confirm.view(theme, scale));
+        view::surface(theme, scale)
+            .min_width(token_length("alert-dialog-minimum-width", scale, 288.0))
+            .max_width(token_length("alert-dialog-maximum-width", scale, 480.0))
+            .pad_all(24.0)
+            .gap(16.0)
+            .stretch()
+            .radius(16.0)
+            .with(head)
+            .with(View::text(
+                self.description.as_str(),
+                body_size,
+                400.0,
+                color,
+            ))
+            .with(buttons)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AlertDialogAction {
+    Open,
+    /// 確認。閉じる。
+    Confirm,
+    /// 副操作。ラベルがあるときだけ閉じる。
+    Secondary,
+    /// 取り消し。ラベルがあるときだけ閉じる。
+    Cancel,
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct AlertDialog;
+
+impl Reducer for AlertDialog {
+    type State = AlertDialogState;
+    type Action = AlertDialogAction;
+
+    fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        match action {
+            AlertDialogAction::Open => state.open = true,
+            AlertDialogAction::Confirm => state.open = false,
+            AlertDialogAction::Secondary if state.secondary_label.is_some() => state.open = false,
+            AlertDialogAction::Cancel if state.cancel_label.is_some() => state.open = false,
+            AlertDialogAction::Secondary | AlertDialogAction::Cancel => {}
+        }
+        Effect::none()
+    }
+}

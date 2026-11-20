@@ -1,0 +1,87 @@
+[meta]
+component = "AlertBanner"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/alert-banner"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[dimensions]]
+size = "*"
+property = "minimum-height"
+token = "alert-banner-minimum-height"
+value_desktop = "56px"
+value_mobile = "64px"
+
+[[dimensions]]
+size = "*"
+property = "width"
+token = "alert-banner-width"
+value_desktop = "832px"
+value_mobile = "680px"
+
+[[dimensions]]
+size = "*"
+property = "top-to-text"
+token = "alert-banner-top-to-text"
+value_desktop = "18px"
+value_mobile = "21px"
+
+[[dimensions]]
+size = "*"
+property = "bottom-to-text"
+token = "alert-banner-bottom-to-text"
+value_desktop = "20px"
+value_mobile = "22px"
+
+[[colors]]
+property = "neutral-background-color"
+token = "neutral-background-color-default"
+
+[[colors]]
+property = "informative-background-color"
+token = "informative-background-color-default"
+
+[[colors]]
+property = "negative-background-color"
+token = "negative-background-color-default"
+
+[[behaviors]]
+name = "default_closed"
+sequence = []
+expected = ["open=false"]
+
+[[behaviors]]
+name = "open"
+sequence = ["Open"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "close_after_open"
+sequence = ["Open", "Close"]
+expected = ["open=false"]
+
+[[appearance]]
+name = "alert_banner_neutral"
+min_nodes = 2
+texts = ["Banner text"]
+max_diff = 0.001
+
+[[appearance]]
+name = "alert_banner_info"
+variant = "info"
+min_nodes = 3
+texts = ["Banner text"]
+max_diff = 0.001
+
+[[appearance]]
+name = "alert_banner_negative_dismissible"
+variant = "negative"
+treatment = "dismissible"
+min_nodes = 4
+texts = ["Banner text"]
+max_diff = 0.001
+
+[accessibility]
+role = "Alert"
+focusable = false

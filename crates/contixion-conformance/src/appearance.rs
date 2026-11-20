@@ -31,6 +31,12 @@ use contixion_widgets::{
     TreeViewAction, TreeViewState, View, view,
 };
 
+use contixion_widgets::{
+    AlertBannerState, AlertBannerVariant, AlertDialogState, AlertDialogVariant,
+    ContextualHelpState, ContextualHelpVariant, FieldGroupLayout, FieldGroupState,
+    InfieldButtonKind, InfieldButtonState, ModalKind, ModalState, TagsState, UnderlayState,
+};
+
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
 
 const VIEWPORT: [f32; 2] = [800.0, 600.0];
@@ -581,6 +587,102 @@ fn sample_action_bar(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
     v.view_with(theme, scale, actions.view(theme, scale))
 }
 
+fn sample_alert_banner(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
+    let variant = match app.variant.as_str() {
+        "info" => AlertBannerVariant::Info,
+        "negative" => AlertBannerVariant::Negative,
+        _ => AlertBannerVariant::Neutral,
+    };
+    AlertBannerState::new("Banner text")
+        .with_variant(variant)
+        .with_dismissible(app.treatment == "dismissible")
+        .with_open(true)
+        .view(theme, scale)
+}
+
+fn sample_alert_dialog(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
+    let variant = match app.variant.as_str() {
+        "destructive" => AlertDialogVariant::Destructive,
+        "warning" => AlertDialogVariant::Warning,
+        _ => AlertDialogVariant::Confirmation,
+    };
+    AlertDialogState::new("Discard changes?", "Unsaved changes will be lost.")
+        .with_variant(variant)
+        .with_confirm("Discard")
+        .with_cancel("Cancel")
+        .view(theme, scale)
+}
+
+/// 覆いの下に「Page」の文字を置く。覆い単体では根が描画対象にならないため、親を設ける。
+fn sample_underlay(theme: Theme, scale: Scale) -> View {
+    View::boxed().size(320.0, 200.0).with(label("Page")).with(
+        UnderlayState::new()
+            .with_open(true)
+            .view(theme, scale, [320.0, 200.0]),
+    )
+}
+
+/// `treatment` は `fullscreen`, `takeover`。それ以外は中央に置く。
+fn sample_modal(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
+    let kind = match app.treatment.as_str() {
+        "fullscreen" => ModalKind::Fullscreen,
+        "takeover" => ModalKind::FullscreenTakeover,
+        _ => ModalKind::Default,
+    };
+    let body = view::surface(theme, scale)
+        .pad_all(16.0)
+        .with(label("Modal content"));
+    ModalState::new(kind).with_open(true).view_with(
+        theme,
+        scale,
+        [480.0, 320.0],
+        [240.0, 120.0],
+        body,
+    )
+}
+
+/// `treatment = "open"` で面を開く。`variant = "info"` は情報のアイコン。
+fn sample_contextual_help(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
+    let variant = if app.variant == "info" {
+        ContextualHelpVariant::Info
+    } else {
+        ContextualHelpVariant::Help
+    };
+    ContextualHelpState::new("Permission required", "Ask an admin for access.")
+        .with_variant(variant)
+        .with_open(app.treatment == "open")
+        .view(theme, scale)
+}
+
+/// `treatment = "horizontal"` で横に並べる。
+fn sample_field_group(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
+    let layout = if app.treatment == "horizontal" {
+        FieldGroupLayout::Horizontal
+    } else {
+        FieldGroupLayout::Vertical
+    };
+    FieldGroupState::new()
+        .with_layout(layout)
+        .with_help_text("Choose one.")
+        .view_with(theme, scale, vec![label("Option A"), label("Option B")])
+}
+
+/// 削除できる 2 項目と、削除できない 1 項目。
+fn sample_tags(size: Size, theme: Theme, scale: Scale) -> View {
+    TagsState::new()
+        .with_size(size)
+        .with_item("Design", true)
+        .with_item("Motion", true)
+        .with_item("Audio", false)
+        .view(theme, scale)
+}
+
+fn sample_infield_button(kind: InfieldButtonKind, size: Size, theme: Theme, scale: Scale) -> View {
+    let mut v = InfieldButtonState::new(kind);
+    v.size = size;
+    v.view(theme, scale)
+}
+
 /// 仕様表の外観行に対応する標準内容。未登録のコンポーネントは `None`。
 fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
     let size = parse_size(&app.size);
@@ -644,6 +746,25 @@ fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
         "Tooltip" => sample_tooltip(theme, Scale::Desktop),
         "TopNav" => sample_top_nav(theme, Scale::Desktop),
         "Tray" => sample_tray(theme, Scale::Desktop),
+        "AlertBanner" => sample_alert_banner(app, theme, Scale::Desktop),
+        "AlertDialog" => sample_alert_dialog(app, theme, Scale::Desktop),
+        "Underlay" => sample_underlay(theme, Scale::Desktop),
+        "Modal" => sample_modal(app, theme, Scale::Desktop),
+        "ContextualHelp" => sample_contextual_help(app, theme, Scale::Desktop),
+        "FieldGroup" => sample_field_group(app, theme, Scale::Desktop),
+        "Tags" => sample_tags(size, theme, Scale::Desktop),
+        "ClearButton" => {
+            sample_infield_button(InfieldButtonKind::Clear, size, theme, Scale::Desktop)
+        }
+        "PickerButton" => {
+            sample_infield_button(InfieldButtonKind::Picker, size, theme, Scale::Desktop)
+        }
+        "InfieldButton" => sample_infield_button(
+            InfieldButtonKind::Icon(IconName::Add),
+            size,
+            theme,
+            Scale::Desktop,
+        ),
         _ => return None,
     };
     Some(view)

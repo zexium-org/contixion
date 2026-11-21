@@ -14,7 +14,7 @@
 | M1, M2, M3 | コード存在。実装記録なし (§20) | 未記録 |
 | M4〜M9 第 1 弾 | 実装済み (§20) | cargo test / clippy / fmt 未実施 |
 | M9 第 2 弾 | 11 ファイル作成済み・未接続 (§20.14) | 未実施 |
-| SD0〜SD5 (SDD 移行) | 未着手 (§22) | — |
+| SD0〜SD5 (SDD 移行) | SD0 完了。SD1〜SD5 未着手 (§22) | — |
 | P6 (NeoUtl 組み込み) | 未着手 | — |
 
 - 実装順: M0〜M9 が先、SD0〜SD5 が後。M 系を含む実装済み 70 行 (`spec/*.toml` 70 件) は `spec/` + SWC 出典。SDD 準拠への移行は全 70 行が対象。
@@ -264,7 +264,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 | Linux (fcitx5 + Mozc) 全項目合格 (2026-11-13)。Windows, macOS, Linux (ibus + Mozc) 未実施 (§18) |
 | P5 | W1 → W5 のウィジェット | 全 42 コンポーネントの 5 項目 (寸法・色・挙動・外観・アクセシビリティ) 表駆動テスト全行合格 | 実装完了。外観の画像差分 (≤ 0.1%) と SDD recipe の SVG との目視照合が未完了 (§19.3) |
 | M0〜M9 | ウィジェット拡張 | §20 の各記録 | M9 第 1 弾まで実装済み。M4〜M9 は未検証 |
-| SD0〜SD5 | SDD への移行 | §22.6 の各完了条件 | 未着手 |
+| SD0〜SD5 | SDD への移行 | §22.6 の各完了条件 | SD0 完了。SD1〜SD5 未着手 |
 | P6 | NeoUtl への組み込み (タイムライン 1 画面) | NeoUtl のタイムラインを contixion で描画 | 未着手 |
 
 - P1 と P3 は並行できる。P4 は P1, P2, P3 に依存する。
@@ -305,7 +305,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 3. フォント解決は fontique。
 4. グリフ描画はアトラス方式。GPU 輪郭方式は削除した。
 5. 正本は SDD。SWC と `@adobe/spectrum-tokens` を使用しない (§22)。
-6. SDD の Rust SDK/CLI の採用判定は SD0 で行い、本節へ記録する (D-S6)。
+6. SDD の Rust SDK/CLI: SDK (`design-data-core`) を依存にしない。CLI (`design-data` 0.61.0, linux-x64, sha256 固定) を CI 専用に使う (D-S6 代替案。SD0 判定, 根拠は `docs/SDD_SURVEY.md` §6)。
 
 ### 14.2 ウィジェット拡張 (確定。§20 で実装済み)
 
@@ -496,7 +496,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | 目的 | `Checkbox` の `−`、`FieldLabel` の `*` をアイコンにする。`CloseButton` 等が UI アイコンを使う |
 | 出典 | SDD `icons/` の `ui` セット (D-S8)。SD1 の取り込みに含める。SWC `icons-ui` と `tools/update-spectrum.sh` の `icons-ui` 拡張は行わない |
 | 置換 | `docs/ICONS.md` I8 に従い、`Checkbox`, `Picker`, `Combobox`, `Accordion`, `Breadcrumbs`, `Tabs` の内部記号を `IconName` へ置換 |
-| 完了条件 | `ui` セットの全件が `IconName` として列挙される (件数は SD0 で確定。旧: 49)。`Checkbox` indeterminate と `FieldLabel` required がアイコンで描画される。`tests/icons.rs` が全件を検査する |
+| 完了条件 | `ui` セットの全件が `IconName` として列挙される (11 件。SD0 確定。旧: 49)。`Checkbox` indeterminate と `FieldLabel` required がアイコンで描画される。`tests/icons.rs` が全件を検査する |
 
 ### 20.5 M1 ScrollView と ScrollBar (コード存在・記録なし)
 
@@ -513,7 +513,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | アクセシビリティ | `Role::ScrollView` (`scroll_x`, `scroll_y` と min / max)、`Role::ScrollBar` (`numeric_value`, min / max) |
 | 完了条件 | ホイールとサムのドラッグで 2 軸がスクロールする。`gallery.rs` の `row_offset` と `j` / `k` を削除する。timeline と flat が 4 ms 以下 (旧測定 0.92 ms, 1.08 ms) |
 
-確認済みの事実 (コード): `scroll_view.rs`, `scroll_bar.rs`, `spec/scroll-view.toml`, `spec/scroll-bar.toml` (stage `NeoUtl`) が存在する。`LayoutNode.scroll` が存在する。準拠は ScrollView (挙動 10), ScrollBar (寸法 3, 色 3) が合格。両仕様表の `source_url` は `docs/PLAN.md`。bench の再測定は未記録 (§21 V4)。SD0 で SDD `scroll-zoom-bar` (S10) との責務分担を確定する。
+確認済みの事実 (コード): `scroll_view.rs`, `scroll_bar.rs`, `spec/scroll-view.toml`, `spec/scroll-bar.toml` (stage `NeoUtl`) が存在する。`LayoutNode.scroll` が存在する。準拠は ScrollView (挙動 10), ScrollBar (寸法 3, 色 3) が合格。両仕様表の `source_url` は `docs/PLAN.md`。bench の再測定は未記録 (§21 V4)。ScrollView と ScrollBar は platform 宣言を維持し、`scroll-zoom-bar` は別部品として P6 で扱う (SD0 確定, `docs/SDD_SURVEY.md` §7)。
 
 ### 20.6 M2 複数行テキスト (コード存在・記録なし)
 
@@ -656,7 +656,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | 画面要素 | 必要マイルストーン | 状態 | 未計画の項目 |
 |---|---|---|---|
 | レイヤー一覧 | M5, M8 | 実装済み | |
-| タイムライン領域 | M1 (2 軸スクロール), M8 | 実装済み | 時間軸の拡大縮小、クリップの区間探索による仮想化、スナップ。SDD `scroll-zoom-bar` の適用可否 (SD0) |
+| タイムライン領域 | M1 (2 軸スクロール), M8 | 実装済み | 時間軸の拡大縮小、クリップの区間探索による仮想化、スナップ。SDD `scroll-zoom-bar` は別部品として適用 (SD0 確定) |
 | アセット一覧 | M5, M8 | 実装済み | サムネイル (Q4) |
 | プロパティ欄 | NumberField, Slider, ColorField + M2, M6 | 実装済み | |
 | ツールバー | M3, M4 | 実装済み | |
@@ -695,32 +695,36 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 
 | # | 事実 | 根拠 | 影響 |
 |---|---|---|---|
-| S1 | 仕様版 `1.0.0-draft`。スキーマ `$id` は `v0`。1.0.0 まで規範文とスキーマが変わりうる | `/spec/` | 固定 ref と再生成 (D-S1) |
-| S2 | データセット構成: `tokens/` (必須, `*.tokens.json`), `components/`, `fields/`, `mode-sets/`, `registry/`, `guidelines/`, `icons/`。任意の `dataset.json` が `layoutRevision`, `requires.cli` を持つ | `/spec/dataset-layout/` | 取り込み単位 (D-S1) |
+| S1 | 仕様版 `1.0.0-draft`。スキーマ `$id` は `v0`。1.0.0 まで規範文とスキーマが変わりうる。固定 ref: `@adobe/spectrum-design-data@3.30.0` (commit `c2e368132159b963bd302aae3e8ba903d7fe8aed`, `layoutRevision` 4, `requires.cli` 0.60.0) | `/spec/`, `docs/SDD_SURVEY.md` §1 | 固定 ref と再生成 (D-S1) |
+| S2 | データセット構成: `tokens/` (必須, `*.tokens.json`), `components/`, `fields/`, `mode-sets/`, `registry/`, `guidelines/`, `icons/`, `relationships/` (91 ファイル。部品寸法の値と結び付き), `visuals/`。任意の `dataset.json` が `layoutRevision`, `requires.cli` を持つ。mode-set は `colorScheme`, `scale`, `contrast` の 3 軸 | `/spec/dataset-layout/`, `docs/SDD_SURVEY.md` §2 | 取り込み単位 (D-S1), 解決の組合せ (D-S2) |
 | S3 | `components/<name>.json` が options (型, 値域, 既定値, required), slots, anatomy, states, accessibility を宣言する。例: Button は `variant`, `style`, `size`, `isDisabled`, `isPending`, `isLabelHidden`, `icon`, `staticColor` | `/components/button/`, `/spec/component-format/` | API 準拠 (§22.4) |
 | S4 | accessibility 語彙: `role` 21 語, `intents` 8 語, `focusable`, `keyboardIntents` 9 語, `wcag`。状態に `announce`, `communicates`, `blocksInteraction`。具体のキー割当はアダプタが決める。`role` は ARIA 属性ではなく意味語彙 | `/spec/accessibility/` | AccessKit への直接写像。キー割当は contixion が所有 |
 | S5 | component visuals (draft RFC): recipe (part 木, レイアウト, token 束縛 paint) と scene graph。ソルバは Rust に 1 実装。recipe はパイロット数件。テキスト測定は Source Sans 3 の幅表 | `/spec/component-visuals/` | scene 比較は recipe のある部品に限る (D-S10) |
-| S6 | アイコン: `icons/` に `ui` (サイズ別描画) と `workflow` (一部, 20 px 1 描画)。出典は React Spectrum S2 | `/spec/component-visuals/` (R4) | 現行 393 件を満たさない可能性 (D-S8) |
+| S6 | アイコン: `icons/ui.json` 11 件 (サイズ別描画) と `icons/workflow.json` 9 件 (20 px 1 描画)。`IconName` 393 件のうち名前一致は 8 件。出典は React Spectrum S2 | `docs/SDD_SURVEY.md` §5 | 例外 E1 の対象は 385 件 (D-S8) |
 | S7 | cascade は foundation / platform / product の 3 層。platform manifest が foundation を固定し、トークンの絞り込みと型付き上書きを行う。platform の `extensions/` に components, visuals を置ける | `/spec/`, `/spec/component-visuals/` | contixion = platform (D-S7) |
-| S8 | 配布: データ `@adobe/spectrum-design-data` (統合パッケージ), 仕様 `@adobe/design-data-spec` (0.x), CLI `design-data`, Rust SDK `sdk/core` | GitHub README, npm | 取得元の確定は SD0 |
+| S8 | 配布: データ `@adobe/spectrum-design-data` (統合パッケージ), 仕様 `@adobe/design-data-spec` (6.4.0), CLI `design-data` (0.61.0, GitHub Releases の事前ビルド), Rust SDK `sdk/core` (0.1.0)。crates.io に公開クレートなし | GitHub, crates.io, `docs/SDD_SURVEY.md` §6 | D-S6 の判定済み |
 | S9 | `@adobe/spectrum-tokens` の現行形式は legacy (`color-set`, `scale-set`)。SDD の目標形式は cascade 形式 | `/spec/` | 現行 `contixion-tokens` は legacy 入力。置換 (SD1) |
-| S10 | SDD の部品一覧に `scroll-zoom-bar` (タイムライン用の共用スクロール・拡大縮小), `stack-item`, `color-control`, `segmented-control`, `rating`, `steplist` がある | `/components/` | M1 の ScrollView / ScrollBar と照合 (SD0) |
-| S11 | SDD の一覧に宣言がない実装名: Overlay, Underlay, Modal, SplitView, TopNav, Asset, ActionMenu, ContextMenu, MenuBar, ToggleButtonGroup, ActionButtonGroup, RangeSlider, ScrollView, ScrollBar, LevelMeter, FieldGroup, Disclosure, NotificationBadge | `/components/` との照合 | `source = "platform"` 候補。名称差は SD0 で確定 |
+| S10 | SDD の部品一覧に `scroll-zoom-bar` (options 6, states 2, anatomy 0, relationships 0, scroll 系トークン 0), `stack-item`, `color-control`, `segmented-control`, `rating`, `steplist` がある | `/components/`, `docs/SDD_SURVEY.md` §7 | ScrollView / ScrollBar は platform を維持。`scroll-zoom-bar` は P6 の別部品 |
+| S11 | SDD に宣言がない実装名 (platform 候補): ActionMenu, Asset, ColorField, ContextMenu, Disclosure, FieldGroup, Icon, LevelMeter, MenuBar, Modal, NotificationBadge, Overlay, ScrollBar, ScrollView, SplitView, TopNav, Underlay。RangeSlider は `slider` (`isRange`)、ToggleButtonGroup と ActionButtonGroup は `action-group` に対応する | `docs/SDD_SURVEY.md` §3 | `source = "platform"` は上記のみ |
 | S12 | ライセンス: Apache-2.0 | GitHub, npm | contixion (LGPL-3.0-or-later) と併用可。帰属表示を README に記録 (SD5) |
+| S13 | 宣言量 (96 部品): states 41, slots 23, anatomy 91, recipe 21, accessibility `role` 33, constraints 3 | `docs/SDD_SURVEY.md` §2 | §22.4 の導出は宣言がある部品に限る |
+| S14 | 寸法トークン: 名前は 241/241 が解決。値は寸法 214/220 行、色 153/153 行が一致。不一致 6 行 (breadcrumbs, meter, tooltip)。deprecated 行を持つ名前 93 件 | `docs/SDD_SURVEY.md` §4 | SD1 の期待差分表の初期入力 |
+| S15 | `relationships/` の `$ref` のうち 29 件が uuid, conceptId のどちらにも一致しない | `docs/SDD_SURVEY.md` §4 | SD1 で除外または報告 |
+| S16 | `validate-dataset` (CLI 0.61.0): エラー 0, 警告 1,100 | `docs/SDD_SURVEY.md` §6 | Layer 1 は CI で実行可 |
 
-未取得の仕様: manifest, state-model, relationship-format, option-constraints, cascade, mode-sets, token-format。SD0 で取得し、D-S3, D-S7 の細部を確定する。
+SD0 で取得済みの仕様: manifest, state-model, relationship-format, option-constraints, cascade, mode-sets, token-format。D-S3, D-S7 の細部は下記に確定した。詳細は `docs/SDD_SURVEY.md` §2。
 
 ### 22.3 設計決定
 
 | # | 決定 | 理由 |
 |---|---|---|
-| D-S1 | 取り込みは ref (tag または sha) 固定の vendoring。対象: `tokens/`, `components/`, `fields/`, `mode-sets/`, `registry/`, `icons/`, `visuals/` (存在する場合), `dataset.json`。配置: `crates/contixion-design-data/data/`。`data/source.toml` に repo, ref, tarball の sha256, `spec_version`, `layout_revision` を記録。ビルドは非ネットワーク | 再現性。S1 の変動を更新 PR に閉じ込める |
-| D-S2 | `build.rs` の処理: Layer 1 (JSON Schema) 検証 → cascade 解決 (mode-set の全組合せ。現行は `colorScheme` × `scale`) → 静的配列の生成。検証失敗はビルド失敗。Layer 2 (規則 `SPEC-*`) は更新 PR の CI で実行 | 不正データの混入を build で止める |
-| D-S3 | 生成物: (a) トークン: `TokenId` (newtype) と値配列、構造名による引き (b) 部品: `<Name>Options`, option 値の enum, `Default`, `<Name>State`, `<Name>Slot`, `<Name>Part` (c) a11y: `role`, `focusable`, `keyboard_intents` の定数。命名: option 名 camelCase → snake_case、値 → PascalCase (数字始まりは `N` を前置)、予約語は `r#` | API を型に固定する (2-09) |
+| D-S1 | 取り込みは ref (tag または sha) 固定の vendoring。対象: `tokens/`, `components/`, `fields/`, `mode-sets/`, `registry/`, `icons/`, `relationships/`, `visuals/` (存在する場合), `dataset.json`、および `design-data-spec/schemas/`。配置: `crates/contixion-design-data/data/`。`data/source.toml` に repo, ref, commit sha, tarball の sha256, `spec_version`, `layout_revision`, CI 用 CLI の版と sha256 を記録。ビルドは非ネットワーク | 再現性。S1 の変動を更新 PR に閉じ込める |
+| D-S2 | `build.rs` の処理: Layer 1 検証 (SD0 提案: SDK 非採用のため、`build.rs` は serde 型付き逆直列化 (`deny_unknown_fields`)、JSON Schema は CI の `validate-dataset` が担う。SD1 で確定) → cascade 解決 (mode-set の全組合せ。`colorScheme` × `scale` × `contrast`。値の欠落は解決失敗) → 静的配列の生成。検証失敗はビルド失敗。Layer 2 (規則 `SPEC-*`) は更新 PR の CI で実行 | 不正データの混入を build で止める |
+| D-S3 | 生成物: (a) トークン: `TokenId` (newtype) と値配列、構造名による引き (b) 部品: `<Name>Options`, option 値の enum, `Default`, `<Name>State`, `<Name>Slot`, `<Name>Part` (c) a11y: `role`, `focusable`, `keyboard_intents` の定数。命名: option 名 camelCase → snake_case、値 → PascalCase (数字始まりは `N` を前置)、予約語は `r#` 状態は部品ごとに 7 段階でプロパティ単位に解決する (優先度 hover 50, keyboard-focus 60, down 70。`disabled` は interaction 状態を除外)。部品寸法は `relationships/` の CTR を介して解決する。states 宣言がない部品 (55/96) は `<Name>State` を生成しない | API を型に固定する (2-09) |
 | D-S4 | widgets の公開 option 型は生成型のみ。State は `options: <Name>Options` を所有し、interaction 状態 (hover, pressed, focused) は SDD の state モデルに従う別項目とする。独自の公開項目は platform 宣言に記載したものに限る | 手書き型と宣言の乖離を排除 |
 | D-S5 | `spec/*.toml` の `dimensions`, `colors`, `accessibility` は導出テストに置換して削除。`behaviors` と `appearance` は `cases/<name>.toml` に残す (テスト入力)。`spec/` を `cases/` へ改名 | 正本を 1 つにする |
-| D-S6 | SDD の Rust SDK/CLI は、次の 4 条件を満たす場合に build / dev 依存にする: (1) crates.io または git sha 固定で取得可能 (2) `cargo deny` と依存グラフ検査に合格 (Web, MCP, WASM 向け依存を feature で除外可能) (3) Apache-2.0 の併用可 (4) 公開 API が 0.x の変動に耐える範囲。(1) または (2) を満たさない場合は、CLI を CI 専用ツールとして使い、出力 (scene JSON, 意味差分) を vendoring する。レイアウトとテキスト測定の再実装は行わない。判定を §14.1 に記録 | 二重実装の回避。排除対象 9 項目の維持 |
-| D-S7 | `platform/manifest.json` が foundation の ref を固定する。`platform/extensions/` に contixion 独自の `components/`, `visuals/`, `tokens/` を SDD と同一スキーマで宣言する。各宣言の `meta.reason` に「SDD に宣言がない」理由を記録する。SDD に宣言が追加された時点で `source = "sdd"` へ移し、platform の宣言を削除する。manifest の書式は SD0 で確定 | S7。補完を表 (TOML) から SDD 形式へ統一 |
+| D-S6 | SDD の Rust SDK/CLI は、次の 4 条件を満たす場合に build / dev 依存にする: (1) crates.io または git sha 固定で取得可能 (2) `cargo deny` と依存グラフ検査に合格 (Web, MCP, WASM 向け依存を feature で除外可能) (3) Apache-2.0 の併用可 (4) 公開 API が 0.x の変動に耐える範囲。(1) または (2) を満たさない場合は、CLI を CI 専用ツールとして使い、出力 (scene JSON, 意味差分) を vendoring する。レイアウトとテキスト測定の再実装は行わない。判定 (SD0): 条件 (1) 部分的 (crates.io に無く git sha のみ), (2) 未検証, (4) 不成立。代替案を採用。§14.1 に記録 | 二重実装の回避。排除対象 9 項目の維持 |
+| D-S7 | `platform/manifest.json` が foundation の ref を固定する。`platform/extensions/` に contixion 独自の `components/`, `visuals/`, `tokens/` を SDD と同一スキーマで宣言する。各宣言の `meta.reason` に「SDD に宣言がない」理由を記録する。SDD に宣言が追加された時点で `source = "sdd"` へ移し、platform の宣言を削除する。manifest は必須 `specVersion`, `foundationVersion` を持つ。トークンの操作は `exclude`, `include`, `overrides` に限る。トークン以外は `extensions/` (`components`, `fields`, `mode-sets`, `relationships`, `visuals`, `tokens`, `guidelines`, `implementations`) で追加または置換する | S7。補完を表 (TOML) から SDD 形式へ統一 |
 | D-S8 | アイコンの出典は SDD `icons/` のみ。`contixion-icons` の `build.rs` は icon-set JSON から生成し、SVG 変換を廃止する。SDD にないアイコンは例外 E1 として凍結 (SWC `icons-workflow` 1.12.6, 自動更新なし)。SDD に同名が追加された時点で SDD を優先し、E1 から削除する | S6。承認待ち (Q6) |
 | D-S9 | SDD にトークンがない寸法 (D7 の対象) は platform 拡張トークンで宣言する。ウィジェットの定数直書きを禁止する。宣言を upstream 提案の候補一覧として保持する | 値の出典を宣言に集約 |
 | D-S10 | scene 比較 (SD4) の対象: テキスト幅に依存しない値 (高さ, 余白, gap, 角丸, 線幅, アイコン寸法, 色)。幅は固定幅リクエストの場合のみ比較する。許容差 0.01 px (初期仮説。SD4 で確定)。テキスト幅は比較しない (SDD は Source Sans 3 の幅表、contixion は fontique) | S5, §7.1 |
@@ -754,7 +758,7 @@ SDD の宣言から生成した型が、contixion の公開 API そのものに�
 
 | 段階 | 内容 | 完了条件 |
 |---|---|---|
-| SD0 | 調査。(1) ref 固定 (D-S1) (2) 未取得の仕様 (§22.2) の取得と D-S3, D-S7 の細部確定 (3) 名称対応表 (contixion 部品 → SDD 部品, 複数対応を含む)。対象は `CONFORMANCE.md` の 79 行と §20.14 の 5 件 (4) 現行のトークン参照 (spec, widgets) → SDD トークンの解決率 (5) アイコン充足率 (393 件 → SDD `icons/`) (6) SDK/CLI の判定 (D-S6) (7) `scroll-zoom-bar` と ScrollView / ScrollBar の責務分担 (S10) | `CONFORMANCE.md` の全行に SDD 列 (宣言名または `—`) がある。(4), (5) は未解決の一覧を含めて記録。(6) を §14.1 へ記録 |
+| SD0 | 調査。(1) ref 固定 (D-S1) (2) 未取得の仕様 (§22.2) の取得と D-S3, D-S7 の細部確定 (3) 名称対応表 (contixion 部品 → SDD 部品, 複数対応を含む)。対象は `CONFORMANCE.md` の 79 行と §20.14 の 5 件 (4) 現行のトークン参照 (spec, widgets) → SDD トークンの解決率 (5) アイコン充足率 (393 件 → SDD `icons/`) (6) SDK/CLI の判定 (D-S6) (7) `scroll-zoom-bar` と ScrollView / ScrollBar の責務分担 (S10) | `CONFORMANCE.md` の全行に SDD 列 (宣言名または `—`) がある。(4), (5) は未解決の一覧を含めて記録。(6) を §14.1 へ記録。**完了 (2026-11-22)**。成果: `docs/SDD_SURVEY.md`, `CONFORMANCE.md` の SDD 列 (`CONFORMANCE.toml` の `sdd`) |
 | SD1 | `contixion-design-data` の追加 (トークンとアイコン。T-I8 の `ui` セットを含む)。`build.rs` (D-S2)。`contixion-tokens` を併存させ、全共通名の値を比較する値オラクルテストを置く | 値の差分が全件、理由付きの期待差分表に載る。`cargo test -p contixion-design-data` が 0 件失敗。T-I8 の完了条件 (§20.4) |
 | SD2 | 部品宣言の生成 (D-S3)。widgets の option 型を生成型へ置換。段階は W1 → W5 → Extended (M 系を含む) の順 | 段階の全部品で API 項目が合格。差分一覧を `CONFORMANCE.md` に記録 |
 | SD3 | platform 宣言 (D-S7)、導出テスト (寸法, 色, a11y, intent 網羅)、写像表 (§22.5)。`CONFORMANCE.toml` に `sdd`, `source`, `derived` を追加。部品ごとに `spec/` の該当行を削除し `cases/` へ移行。D1 の `S2`, `NeoUtl` を `source` へ置換 | `derived` に含まれる項目の行が `spec/` / `cases/` に存在しない (検査あり)。トークン不足の一覧 (D-S9) を記録 |
@@ -836,17 +840,17 @@ cases   = "cases/button.toml"
 
 対象: §20.14 の 11 ファイル。条件: SD3 完了。手順: §23.2。SD0 の名称対応表 (下記) で `source` を決める。
 
-| 部品 | SDD 対応 (2026-11-20 の部品一覧。名称対応は SD0 で確定) |
+| 部品 | SDD 対応 (SD0 確定。`docs/SDD_SURVEY.md` §3) |
 |---|---|
 | Coachmark | 宣言あり (`coach-mark`, `coach-indicator`)。tokens `coach-*` 22 件。M4 の配置関数を使用 |
 | ColorHandle, ColorLoupe | 宣言あり (`color-handle`, `color-loupe`)。色ウィジェット内の描画を共通部品へ抽出 |
 | InlineAlert | 宣言あり (`in-line-alert`) |
 | SelectBoxGroup | 宣言あり (`select-box`) |
-| TagGroup | 宣言あり (`tag-group`, `tag-field`)。tokens `tag-field-*` 27 件 |
+| TagGroup | 宣言あり (`tag-group`, `tag-field`)。tokens `tag-field-*` 27 件。Tags と `tag-group` が重複するため SD2 で統合を判断 |
 | Thumbnail, IllustratedMessage | 宣言あり (`thumbnail`, `illustrated-message`)。前提: Q4 (画像描画) |
 | Asset | 宣言なし (`source = "platform"` 候補)。前提: Q4 |
-| Disclosure | 宣言なし (`source = "platform"` 候補)。Accordion の 1 項目の `view` を再利用 |
-| NotificationBadge | 宣言なし (`source = "platform"` 候補) |
+| Disclosure | 宣言なし (`source = "platform"`)。Accordion の 1 項目の `view` を再利用。`accordion` (isOpen, isMultiple) は 1 項目の宣言ではない |
+| NotificationBadge | 宣言なし (`source = "platform"`)。`badge` は通知数を宣言しない |
 
 ### 23.2 ウィジェット追加の定型手順 (SD3 完了後)
 
@@ -893,7 +897,7 @@ cases   = "cases/button.toml"
 | Q4 | 画像・外部テクスチャの描画 (`Paint` に画像がない。Thumbnail, Asset, IllustratedMessage, プレビュー面が前提) | 本計画の範囲外。P6 の前に別計画を作成する |
 | Q5 | タイムライン領域の 2 次元仮想化 (D5 は固定行高の 1 次元のみ) | 本計画の範囲外。別計画を作成する |
 | Q6 | SDD にないアイコンの例外 E1 (D-S8) | 承認 |
-| Q7 | SDD の SDK/CLI の採用形態 (D-S6) | SD0 の判定に従う |
+| Q7 | SDD の SDK/CLI の採用形態 (D-S6) | SD0 の判定: CLI を CI 専用 (D-S6 代替案)。承認待ち |
 | Q8 | `spec/` → `cases/` の改名 (D-S5) | 承認 |
 | Q9 | 準拠項目を 5 → 6 (API を追加) | 承認 |
 | Q10 | SDD への upstream 提案 (不足トークン, recipe, 部品宣言) | 起票のみ行う。実装は platform 宣言で先行 |

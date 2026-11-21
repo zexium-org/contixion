@@ -13,6 +13,7 @@ package = "@spectrum-web-components/accordion"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/accordion.toml"
+sdd = ["accordion"]
 
 [[components]]
 name = "ActionBar"
@@ -20,6 +21,7 @@ package = "@spectrum-web-components/action-bar"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/action-bar.toml"
+sdd = ["action-bar"]
 
 [[components]]
 name = "ActionButton"
@@ -27,6 +29,7 @@ package = "@spectrum-web-components/action-button"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/action-button.toml"
+sdd = ["action-button"]
 
 [[components]]
 name = "ActionGroup"
@@ -34,6 +37,7 @@ package = "@spectrum-web-components/action-group"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/action-group.toml"
+sdd = ["action-group"]
 
 [[components]]
 name = "ActionMenu"
@@ -41,6 +45,7 @@ package = "@spectrum-web-components/action-menu"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/action-menu.toml"
+sdd = []
 
 [[components]]
 name = "AlertBanner"
@@ -48,6 +53,7 @@ package = "@spectrum-web-components/alert-banner"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/alert-banner.toml"
+sdd = ["alert-banner"]
 
 [[components]]
 name = "AlertDialog"
@@ -55,6 +61,7 @@ package = "@spectrum-web-components/alert-dialog"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/alert-dialog.toml"
+sdd = ["alert-dialog"]
 
 [[components]]
 name = "Asset"
@@ -62,6 +69,7 @@ package = "@spectrum-web-components/asset"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/asset.toml"
+sdd = []
 
 [[components]]
 name = "Avatar"
@@ -69,6 +77,7 @@ package = "@spectrum-web-components/avatar"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/avatar.toml"
+sdd = ["avatar"]
 
 [[components]]
 name = "Badge"
@@ -76,6 +85,7 @@ package = "@spectrum-web-components/badge"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/badge.toml"
+sdd = ["badge"]
 
 [[components]]
 name = "Breadcrumbs"
@@ -83,6 +93,7 @@ package = "@spectrum-web-components/breadcrumbs"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/breadcrumbs.toml"
+sdd = ["breadcrumbs"]
 
 [[components]]
 name = "ButtonGroup"
@@ -90,6 +101,7 @@ package = "@spectrum-web-components/button-group"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/button-group.toml"
+sdd = ["button-group"]
 
 [[components]]
 name = "Button"
@@ -97,6 +109,7 @@ package = "@spectrum-web-components/button"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/button.toml"
+sdd = ["button"]
 
 [[components]]
 name = "Card"
@@ -104,6 +117,7 @@ package = "@spectrum-web-components/card"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/card.toml"
+sdd = ["card"]
 
 [[components]]
 name = "Checkbox"
@@ -111,6 +125,7 @@ package = "@spectrum-web-components/checkbox"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/checkbox.toml"
+sdd = ["checkbox"]
 
 [[components]]
 name = "ClearButton"
@@ -118,6 +133,7 @@ package = "@spectrum-web-components/clear-button"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/clear-button.toml"
+sdd = ["clear-button"]
 
 [[components]]
 name = "CloseButton"
@@ -125,6 +141,7 @@ package = "@spectrum-web-components/close-button"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/close-button.toml"
+sdd = ["close-button"]
 
 [[components]]
 name = "Coachmark"
@@ -132,6 +149,7 @@ package = "@spectrum-web-components/coachmark"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/coachmark.toml"
+sdd = ["coach-mark", "coach-indicator"]
 
 [[components]]
 name = "ColorArea"
@@ -139,6 +157,7 @@ package = "@spectrum-web-components/color-area"
 version = "1.12.6"
 stage = "W5"
 spec = "spec/color-area.toml"
+sdd = ["color-area"]
 
 [[components]]
 name = "ColorField"
@@ -146,6 +165,7 @@ package = "@spectrum-web-components/color-field"
 version = "1.12.6"
 stage = "W5"
 spec = "spec/color-field.toml"
+sdd = []
 
 [[components]]
 name = "ColorHandle"
@@ -153,6 +173,7 @@ package = "@spectrum-web-components/color-handle"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/color-handle.toml"
+sdd = ["color-handle"]
 
 [[components]]
 name = "ColorLoupe"
@@ -160,6 +181,7 @@ package = "@spectrum-web-components/color-loupe"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/color-loupe.toml"
+sdd = ["color-loupe"]
 
 [[components]]
 name = "ColorSlider"
@@ -167,6 +189,7 @@ package = "@spectrum-web-components/color-slider"
 version = "1.12.6"
 stage = "W5"
 spec = "spec/color-slider.toml"
+sdd = ["color-slider"]
 
 [[components]]
 name = "ColorWheel"
@@ -174,6 +197,7 @@ package = "@spectrum-web-components/color-wheel"
 version = "1.12.6"
 stage = "W5"
 spec = "spec/color-wheel.toml"
+sdd = ["color-wheel"]
 
 [[components]]
 name = "Combobox"
@@ -181,6 +205,7 @@ package = "@spectrum-web-components/combobox"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/combobox.toml"
+sdd = ["combo-box"]
 
 [[components]]
 name = "ContextualHelp"
@@ -188,6 +213,7 @@ package = "@spectrum-web-components/contextual-help"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/contextual-help.toml"
+sdd = ["contextual-help"]
 
 [[components]]
 name = "Dialog"
@@ -195,6 +221,7 @@ package = "@spectrum-web-components/dialog"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/dialog.toml"
+sdd = ["standard-dialog"]
 
 [[components]]
 name = "Divider"
@@ -202,6 +229,7 @@ package = "@spectrum-web-components/divider"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/divider.toml"
+sdd = ["divider"]
 
 [[components]]
 name = "Dropzone"
@@ -209,6 +237,7 @@ package = "@spectrum-web-components/dropzone"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/dropzone.toml"
+sdd = ["drop-zone"]
 
 [[components]]
 name = "FieldGroup"
@@ -216,6 +245,7 @@ package = "@spectrum-web-components/field-group"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/field-group.toml"
+sdd = []
 
 [[components]]
 name = "FieldLabel"
@@ -223,6 +253,7 @@ package = "@spectrum-web-components/field-label"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/field-label.toml"
+sdd = ["field-label"]
 
 [[components]]
 name = "HelpText"
@@ -230,6 +261,7 @@ package = "@spectrum-web-components/help-text"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/help-text.toml"
+sdd = ["help-text"]
 
 [[components]]
 name = "Icon"
@@ -237,6 +269,7 @@ package = "@spectrum-web-components/icon"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/icon.toml"
+sdd = []
 
 [[components]]
 name = "IconsUi"
@@ -244,6 +277,7 @@ package = "@spectrum-web-components/icons-ui"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/icons-ui.toml"
+sdd = []
 
 [[components]]
 name = "IconsWorkflow"
@@ -251,6 +285,7 @@ package = "@spectrum-web-components/icons-workflow"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/icons-workflow.toml"
+sdd = []
 
 [[components]]
 name = "Icons"
@@ -258,6 +293,7 @@ package = "@spectrum-web-components/icons"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/icons.toml"
+sdd = []
 
 [[components]]
 name = "Iconset"
@@ -265,6 +301,7 @@ package = "@spectrum-web-components/iconset"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/iconset.toml"
+sdd = []
 
 [[components]]
 name = "IllustratedMessage"
@@ -272,6 +309,7 @@ package = "@spectrum-web-components/illustrated-message"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/illustrated-message.toml"
+sdd = ["illustrated-message"]
 
 [[components]]
 name = "InfieldButton"
@@ -279,6 +317,7 @@ package = "@spectrum-web-components/infield-button"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/infield-button.toml"
+sdd = ["in-field-button"]
 
 [[components]]
 name = "Link"
@@ -286,6 +325,7 @@ package = "@spectrum-web-components/link"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/link.toml"
+sdd = ["link"]
 
 [[components]]
 name = "Menu"
@@ -293,6 +333,7 @@ package = "@spectrum-web-components/menu"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/menu.toml"
+sdd = ["menu"]
 
 [[components]]
 name = "Meter"
@@ -300,6 +341,7 @@ package = "@spectrum-web-components/meter"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/meter.toml"
+sdd = ["meter"]
 
 [[components]]
 name = "Modal"
@@ -307,6 +349,7 @@ package = "@spectrum-web-components/modal"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/modal.toml"
+sdd = []
 
 [[components]]
 name = "NumberField"
@@ -314,6 +357,7 @@ package = "@spectrum-web-components/number-field"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/number-field.toml"
+sdd = ["number-field"]
 
 [[components]]
 name = "Overlay"
@@ -321,6 +365,7 @@ package = "@spectrum-web-components/overlay"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/overlay.toml"
+sdd = []
 
 [[components]]
 name = "PickerButton"
@@ -328,6 +373,7 @@ package = "@spectrum-web-components/picker-button"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/picker-button.toml"
+sdd = ["in-field-button"]
 
 [[components]]
 name = "Picker"
@@ -335,6 +381,7 @@ package = "@spectrum-web-components/picker"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/picker.toml"
+sdd = ["picker"]
 
 [[components]]
 name = "Popover"
@@ -342,6 +389,7 @@ package = "@spectrum-web-components/popover"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/popover.toml"
+sdd = ["popover"]
 
 [[components]]
 name = "ProgressBar"
@@ -349,6 +397,7 @@ package = "@spectrum-web-components/progress-bar"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/progress-bar.toml"
+sdd = ["progress-bar"]
 
 [[components]]
 name = "ProgressCircle"
@@ -356,6 +405,7 @@ package = "@spectrum-web-components/progress-circle"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/progress-circle.toml"
+sdd = ["progress-circle"]
 
 [[components]]
 name = "Radio"
@@ -363,6 +413,7 @@ package = "@spectrum-web-components/radio"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/radio.toml"
+sdd = ["radio-button", "radio-group"]
 
 [[components]]
 name = "Search"
@@ -370,6 +421,7 @@ package = "@spectrum-web-components/search"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/search.toml"
+sdd = ["search-field"]
 
 [[components]]
 name = "Sidenav"
@@ -377,6 +429,7 @@ package = "@spectrum-web-components/sidenav"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/sidenav.toml"
+sdd = ["side-navigation"]
 
 [[components]]
 name = "Slider"
@@ -384,6 +437,7 @@ package = "@spectrum-web-components/slider"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/slider.toml"
+sdd = ["slider"]
 
 [[components]]
 name = "SplitView"
@@ -391,6 +445,7 @@ package = "@spectrum-web-components/split-view"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/split-view.toml"
+sdd = []
 
 [[components]]
 name = "StatusLight"
@@ -398,6 +453,7 @@ package = "@spectrum-web-components/status-light"
 version = "1.12.6"
 stage = "W1"
 spec = "spec/status-light.toml"
+sdd = ["status-light"]
 
 [[components]]
 name = "Swatch"
@@ -405,6 +461,7 @@ package = "@spectrum-web-components/swatch"
 version = "1.12.6"
 stage = "W5"
 spec = "spec/swatch.toml"
+sdd = ["swatch"]
 
 [[components]]
 name = "Switch"
@@ -412,6 +469,7 @@ package = "@spectrum-web-components/switch"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/switch.toml"
+sdd = ["switch"]
 
 [[components]]
 name = "Table"
@@ -419,6 +477,7 @@ package = "@spectrum-web-components/table"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/table.toml"
+sdd = ["table"]
 
 [[components]]
 name = "Tabs"
@@ -426,6 +485,7 @@ package = "@spectrum-web-components/tabs"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/tabs.toml"
+sdd = ["tabs"]
 
 [[components]]
 name = "Tags"
@@ -433,6 +493,7 @@ package = "@spectrum-web-components/tags"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/tags.toml"
+sdd = ["tag", "tag-group"]
 
 [[components]]
 name = "TextField"
@@ -440,6 +501,7 @@ package = "@spectrum-web-components/textfield"
 version = "1.12.6"
 stage = "W2"
 spec = "spec/textfield.toml"
+sdd = ["text-field", "text-area"]
 
 [[components]]
 name = "Thumbnail"
@@ -447,6 +509,7 @@ package = "@spectrum-web-components/thumbnail"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/thumbnail.toml"
+sdd = ["thumbnail"]
 
 [[components]]
 name = "Toast"
@@ -454,6 +517,7 @@ package = "@spectrum-web-components/toast"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/toast.toml"
+sdd = ["toast"]
 
 [[components]]
 name = "Tooltip"
@@ -461,6 +525,7 @@ package = "@spectrum-web-components/tooltip"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/tooltip.toml"
+sdd = ["tooltip"]
 
 [[components]]
 name = "TopNav"
@@ -468,6 +533,7 @@ package = "@spectrum-web-components/top-nav"
 version = "1.12.6"
 stage = "W4"
 spec = "spec/top-nav.toml"
+sdd = []
 
 [[components]]
 name = "Tray"
@@ -475,6 +541,7 @@ package = "@spectrum-web-components/tray"
 version = "1.12.6"
 stage = "W3"
 spec = "spec/tray.toml"
+sdd = ["tray"]
 
 [[components]]
 name = "Underlay"
@@ -482,6 +549,7 @@ package = "@spectrum-web-components/underlay"
 version = "1.12.6"
 stage = "Extended"
 spec = "spec/underlay.toml"
+sdd = []
 
 [[components]]
 name = "SwatchGroup"
@@ -489,6 +557,7 @@ package = "@spectrum-web-components/swatch"
 version = "1.12.6"
 stage = "W5"
 spec = "spec/swatch-group.toml"
+sdd = ["swatch-group"]
 
 [[components]]
 name = "ScrollView"
@@ -496,6 +565,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "NeoUtl"
 spec = "spec/scroll-view.toml"
+sdd = []
 
 [[components]]
 name = "ScrollBar"
@@ -503,6 +573,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "NeoUtl"
 spec = "spec/scroll-bar.toml"
+sdd = []
 
 [[components]]
 name = "ToggleButtonGroup"
@@ -510,6 +581,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "S2"
 spec = "spec/toggle-button-group.toml"
+sdd = ["action-group"]
 
 [[components]]
 name = "ActionButtonGroup"
@@ -517,6 +589,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "S2"
 spec = "spec/action-button-group.toml"
+sdd = ["action-group"]
 
 [[components]]
 name = "ContextMenu"
@@ -524,6 +597,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "NeoUtl"
 spec = "spec/context-menu.toml"
+sdd = []
 
 [[components]]
 name = "MenuBar"
@@ -531,6 +605,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "NeoUtl"
 spec = "spec/menu-bar.toml"
+sdd = []
 
 [[components]]
 name = "ListView"
@@ -538,6 +613,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "S2"
 spec = "spec/list-view.toml"
+sdd = ["list-view"]
 
 [[components]]
 name = "TreeView"
@@ -545,6 +621,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "S2"
 spec = "spec/tree-view.toml"
+sdd = ["tree-view"]
 
 [[components]]
 name = "RangeSlider"
@@ -552,6 +629,7 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "S2"
 spec = "spec/range-slider.toml"
+sdd = ["slider"]
 
 [[components]]
 name = "LevelMeter"
@@ -559,3 +637,4 @@ package = "contixion-widgets"
 version = "1.12.6"
 stage = "NeoUtl"
 spec = "spec/level-meter.toml"
+sdd = []

@@ -103,6 +103,16 @@ struct ManifestComponent {
     version: String,
     stage: String,
     spec: String,
+    sdd: Vec<String>,
+}
+
+/// SDD 部品名の表示。宣言がない場合は `—`。
+fn sdd_cell(names: &[String]) -> String {
+    if names.is_empty() {
+        "—".to_owned()
+    } else {
+        names.join(" + ")
+    }
 }
 
 fn read_manifest(root_dir: &Path) -> Result<ConformanceManifest, ConformanceError> {
@@ -210,8 +220,10 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
         "- **対象 Tokens バージョン**: {}\n\n",
         manifest.meta.tokens_version
     );
-    out.push_str("| コンポーネント | 段階 | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n");
-    out.push_str("|---|---|---|---|---|---|---|---|\n");
+    out.push_str(
+        "| コンポーネント | 段階 | SDD | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n",
+    );
+    out.push_str("|---|---|---|---|---|---|---|---|---|\n");
 
     for entry in &manifest.components {
         let spec_file = root_dir.join(&entry.spec);
@@ -224,9 +236,10 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
             };
             let _ = writeln!(
                 out,
-                "| {} | {} | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | **{}** |",
+                "| {} | {} | {} | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | **{}** |",
                 res.name,
                 entry.stage,
+                sdd_cell(&entry.sdd),
                 res.dimensions.0,
                 res.dimensions.1,
                 res.colors.0,
@@ -242,8 +255,10 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
         } else {
             let _ = writeln!(
                 out,
-                "| {} | {} | - | - | - | - | - | 未実装 |",
-                entry.name, entry.stage
+                "| {} | {} | {} | - | - | - | - | - | 未実装 |",
+                entry.name,
+                entry.stage,
+                sdd_cell(&entry.sdd)
             );
         }
     }

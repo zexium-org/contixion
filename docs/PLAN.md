@@ -489,14 +489,14 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 - 未確認: gallery の実機操作。
 - 既知: `CONFORMANCE.md` の `IconsWorkflow` が外観 0/1 で不合格 (M0 の範囲外)。
 
-### 20.4 T-I8 UI アイコンの取り込み (未実施)
+### 20.4 T-I8 UI アイコンの取り込み (SD1 で実装。`cargo test` 未実行)
 
 | 項目 | 内容 |
 |---|---|
 | 目的 | `Checkbox` の `−`、`FieldLabel` の `*` をアイコンにする。`CloseButton` 等が UI アイコンを使う |
 | 出典 | SDD `icons/` の `ui` セット (D-S8)。SD1 の取り込みに含める。SWC `icons-ui` と `tools/update-spectrum.sh` の `icons-ui` 拡張は行わない |
-| 置換 | `docs/ICONS.md` I8 に従い、`Checkbox`, `Picker`, `Combobox`, `Accordion`, `Breadcrumbs`, `Tabs` の内部記号を `IconName` へ置換 |
-| 完了条件 | `ui` セットの全件が `IconName` として列挙される (11 件。SD0 確定。旧: 49)。`Checkbox` indeterminate と `FieldLabel` required がアイコンで描画される。`tests/icons.rs` が全件を検査する |
+| 置換 | `docs/ICONS.md` I8 に従い、`Checkbox`, `Picker`, `Combobox`, `Accordion`, `Breadcrumbs`, `Tabs` の内部記号を `IconName` へ置換 | (SD1 の実装範囲: `Checkbox` と `FieldLabel`。`Picker`, `Combobox`, `Accordion`, `Breadcrumbs`, `Tabs` は未実施)
+| 完了条件 | `ui` セットの全件が `IconName` として列挙される (11 件。SD0 確定。旧: 49)。`Checkbox` indeterminate と `FieldLabel` required がアイコンで描画される。`tests/icons.rs` が全件を検査する | 実装: `IconName::Ui<名前>` (11 件。描画はサイズ 100 の 1 つ)。`Checkbox` は `UiDash`、`FieldLabel` は `UiAsterisk` を `dash-icon-size-*`, `asterisk-icon-size-*` の大きさで描く
 
 ### 20.5 M1 ScrollView と ScrollBar (コード存在・記録なし)
 
@@ -759,7 +759,7 @@ SDD の宣言から生成した型が、contixion の公開 API そのものに�
 | 段階 | 内容 | 完了条件 |
 |---|---|---|
 | SD0 | 調査。(1) ref 固定 (D-S1) (2) 未取得の仕様 (§22.2) の取得と D-S3, D-S7 の細部確定 (3) 名称対応表 (contixion 部品 → SDD 部品, 複数対応を含む)。対象は `CONFORMANCE.md` の 79 行と §20.14 の 5 件 (4) 現行のトークン参照 (spec, widgets) → SDD トークンの解決率 (5) アイコン充足率 (393 件 → SDD `icons/`) (6) SDK/CLI の判定 (D-S6) (7) `scroll-zoom-bar` と ScrollView / ScrollBar の責務分担 (S10) | `CONFORMANCE.md` の全行に SDD 列 (宣言名または `—`) がある。(4), (5) は未解決の一覧を含めて記録。(6) を §14.1 へ記録。**完了 (2026-11-22)**。成果: `docs/SDD_SURVEY.md`, `CONFORMANCE.md` の SDD 列 (`CONFORMANCE.toml` の `sdd`) |
-| SD1 | `contixion-design-data` の追加 (トークンとアイコン。T-I8 の `ui` セットを含む)。`build.rs` (D-S2)。`contixion-tokens` を併存させ、全共通名の値を比較する値オラクルテストを置く | 値の差分が全件、理由付きの期待差分表に載る。`cargo test -p contixion-design-data` が 0 件失敗。T-I8 の完了条件 (§20.4) |
+| SD1 | `contixion-design-data` の追加 (トークンとアイコン。T-I8 の `ui` セットを含む)。`build.rs` (D-S2)。`contixion-tokens` を併存させ、全共通名の値を比較する値オラクルテストを置く | 値の差分が全件、理由付きの期待差分表に載る。`cargo test -p contixion-design-data` が 0 件失敗。T-I8 の完了条件 (§20.4) | **実装済み (2026-11-22)。`cargo test` は未実行**。トークンは 2,724 件 × 12 文脈。値オラクルの期待差分は 60 名・204 セル (`crates/contixion-design-data/tests/expected_diffs.toml`)。Layer 1 は build.rs が `dataset.json`, mode-sets, uuid 重複を検査し、JSON Schema 検証は CI で実行する |
 | SD2 | 部品宣言の生成 (D-S3)。widgets の option 型を生成型へ置換。段階は W1 → W5 → Extended (M 系を含む) の順 | 段階の全部品で API 項目が合格。差分一覧を `CONFORMANCE.md` に記録 |
 | SD3 | platform 宣言 (D-S7)、導出テスト (寸法, 色, a11y, intent 網羅)、写像表 (§22.5)。`CONFORMANCE.toml` に `sdd`, `source`, `derived` を追加。部品ごとに `spec/` の該当行を削除し `cases/` へ移行。D1 の `S2`, `NeoUtl` を `source` へ置換 | `derived` に含まれる項目の行が `spec/` / `cases/` に存在しない (検査あり)。トークン不足の一覧 (D-S9) を記録 |
 | SD4 | scene 比較 (D-S10)。recipe のある部品 × size × state × colorScheme × scale | 比較対象の全行が許容差内。recipe のない部品数を `CONFORMANCE.md` に記録し、増加を禁止 |

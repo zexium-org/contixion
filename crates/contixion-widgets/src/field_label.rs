@@ -2,6 +2,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
@@ -61,6 +62,18 @@ impl FieldLabelState {
                 Size::XL => 40.0,
             },
         )
+    }
+
+    /// 必須の記号 (`UiAsterisk`) の一辺。
+    #[must_use]
+    pub fn asterisk_icon_size(&self, scale: Scale) -> f32 {
+        let (token, fallback) = match self.size {
+            Size::S => (TokenName::AsteriskIconSize75, 8.0),
+            Size::M => (TokenName::AsteriskIconSize100, 8.0),
+            Size::L => (TokenName::AsteriskIconSize200, 10.0),
+            Size::XL => (TokenName::AsteriskIconSize300, 10.0),
+        };
+        resolve_length_or(Some(token), Theme::Light, scale, fallback)
     }
 
     #[must_use]
@@ -141,7 +154,11 @@ impl FieldLabelState {
                 scale,
                 [0.85, 0.1, 0.1, 1.0],
             );
-            v = v.with(View::text("*", fs, 400.0, negative));
+            v = v.with(View::icon(
+                IconName::UiAsterisk,
+                self.asterisk_icon_size(scale),
+                negative,
+            ));
         }
         v
     }

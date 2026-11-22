@@ -66,6 +66,7 @@ contixion はモジュール化されたクレート群で構成されていま�
 | [`contixion-gpu`](crates/contixion-gpu) | `wgpu` レンダラー、Present パイプライン、シェーダー管理 |
 | [`contixion-text`](crates/contixion-text) | システムフォント解決、HarfBuzz シェーピング、グリフアトラス |
 | [`contixion-platform`](crates/contixion-platform) | `winit` イベントループ、ネイティブ IME、AccessKit、クリップボード |
+| [`contixion-design-data`](crates/contixion-design-data) | Spectrum Design Data 3.30.0 のトークン (cascade 解決済みの静的配列) |
 | [`contixion-tokens`](crates/contixion-tokens) | Adobe Spectrum Tokens v15.6.0 コード生成、Theme / Scale 定義 |
 | [`contixion-widgets`](crates/contixion-widgets) | Spectrum 準拠の全 42 ウィジェット Reducer & 状態定義 |
 | [`contixion-macros`](crates/contixion-macros) | TCA / 宣言的 UI サポート用マクロ |

@@ -765,6 +765,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "contixion-design-data"
+version = "0.1.0"
+dependencies = [
+ "contixion-tokens",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "contixion-fixtures"
 version = "0.1.0"
 dependencies = [
@@ -793,6 +803,7 @@ name = "contixion-icons"
 version = "0.1.0"
 dependencies = [
  "roxmltree",
+ "serde_json",
 ]
 
 [[package]]

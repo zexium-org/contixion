@@ -1,0 +1,337 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/relationship.schema.json",
+  "title": "Component/Token Relationship (CTR) file",
+  "description": "Layer 1 — structural shape of a relationships/*.json file: a JSON array of Component/Token Relationship (CTR) entries. Graph rules (option-value validity, component/part/state existence, $ref resolution) are Layer 2. See spec/relationship-format.md.",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/relationship"
+  },
+  "$defs": {
+    "lifecycle": {
+      "type": "object",
+      "description": "Version lifecycle metadata, mirroring the token/component lifecycle pattern (see token.schema.json).",
+      "properties": {
+        "introduced": {
+          "type": "string",
+          "description": "Spec version when this relationship was added (e.g. \"1.0.0-draft\")."
+        },
+        "deprecatedIn": {
+          "type": "string",
+          "description": "Spec version when the relationship was deprecated (e.g. \"3.2.0\"). Truthy = deprecated."
+        },
+        "deprecatedComment": {
+          "type": "string",
+          "description": "Human-readable deprecation explanation and migration guidance."
+        },
+        "replacedBy": {
+          "oneOf": [
+            { "type": "string", "format": "uuid" },
+            {
+              "type": "array",
+              "items": { "type": "string", "format": "uuid" },
+              "minItems": 1
+            }
+          ],
+          "description": "UUID(s) of the replacement relationship(s). Array form requires deprecatedComment."
+        },
+        "plannedRemoval": {
+          "type": "string",
+          "description": "Spec version when the relationship will be removed."
+        }
+      },
+      "additionalProperties": false
+    },
+    "scope": {
+      "type": "object",
+      "description": "Explicit relationship context: which component, part, and property this CTR describes, plus any option-scoped narrowing. Layer 1 only enforces shape here — that `component.<part>` exists, that `options.<key>` values validate against the referenced component's declared option values, and that `property` matches a registered property term are Layer 2 rules (see spec/relationship-format.md).",
+      "required": ["component", "property"],
+      "properties": {
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Component name (kebab-case). MUST match a declared component name (SPEC-051)."
+        },
+        "part": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Anatomy part name within the component. MUST match a declared anatomy part when present (SPEC-052)."
+        },
+        "property": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The stylistic attribute this relationship describes (e.g. color, width, padding)."
+        },
+        "between": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "The two endpoints of a gap or padding (for example space-between, padding, edge-to-content). Either end may be omitted. Each end is a position, a generic anatomy term, or an anatomy part declared on the component (SPEC-101, same vocabulary as a space-between token endpoint, SPEC-047).",
+          "properties": {
+            "from": { "type": "string", "minLength": 1 },
+            "to": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        "attribute": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A sub-quality of the property (for example border, background, dash, shadow, corner, overlay, gradient; registry/attributes.json, SPEC-101). Part of the relationship's identity with property, part and between."
+        },
+        "object": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The styling surface (registry/token-objects.json, SPEC-101)."
+        },
+        "position": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Location relative to another object or edge (registry/positions.json, SPEC-101)."
+        },
+        "structure": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A reusable visual pattern (registry/structures.json, SPEC-101)."
+        },
+        "qualifier": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A behavioral or layout modifier that is not a state, variant or position (registry/qualifiers.json, SPEC-101)."
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Icon identity (registry/icon-terms.json, SPEC-101)."
+        },
+        "options": {
+          "type": "object",
+          "description": "Option-scoped narrowing (e.g. variant, size, style, arbitrary component option keys). Each string value MUST validate against the referenced component's options.<key>.values (SPEC-053); a boolean option (for example isSelected) takes `true` or `false`; a numeric option (for example scaleIndex) takes a number; an array matches when any listed value matches. `state` is the exception: an ordered array of atomic state ids validated against the component's declared states (SPEC-054).",
+          "properties": {
+            "state": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "anyOf": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]*$"
+                        },
+                        "minItems": 2,
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": ["anyOf"],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 1,
+              "description": "Ordered array of state ids that must all be active (e.g. [\"hover\"], [\"selected\", \"hover\"]). An element may be { \"anyOf\": [state, ...] }: at least one of the listed states is active (proposal 017). Each id is validated against the component's declared states (SPEC-054)."
+            },
+            "anyOf": {
+              "type": "array",
+              "minItems": 2,
+              "uniqueItems": true,
+              "description": "An any-of across option conditions (proposal 017): the record applies when its other pins match and at least one alternative matches. Each alternative is an object of option pins in the same form as this object, without `state`, `scale`, `colorScheme` or `anyOf`. `anyOf` is reserved and cannot be a component option name.",
+              "items": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {
+                  "not": { "enum": ["state", "scale", "colorScheme", "anyOf"] }
+                },
+                "additionalProperties": {
+                  "type": ["string", "number", "boolean", "array"],
+                  "items": { "type": ["string", "number", "boolean"] },
+                  "minItems": 1
+                }
+              }
+            }
+          },
+          "additionalProperties": {
+            "type": ["string", "number", "boolean", "array"],
+            "items": { "type": ["string", "number", "boolean"] },
+            "minItems": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ctrWithValue": {
+      "type": "object",
+      "required": ["scope", "value", "uuid"],
+      "not": {
+        "required": ["$ref"]
+      },
+      "dependentRequired": {
+        "setUuid": ["legacyKey"],
+        "setSchema": ["legacyKey"]
+      },
+      "properties": {
+        "specVersion": {
+          "const": "1.0.0-draft"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "context": {
+          "type": "string",
+          "description": "Label for how this CTR is used (maps to a Figma Token Group label). A visual recipe binds on this exact string (trimmed), so it is an identity key. Grammar: a main word (or a compound of main words) with an optional parenthesised part or qualifier. The main word is checked against registry/relationship-contexts.json (SPEC-091)."
+        },
+        "contextRole": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "minItems": 1,
+          "description": "Registry term ids (registry/relationship-contexts.json) for the main word of `context`, in order. Several ids make a compound main word, for example [\"background\", \"border\"] for `Background and border`. When `context` is also present it MUST equal the label derived from these fields (SPEC-090)."
+        },
+        "contextPart": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The parenthesised part of `context`, such as an anatomy part (`Dot`) or a pair of parts (`icon to label`). Mutually exclusive with contextQualifier. Requires contextRole."
+        },
+        "contextQualifier": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The parenthesised qualifier of `context`, such as `semantic`, `default` or `minimum`. Mutually exclusive with contextPart. Requires contextRole."
+        },
+        "$valueType": {
+          "type": "string",
+          "format": "uri-reference",
+          "description": "URI reference to a value-type schema under schemas/value-types/. When present, value MUST validate against the referenced schema."
+        },
+        "value": {
+          "description": "Literal value owned by this CTR; type narrowed by value-type schemas where applicable.",
+          "anyOf": [
+            { "$ref": "value-types/color.schema.json" },
+            { "type": "string" },
+            { "type": "number" },
+            { "type": "boolean" },
+            { "type": "object" },
+            { "type": "array" }
+          ]
+        },
+        "uuid": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Required stable identity (SPEC-084). MUST be globally unique across all relationship entries in the same layer (SPEC-056) and never change once assigned."
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/lifecycle"
+        },
+        "private": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string",
+          "description": "Plain text describing the relationship's purpose."
+        },
+        "legacyKey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Interim/transitional: pins the exact flat key written to legacy output (packages/tokens/src) for CTRs that must round-trip through the legacy generator. Not required for CTRs with no legacy counterpart. See spec/relationship-format.md#legacy-fields."
+        },
+        "setUuid": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Interim/transitional: identifies the legacy color-set entry this CTR belongs to, for color-set legacy output reconstruction. Only present alongside legacyKey."
+        },
+        "setSchema": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Interim/transitional: names the legacy color-set schema this CTR's set entry conforms to. Only present alongside setUuid."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ctrWithRef": {
+      "type": "object",
+      "required": ["scope", "$ref", "uuid"],
+      "not": {
+        "required": ["value"]
+      },
+      "dependentRequired": {
+        "setUuid": ["legacyKey"],
+        "setSchema": ["legacyKey"]
+      },
+      "properties": {
+        "specVersion": {
+          "const": "1.0.0-draft"
+        },
+        "scope": {
+          "$ref": "#/$defs/scope"
+        },
+        "context": {
+          "type": "string",
+          "description": "Label for how this CTR is used (maps to a Figma Token Group label). A visual recipe binds on this exact string (trimmed), so it is an identity key. Grammar: a main word (or a compound of main words) with an optional parenthesised part or qualifier. The main word is checked against registry/relationship-contexts.json (SPEC-091)."
+        },
+        "contextRole": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "minItems": 1,
+          "description": "Registry term ids (registry/relationship-contexts.json) for the main word of `context`, in order. Several ids make a compound main word, for example [\"background\", \"border\"] for `Background and border`. When `context` is also present it MUST equal the label derived from these fields (SPEC-090)."
+        },
+        "contextPart": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The parenthesised part of `context`, such as an anatomy part (`Dot`) or a pair of parts (`icon to label`). Mutually exclusive with contextQualifier. Requires contextRole."
+        },
+        "contextQualifier": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The parenthesised qualifier of `context`, such as `semantic`, `default` or `minimum`. Mutually exclusive with contextPart. Requires contextRole."
+        },
+        "$valueType": {
+          "type": "string",
+          "format": "uri-reference",
+          "description": "URI reference to a value-type schema under schemas/value-types/. When present, the alias resolution chain MUST terminate at a value validating against this schema."
+        },
+        "$ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Alias target. MUST resolve to a token or relationship UUID in the dataset (SPEC-055)."
+        },
+        "uuid": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Required stable identity (SPEC-084). MUST be globally unique across all relationship entries in the same layer (SPEC-056) and never change once assigned."
+        },
+        "lifecycle": {
+          "$ref": "#/$defs/lifecycle"
+        },
+        "private": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string",
+          "description": "Plain text describing the relationship's purpose."
+        },
+        "legacyKey": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Interim/transitional: pins the exact flat key written to legacy output (packages/tokens/src) for CTRs that must round-trip through the legacy generator. Not required for CTRs with no legacy counterpart. See spec/relationship-format.md#legacy-fields."
+        },
+        "setUuid": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Interim/transitional: identifies the legacy color-set entry this CTR belongs to, for color-set legacy output reconstruction. Only present alongside legacyKey."
+        },
+        "setSchema": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Interim/transitional: names the legacy color-set schema this CTR's set entry conforms to. Only present alongside setUuid."
+        }
+      },
+      "additionalProperties": false
+    },
+    "relationship": {
+      "type": "object",
+      "oneOf": [
+        { "$ref": "#/$defs/ctrWithValue" },
+        { "$ref": "#/$defs/ctrWithRef" }
+      ]
+    }
+  }
+}

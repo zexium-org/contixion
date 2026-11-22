@@ -1,4 +1,4 @@
-//! `data/workflow/*.svg` を Rust の静的データへ変換する。
+//! `data/workflow/*.svg` と SDD の `icons/ui.json` を Rust の静的データへ変換する。
 //!
 //! 対応する要素: path, circle, ellipse, rect, polygon, g。塗りは `currentColor` のみ。
 //! 未対応の要素・属性・塗りは `BuildError` でビルドを失敗させる。上流の更新で形式が変わった場合にビルドで検出する。
@@ -8,12 +8,15 @@ use std::error::Error;
 use std::ffi::OsStr;
 use std::fmt::{self, Display, Write as _};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 type Matrix = [f64; 6];
 
 /// 生成データの小数桁数。10^-5 単位で丸め、`1e-16` 級の三角関数の誤差を 0 にする。
 const PRECISION: f64 = 100_000.0;
+
+/// SDD の UI アイコンセット (`contixion-design-data` が保持する)。
+const UI_ICONS: &str = "../contixion-design-data/data/icons/ui.json";
 
 const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
@@ -55,14 +58,34 @@ struct Layer {
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=data/workflow");
+    println!("cargo:rerun-if-changed={UI_ICONS}");
     let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
-    let entries = fs::read_dir(root.join("data/workflow")).map_err(|e| {
+    let mut entries = workflow_entries(&root)?;
+    entries.extend(ui_entries(&root)?);
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    ensure(
+        entries
+            .windows(2)
+            .all(|pair| matches!(pair, [a, b] if a.0 != b.0)),
+        "icons",
+        "アイコン名が重複している",
+    )?;
+    fs::write(
+        PathBuf::from(env::var("OUT_DIR")?).join("icons.rs"),
+        render(&entries),
+    )?;
+    Ok(())
+}
+
+/// `data/workflow/*.svg` を読み、アイコン名と `IconData` 式の組を返す。
+fn workflow_entries(root: &Path) -> Result<Vec<(String, String)>, Box<dyn Error>> {
+    let dir = fs::read_dir(root.join("data/workflow")).map_err(|e| {
         BuildError(format!(
             "data/workflow を読めない ({e})。`tools/update-spectrum.sh icons <workflow_version>` で取得する"
         ))
     })?;
     let mut files = Vec::new();
-    for entry in entries {
+    for entry in dir {
         let path = entry?.path();
         if path.extension().is_some_and(|e| e == "svg") {
             files.push(path);
@@ -71,9 +94,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     files.sort();
     ensure(!files.is_empty(), "data/workflow", "SVG がない")?;
 
-    let mut names = Vec::new();
-    let mut out = String::new();
-    let mut data = String::new();
+    let mut entries: Vec<(String, String)> = Vec::new();
     for path in &files {
         let name = path
             .file_stem()
@@ -96,6 +117,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             walk(&name, child, 1.0, IDENTITY, &mut layers)?;
         }
         ensure(!layers.is_empty(), &name, "レイヤーがない")?;
+        let mut data = String::new();
         let _ = write!(
             data,
             "    IconData {{ view_box: [{:?}, {:?}], layers: &[",
@@ -113,8 +135,16 @@ fn main() -> Result<(), Box<dyn Error>> {
             );
         }
         data.push_str("] },\n");
-        names.push(name);
+        entries.push((name, data));
     }
+    Ok(entries)
+}
+
+/// 名前順に並んだ `(名前, IconData 式)` から生成コードを組み立てる。
+fn render(entries: &[(String, String)]) -> String {
+    let mut out = String::new();
+    let names: Vec<&String> = entries.iter().map(|entry| &entry.0).collect();
+    let data: String = entries.iter().map(|entry| entry.1.as_str()).collect();
 
     let _ = writeln!(
         out,
@@ -147,8 +177,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     out.push_str(
         "#[must_use]\npub fn icon_by_name(name: &str) -> Option<IconName> {\n    NAMES\n        .binary_search(&name)\n        .ok()\n        .and_then(|index| IconName::ALL.get(index).copied())\n}\n",
     );
-    fs::write(PathBuf::from(env::var("OUT_DIR")?).join("icons.rs"), out)?;
-    Ok(())
+    out
 }
 
 fn walk(
@@ -368,4 +397,92 @@ fn rotation(deg: f64) -> Matrix {
 #[expect(clippy::cast_possible_truncation, reason = "SVG 座標は f32 の範囲内")]
 fn narrow(value: f64) -> f32 {
     ((value * PRECISION).round() / PRECISION) as f32
+}
+
+/// SDD の UI アイコンを `Ui<PascalCase>` として読む。サイズ別の描画のうち、100 を優先し、
+/// なければ 100 より大きい最小のサイズ、それもなければ最大のサイズを使う。
+fn ui_entries(root: &std::path::Path) -> Result<Vec<(String, String)>, Box<dyn Error>> {
+    let text = fs::read_to_string(root.join(UI_ICONS))
+        .map_err(|e| BuildError(format!("{UI_ICONS} を読めない ({e})")))?;
+    let set: serde_json::Value = serde_json::from_str(&text)?;
+    ensure(
+        set.get("set").and_then(serde_json::Value::as_str) == Some("ui"),
+        UI_ICONS,
+        "set が ui でない",
+    )?;
+    let icons = set
+        .get("icons")
+        .and_then(serde_json::Value::as_object)
+        .ok_or_else(|| at(UI_ICONS, "icons"))?;
+    let mut entries = Vec::new();
+    for (id, icon) in icons {
+        let name = ui_name(id);
+        let sizes = icon
+            .get("sizes")
+            .and_then(serde_json::Value::as_object)
+            .ok_or_else(|| at(&name, "sizes"))?;
+        let mut keys: Vec<u32> = sizes.keys().filter_map(|key| key.parse().ok()).collect();
+        keys.sort_unstable();
+        let key = keys
+            .iter()
+            .copied()
+            .find(|&key| key == 100)
+            .or_else(|| keys.iter().copied().find(|&key| key > 100))
+            .or_else(|| keys.last().copied())
+            .ok_or_else(|| at(&name, "サイズがない"))?;
+        let drawing = sizes
+            .get(&key.to_string())
+            .ok_or_else(|| at(&name, "サイズ"))?;
+        let view_box = parse_numbers(
+            drawing
+                .get("viewBox")
+                .and_then(serde_json::Value::as_str)
+                .ok_or_else(|| at(&name, "viewBox"))?,
+        )?;
+        let &[min_x, min_y, width, height] = view_box.as_slice() else {
+            return Err(at(&name, "viewBox").into());
+        };
+        ensure(min_x == 0.0 && min_y == 0.0, &name, "viewBox")?;
+        let paths = drawing
+            .get("paths")
+            .and_then(serde_json::Value::as_array)
+            .ok_or_else(|| at(&name, "paths"))?;
+        ensure(!paths.is_empty(), &name, "レイヤーがない")?;
+        let mut data = format!(
+            "    IconData {{ view_box: [{:?}, {:?}], layers: &[",
+            narrow(width),
+            narrow(height)
+        );
+        for path in paths {
+            let d = path
+                .get("d")
+                .and_then(serde_json::Value::as_str)
+                .ok_or_else(|| at(&name, "d"))?
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            let _ = write!(
+                data,
+                "Layer {{ d: {d:?}, opacity: {:?}, matrix: {:?} }}, ",
+                narrow(1.0),
+                IDENTITY.map(narrow)
+            );
+        }
+        data.push_str("] },\n");
+        entries.push((name, data));
+    }
+    Ok(entries)
+}
+
+/// `drag-handle` → `UiDragHandle`。
+fn ui_name(id: &str) -> String {
+    let mut name = String::from("Ui");
+    for word in id.split('-') {
+        let mut chars = word.chars();
+        if let Some(first) = chars.next() {
+            name.push(first.to_ascii_uppercase());
+            name.push_str(chars.as_str());
+        }
+    }
+    name
 }

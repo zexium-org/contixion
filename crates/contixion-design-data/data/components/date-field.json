@@ -1,0 +1,52 @@
+{
+  "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "$id": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/components/date-field.json",
+  "specVersion": "1.0.0-draft",
+  "name": "date-field",
+  "displayName": "Date field",
+  "description": "A field for entering a date value.",
+  "meta": {
+    "category": "inputs",
+    "documentationUrl": "https://spectrum.adobe.com/page/date-field/"
+  },
+  "implementations": [
+    {
+      "platform": "web",
+      "componentName": "DateField",
+      "package": "@react-spectrum/s2"
+    }
+  ],
+  "anatomy": [
+    {
+      "name": "container",
+      "description": "Root of the component: sets the width and the spacing between the label, the field and the help text.",
+      "required": true,
+      "contains": ["field-label", "field", "help-text"]
+    },
+    {
+      "name": "field-label",
+      "description": "Text label that names the field, placed above or beside it."
+    },
+    {
+      "name": "field",
+      "description": "Bordered box that frames the segments.",
+      "required": true,
+      "contains": ["segment"]
+    },
+    {
+      "name": "segment",
+      "description": "One editable unit of the date (month, day, year), drawn as its own rounded cell and showing a placeholder when empty.",
+      "required": true
+    },
+    {
+      "name": "help-text",
+      "description": "Description or error message shown below the field."
+    }
+  ],
+  "anatomyReview": {
+    "status": "reviewed",
+    "reviewedIn": "1.0.0-draft",
+    "notes": "Figma S2 Web Date and time field page (label, field with value cells). The root part container holds field-label, field and help-text (D2a). The merge with time-field and segmented-text-field (D5a) waits on a decision about the legacy token files (see the A2-2 pull request). Literal separators are not a part."
+  },
+  "lifecycle": { "introduced": "1.0.0-draft" }
+}

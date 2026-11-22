@@ -46,7 +46,7 @@ token = "disabled-content-color"
 name = "field_label_m"
 size = "m"
 min_nodes = 3
-texts = ["Label", "*"]
+texts = ["Label"]
 max_diff = 0.001
 
 [accessibility]

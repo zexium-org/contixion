@@ -7,7 +7,11 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "Spectrum 2 アイコン (SWC icons-workflow。build.rs による生成コード)"
+description = "Spectrum 2 アイコン (SWC icons-workflow と SDD icons/ui。build.rs による生成コード)"
 
 [build-dependencies]
 roxmltree.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

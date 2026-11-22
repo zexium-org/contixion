@@ -1,0 +1,1637 @@
+
+[reasons]
+R1 = "SDD の `$ref` が uuid, conceptId のどちらにも一致せず、値が解決できない (SDD データの欠陥)"
+R2 = "SDD の値が複合値 (オブジェクトまたは配列)。`TokenValue` は単純値のみ"
+R3 = "SDD 3.30.0 の値が @adobe/spectrum-tokens 15.6.0 と異なる"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-extra-large"
+theme = "light"
+scale = "desktop"
+old = "L:12"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-extra-large"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-extra-large"
+theme = "dark"
+scale = "desktop"
+old = "L:12"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-extra-large"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-large"
+theme = "light"
+scale = "desktop"
+old = "L:11"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-large"
+theme = "light"
+scale = "mobile"
+old = "L:14"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-large"
+theme = "dark"
+scale = "desktop"
+old = "L:11"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-large"
+theme = "dark"
+scale = "mobile"
+old = "L:14"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-medium"
+theme = "light"
+scale = "desktop"
+old = "L:9"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-medium"
+theme = "light"
+scale = "mobile"
+old = "L:13"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-medium"
+theme = "dark"
+scale = "desktop"
+old = "L:9"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-medium"
+theme = "dark"
+scale = "mobile"
+old = "L:13"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-small"
+theme = "light"
+scale = "desktop"
+old = "L:7"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-small"
+theme = "light"
+scale = "mobile"
+old = "L:9"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-small"
+theme = "dark"
+scale = "desktop"
+old = "L:7"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-bottom-to-text-regular-small"
+theme = "dark"
+scale = "mobile"
+old = "L:9"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-extra-large"
+theme = "light"
+scale = "desktop"
+old = "L:13"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-extra-large"
+theme = "light"
+scale = "mobile"
+old = "L:17"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-extra-large"
+theme = "dark"
+scale = "desktop"
+old = "L:13"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-extra-large"
+theme = "dark"
+scale = "mobile"
+old = "L:17"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-large"
+theme = "light"
+scale = "desktop"
+old = "L:12"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-large"
+theme = "light"
+scale = "mobile"
+old = "L:16"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-large"
+theme = "dark"
+scale = "desktop"
+old = "L:12"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-large"
+theme = "dark"
+scale = "mobile"
+old = "L:16"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-medium"
+theme = "light"
+scale = "desktop"
+old = "L:9"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-medium"
+theme = "light"
+scale = "mobile"
+old = "L:1e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-medium"
+theme = "dark"
+scale = "desktop"
+old = "L:9"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-medium"
+theme = "dark"
+scale = "mobile"
+old = "L:1e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-small"
+theme = "light"
+scale = "desktop"
+old = "L:7"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-small"
+theme = "light"
+scale = "mobile"
+old = "L:1e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-small"
+theme = "dark"
+scale = "desktop"
+old = "L:7"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "accordion-top-to-text-regular-small"
+theme = "dark"
+scale = "mobile"
+old = "L:1e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "alert-banner-to-bottom-text"
+theme = "light"
+scale = "mobile"
+old = "L:22"
+new = "L:2e+01"
+reason = "R3"
+
+[[diff]]
+name = "alert-banner-to-bottom-text"
+theme = "dark"
+scale = "mobile"
+old = "L:22"
+new = "L:2e+01"
+reason = "R3"
+
+[[diff]]
+name = "alert-banner-to-top-text"
+theme = "light"
+scale = "mobile"
+old = "L:21"
+new = "L:18"
+reason = "R3"
+
+[[diff]]
+name = "alert-banner-to-top-text"
+theme = "dark"
+scale = "mobile"
+old = "L:21"
+new = "L:18"
+reason = "R3"
+
+[[diff]]
+name = "alert-banner-to-top-workflow-icon"
+theme = "light"
+scale = "mobile"
+old = "L:2e+01"
+new = "L:18"
+reason = "R3"
+
+[[diff]]
+name = "alert-banner-to-top-workflow-icon"
+theme = "dark"
+scale = "mobile"
+old = "L:2e+01"
+new = "L:18"
+reason = "R3"
+
+[[diff]]
+name = "alert-dialog-description-size"
+theme = "light"
+scale = "mobile"
+old = "L:17"
+new = "L:19"
+reason = "R3"
+
+[[diff]]
+name = "alert-dialog-description-size"
+theme = "dark"
+scale = "mobile"
+old = "L:17"
+new = "L:19"
+reason = "R3"
+
+[[diff]]
+name = "alert-dialog-title-size"
+theme = "light"
+scale = "mobile"
+old = "L:24"
+new = "L:27"
+reason = "R3"
+
+[[diff]]
+name = "alert-dialog-title-size"
+theme = "dark"
+scale = "mobile"
+old = "L:24"
+new = "L:27"
+reason = "R3"
+
+[[diff]]
+name = "avatar-group-size-100"
+theme = "light"
+scale = "desktop"
+old = "L:24"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-100"
+theme = "light"
+scale = "mobile"
+old = "L:28"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-100"
+theme = "dark"
+scale = "desktop"
+old = "L:24"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-100"
+theme = "dark"
+scale = "mobile"
+old = "L:28"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-200"
+theme = "light"
+scale = "desktop"
+old = "L:28"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-200"
+theme = "light"
+scale = "mobile"
+old = "L:32"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-200"
+theme = "dark"
+scale = "desktop"
+old = "L:28"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-200"
+theme = "dark"
+scale = "mobile"
+old = "L:32"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-300"
+theme = "light"
+scale = "desktop"
+old = "L:32"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-300"
+theme = "light"
+scale = "mobile"
+old = "L:36"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-300"
+theme = "dark"
+scale = "desktop"
+old = "L:32"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-300"
+theme = "dark"
+scale = "mobile"
+old = "L:36"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-400"
+theme = "light"
+scale = "desktop"
+old = "L:36"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-400"
+theme = "light"
+scale = "mobile"
+old = "L:4e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-400"
+theme = "dark"
+scale = "desktop"
+old = "L:36"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-400"
+theme = "dark"
+scale = "mobile"
+old = "L:4e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-50"
+theme = "light"
+scale = "desktop"
+old = "L:16"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-50"
+theme = "light"
+scale = "mobile"
+old = "L:2e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-50"
+theme = "dark"
+scale = "desktop"
+old = "L:16"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-50"
+theme = "dark"
+scale = "mobile"
+old = "L:2e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-500"
+theme = "light"
+scale = "desktop"
+old = "L:4e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-500"
+theme = "light"
+scale = "mobile"
+old = "L:44"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-500"
+theme = "dark"
+scale = "desktop"
+old = "L:4e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-500"
+theme = "dark"
+scale = "mobile"
+old = "L:44"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-75"
+theme = "light"
+scale = "desktop"
+old = "L:2e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-75"
+theme = "light"
+scale = "mobile"
+old = "L:24"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-75"
+theme = "dark"
+scale = "desktop"
+old = "L:2e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "avatar-group-size-75"
+theme = "dark"
+scale = "mobile"
+old = "L:24"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "breadcrumbs-separator-icon-to-bottom-text-multiline"
+theme = "light"
+scale = "desktop"
+old = "L:11"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "breadcrumbs-separator-icon-to-bottom-text-multiline"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "breadcrumbs-separator-icon-to-bottom-text-multiline"
+theme = "dark"
+scale = "desktop"
+old = "L:11"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "breadcrumbs-separator-icon-to-bottom-text-multiline"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "breadcrumbs-start-edge-to-text"
+theme = "light"
+scale = "mobile"
+old = "L:11"
+new = "L:9"
+reason = "R3"
+
+[[diff]]
+name = "breadcrumbs-start-edge-to-text"
+theme = "dark"
+scale = "mobile"
+old = "L:11"
+new = "L:9"
+reason = "R3"
+
+[[diff]]
+name = "breadcrumbs-top-to-separator-icon"
+theme = "light"
+scale = "mobile"
+old = "L:2e+01"
+new = "L:15"
+reason = "R3"
+
+[[diff]]
+name = "breadcrumbs-top-to-separator-icon"
+theme = "dark"
+scale = "mobile"
+old = "L:2e+01"
+new = "L:15"
+reason = "R3"
+
+[[diff]]
+name = "breadcrumbs-top-to-separator-icon-compact"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "L:11"
+reason = "R3"
+
+[[diff]]
+name = "breadcrumbs-top-to-separator-icon-compact"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "L:11"
+reason = "R3"
+
+[[diff]]
+name = "breadcrumbs-top-to-separator-icon-multiline"
+theme = "light"
+scale = "desktop"
+old = "L:7"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "breadcrumbs-top-to-separator-icon-multiline"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "breadcrumbs-top-to-separator-icon-multiline"
+theme = "dark"
+scale = "desktop"
+old = "L:7"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "breadcrumbs-top-to-separator-icon-multiline"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "card-minimum-width-large"
+theme = "light"
+scale = "desktop"
+old = "L:2.7e+02"
+new = "L:288"
+reason = "R3"
+
+[[diff]]
+name = "card-minimum-width-large"
+theme = "light"
+scale = "mobile"
+old = "L:2.7e+02"
+new = "L:288"
+reason = "R3"
+
+[[diff]]
+name = "card-minimum-width-large"
+theme = "dark"
+scale = "desktop"
+old = "L:2.7e+02"
+new = "L:288"
+reason = "R3"
+
+[[diff]]
+name = "card-minimum-width-large"
+theme = "dark"
+scale = "mobile"
+old = "L:2.7e+02"
+new = "L:288"
+reason = "R3"
+
+[[diff]]
+name = "coach-mark-body-size"
+theme = "light"
+scale = "mobile"
+old = "L:17"
+new = "L:19"
+reason = "R3"
+
+[[diff]]
+name = "coach-mark-body-size"
+theme = "dark"
+scale = "mobile"
+old = "L:17"
+new = "L:19"
+reason = "R3"
+
+[[diff]]
+name = "coach-mark-pagination-body-size"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "L:17"
+reason = "R3"
+
+[[diff]]
+name = "coach-mark-pagination-body-size"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "L:17"
+reason = "R3"
+
+[[diff]]
+name = "coach-mark-title-size"
+theme = "light"
+scale = "mobile"
+old = "L:17"
+new = "L:19"
+reason = "R3"
+
+[[diff]]
+name = "coach-mark-title-size"
+theme = "dark"
+scale = "mobile"
+old = "L:17"
+new = "L:19"
+reason = "R3"
+
+[[diff]]
+name = "color-handle-drop-shadow-color"
+theme = "dark"
+scale = "desktop"
+old = "C:0,0,0,92"
+new = "C:0,0,0,31"
+reason = "R3"
+
+[[diff]]
+name = "color-handle-drop-shadow-color"
+theme = "dark"
+scale = "mobile"
+old = "C:0,0,0,92"
+new = "C:0,0,0,31"
+reason = "R3"
+
+[[diff]]
+name = "color-wheel-minimum-width"
+theme = "light"
+scale = "desktop"
+old = "L:175"
+new = "L:144"
+reason = "R3"
+
+[[diff]]
+name = "color-wheel-minimum-width"
+theme = "light"
+scale = "mobile"
+old = "L:219"
+new = "L:1.8e+02"
+reason = "R3"
+
+[[diff]]
+name = "color-wheel-minimum-width"
+theme = "dark"
+scale = "desktop"
+old = "L:175"
+new = "L:144"
+reason = "R3"
+
+[[diff]]
+name = "color-wheel-minimum-width"
+theme = "dark"
+scale = "mobile"
+old = "L:219"
+new = "L:1.8e+02"
+reason = "R3"
+
+[[diff]]
+name = "contextual-help-body-size"
+theme = "light"
+scale = "desktop"
+old = "L:14"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "contextual-help-body-size"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "contextual-help-body-size"
+theme = "dark"
+scale = "desktop"
+old = "L:14"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "contextual-help-body-size"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "contextual-help-title-size"
+theme = "light"
+scale = "desktop"
+old = "L:16"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "contextual-help-title-size"
+theme = "light"
+scale = "mobile"
+old = "L:17"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "contextual-help-title-size"
+theme = "dark"
+scale = "desktop"
+old = "L:16"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "contextual-help-title-size"
+theme = "dark"
+scale = "mobile"
+old = "L:17"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-shadow-color"
+theme = "dark"
+scale = "desktop"
+old = "C:0,0,0,92"
+new = "C:0,0,0,31"
+reason = "R3"
+
+[[diff]]
+name = "drop-shadow-color"
+theme = "dark"
+scale = "mobile"
+old = "C:0,0,0,92"
+new = "C:0,0,0,31"
+reason = "R3"
+
+[[diff]]
+name = "drop-zone-body-font-size"
+theme = "light"
+scale = "desktop"
+old = "L:14"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-body-font-size"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-body-font-size"
+theme = "dark"
+scale = "desktop"
+old = "L:14"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-body-font-size"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-body-size"
+theme = "light"
+scale = "desktop"
+old = "T:{drop-zone-body-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-body-size"
+theme = "light"
+scale = "mobile"
+old = "T:{drop-zone-body-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-body-size"
+theme = "dark"
+scale = "desktop"
+old = "T:{drop-zone-body-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-body-size"
+theme = "dark"
+scale = "mobile"
+old = "T:{drop-zone-body-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-cjk-title-font-size"
+theme = "light"
+scale = "desktop"
+old = "L:18"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-cjk-title-font-size"
+theme = "light"
+scale = "mobile"
+old = "L:19"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-cjk-title-font-size"
+theme = "dark"
+scale = "desktop"
+old = "L:18"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-cjk-title-font-size"
+theme = "dark"
+scale = "mobile"
+old = "L:19"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-cjk-title-size"
+theme = "light"
+scale = "desktop"
+old = "T:{drop-zone-cjk-title-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-cjk-title-size"
+theme = "light"
+scale = "mobile"
+old = "T:{drop-zone-cjk-title-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-cjk-title-size"
+theme = "dark"
+scale = "desktop"
+old = "T:{drop-zone-cjk-title-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-cjk-title-size"
+theme = "dark"
+scale = "mobile"
+old = "T:{drop-zone-cjk-title-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-content-maximum-width"
+theme = "light"
+scale = "desktop"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "drop-zone-content-maximum-width"
+theme = "light"
+scale = "mobile"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "drop-zone-content-maximum-width"
+theme = "dark"
+scale = "desktop"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "drop-zone-content-maximum-width"
+theme = "dark"
+scale = "mobile"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "drop-zone-title-font-size"
+theme = "light"
+scale = "desktop"
+old = "L:2e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-title-font-size"
+theme = "light"
+scale = "mobile"
+old = "L:22"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-title-font-size"
+theme = "dark"
+scale = "desktop"
+old = "L:2e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-title-font-size"
+theme = "dark"
+scale = "mobile"
+old = "L:22"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-title-size"
+theme = "light"
+scale = "desktop"
+old = "T:{drop-zone-title-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-title-size"
+theme = "light"
+scale = "mobile"
+old = "T:{drop-zone-title-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-title-size"
+theme = "dark"
+scale = "desktop"
+old = "T:{drop-zone-title-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "drop-zone-title-size"
+theme = "dark"
+scale = "mobile"
+old = "T:{drop-zone-title-font-size}"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "field-width"
+theme = "light"
+scale = "desktop"
+old = "L:192"
+new = "L:144"
+reason = "R3"
+
+[[diff]]
+name = "field-width"
+theme = "light"
+scale = "mobile"
+old = "L:2.4e+02"
+new = "L:1.8e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width"
+theme = "dark"
+scale = "desktop"
+old = "L:192"
+new = "L:144"
+reason = "R3"
+
+[[diff]]
+name = "field-width"
+theme = "dark"
+scale = "mobile"
+old = "L:2.4e+02"
+new = "L:1.8e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-extra-large"
+theme = "light"
+scale = "desktop"
+old = "L:2.4e+02"
+new = "L:288"
+reason = "R3"
+
+[[diff]]
+name = "field-width-extra-large"
+theme = "light"
+scale = "mobile"
+old = "L:288"
+new = "L:3.6e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-extra-large"
+theme = "dark"
+scale = "desktop"
+old = "L:2.4e+02"
+new = "L:288"
+reason = "R3"
+
+[[diff]]
+name = "field-width-extra-large"
+theme = "dark"
+scale = "mobile"
+old = "L:288"
+new = "L:3.6e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-large"
+theme = "light"
+scale = "desktop"
+old = "L:224"
+new = "L:2.4e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-large"
+theme = "light"
+scale = "mobile"
+old = "L:272"
+new = "L:3e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-large"
+theme = "dark"
+scale = "desktop"
+old = "L:224"
+new = "L:2.4e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-large"
+theme = "dark"
+scale = "mobile"
+old = "L:272"
+new = "L:3e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-medium"
+theme = "light"
+scale = "desktop"
+old = "L:208"
+new = "L:192"
+reason = "R3"
+
+[[diff]]
+name = "field-width-medium"
+theme = "light"
+scale = "mobile"
+old = "L:256"
+new = "L:2.4e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-medium"
+theme = "dark"
+scale = "desktop"
+old = "L:208"
+new = "L:192"
+reason = "R3"
+
+[[diff]]
+name = "field-width-medium"
+theme = "dark"
+scale = "mobile"
+old = "L:256"
+new = "L:2.4e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-small"
+theme = "light"
+scale = "desktop"
+old = "L:192"
+new = "L:144"
+reason = "R3"
+
+[[diff]]
+name = "field-width-small"
+theme = "light"
+scale = "mobile"
+old = "L:2.4e+02"
+new = "L:1.8e+02"
+reason = "R3"
+
+[[diff]]
+name = "field-width-small"
+theme = "dark"
+scale = "desktop"
+old = "L:192"
+new = "L:144"
+reason = "R3"
+
+[[diff]]
+name = "field-width-small"
+theme = "dark"
+scale = "mobile"
+old = "L:2.4e+02"
+new = "L:1.8e+02"
+reason = "R3"
+
+[[diff]]
+name = "help-text-top-to-workflow-icon-extra-large"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "L:11"
+reason = "R3"
+
+[[diff]]
+name = "help-text-top-to-workflow-icon-extra-large"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "L:11"
+reason = "R3"
+
+[[diff]]
+name = "help-text-top-to-workflow-icon-large"
+theme = "light"
+scale = "mobile"
+old = "L:11"
+new = "L:9"
+reason = "R3"
+
+[[diff]]
+name = "help-text-top-to-workflow-icon-large"
+theme = "dark"
+scale = "mobile"
+old = "L:11"
+new = "L:9"
+reason = "R3"
+
+[[diff]]
+name = "help-text-top-to-workflow-icon-medium"
+theme = "light"
+scale = "mobile"
+old = "L:8"
+new = "L:6"
+reason = "R3"
+
+[[diff]]
+name = "help-text-top-to-workflow-icon-medium"
+theme = "dark"
+scale = "mobile"
+old = "L:8"
+new = "L:6"
+reason = "R3"
+
+[[diff]]
+name = "help-text-top-to-workflow-icon-small"
+theme = "light"
+scale = "mobile"
+old = "L:6"
+new = "L:4"
+reason = "R3"
+
+[[diff]]
+name = "help-text-top-to-workflow-icon-small"
+theme = "dark"
+scale = "mobile"
+old = "L:6"
+new = "L:4"
+reason = "R3"
+
+[[diff]]
+name = "illustrated-message-body-size"
+theme = "light"
+scale = "desktop"
+old = "L:14"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-body-size"
+theme = "light"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-body-size"
+theme = "dark"
+scale = "desktop"
+old = "L:14"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-body-size"
+theme = "dark"
+scale = "mobile"
+old = "L:15"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-cjk-title-size"
+theme = "light"
+scale = "desktop"
+old = "L:2e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-cjk-title-size"
+theme = "light"
+scale = "mobile"
+old = "L:22"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-cjk-title-size"
+theme = "dark"
+scale = "desktop"
+old = "L:2e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-cjk-title-size"
+theme = "dark"
+scale = "mobile"
+old = "L:22"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-maximum-width"
+theme = "light"
+scale = "desktop"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "illustrated-message-maximum-width"
+theme = "light"
+scale = "mobile"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "illustrated-message-maximum-width"
+theme = "dark"
+scale = "desktop"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "illustrated-message-maximum-width"
+theme = "dark"
+scale = "mobile"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "illustrated-message-title-size"
+theme = "light"
+scale = "desktop"
+old = "L:22"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-title-size"
+theme = "light"
+scale = "mobile"
+old = "L:24"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-title-size"
+theme = "dark"
+scale = "desktop"
+old = "L:22"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-title-size"
+theme = "dark"
+scale = "mobile"
+old = "L:24"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "illustrated-message-vertical-maximum-width"
+theme = "light"
+scale = "desktop"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "illustrated-message-vertical-maximum-width"
+theme = "light"
+scale = "mobile"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "illustrated-message-vertical-maximum-width"
+theme = "dark"
+scale = "desktop"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "illustrated-message-vertical-maximum-width"
+theme = "dark"
+scale = "mobile"
+old = "L:3.8e+02"
+new = "L:352"
+reason = "R3"
+
+[[diff]]
+name = "meter-default-width"
+theme = "light"
+scale = "mobile"
+old = "L:2.4e+02"
+new = "L:192"
+reason = "R3"
+
+[[diff]]
+name = "meter-default-width"
+theme = "dark"
+scale = "mobile"
+old = "L:2.4e+02"
+new = "L:192"
+reason = "R3"
+
+[[diff]]
+name = "side-navigation-with-icon-second-level-edge-to-text"
+theme = "light"
+scale = "desktop"
+old = "L:28"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "side-navigation-with-icon-second-level-edge-to-text"
+theme = "light"
+scale = "mobile"
+old = "L:34"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "side-navigation-with-icon-second-level-edge-to-text"
+theme = "dark"
+scale = "desktop"
+old = "L:28"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "side-navigation-with-icon-second-level-edge-to-text"
+theme = "dark"
+scale = "mobile"
+old = "L:34"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "side-navigation-with-icon-third-level-edge-to-text"
+theme = "light"
+scale = "desktop"
+old = "L:44"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "side-navigation-with-icon-third-level-edge-to-text"
+theme = "light"
+scale = "mobile"
+old = "L:5e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "side-navigation-with-icon-third-level-edge-to-text"
+theme = "dark"
+scale = "desktop"
+old = "L:44"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "side-navigation-with-icon-third-level-edge-to-text"
+theme = "dark"
+scale = "mobile"
+old = "L:5e+01"
+new = "none"
+reason = "R1"
+
+[[diff]]
+name = "tooltip-tip-height"
+theme = "light"
+scale = "desktop"
+old = "L:5"
+new = "L:4"
+reason = "R3"
+
+[[diff]]
+name = "tooltip-tip-height"
+theme = "light"
+scale = "mobile"
+old = "L:6"
+new = "L:5"
+reason = "R3"
+
+[[diff]]
+name = "tooltip-tip-height"
+theme = "dark"
+scale = "desktop"
+old = "L:5"
+new = "L:4"
+reason = "R3"
+
+[[diff]]
+name = "tooltip-tip-height"
+theme = "dark"
+scale = "mobile"
+old = "L:6"
+new = "L:5"
+reason = "R3"
+
+[[diff]]
+name = "tooltip-tip-width"
+theme = "light"
+scale = "desktop"
+old = "L:1e+01"
+new = "L:8"
+reason = "R3"
+
+[[diff]]
+name = "tooltip-tip-width"
+theme = "light"
+scale = "mobile"
+old = "L:12"
+new = "L:1e+01"
+reason = "R3"
+
+[[diff]]
+name = "tooltip-tip-width"
+theme = "dark"
+scale = "desktop"
+old = "L:1e+01"
+new = "L:8"
+reason = "R3"
+
+[[diff]]
+name = "tooltip-tip-width"
+theme = "dark"
+scale = "mobile"
+old = "L:12"
+new = "L:1e+01"
+reason = "R3"

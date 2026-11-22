@@ -87,6 +87,18 @@ impl CheckboxState {
         )
     }
 
+    /// 不確定の記号 (`UiDash`) の一辺。
+    #[must_use]
+    pub fn dash_icon_size(&self, scale: Scale) -> f32 {
+        let (token, fallback) = match self.size {
+            Size::S => (TokenName::DashIconSize75, 8.0),
+            Size::M => (TokenName::DashIconSize100, 10.0),
+            Size::L => (TokenName::DashIconSize200, 12.0),
+            Size::XL => (TokenName::DashIconSize300, 12.0),
+        };
+        resolve_length_or(Some(token), Theme::Light, scale, fallback)
+    }
+
     #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
@@ -220,10 +232,7 @@ impl CheckboxState {
         let filled = self.checked || self.indeterminate;
         let mark_color = self.mark_color(theme, scale);
         let mark = if self.indeterminate {
-            View::boxed()
-                .size(c * 0.5, (c / 8.0).max(2.0))
-                .radius(1.0)
-                .fill(mark_color)
+            View::icon(IconName::UiDash, self.dash_icon_size(scale), mark_color)
         } else {
             View::icon(IconName::Checkmark, c, mark_color)
         };

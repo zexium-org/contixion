@@ -1,41 +1,49 @@
-//! Button ウィジェット (SWC 準拠)。
+//! Button ウィジェット (SDD 準拠)。
+
+use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+#[allow(unused_imports)]
+pub use contixion_design_data::components::{
+    ButtonOptions, ButtonPart, ButtonSize, ButtonSlot, ButtonState as SddButtonState,
+    ButtonStaticColor, ButtonStyle, ButtonVariant,
+};
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::view::View;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum ButtonVariant {
-    #[default]
-    Accent,
-    Primary,
-    Secondary,
-    Negative,
+pub type ButtonTreatment = ButtonStyle;
+
+impl From<Size> for ButtonSize {
+    fn from(size: Size) -> Self {
+        match size {
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L => Self::L,
+            Size::XL => Self::Xl,
+        }
+    }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum ButtonTreatment {
-    #[default]
-    Fill,
-    Outline,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ButtonStaticColor {
-    White,
-    Black,
+impl From<ButtonSize> for Size {
+    fn from(size: ButtonSize) -> Self {
+        match size {
+            ButtonSize::S => Self::S,
+            ButtonSize::M => Self::M,
+            ButtonSize::L => Self::L,
+            ButtonSize::Xl => Self::XL,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ButtonState {
     pub label: String,
-    pub variant: ButtonVariant,
+    pub options: ButtonOptions,
     pub treatment: ButtonTreatment,
-    pub size: Size,
-    pub static_color: Option<ButtonStaticColor>,
     pub disabled: bool,
     pub pending: bool,
     pub hovered: bool,
@@ -48,10 +56,17 @@ impl Default for ButtonState {
     fn default() -> Self {
         Self {
             label: String::new(),
-            variant: ButtonVariant::Accent,
-            treatment: ButtonTreatment::Fill,
-            size: Size::M,
-            static_color: None,
+            options: ButtonOptions {
+                variant: ButtonVariant::Accent,
+                style: ButtonStyle::Fill,
+                size: ButtonSize::M,
+                static_color: None,
+                is_disabled: false,
+                is_pending: false,
+                is_label_hidden: false,
+                icon: None,
+            },
+            treatment: ButtonStyle::Fill,
             disabled: false,
             pending: false,
             hovered: false,
@@ -59,6 +74,20 @@ impl Default for ButtonState {
             active: false,
             icon: None,
         }
+    }
+}
+
+impl Deref for ButtonState {
+    type Target = ButtonOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for ButtonState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -72,23 +101,41 @@ impl ButtonState {
     }
 
     #[must_use]
+    pub fn active_states(&self) -> Vec<SddButtonState> {
+        let mut states = Vec::new();
+        if self.disabled || self.options.is_disabled {
+            states.push(SddButtonState::Disabled);
+        }
+        if self.hovered {
+            states.push(SddButtonState::Hover);
+        }
+        if self.focused {
+            states.push(SddButtonState::KeyboardFocus);
+        }
+        if self.active {
+            states.push(SddButtonState::Down);
+        }
+        states
+    }
+
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
-        let token = match self.size {
-            Size::S => TokenName::ComponentHeight75,
-            Size::M => TokenName::ComponentHeight100,
-            Size::L => TokenName::ComponentHeight200,
-            Size::XL => TokenName::ComponentHeight300,
+        let token = match self.options.size {
+            ButtonSize::S => TokenName::ComponentHeight75,
+            ButtonSize::M => TokenName::ComponentHeight100,
+            ButtonSize::L => TokenName::ComponentHeight200,
+            ButtonSize::Xl => TokenName::ComponentHeight300,
         };
         resolve_length_or(Some(token), Theme::Light, scale, 32.0)
     }
 
     #[must_use]
     pub(crate) fn font_size(&self, scale: Scale) -> f32 {
-        let token = match self.size {
-            Size::S => TokenName::FontSize75,
-            Size::M => TokenName::FontSize100,
-            Size::L => TokenName::FontSize200,
-            Size::XL => TokenName::FontSize300,
+        let token = match self.options.size {
+            ButtonSize::S => TokenName::FontSize75,
+            ButtonSize::M => TokenName::FontSize100,
+            ButtonSize::L => TokenName::FontSize200,
+            ButtonSize::Xl => TokenName::FontSize300,
         };
         resolve_length_or(Some(token), Theme::Light, scale, 14.0)
     }
@@ -118,14 +165,14 @@ impl ButtonState {
     #[must_use]
     pub(crate) fn padding_inline(&self, scale: Scale) -> f32 {
         let bw = self.border_width();
-        match self.size {
-            Size::S => resolve_length_or(
+        match self.options.size {
+            ButtonSize::S => resolve_length_or(
                 token_by_name("component-pill-edge-to-text-75"),
                 Theme::Light,
                 scale,
                 12.0,
             ),
-            Size::M => {
+            ButtonSize::M => {
                 let v = resolve_length_or(
                     token_by_name("component-pill-edge-to-text-100"),
                     Theme::Light,
@@ -134,7 +181,7 @@ impl ButtonState {
                 );
                 (v - bw).max(0.0)
             }
-            Size::L => {
+            ButtonSize::L => {
                 let v = resolve_length_or(
                     token_by_name("component-pill-edge-to-text-200"),
                     Theme::Light,
@@ -143,7 +190,7 @@ impl ButtonState {
                 );
                 (v - bw).max(0.0)
             }
-            Size::XL => {
+            ButtonSize::Xl => {
                 let v = resolve_length_or(
                     token_by_name("component-pill-edge-to-text-300"),
                     Theme::Light,
@@ -156,12 +203,26 @@ impl ButtonState {
     }
 
     #[must_use]
+    pub fn effective_style(&self) -> ButtonStyle {
+        if self.treatment == ButtonStyle::Outline || self.options.style == ButtonStyle::Outline {
+            ButtonStyle::Outline
+        } else {
+            ButtonStyle::Fill
+        }
+    }
+
+    #[must_use]
+    pub fn is_disabled_effective(&self) -> bool {
+        self.disabled || self.options.is_disabled
+    }
+
+    #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.treatment == ButtonTreatment::Outline {
+        if self.effective_style() == ButtonStyle::Outline {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
-        if self.disabled {
+        if self.is_disabled_effective() {
             return resolve_color_or(
                 token_by_name("gray-100"),
                 theme,
@@ -170,7 +231,7 @@ impl ButtonState {
             );
         }
 
-        let token_str = match self.variant {
+        let token_str = match self.options.variant {
             ButtonVariant::Accent => {
                 if self.active {
                     "accent-background-color-down"
@@ -216,11 +277,11 @@ impl ButtonState {
 
     #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.treatment == ButtonTreatment::Fill {
+        if self.effective_style() == ButtonStyle::Fill {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
-        if self.disabled {
+        if self.is_disabled_effective() {
             return resolve_color_or(
                 token_by_name("gray-200"),
                 theme,
@@ -240,7 +301,7 @@ impl ButtonState {
 
     #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled {
+        if self.is_disabled_effective() {
             return resolve_color_or(
                 token_by_name("disabled-content-color"),
                 theme,
@@ -249,7 +310,7 @@ impl ButtonState {
             );
         }
 
-        if self.treatment == ButtonTreatment::Outline {
+        if self.effective_style() == ButtonStyle::Outline {
             let token_str = if self.active {
                 "neutral-content-color-down"
             } else if self.focused {
@@ -287,7 +348,7 @@ impl Reducer for Button {
     type Action = ButtonAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled {
+        if state.is_disabled_effective() {
             return Effect::none();
         }
 
@@ -301,8 +362,6 @@ impl Reducer for Button {
         Effect::none()
     }
 }
-
-use crate::view::View;
 
 impl ButtonState {
     #[must_use]
@@ -318,12 +377,12 @@ impl ButtonState {
             .justify_center()
             .fill(self.background_color(theme, scale))
             .radius(self.corner_radius(scale));
-        if self.treatment == ButtonTreatment::Outline {
+        if self.effective_style() == ButtonStyle::Outline {
             v = v.border(self.border_width(), self.border_color(theme, scale));
         }
         if let Some(name) = self.icon {
-            v = v.with(View::icon(name, fs * 1.15, fg));
+            v = v.with(View::icon(name, fs * 1.15, fg).target(ButtonPart::Icon as u32));
         }
-        v.with(View::text(self.label.clone(), fs, 700.0, fg))
+        v.with(View::text(self.label.clone(), fs, 700.0, fg).target(ButtonPart::Label as u32))
     }
 }

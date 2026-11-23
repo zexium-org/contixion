@@ -1,20 +1,74 @@
-//! `ButtonGroup` ウィジェット (SWC)。`Button` の並び。選択を持たない。
+//! `ButtonGroup` ウィジェット (SDD 準拠)。`Button` の並び。選択を持たない。
 //!
 //! 間隔 (SWC 1.12.6 `spectrum-button-group.css`): `spacing-300`。`size = s` のみ `spacing-200`。縦横で同じ値。
 
+use std::ops::{Deref, DerefMut};
+
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+#[allow(unused_imports)]
+pub use contixion_design_data::components::{
+    ButtonGroupOptions, ButtonGroupOrientation, ButtonGroupOverflowMode, ButtonGroupPart,
+    ButtonGroupSize, ButtonGroupSlot,
+};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::button::{Button, ButtonAction, ButtonState};
 use crate::common::{Size, resolve_length_or};
 use crate::view::View;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+impl From<Size> for ButtonGroupSize {
+    fn from(s: Size) -> Self {
+        match s {
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L => Self::L,
+            Size::XL => Self::Xl,
+        }
+    }
+}
+
+impl From<ButtonGroupSize> for Size {
+    fn from(s: ButtonGroupSize) -> Self {
+        match s {
+            ButtonGroupSize::S => Self::S,
+            ButtonGroupSize::M => Self::M,
+            ButtonGroupSize::L => Self::L,
+            ButtonGroupSize::Xl => Self::XL,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ButtonGroupState {
+    pub options: ButtonGroupOptions,
     pub items: Vec<ButtonState>,
     pub size: Size,
     pub vertical: bool,
+}
+
+impl Deref for ButtonGroupState {
+    type Target = ButtonGroupOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for ButtonGroupState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
+impl Default for ButtonGroupState {
+    fn default() -> Self {
+        Self {
+            options: ButtonGroupOptions::default(),
+            items: Vec::new(),
+            size: Size::M,
+            vertical: false,
+        }
+    }
 }
 
 impl ButtonGroupState {
@@ -42,6 +96,30 @@ impl ButtonGroupState {
     pub const fn role(&self) -> Role {
         Role::Group
     }
+
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
+        Role::Group
+    }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let is_vert =
+            self.vertical || matches!(self.options.orientation, ButtonGroupOrientation::Vertical);
+        let gap = self.gap(scale);
+        let mut group = if is_vert {
+            View::column().gap(gap)
+        } else {
+            View::row().gap(gap)
+        }
+        .target(ButtonGroupPart::Container as u32);
+        for item in &self.items {
+            let mut derived = item.clone();
+            derived.options.size = self.size.into();
+            group = group.with(derived.view(theme, scale));
+        }
+        group
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,22 +141,5 @@ impl Reducer for ButtonGroup {
             let _ = Button.reduce(item, action);
         }
         Effect::none()
-    }
-}
-
-impl ButtonGroupState {
-    #[must_use]
-    pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let items = self.items.iter().map(|item| {
-            let mut button = item.clone();
-            button.size = self.size;
-            button.view(theme, scale)
-        });
-        let group = if self.vertical {
-            View::column()
-        } else {
-            View::row()
-        };
-        group.gap(self.gap(scale)).with_all(items)
     }
 }

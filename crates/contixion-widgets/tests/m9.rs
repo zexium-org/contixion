@@ -44,7 +44,7 @@ fn alert_banner_reducer_and_view_table() {
         let count = |state: &AlertBannerState| state.view(Theme::Light, scale).node_count();
         assert_eq!(count(&state), 1, "{scale:?}: closed");
         assert_eq!(count(&open(AlertBannerVariant::Neutral, false)), 2);
-        assert_eq!(count(&open(AlertBannerVariant::Info, false)), 3);
+        assert_eq!(count(&open(AlertBannerVariant::Informative, false)), 3);
         assert_eq!(count(&open(AlertBannerVariant::Negative, false)), 3);
         assert_eq!(count(&open(AlertBannerVariant::Negative, true)), 4);
     }

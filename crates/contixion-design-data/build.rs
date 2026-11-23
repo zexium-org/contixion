@@ -1,5 +1,7 @@
 //! `data/` の SDD データセットを cascade 解決し、静的配列へ変換する。
 //!
+//! 部品宣言からの型の生成は `build/components.rs`。
+//!
 //! 処理: 取得元の検証 → モードセットの検証 → 行の読み込み → 成分 (同一トークンの行集合) の構築 →
 //! モード文脈ごとの cascade 解決 → 値の変換 → 出力。データの不整合はビルドを失敗させる。
 //!
@@ -17,6 +19,9 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 use serde_json::Value;
+
+#[path = "build/components.rs"]
+mod component_types;
 
 type BuildResult<T> = Result<T, Box<dyn Error>>;
 
@@ -67,6 +72,7 @@ fn main() -> BuildResult<()> {
         "data/mode-sets",
         "data/tokens",
         "data/relationships",
+        "data/components",
     ] {
         println!("cargo:rerun-if-changed={path}");
     }
@@ -80,9 +86,11 @@ fn main() -> BuildResult<()> {
     let index = build_index(&rows)?;
     let components = build_components(&rows);
     let code = generate(&source, &rows, &index, &components);
+    let out_dir = PathBuf::from(env::var("OUT_DIR")?);
+    fs::write(out_dir.join("design_data.rs"), code)?;
     fs::write(
-        PathBuf::from(env::var("OUT_DIR")?).join("design_data.rs"),
-        code,
+        out_dir.join("components.rs"),
+        component_types::generate(&data)?,
     )?;
     Ok(())
 }

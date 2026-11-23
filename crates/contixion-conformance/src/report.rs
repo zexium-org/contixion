@@ -104,6 +104,13 @@ struct ManifestComponent {
     stage: String,
     spec: String,
     sdd: Vec<String>,
+    #[serde(default)]
+    api_diff: Option<u32>,
+}
+
+/// SDD との API 差分の件数。解析できない部品は `—`。
+fn api_diff_cell(count: Option<u32>) -> String {
+    count.map_or_else(|| "—".to_owned(), |count| format!("{count}"))
 }
 
 /// SDD 部品名の表示。宣言がない場合は `—`。
@@ -221,9 +228,9 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
         manifest.meta.tokens_version
     );
     out.push_str(
-        "| コンポーネント | 段階 | SDD | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n",
+        "| コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n",
     );
-    out.push_str("|---|---|---|---|---|---|---|---|---|\n");
+    out.push_str("|---|---|---|---|---|---|---|---|---|---|\n");
 
     for entry in &manifest.components {
         let spec_file = root_dir.join(&entry.spec);
@@ -236,10 +243,11 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
             };
             let _ = writeln!(
                 out,
-                "| {} | {} | {} | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | **{}** |",
+                "| {} | {} | {} | {} | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | **{}** |",
                 res.name,
                 entry.stage,
                 sdd_cell(&entry.sdd),
+                api_diff_cell(entry.api_diff),
                 res.dimensions.0,
                 res.dimensions.1,
                 res.colors.0,
@@ -255,10 +263,11 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
         } else {
             let _ = writeln!(
                 out,
-                "| {} | {} | {} | - | - | - | - | - | 未実装 |",
+                "| {} | {} | {} | {} | - | - | - | - | - | 未実装 |",
                 entry.name,
                 entry.stage,
-                sdd_cell(&entry.sdd)
+                sdd_cell(&entry.sdd),
+                api_diff_cell(entry.api_diff)
             );
         }
     }

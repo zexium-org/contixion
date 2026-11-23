@@ -1,4 +1,4 @@
-//! 入力欄の中のボタン。`InfieldButton` (任意のアイコン)、`ClearButton` (消去)、`PickerButton` (展開) を
+//! 入力欄の中のボタン (SDD 準拠)。`InfieldButton` (任意のアイコン)、`ClearButton` (消去)、`PickerButton` (展開) を
 //! `InfieldButtonKind` で表す。
 //!
 //! 寸法: 一辺は `component-height-{75,100,200,300}`、欄の縁からの余白は `in-field-button-edge-to-fill-*`、
@@ -7,13 +7,22 @@
 //! 欄の中では `field_view` を使う。塗りの一辺は `side - 2 * inset`。`Search` (消去)、`NumberField` (増減)、
 //! `Picker`, `Combobox` (展開) の内部描画はこの関数で組む。増減は塗りの半分の高さで、アイコンも半分の大きさ。
 
+use std::ops::{Deref, DerefMut};
+
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+#[allow(unused_imports)]
+pub use contixion_design_data::components::{InFieldButtonOptions, InFieldButtonPart};
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme};
 
 use crate::common::{Size, token_length};
 use crate::view::{self, View};
+
+#[allow(dead_code)]
+pub type InfieldButtonPart = InFieldButtonPart;
+#[allow(dead_code)]
+pub type InfieldButtonOptions = InFieldButtonOptions;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InfieldButtonKind {
@@ -29,8 +38,9 @@ pub enum InfieldButtonKind {
     Icon(IconName),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InfieldButtonState {
+    pub options: InFieldButtonOptions,
     pub kind: InfieldButtonKind,
     pub size: Size,
     pub quiet: bool,
@@ -40,10 +50,24 @@ pub struct InfieldButtonState {
     pub active: bool,
 }
 
+impl Deref for InfieldButtonState {
+    type Target = InFieldButtonOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for InfieldButtonState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl InfieldButtonState {
     #[must_use]
     pub const fn new(kind: InfieldButtonKind) -> Self {
         Self {
+            options: InFieldButtonOptions,
             kind,
             size: Size::M,
             quiet: false,
@@ -174,6 +198,11 @@ impl InfieldButtonState {
         Role::Button
     }
 
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
+        Role::Button
+    }
+
     /// 単独で置くときの描画。一辺は `side`。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
@@ -195,18 +224,18 @@ impl InfieldButtonState {
         }
     }
 
-    fn tile(self, width: f32, height: f32, glyph: f32, theme: Theme, scale: Scale) -> View {
+    fn tile(&self, width: f32, height: f32, glyph: f32, theme: Theme, scale: Scale) -> View {
         View::row()
+            .target(InFieldButtonPart::Container as u32)
             .size(width, height)
             .radius(token_length("corner-radius-100", scale, 4.0))
             .align_center()
             .justify_center()
             .fill(self.background(theme, scale))
-            .with(View::icon(
-                self.icon(),
-                glyph,
-                self.icon_color(theme, scale),
-            ))
+            .with(
+                View::icon(self.icon(), glyph, self.icon_color(theme, scale))
+                    .target(InFieldButtonPart::Icon as u32),
+            )
     }
 }
 

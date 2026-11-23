@@ -9,6 +9,71 @@ mod generated {
     include!(concat!(env!("OUT_DIR"), "/design_data.rs"));
 }
 
+/// 部品宣言から生成した型 (`<Name>Options`, `<Name>State`, `<Name>Slot`, `<Name>Part` など)。
+pub mod components {
+    use crate::{OptionError, StateKind, StateTrigger};
+
+    include!(concat!(env!("OUT_DIR"), "/components.rs"));
+}
+
+/// option の制約 (severity が error) への違反。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OptionError {
+    pub component: &'static str,
+    pub description: &'static str,
+}
+
+/// 状態の発生源。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StateTrigger {
+    /// 部品の API プロパティによる持続的な状態。
+    Prop,
+    /// 利用者の操作による一時的な状態。
+    Interaction,
+}
+
+/// 生成された `<Name>State` の共通操作。
+pub trait StateKind: Copy {
+    fn name(self) -> &'static str;
+    fn trigger(self) -> Option<StateTrigger>;
+    /// interaction 状態が同時に有効なときの重み。大きいほど優先する。
+    fn precedence(self) -> u32;
+}
+
+/// 解決の手順 1〜2: `disabled` が有効なとき、interaction 状態をすべて除く。
+#[must_use]
+pub fn effective_states<S: StateKind>(active: &[S]) -> Vec<S> {
+    let disabled = active.iter().any(|state| state.name() == "disabled");
+    active
+        .iter()
+        .copied()
+        .filter(|state| !(disabled && state.trigger() == Some(StateTrigger::Interaction)))
+        .collect()
+}
+
+/// 候補が一致した interaction 状態の優先度を、大きい順に並べる (手順 5)。
+#[must_use]
+pub fn interaction_precedences<S: StateKind>(matched: &[S]) -> Vec<u32> {
+    let mut values: Vec<u32> = matched
+        .iter()
+        .copied()
+        .filter(|state| state.trigger() == Some(StateTrigger::Interaction))
+        .map(S::precedence)
+        .collect();
+    values.sort_unstable_by(|a, b| b.cmp(a));
+    values
+}
+
+/// 手順 5 の比較。先頭から比べて最初の差で決まり、一方が他方の接頭辞なら長い方が勝つ。
+#[must_use]
+pub fn compare_precedences(a: &[u32], b: &[u32]) -> std::cmp::Ordering {
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| x.cmp(y))
+        .find(|order| order.is_ne())
+        .unwrap_or_else(|| a.len().cmp(&b.len()))
+}
+
 /// 解決済みのトークン値。複合値 (オブジェクト、配列) は `None` として扱う。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TokenValue {
@@ -119,6 +184,89 @@ mod tests {
         scale: Scale::Desktop,
         contrast: Contrast::Regular,
     };
+
+    use crate::components::{
+        BUTTON_ACCESSIBILITY, ButtonOptions, ButtonState, ButtonStyle, ButtonVariant, REPORTS,
+        SddRole,
+    };
+    use std::cmp::Ordering;
+
+    #[test]
+    fn precedence_lists_follow_the_normative_examples() {
+        assert_eq!(compare_precedences(&[60, 50], &[50]), Ordering::Greater);
+        assert_eq!(compare_precedences(&[60, 50], &[70]), Ordering::Less);
+        assert_eq!(compare_precedences(&[], &[50]), Ordering::Less);
+        assert_eq!(compare_precedences(&[50], &[50]), Ordering::Equal);
+    }
+
+    #[test]
+    fn disabled_drops_interaction_states() {
+        let active = [ButtonState::Hover, ButtonState::Down, ButtonState::Disabled];
+        assert_eq!(effective_states(&active), vec![ButtonState::Disabled]);
+        let active = [ButtonState::Hover, ButtonState::KeyboardFocus];
+        assert_eq!(effective_states(&active).len(), 2);
+        assert_eq!(
+            interaction_precedences(&active),
+            vec![
+                ButtonState::KeyboardFocus.precedence(),
+                ButtonState::Hover.precedence()
+            ]
+        );
+    }
+
+    #[test]
+    fn button_defaults_follow_the_declaration() {
+        let options = ButtonOptions::default();
+        assert_eq!(options.variant, ButtonVariant::Primary);
+        assert_eq!(options.style, ButtonStyle::Fill);
+        assert!(options.static_color.is_none());
+        assert!(options.validate().is_ok());
+    }
+
+    #[test]
+    fn button_constraints_reject_invalid_combinations() {
+        let outline_accent = ButtonOptions {
+            style: ButtonStyle::Outline,
+            variant: ButtonVariant::Accent,
+            ..ButtonOptions::default()
+        };
+        assert!(outline_accent.validate().is_err());
+        let icon_only_without_icon = ButtonOptions {
+            is_label_hidden: true,
+            ..ButtonOptions::default()
+        };
+        assert!(icon_only_without_icon.validate().is_err());
+        let icon_only = ButtonOptions {
+            is_label_hidden: true,
+            icon: Some(String::from("add")),
+            ..ButtonOptions::default()
+        };
+        assert!(icon_only.validate().is_ok());
+    }
+
+    #[test]
+    fn accessibility_is_generated() {
+        assert_eq!(BUTTON_ACCESSIBILITY.role, Some(SddRole::Button));
+        assert_eq!(BUTTON_ACCESSIBILITY.focusable, Some(true));
+    }
+
+    #[test]
+    fn reports_cover_every_declaration_without_loss() {
+        assert_eq!(REPORTS.len(), 96);
+        for report in &REPORTS {
+            assert_eq!(
+                report.options,
+                report.generated_options + report.unsupported_options.len(),
+                "{}",
+                report.name
+            );
+            assert!(
+                report.enforced_constraints <= report.constraints,
+                "{}",
+                report.name
+            );
+        }
+    }
 
     #[test]
     fn tokens_exist() {

@@ -79,7 +79,7 @@ fn sample_accordion(size: Size, theme: Theme, scale: Scale) -> View {
 
 fn sample_action_button(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = ActionButtonState::new().with_label("Action");
-    v.size = size;
+    v.size = size.into();
     v.view(theme, scale)
 }
 
@@ -114,7 +114,7 @@ fn sample_breadcrumbs(theme: Theme, scale: Scale) -> View {
 
 fn sample_button(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = ButtonState::new("Button");
-    v.size = size;
+    v.size = size.into();
     if app.variant == "secondary" {
         v.variant = ButtonVariant::Secondary;
     }
@@ -262,7 +262,7 @@ fn sample_popover(theme: Theme, scale: Scale) -> View {
 
 fn sample_progress_bar(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = ProgressBarState::new().with_value(0.6);
-    v.size = size;
+    v.size = size.into();
     v.label = Some("Loading".into());
     v.show_value_label = true;
     v.view(theme, scale)
@@ -270,7 +270,7 @@ fn sample_progress_bar(size: Size, theme: Theme, scale: Scale) -> View {
 
 fn sample_progress_circle(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = ProgressCircleState::new().with_value(0.6);
-    v.size = size;
+    v.size = size.into();
     v.view(theme, scale)
 }
 
@@ -589,7 +589,7 @@ fn sample_action_bar(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
 
 fn sample_alert_banner(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
     let variant = match app.variant.as_str() {
-        "info" => AlertBannerVariant::Info,
+        "info" => AlertBannerVariant::Informative,
         "negative" => AlertBannerVariant::Negative,
         _ => AlertBannerVariant::Neutral,
     };

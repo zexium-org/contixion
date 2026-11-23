@@ -1,22 +1,48 @@
-//! `ColorWheel` ウィジェット。
+//! `ColorWheel` ウィジェット (SDD 準拠)。
+
+use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{
+    ColorWheelOptions, ColorWheelPart, ColorWheelState as SddColorWheelState,
+};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 use crate::num::f32_u32;
+use crate::view::{self, View};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorWheelState {
+    pub options: ColorWheelOptions,
     pub hue: f32,
     pub disabled: bool,
     pub focused: bool,
 }
 
+impl Deref for ColorWheelState {
+    type Target = ColorWheelOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for ColorWheelState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl Default for ColorWheelState {
     fn default() -> Self {
+        let mut opts = ColorWheelOptions::default();
+        opts.max_value = 360.0;
+        opts.min_value = 0.0;
+        opts.step = 1.0;
+        opts.value = Some(0.0);
         Self {
+            options: opts,
             hue: 0.0,
             disabled: false,
             focused: false,
@@ -28,6 +54,15 @@ impl ColorWheelState {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    #[must_use]
+    pub fn active_states(&self) -> Vec<SddColorWheelState> {
+        let mut states = Vec::new();
+        if self.focused {
+            states.push(SddColorWheelState::KeyboardFocus);
+        }
+        states
     }
 
     #[must_use]
@@ -60,6 +95,46 @@ impl ColorWheelState {
     pub const fn role(&self) -> Role {
         Role::Slider
     }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        const DOTS: usize = 120;
+        let d = self.width(scale);
+        let t = resolve_length_or(
+            token_by_name("color-control-track-width"),
+            Theme::Light,
+            scale,
+            24.0,
+        );
+        let r = (d - t) / 2.0;
+        let turn = self.hue.rem_euclid(360.0) / 360.0;
+        let handle = View::boxed()
+            .target(ColorWheelPart::ColorHandle as u32)
+            .size(t, t)
+            .radius(t / 2.0)
+            .fill(hue_color(self.hue))
+            .border(3.0, view::white(theme, scale))
+            .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0);
+        let v = View::boxed()
+            .target(ColorWheelPart::Container as u32)
+            .size(d, d)
+            .with_all(
+                view::arc_dots(d, r, t, 0.0, 1.0, DOTS, |turn| hue_color(turn * 360.0))
+                    .into_iter()
+                    .map(|dot| dot.target(ColorWheelPart::Track as u32)),
+            )
+            .with(view::on_circle(d, r, turn, t, handle));
+        if self.focused {
+            v.with(view::focus_ring(
+                d,
+                d,
+                d / 2.0,
+                Self::focus_color(theme, scale),
+            ))
+        } else {
+            v
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -78,8 +153,10 @@ impl Reducer for ColorWheel {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             ColorWheelAction::SetHue(h) => {
-                if !state.disabled {
-                    state.hue = h.rem_euclid(360.0);
+                if !state.disabled && !state.options.is_disabled {
+                    let val = h.rem_euclid(360.0);
+                    state.hue = val;
+                    state.options.value = Some(val as f64);
                 }
             }
             ColorWheelAction::SetFocused(f) => {
@@ -87,13 +164,12 @@ impl Reducer for ColorWheel {
             }
             ColorWheelAction::SetDisabled(d) => {
                 state.disabled = d;
+                state.options.is_disabled = d;
             }
         }
         Effect::none()
     }
 }
-
-use crate::view::{self, View};
 
 /// 色相 (度) から不透明な RGBA を返す。彩度・明度は最大。
 #[must_use]
@@ -109,42 +185,4 @@ pub fn hue_color(hue: f32) -> [f32; 4] {
         _ => (1.0, 0.0, ramp),
     };
     [r, g, b, 1.0]
-}
-
-impl ColorWheelState {
-    #[must_use]
-    pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        const DOTS: usize = 120;
-        let d = self.width(scale);
-        let t = resolve_length_or(
-            token_by_name("color-control-track-width"),
-            Theme::Light,
-            scale,
-            24.0,
-        );
-        let r = (d - t) / 2.0;
-        let turn = self.hue.rem_euclid(360.0) / 360.0;
-        let handle = View::boxed()
-            .size(t, t)
-            .radius(t / 2.0)
-            .fill(hue_color(self.hue))
-            .border(3.0, view::white(theme, scale))
-            .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0);
-        let v = View::boxed()
-            .size(d, d)
-            .with_all(view::arc_dots(d, r, t, 0.0, 1.0, DOTS, |turn| {
-                hue_color(turn * 360.0)
-            }))
-            .with(view::on_circle(d, r, turn, t, handle));
-        if self.focused {
-            v.with(view::focus_ring(
-                d,
-                d,
-                d / 2.0,
-                Self::focus_color(theme, scale),
-            ))
-        } else {
-            v
-        }
-    }
 }

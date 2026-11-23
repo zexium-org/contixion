@@ -1,4 +1,4 @@
-//! `ActionGroup` ウィジェット (SWC)。`ToggleButtonGroup` と `ActionButtonGroup` (S2) は同じ状態型と Reducer を使い、
+//! `ActionGroup` ウィジェット (SDD 準拠)。`ToggleButtonGroup` と `ActionButtonGroup` (S2) は同じ状態型と Reducer を使い、
 //! `selects` の既定値だけが異なる。
 //!
 //! 項目は `ActionButtonState` (F9)。選択は `Selection<usize>` が所有し、項目の `selected` は描画時に導出する。
@@ -10,8 +10,15 @@
 //! `compact` の外観: 項目間を 0 px にし、隣接する角の丸めを 0 にする。丸めは先頭項目の先端側と末尾項目の終端側だけに残す
 //! (`Paint` の角丸は [左上, 右上, 右下, 左下] の 4 値)。
 
+use std::ops::{Deref, DerefMut};
+
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+#[allow(unused_imports)]
+pub use contixion_design_data::components::{
+    ActionGroupDensity, ActionGroupOptions, ActionGroupOrientation, ActionGroupOverflowMode,
+    ActionGroupPart, ActionGroupSelectionMode, ActionGroupSize, ActionGroupSlot,
+};
 use contixion_input::{Key, Modifiers};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
@@ -20,8 +27,31 @@ use crate::common::{Size, resolve_length_or};
 use crate::selection::{Selection, SelectionAction, SelectionMode};
 use crate::view::View;
 
+impl From<Size> for ActionGroupSize {
+    fn from(s: Size) -> Self {
+        match s {
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L => Self::L,
+            Size::XL => Self::Xl,
+        }
+    }
+}
+
+impl From<ActionGroupSize> for Size {
+    fn from(s: ActionGroupSize) -> Self {
+        match s {
+            ActionGroupSize::S => Self::S,
+            ActionGroupSize::M => Self::M,
+            ActionGroupSize::L => Self::L,
+            ActionGroupSize::Xl => Self::XL,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionGroupState {
+    pub options: ActionGroupOptions,
     pub items: Vec<ActionButtonState>,
     pub selection: Selection<usize>,
     pub focused_index: Option<usize>,
@@ -34,11 +64,27 @@ pub struct ActionGroupState {
     pub disabled: bool,
 }
 
+impl Deref for ActionGroupState {
+    type Target = ActionGroupOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for ActionGroupState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl ActionGroupState {
     /// `selects` を指定して作る。SWC の `ActionGroup` の既定は `SelectionMode::None`。
     #[must_use]
-    pub const fn new(selects: SelectionMode) -> Self {
+    pub fn new(selects: SelectionMode) -> Self {
+        let mut opts = ActionGroupOptions::default();
+        opts.enable_selection = !matches!(selects, SelectionMode::None);
         Self {
+            options: opts,
             items: Vec::new(),
             selection: Selection::new(selects),
             focused_index: None,
@@ -58,12 +104,13 @@ impl ActionGroupState {
     pub fn toggle_button_group() -> Self {
         let mut group = Self::new(SelectionMode::Single);
         group.selection = Selection::new(SelectionMode::Single).with_single_deselect(true);
+        group.options.allows_empty_selection = true;
         group
     }
 
-    /// `ActionButtonGroup` (S2)。`selects` の既定は `None`。
+    /// `ActionButtonGroup` (S2)。選択のないただの並び。
     #[must_use]
-    pub const fn action_button_group() -> Self {
+    pub fn action_button_group() -> Self {
         Self::new(SelectionMode::None)
     }
 
@@ -71,6 +118,53 @@ impl ActionGroupState {
     pub fn with_item(mut self, item: ActionButtonState) -> Self {
         self.items.push(item);
         self
+    }
+
+    #[must_use]
+    pub const fn with_compact(mut self, compact: bool) -> Self {
+        self.compact = compact;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_justified(mut self, justified: bool) -> Self {
+        self.justified = justified;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_vertical(mut self, vertical: bool) -> Self {
+        self.vertical = vertical;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_quiet(mut self, quiet: bool) -> Self {
+        self.quiet = quiet;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_emphasized(mut self, emphasized: bool) -> Self {
+        self.emphasized = emphasized;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_size(mut self, size: Size) -> Self {
+        self.size = size;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub fn is_selected(&self, index: usize) -> bool {
+        self.selection.contains(&index)
     }
 
     /// 項目間の間隔。`compact` は 0。それ以外は `s` が `spacing-75`、他が `spacing-100`。
@@ -93,6 +187,11 @@ impl ActionGroupState {
             SelectionMode::Single => Role::RadioGroup,
             SelectionMode::None | SelectionMode::Multiple => Role::Toolbar,
         }
+    }
+
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
+        self.role()
     }
 
     /// `selects` に応じた項目の役割。`single` は radio、`multiple` は checkbox、`none` は button (SWC)。
@@ -269,7 +368,7 @@ impl ActionGroupState {
         let last = self.items.len().saturating_sub(1);
         let items = self.items.iter().enumerate().map(|(index, item)| {
             let mut button = item.clone();
-            button.size = self.size;
+            button.size = self.size.into();
             button.quiet = self.quiet;
             button.emphasized = self.emphasized;
             button.selected = self.selection.contains(&index);
@@ -289,7 +388,8 @@ impl ActionGroupState {
             View::column()
         } else {
             View::row()
-        };
+        }
+        .target(ActionGroupPart::Container as u32);
         let group = group.gap(self.gap(scale)).with_all(items);
         if self.justified {
             group.grow(1.0)

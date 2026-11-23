@@ -1,11 +1,17 @@
-//! `AlertDialog` ウィジェット (SWC)。`Dialog` の拡張で、確認・警告・破壊的操作の応答を求める。
+//! `AlertDialog` ウィジェット (SDD 準拠)。`Dialog` の拡張で、確認・警告・破壊的操作の応答を求める。
 //!
 //! 寸法: 幅は `alert-dialog-minimum-width` 以上 `alert-dialog-maximum-width` 以下、
 //! 見出しは `alert-dialog-title-font-size`、説明は `alert-dialog-description-font-size`。
 //! ボタンは確認、副操作、取り消しの順に並ぶ。確認ボタンは `Destructive` と `Error` で否定色になる。
 
+use std::ops::{Deref, DerefMut};
+
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+#[allow(unused_imports)]
+pub use contixion_design_data::components::{
+    AlertDialogOptions, AlertDialogPart, AlertDialogVariant,
+};
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme};
 
@@ -13,37 +19,28 @@ use crate::button::{ButtonState, ButtonTreatment, ButtonVariant};
 use crate::common::token_length;
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum AlertDialogVariant {
-    #[default]
-    Confirmation,
-    Information,
-    Warning,
-    Error,
-    Destructive,
-    Secondary,
+fn variant_icon(variant: AlertDialogVariant) -> Option<IconName> {
+    match variant {
+        AlertDialogVariant::Warning => Some(IconName::AlertTriangle),
+        AlertDialogVariant::Error => Some(IconName::AlertDiamond),
+        AlertDialogVariant::Confirmation
+        | AlertDialogVariant::Information
+        | AlertDialogVariant::Destructive => None,
+    }
 }
 
-impl AlertDialogVariant {
-    const fn icon(self) -> Option<IconName> {
-        match self {
-            Self::Warning => Some(IconName::AlertTriangle),
-            Self::Error => Some(IconName::AlertDiamond),
-            Self::Confirmation | Self::Information | Self::Destructive | Self::Secondary => None,
-        }
-    }
-
-    const fn confirm_variant(self) -> ButtonVariant {
-        match self {
-            Self::Error | Self::Destructive => ButtonVariant::Negative,
-            Self::Secondary => ButtonVariant::Secondary,
-            Self::Confirmation | Self::Information | Self::Warning => ButtonVariant::Accent,
-        }
+fn variant_confirm_button(variant: AlertDialogVariant) -> ButtonVariant {
+    match variant {
+        AlertDialogVariant::Error | AlertDialogVariant::Destructive => ButtonVariant::Negative,
+        AlertDialogVariant::Confirmation
+        | AlertDialogVariant::Information
+        | AlertDialogVariant::Warning => ButtonVariant::Accent,
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AlertDialogState {
+    pub options: AlertDialogOptions,
     pub headline: String,
     pub description: String,
     pub variant: AlertDialogVariant,
@@ -53,15 +50,36 @@ pub struct AlertDialogState {
     open: bool,
 }
 
+impl Deref for AlertDialogState {
+    type Target = AlertDialogOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for AlertDialogState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl AlertDialogState {
     /// 開いた状態の確認ダイアログ。
     #[must_use]
     pub fn new(headline: impl Into<String>, description: impl Into<String>) -> Self {
+        let hl = headline.into();
+        let desc = description.into();
+        let mut opts = AlertDialogOptions::default();
+        opts.title = Some(hl.clone());
+        opts.description = Some(desc.clone());
+        opts.primary_action_label = Some("Confirm".to_string());
+        opts.variant = AlertDialogVariant::Confirmation;
         Self {
-            headline: headline.into(),
-            description: description.into(),
+            options: opts,
+            headline: hl,
+            description: desc,
             variant: AlertDialogVariant::Confirmation,
-            confirm_label: String::from("OK"),
+            confirm_label: "Confirm".to_string(),
             secondary_label: None,
             cancel_label: None,
             open: true,
@@ -69,26 +87,39 @@ impl AlertDialogState {
     }
 
     #[must_use]
-    pub const fn with_variant(mut self, variant: AlertDialogVariant) -> Self {
+    pub fn with_variant(mut self, variant: AlertDialogVariant) -> Self {
         self.variant = variant;
+        self.options.variant = variant;
         self
     }
 
     #[must_use]
     pub fn with_confirm(mut self, label: impl Into<String>) -> Self {
-        self.confirm_label = label.into();
+        let lbl = label.into();
+        self.confirm_label = lbl.clone();
+        self.options.primary_action_label = Some(lbl);
         self
     }
 
     #[must_use]
     pub fn with_secondary(mut self, label: impl Into<String>) -> Self {
-        self.secondary_label = Some(label.into());
+        let lbl = label.into();
+        self.secondary_label = Some(lbl.clone());
+        self.options.secondary_action_label = Some(lbl);
         self
     }
 
     #[must_use]
     pub fn with_cancel(mut self, label: impl Into<String>) -> Self {
-        self.cancel_label = Some(label.into());
+        let lbl = label.into();
+        self.cancel_label = Some(lbl.clone());
+        self.options.cancel_action_label = lbl;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.open = open;
         self
     }
 
@@ -102,9 +133,15 @@ impl AlertDialogState {
         Role::AlertDialog
     }
 
+    #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
+        Role::AlertDialog
+    }
+
     fn button(label: &str, variant: ButtonVariant, treatment: ButtonTreatment) -> ButtonState {
         let mut button = ButtonState::new(label);
-        button.variant = variant;
+        button.options.variant = variant;
+        button.options.style = treatment;
         button.treatment = treatment;
         button
     }
@@ -120,15 +157,16 @@ impl AlertDialogState {
         let head = View::row()
             .gap(8.0)
             .align_center()
-            .with_all(
-                self.variant
-                    .icon()
-                    .map(|name| View::icon(name, title_size, color)),
-            )
-            .with(View::text(self.headline.as_str(), title_size, 700.0, color));
+            .with_all(variant_icon(self.variant).map(|name| {
+                View::icon(name, title_size, color).target(AlertDialogPart::Icon as u32)
+            }))
+            .with(
+                View::text(self.headline.as_str(), title_size, 700.0, color)
+                    .target(AlertDialogPart::Title as u32),
+            );
         let confirm = Self::button(
             &self.confirm_label,
-            self.variant.confirm_variant(),
+            variant_confirm_button(self.variant),
             ButtonTreatment::Fill,
         );
         let outline = |label: &String| {
@@ -136,12 +174,14 @@ impl AlertDialogState {
                 .view(theme, scale)
         };
         let buttons = View::row()
+            .target(AlertDialogPart::ButtonGroup as u32)
             .gap(8.0)
             .justify_end()
             .with_all(self.cancel_label.as_ref().map(outline))
             .with_all(self.secondary_label.as_ref().map(outline))
             .with(confirm.view(theme, scale));
         view::surface(theme, scale)
+            .target(AlertDialogPart::Container as u32)
             .min_width(token_length("alert-dialog-minimum-width", scale, 288.0))
             .max_width(token_length("alert-dialog-maximum-width", scale, 480.0))
             .pad_all(24.0)
@@ -149,12 +189,10 @@ impl AlertDialogState {
             .stretch()
             .radius(16.0)
             .with(head)
-            .with(View::text(
-                self.description.as_str(),
-                body_size,
-                400.0,
-                color,
-            ))
+            .with(
+                View::text(self.description.as_str(), body_size, 400.0, color)
+                    .target(AlertDialogPart::Description as u32),
+            )
             .with(buttons)
     }
 }

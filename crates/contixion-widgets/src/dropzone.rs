@@ -1,4 +1,4 @@
-//! `Dropzone` ウィジェット (SWC 準拠)。ドロップを受ける領域を、破線の枠とタイトルで示す。
+//! `Dropzone` ウィジェット (SDD 準拠)。ドロップを受ける領域を、破線の枠とタイトルで示す。
 //!
 //! 不変条件: `drag_over` は、受理する種類の中身が上にある間だけ真。無効のとき `drag_over` と
 //! `focused` は偽。
@@ -6,8 +6,14 @@
 //! `Drop` を送る。種類 `FILES` は OS のファイル。内部ドラッグの種類はホストが決める。
 //! 高さと破線の太さは tokens にない (D7)。値は定数で持ち、`tests/m8.rs` の節点数で固定する。
 
+use std::ops::{Deref, DerefMut};
+
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
+#[allow(unused_imports)]
+pub use contixion_design_data::components::{
+    DropZoneOptions, DropZonePart, DropZoneSize, DropZoneState as SddDropZoneState,
+};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::resolve_length_or;
@@ -38,6 +44,7 @@ fn dashes(length: f32, dash: f32, gap: f32) -> impl Iterator<Item = (f32, f32)> 
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DropzoneState {
+    pub options: DropZoneOptions,
     pub title: String,
     pub body: Option<String>,
     /// 受理する中身の種類。
@@ -47,18 +54,56 @@ pub struct DropzoneState {
     drag_over: bool,
 }
 
-impl DropzoneState {
-    /// `FILES` を受理するゾーン。
-    #[must_use]
-    pub fn new(title: impl Into<String>) -> Self {
+impl Deref for DropzoneState {
+    type Target = DropZoneOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for DropzoneState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
+impl Default for DropzoneState {
+    fn default() -> Self {
         Self {
-            title: title.into(),
+            options: DropZoneOptions::default(),
+            title: String::new(),
             body: None,
             accepts: vec![FILES],
             focused: false,
             disabled: false,
             drag_over: false,
         }
+    }
+}
+
+impl DropzoneState {
+    /// `FILES` を受理するゾーン。
+    #[must_use]
+    pub fn new(title: impl Into<String>) -> Self {
+        let t = title.into();
+        Self {
+            options: DropZoneOptions::default(),
+            title: t,
+            body: None,
+            accepts: vec![FILES],
+            focused: false,
+            disabled: false,
+            drag_over: false,
+        }
+    }
+
+    #[must_use]
+    pub fn active_states(&self) -> Vec<SddDropZoneState> {
+        let mut states = Vec::new();
+        if self.drag_over {
+            states.push(SddDropZoneState::DragAndDrop);
+        }
+        states
     }
 
     #[must_use]
@@ -109,6 +154,11 @@ impl DropzoneState {
     }
 
     #[must_use]
+    pub const fn accesskit_role(&self) -> Role {
+        Role::Group
+    }
+
+    #[must_use]
     pub fn node(&self) -> Node {
         let mut node = Node::new(Role::Group);
         node.set_label(self.title.as_str());
@@ -150,12 +200,12 @@ impl DropzoneState {
             length("drop-zone-title-font-size", scale, 20.0),
             700.0,
             text_color,
-        );
+        )
+        .target(DropZonePart::Title as u32);
         let body_size = length("drop-zone-body-font-size", scale, 14.0);
-        let body = self
-            .body
-            .as_deref()
-            .map(|text| View::text(text, body_size, 400.0, text_color));
+        let body = self.body.as_deref().map(|text| {
+            View::text(text, body_size, 400.0, text_color).target(DropZonePart::Description as u32)
+        });
         let content = View::column()
             .size(width, HEIGHT)
             .at(0.0, 0.0)
@@ -173,6 +223,7 @@ impl DropzoneState {
                 .map(move |(y, run)| View::boxed().size(DASH_THICKNESS, run).at(x, y).fill(edge))
         };
         View::boxed()
+            .target(DropZonePart::Container as u32)
             .size(width, HEIGHT)
             .fill(fill)
             .with(content)

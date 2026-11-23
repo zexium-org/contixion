@@ -14,6 +14,7 @@ version = "1.12.6"
 stage = "W4"
 spec = "spec/accordion.toml"
 sdd = ["accordion"]
+api_diff = 13
 
 [[components]]
 name = "ActionBar"
@@ -22,6 +23,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/action-bar.toml"
 sdd = ["action-bar"]
+api_diff = 4
 
 [[components]]
 name = "ActionButton"
@@ -30,6 +32,7 @@ version = "1.12.6"
 stage = "W1"
 spec = "spec/action-button.toml"
 sdd = ["action-button"]
+api_diff = 0
 
 [[components]]
 name = "ActionGroup"
@@ -38,6 +41,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/action-group.toml"
 sdd = ["action-group"]
+api_diff = 6
 
 [[components]]
 name = "ActionMenu"
@@ -54,6 +58,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/alert-banner.toml"
 sdd = ["alert-banner"]
+api_diff = 1
 
 [[components]]
 name = "AlertDialog"
@@ -62,6 +67,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/alert-dialog.toml"
 sdd = ["alert-dialog"]
+api_diff = 4
 
 [[components]]
 name = "Asset"
@@ -78,6 +84,7 @@ version = "1.12.6"
 stage = "W4"
 spec = "spec/avatar.toml"
 sdd = ["avatar"]
+api_diff = 6
 
 [[components]]
 name = "Badge"
@@ -86,6 +93,7 @@ version = "1.12.6"
 stage = "W1"
 spec = "spec/badge.toml"
 sdd = ["badge"]
+api_diff = 0
 
 [[components]]
 name = "Breadcrumbs"
@@ -94,6 +102,7 @@ version = "1.12.6"
 stage = "W4"
 spec = "spec/breadcrumbs.toml"
 sdd = ["breadcrumbs"]
+api_diff = 14
 
 [[components]]
 name = "ButtonGroup"
@@ -102,6 +111,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/button-group.toml"
 sdd = ["button-group"]
+api_diff = 2
 
 [[components]]
 name = "Button"
@@ -110,6 +120,7 @@ version = "1.12.6"
 stage = "W1"
 spec = "spec/button.toml"
 sdd = ["button"]
+api_diff = 2
 
 [[components]]
 name = "Card"
@@ -118,6 +129,7 @@ version = "1.12.6"
 stage = "W4"
 spec = "spec/card.toml"
 sdd = ["card"]
+api_diff = 12
 
 [[components]]
 name = "Checkbox"
@@ -126,6 +138,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/checkbox.toml"
 sdd = ["checkbox"]
+api_diff = 1
 
 [[components]]
 name = "ClearButton"
@@ -142,6 +155,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/close-button.toml"
 sdd = ["close-button"]
+api_diff = 0
 
 [[components]]
 name = "Coachmark"
@@ -150,6 +164,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/coachmark.toml"
 sdd = ["coach-mark", "coach-indicator"]
+api_diff = 6
 
 [[components]]
 name = "ColorArea"
@@ -158,6 +173,7 @@ version = "1.12.6"
 stage = "W5"
 spec = "spec/color-area.toml"
 sdd = ["color-area"]
+api_diff = 4
 
 [[components]]
 name = "ColorField"
@@ -174,6 +190,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/color-handle.toml"
 sdd = ["color-handle"]
+api_diff = 4
 
 [[components]]
 name = "ColorLoupe"
@@ -182,6 +199,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/color-loupe.toml"
 sdd = ["color-loupe"]
+api_diff = 1
 
 [[components]]
 name = "ColorSlider"
@@ -190,6 +208,7 @@ version = "1.12.6"
 stage = "W5"
 spec = "spec/color-slider.toml"
 sdd = ["color-slider"]
+api_diff = 3
 
 [[components]]
 name = "ColorWheel"
@@ -198,6 +217,7 @@ version = "1.12.6"
 stage = "W5"
 spec = "spec/color-wheel.toml"
 sdd = ["color-wheel"]
+api_diff = 3
 
 [[components]]
 name = "Combobox"
@@ -206,6 +226,7 @@ version = "1.12.6"
 stage = "W3"
 spec = "spec/combobox.toml"
 sdd = ["combo-box"]
+api_diff = 20
 
 [[components]]
 name = "ContextualHelp"
@@ -214,6 +235,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/contextual-help.toml"
 sdd = ["contextual-help"]
+api_diff = 4
 
 [[components]]
 name = "Dialog"
@@ -222,6 +244,7 @@ version = "1.12.6"
 stage = "W3"
 spec = "spec/dialog.toml"
 sdd = ["standard-dialog"]
+api_diff = 12
 
 [[components]]
 name = "Divider"
@@ -230,6 +253,7 @@ version = "1.12.6"
 stage = "W1"
 spec = "spec/divider.toml"
 sdd = ["divider"]
+api_diff = 0
 
 [[components]]
 name = "Dropzone"
@@ -238,6 +262,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/dropzone.toml"
 sdd = ["drop-zone"]
+api_diff = 6
 
 [[components]]
 name = "FieldGroup"
@@ -254,6 +279,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/field-label.toml"
 sdd = ["field-label"]
+api_diff = 4
 
 [[components]]
 name = "HelpText"
@@ -262,6 +288,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/help-text.toml"
 sdd = ["help-text"]
+api_diff = 2
 
 [[components]]
 name = "Icon"
@@ -310,6 +337,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/illustrated-message.toml"
 sdd = ["illustrated-message"]
+api_diff = 8
 
 [[components]]
 name = "InfieldButton"
@@ -318,6 +346,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/infield-button.toml"
 sdd = ["in-field-button"]
+api_diff = 5
 
 [[components]]
 name = "Link"
@@ -326,6 +355,7 @@ version = "1.12.6"
 stage = "W1"
 spec = "spec/link.toml"
 sdd = ["link"]
+api_diff = 2
 
 [[components]]
 name = "Menu"
@@ -334,6 +364,7 @@ version = "1.12.6"
 stage = "W3"
 spec = "spec/menu.toml"
 sdd = ["menu"]
+api_diff = 16
 
 [[components]]
 name = "Meter"
@@ -342,6 +373,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/meter.toml"
 sdd = ["meter"]
+api_diff = 1
 
 [[components]]
 name = "Modal"
@@ -358,6 +390,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/number-field.toml"
 sdd = ["number-field"]
+api_diff = 15
 
 [[components]]
 name = "Overlay"
@@ -382,6 +415,7 @@ version = "1.12.6"
 stage = "W3"
 spec = "spec/picker.toml"
 sdd = ["picker"]
+api_diff = 15
 
 [[components]]
 name = "Popover"
@@ -390,6 +424,7 @@ version = "1.12.6"
 stage = "W3"
 spec = "spec/popover.toml"
 sdd = ["popover"]
+api_diff = 9
 
 [[components]]
 name = "ProgressBar"
@@ -398,6 +433,7 @@ version = "1.12.6"
 stage = "W1"
 spec = "spec/progress-bar.toml"
 sdd = ["progress-bar"]
+api_diff = 1
 
 [[components]]
 name = "ProgressCircle"
@@ -406,6 +442,7 @@ version = "1.12.6"
 stage = "W1"
 spec = "spec/progress-circle.toml"
 sdd = ["progress-circle"]
+api_diff = 1
 
 [[components]]
 name = "Radio"
@@ -414,6 +451,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/radio.toml"
 sdd = ["radio-button", "radio-group"]
+api_diff = 7
 
 [[components]]
 name = "Search"
@@ -422,6 +460,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/search.toml"
 sdd = ["search-field"]
+api_diff = 10
 
 [[components]]
 name = "Sidenav"
@@ -430,6 +469,7 @@ version = "1.12.6"
 stage = "W4"
 spec = "spec/sidenav.toml"
 sdd = ["side-navigation"]
+api_diff = 8
 
 [[components]]
 name = "Slider"
@@ -438,6 +478,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/slider.toml"
 sdd = ["slider"]
+api_diff = 16
 
 [[components]]
 name = "SplitView"
@@ -454,6 +495,7 @@ version = "1.12.6"
 stage = "W1"
 spec = "spec/status-light.toml"
 sdd = ["status-light"]
+api_diff = 0
 
 [[components]]
 name = "Swatch"
@@ -462,6 +504,7 @@ version = "1.12.6"
 stage = "W5"
 spec = "spec/swatch.toml"
 sdd = ["swatch"]
+api_diff = 6
 
 [[components]]
 name = "Switch"
@@ -470,6 +513,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/switch.toml"
 sdd = ["switch"]
+api_diff = 3
 
 [[components]]
 name = "Table"
@@ -478,6 +522,7 @@ version = "1.12.6"
 stage = "W4"
 spec = "spec/table.toml"
 sdd = ["table"]
+api_diff = 9
 
 [[components]]
 name = "Tabs"
@@ -486,6 +531,7 @@ version = "1.12.6"
 stage = "W4"
 spec = "spec/tabs.toml"
 sdd = ["tabs"]
+api_diff = 8
 
 [[components]]
 name = "Tags"
@@ -494,6 +540,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/tags.toml"
 sdd = ["tag", "tag-group"]
+api_diff = 16
 
 [[components]]
 name = "TextField"
@@ -502,6 +549,7 @@ version = "1.12.6"
 stage = "W2"
 spec = "spec/textfield.toml"
 sdd = ["text-field", "text-area"]
+api_diff = 22
 
 [[components]]
 name = "Thumbnail"
@@ -510,6 +558,7 @@ version = "1.12.6"
 stage = "Extended"
 spec = "spec/thumbnail.toml"
 sdd = ["thumbnail"]
+api_diff = 7
 
 [[components]]
 name = "Toast"
@@ -518,6 +567,7 @@ version = "1.12.6"
 stage = "W3"
 spec = "spec/toast.toml"
 sdd = ["toast"]
+api_diff = 7
 
 [[components]]
 name = "Tooltip"
@@ -526,6 +576,7 @@ version = "1.12.6"
 stage = "W3"
 spec = "spec/tooltip.toml"
 sdd = ["tooltip"]
+api_diff = 6
 
 [[components]]
 name = "TopNav"
@@ -542,6 +593,7 @@ version = "1.12.6"
 stage = "W3"
 spec = "spec/tray.toml"
 sdd = ["tray"]
+api_diff = 2
 
 [[components]]
 name = "Underlay"
@@ -558,6 +610,7 @@ version = "1.12.6"
 stage = "W5"
 spec = "spec/swatch-group.toml"
 sdd = ["swatch-group"]
+api_diff = 3
 
 [[components]]
 name = "ScrollView"
@@ -614,6 +667,7 @@ version = "1.12.6"
 stage = "S2"
 spec = "spec/list-view.toml"
 sdd = ["list-view"]
+api_diff = 6
 
 [[components]]
 name = "TreeView"
@@ -622,6 +676,7 @@ version = "1.12.6"
 stage = "S2"
 spec = "spec/tree-view.toml"
 sdd = ["tree-view"]
+api_diff = 17
 
 [[components]]
 name = "RangeSlider"
@@ -630,6 +685,7 @@ version = "1.12.6"
 stage = "S2"
 spec = "spec/range-slider.toml"
 sdd = ["slider"]
+api_diff = 15
 
 [[components]]
 name = "LevelMeter"

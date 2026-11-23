@@ -19,31 +19,11 @@ use contixion_design_data::components::{ActionGroupOptions, ActionGroupPart, Act
 use contixion_input::{Key, Modifiers};
 
 use crate::action_button::{ActionButton, ActionButtonAction, ActionButtonState};
-use crate::common::{Size, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_length_or};
 use crate::selection::{Selection, SelectionAction, SelectionMode};
 use crate::view::View;
 
-impl From<Size> for ActionGroupSize {
-    fn from(s: Size) -> Self {
-        match s {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-impl From<ActionGroupSize> for Size {
-    fn from(s: ActionGroupSize) -> Self {
-        match s {
-            ActionGroupSize::S => Self::S,
-            ActionGroupSize::M => Self::M,
-            ActionGroupSize::L => Self::L,
-            ActionGroupSize::Xl => Self::XL,
-        }
-    }
-}
+impl_size_conversions!(ActionGroupSize);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionGroupState {
@@ -74,7 +54,7 @@ impl DerefMut for ActionGroupState {
 }
 
 impl ActionGroupState {
-    /// `selects` を指定して作る。SWC の `ActionGroup` の既定は `SelectionMode::None`。
+    /// `selects` を指定して作る。既定は `SelectionMode::None`。
     #[must_use]
     pub fn new(selects: SelectionMode) -> Self {
         let opts = ActionGroupOptions {
@@ -178,7 +158,7 @@ impl ActionGroupState {
         resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
     }
 
-    /// `selects` に応じたグループの役割。`single` は radiogroup、それ以外は toolbar (SWC)。
+    /// `selects` に応じたグループの役割。`single` は radiogroup、それ以外は toolbar。
     #[must_use]
     pub const fn role(&self) -> Role {
         match self.selection.mode() {
@@ -192,7 +172,7 @@ impl ActionGroupState {
         self.role()
     }
 
-    /// `selects` に応じた項目の役割。`single` は radio、`multiple` は checkbox、`none` は button (SWC)。
+    /// `selects` に応じた項目の役割。`single` は radio、`multiple` は checkbox、`none` は button。
     #[must_use]
     pub const fn item_role(&self) -> Role {
         match self.selection.mode() {

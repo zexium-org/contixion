@@ -12,7 +12,7 @@ use contixion_design_data::components::{
 
 use crate::Size;
 use crate::common::resolve_color_or;
-use crate::swatch::{SwatchCornerRounding, SwatchOptions, SwatchState};
+use crate::swatch::{SwatchCornerRounding, SwatchOptions, SwatchSize, SwatchState};
 use crate::view::View;
 
 impl From<Size> for SwatchGroupSize {
@@ -25,13 +25,12 @@ impl From<Size> for SwatchGroupSize {
     }
 }
 
-impl From<SwatchGroupSize> for Size {
-    fn from(s: SwatchGroupSize) -> Self {
-        match s {
-            SwatchGroupSize::Xs | SwatchGroupSize::S => Self::S,
-            SwatchGroupSize::M => Self::M,
-            SwatchGroupSize::L => Self::L,
-        }
+const fn swatch_size_of(size: SwatchGroupSize) -> SwatchSize {
+    match size {
+        SwatchGroupSize::Xs => SwatchSize::Xs,
+        SwatchGroupSize::S => SwatchSize::S,
+        SwatchGroupSize::M => SwatchSize::M,
+        SwatchGroupSize::L => SwatchSize::L,
     }
 }
 
@@ -51,12 +50,11 @@ impl SwatchGroupItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct SwatchGroupState {
     pub options: SwatchGroupOptions,
     pub items: Vec<SwatchGroupItem>,
     pub selected: Option<String>,
-    pub size: Size,
     pub disabled: bool,
 }
 
@@ -73,18 +71,6 @@ impl DerefMut for SwatchGroupState {
     }
 }
 
-impl Default for SwatchGroupState {
-    fn default() -> Self {
-        Self {
-            options: SwatchGroupOptions::default(),
-            items: Vec::new(),
-            selected: None,
-            size: Size::M,
-            disabled: false,
-        }
-    }
-}
-
 impl SwatchGroupState {
     #[must_use]
     pub fn new() -> Self {
@@ -94,9 +80,9 @@ impl SwatchGroupState {
     #[must_use]
     pub fn swatch_size(&self, scale: Scale) -> f32 {
         let tok = match self.size {
-            Size::S => TokenName::SwatchSizeSmall,
-            Size::M => TokenName::SwatchSizeMedium,
-            Size::L | Size::XL => TokenName::SwatchSizeLarge,
+            SwatchGroupSize::Xs | SwatchGroupSize::S => TokenName::SwatchSizeSmall,
+            SwatchGroupSize::M => TokenName::SwatchSizeMedium,
+            SwatchGroupSize::L => TokenName::SwatchSizeLarge,
         };
         match resolve(tok, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -137,7 +123,7 @@ impl SwatchGroupState {
             .with_all(self.items.iter().map(|item| {
                 let s_opts = SwatchOptions {
                     corner_rounding: rounding,
-                    size: self.size.into(),
+                    size: swatch_size_of(self.options.size),
                     is_selected: self.selected.as_deref() == Some(item.value.as_str()),
                     is_disabled: self.disabled,
                     ..Default::default()
@@ -145,9 +131,6 @@ impl SwatchGroupState {
                 SwatchState {
                     options: s_opts,
                     color: item.color,
-                    selected: self.selected.as_deref() == Some(item.value.as_str()),
-                    disabled: self.disabled,
-                    size: self.size,
                 }
                 .view(theme, scale)
             }))

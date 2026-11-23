@@ -1,38 +1,36 @@
-//! Checkbox ウィジェット (SWC 準拠)。
+//! Checkbox ウィジェット (SDD 準拠)。
 
-use crate::tokens::{Scale, Theme, TokenName};
+use std::ops::{Deref, DerefMut};
+
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{CheckboxOptions, CheckboxSize};
 use contixion_icons::IconName;
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::tokens::{Scale, Theme, TokenName};
+use crate::view::{self, View};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl_size_conversions!(CheckboxSize);
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CheckboxState {
-    pub label: String,
-    pub size: Size,
-    pub checked: bool,
-    pub indeterminate: bool,
-    pub disabled: bool,
-    pub emphasized: bool,
-    pub invalid: bool,
+    pub options: CheckboxOptions,
     pub hovered: bool,
     pub focused: bool,
 }
 
-impl Default for CheckboxState {
-    fn default() -> Self {
-        Self {
-            label: String::new(),
-            size: Size::M,
-            checked: false,
-            indeterminate: false,
-            disabled: false,
-            emphasized: false,
-            invalid: false,
-            hovered: false,
-            focused: false,
-        }
+impl Deref for CheckboxState {
+    type Target = CheckboxOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for CheckboxState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -40,68 +38,78 @@ impl CheckboxState {
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
-            label: label.into(),
+            options: CheckboxOptions {
+                label: Some(label.into()),
+                ..CheckboxOptions::default()
+            },
             ..Self::default()
         }
     }
 
     #[must_use]
+    pub fn label(&self) -> &str {
+        self.options.label.as_deref().unwrap_or("")
+    }
+
+    fn step(&self) -> Size {
+        Size::from(self.options.size)
+    }
+
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::ComponentHeight75,
-            Size::M => TokenName::ComponentHeight100,
-            Size::L => TokenName::ComponentHeight200,
-            Size::XL => TokenName::ComponentHeight300,
-        };
+        let step = self.step();
+        let token = step.pick([
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight100,
+            TokenName::ComponentHeight200,
+            TokenName::ComponentHeight300,
+        ]);
         resolve_length_or(
-            Some(tok),
+            Some(token),
             Theme::Light,
             scale,
-            match self.size {
-                Size::S => 24.0,
-                Size::M => 32.0,
-                Size::L => 40.0,
-                Size::XL => 48.0,
-            },
+            step.pick([24.0, 32.0, 40.0, 48.0]),
         )
     }
 
     #[must_use]
     pub fn control_size(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::CheckboxControlSizeSmall,
-            Size::M => TokenName::CheckboxControlSizeMedium,
-            Size::L => TokenName::CheckboxControlSizeLarge,
-            Size::XL => TokenName::CheckboxControlSizeExtraLarge,
-        };
+        let step = self.step();
+        let token = step.pick([
+            TokenName::CheckboxControlSizeSmall,
+            TokenName::CheckboxControlSizeMedium,
+            TokenName::CheckboxControlSizeLarge,
+            TokenName::CheckboxControlSizeExtraLarge,
+        ]);
         resolve_length_or(
-            Some(tok),
+            Some(token),
             Theme::Light,
             scale,
-            match self.size {
-                Size::S => 14.0,
-                Size::M => 16.0,
-                Size::L => 18.0,
-                Size::XL => 20.0,
-            },
+            step.pick([14.0, 16.0, 18.0, 20.0]),
         )
     }
 
     /// 不確定の記号 (`UiDash`) の一辺。
     #[must_use]
     pub fn dash_icon_size(&self, scale: Scale) -> f32 {
-        let (token, fallback) = match self.size {
-            Size::S => (TokenName::DashIconSize75, 8.0),
-            Size::M => (TokenName::DashIconSize100, 10.0),
-            Size::L => (TokenName::DashIconSize200, 12.0),
-            Size::XL => (TokenName::DashIconSize300, 12.0),
-        };
-        resolve_length_or(Some(token), Theme::Light, scale, fallback)
+        let step = self.step();
+        let token = step.pick([
+            TokenName::DashIconSize75,
+            TokenName::DashIconSize100,
+            TokenName::DashIconSize200,
+            TokenName::DashIconSize300,
+        ]);
+        resolve_length_or(
+            Some(token),
+            Theme::Light,
+            scale,
+            step.pick([8.0, 10.0, 12.0, 12.0]),
+        )
     }
 
     #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled {
+        if self.is_disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),
                 theme,
@@ -120,22 +128,22 @@ impl CheckboxState {
 
     #[must_use]
     pub(crate) fn box_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled {
+        if self.is_disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),
                 theme,
                 scale,
                 [0.55, 0.55, 0.55, 1.0],
             )
-        } else if self.invalid {
+        } else if self.is_error {
             resolve_color_or(
                 Some(TokenName::NegativeColor900),
                 theme,
                 scale,
                 [0.85, 0.15, 0.15, 1.0],
             )
-        } else if self.checked || self.indeterminate {
-            if self.emphasized {
+        } else if self.is_selected || self.is_indeterminate {
+            if self.is_emphasized {
                 resolve_color_or(
                     Some(TokenName::AccentColor900),
                     theme,
@@ -155,10 +163,10 @@ impl CheckboxState {
         }
     }
 
-    /// 選択面に重ねる記号の色。強調・無効の塗りは白、中立の塗りは反転色。
+    /// 選択面に重ねる記号の色。強調・エラーの塗りは白、中立の塗りは反転色。
     #[must_use]
     pub(crate) fn mark_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.emphasized || self.invalid {
+        if self.is_emphasized || self.is_error {
             view::white(theme, scale)
         } else {
             view::inverse_color(theme, scale)
@@ -169,12 +177,46 @@ impl CheckboxState {
     pub const fn role(&self) -> Role {
         Role::CheckBox
     }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let side = self.control_size(scale);
+        let color = self.box_color(theme, scale);
+        let filled = self.is_selected || self.is_indeterminate;
+        let mark_color = self.mark_color(theme, scale);
+        let mark = if self.is_indeterminate {
+            View::icon(IconName::UiDash, self.dash_icon_size(scale), mark_color)
+        } else {
+            View::icon(IconName::Checkmark, side, mark_color)
+        };
+        let control = View::row()
+            .size(side, side)
+            .radius(side * 0.25)
+            .align_center()
+            .justify_center();
+        let control = if filled {
+            control.fill(color).with(mark)
+        } else {
+            control.border(2.0, color)
+        };
+        View::row()
+            .min_height(self.height(scale))
+            .gap(8.0)
+            .align_center()
+            .with(control)
+            .with(View::text(
+                self.label(),
+                view::font(self.step(), scale),
+                400.0,
+                self.content_color(theme, scale),
+            ))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckboxAction {
     Toggle,
-    SetChecked(bool),
+    SetSelected(bool),
     SetIndeterminate(bool),
     Hover(bool),
     Focus(bool),
@@ -188,74 +230,26 @@ impl Reducer for Checkbox {
     type State = CheckboxState;
     type Action = CheckboxAction;
 
+    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled {
-            return Effect::none();
-        }
+        let options = &mut state.options;
         match action {
+            CheckboxAction::SetDisabled(disabled) => options.is_disabled = disabled,
+            _ if options.is_disabled => {}
             CheckboxAction::Toggle => {
-                if state.indeterminate {
-                    state.indeterminate = false;
-                    state.checked = true;
-                } else {
-                    state.checked = !state.checked;
-                }
+                options.is_selected = options.is_indeterminate || !options.is_selected;
+                options.is_indeterminate = false;
             }
-            CheckboxAction::SetChecked(val) => {
-                state.checked = val;
-                state.indeterminate = false;
+            CheckboxAction::SetSelected(selected) => {
+                options.is_selected = selected;
+                options.is_indeterminate = false;
             }
-            CheckboxAction::SetIndeterminate(val) => {
-                state.indeterminate = val;
+            CheckboxAction::SetIndeterminate(indeterminate) => {
+                options.is_indeterminate = indeterminate;
             }
-            CheckboxAction::Hover(h) => {
-                state.hovered = h;
-            }
-            CheckboxAction::Focus(f) => {
-                state.focused = f;
-            }
-            CheckboxAction::SetDisabled(d) => {
-                state.disabled = d;
-            }
+            CheckboxAction::Hover(hovered) => state.hovered = hovered,
+            CheckboxAction::Focus(focused) => state.focused = focused,
         }
         Effect::none()
-    }
-}
-
-use crate::view::{self, View};
-
-impl CheckboxState {
-    #[must_use]
-    pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let c = self.control_size(scale);
-        let color = self.box_color(theme, scale);
-        let filled = self.checked || self.indeterminate;
-        let mark_color = self.mark_color(theme, scale);
-        let mark = if self.indeterminate {
-            View::icon(IconName::UiDash, self.dash_icon_size(scale), mark_color)
-        } else {
-            View::icon(IconName::Checkmark, c, mark_color)
-        };
-        let mut control = View::row()
-            .size(c, c)
-            .radius(c * 0.25)
-            .align_center()
-            .justify_center();
-        control = if filled {
-            control.fill(color).with(mark)
-        } else {
-            control.border(2.0, color)
-        };
-        View::row()
-            .min_height(self.height(scale))
-            .gap(8.0)
-            .align_center()
-            .with(control)
-            .with(View::text(
-                self.label.clone(),
-                view::font(self.size, scale),
-                400.0,
-                self.content_color(theme, scale),
-            ))
     }
 }

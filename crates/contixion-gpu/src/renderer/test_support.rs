@@ -1,10 +1,17 @@
 //! feature `test`: tests と benches 用の同期実行と読み戻し。
 
 use std::mem::size_of;
+use std::sync::mpsc::RecvTimeoutError;
+use std::time::{Duration, Instant};
 
 use contixion_layout::{ClipRect, Layout, LayoutRect};
 
 use super::{Renderer, RendererError, STAGES};
+
+/// マップ完了を待つ上限。
+const MAP_TIMEOUT: Duration = Duration::from_secs(10);
+/// 1 回の再ポーリングごとに受信を待つ時間。
+const MAP_POLL_INTERVAL: Duration = Duration::from_millis(1);
 
 impl Renderer {
     /// 先頭 `count` 個のパスだけを発行して完了まで待つ。診断用。
@@ -53,7 +60,8 @@ impl Renderer {
         self.wait()
     }
 
-    /// `wait` の後にマップ結果を受け取るため、コールバックは結果を同一スレッドの受信側へ送る。
+    /// コールバックは結果を受信側へ送る。デバイスを共有する別スレッドが先に待機を終えると、
+    /// 1 回の `wait` ではコールバックが届かないため、届くまで `MAP_TIMEOUT` を上限に再ポーリングする。
     fn map_for_read(&self, staging: &wgpu::Buffer) -> Result<(), RendererError> {
         let (sender, receiver) = std::sync::mpsc::channel();
         staging
@@ -61,11 +69,15 @@ impl Renderer {
             .map_async(wgpu::MapMode::Read, move |result| {
                 sender.send(result).unwrap_or_default();
             });
-        self.wait()?;
-        receiver
-            .try_recv()
-            .map_err(|_| RendererError::MapIncomplete)??;
-        Ok(())
+        let deadline = Instant::now() + MAP_TIMEOUT;
+        loop {
+            self.wait()?;
+            match receiver.recv_timeout(MAP_POLL_INTERVAL) {
+                Ok(result) => return Ok(result?),
+                Err(RecvTimeoutError::Timeout) if Instant::now() < deadline => {}
+                Err(_) => return Err(RendererError::MapIncomplete),
+            }
+        }
     }
 
     fn read_buffer(&self, source: &wgpu::Buffer, bytes: u64) -> Result<Vec<u8>, RendererError> {

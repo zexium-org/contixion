@@ -1,6 +1,6 @@
 //! `ButtonGroup` ウィジェット (SDD 準拠)。`Button` の並び。選択を持たない。
 //!
-//! 間隔 (SWC 1.12.6 `spectrum-button-group.css`): `spacing-300`。`size = s` のみ `spacing-200`。縦横で同じ値。
+//! 間隔: `spacing-300`。`size = s` のみ `spacing-200`。縦横で同じ値。
 
 use std::ops::{Deref, DerefMut};
 
@@ -12,30 +12,10 @@ use contixion_design_data::components::{
 };
 
 use crate::button::{Button, ButtonAction, ButtonState};
-use crate::common::{Size, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_length_or};
 use crate::view::View;
 
-impl From<Size> for ButtonGroupSize {
-    fn from(s: Size) -> Self {
-        match s {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-impl From<ButtonGroupSize> for Size {
-    fn from(s: ButtonGroupSize) -> Self {
-        match s {
-            ButtonGroupSize::S => Self::S,
-            ButtonGroupSize::M => Self::M,
-            ButtonGroupSize::L => Self::L,
-            ButtonGroupSize::Xl => Self::XL,
-        }
-    }
-}
+impl_size_conversions!(ButtonGroupSize);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ButtonGroupState {

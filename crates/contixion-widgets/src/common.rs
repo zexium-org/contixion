@@ -24,6 +24,46 @@ impl Size {
     }
 }
 
+impl Size {
+    /// 段階に対応する値を選ぶ。引数は `[S, M, L, XL]` の順。
+    pub(crate) fn pick<T>(self, [s, m, l, xl]: [T; 4]) -> T {
+        match self {
+            Self::S => s,
+            Self::M => m,
+            Self::L => l,
+            Self::XL => xl,
+        }
+    }
+}
+
+/// `Size` と、生成された 4 段階 (`S`, `M`, `L`, `Xl`) の size 列挙体の相互変換を実装する。
+macro_rules! impl_size_conversions {
+    ($generated:ident) => {
+        impl From<$crate::common::Size> for $generated {
+            fn from(size: $crate::common::Size) -> Self {
+                match size {
+                    $crate::common::Size::S => Self::S,
+                    $crate::common::Size::M => Self::M,
+                    $crate::common::Size::L => Self::L,
+                    $crate::common::Size::XL => Self::Xl,
+                }
+            }
+        }
+
+        impl From<$generated> for $crate::common::Size {
+            fn from(size: $generated) -> Self {
+                match size {
+                    $generated::S => Self::S,
+                    $generated::M => Self::M,
+                    $generated::L => Self::L,
+                    $generated::Xl => Self::XL,
+                }
+            }
+        }
+    };
+}
+pub(crate) use impl_size_conversions;
+
 /// `TokenValue::Color` を RGBA `[f32; 4]` (0.0..=1.0) に変換する。
 #[must_use]
 pub fn color_to_rgba(val: TokenValue) -> [f32; 4] {

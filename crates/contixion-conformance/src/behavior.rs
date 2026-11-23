@@ -174,7 +174,7 @@ fn behavior_checkbox(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "checked=true" && !state.checked {
+        if exp == "checked=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
                 message: "期待値: checked=true, 実際: false".to_string(),
@@ -192,7 +192,7 @@ fn behavior_radio(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "checked=true" && !state.checked {
+        if exp == "checked=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
                 message: "期待値: checked=true, 実際: false".to_string(),
@@ -210,7 +210,7 @@ fn behavior_switch(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "checked=true" && !state.checked {
+        if exp == "checked=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
                 message: "期待値: checked=true, 実際: false".to_string(),
@@ -1115,7 +1115,7 @@ fn behavior_swatch(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "selected=true" && !state.selected {
+        if exp == "selected=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
                 message: "期待値: selected=true, 実際: false".to_string(),
@@ -1164,7 +1164,7 @@ fn scroll_dir(text: &str) -> Option<ScrollDir> {
     }
 }
 
-/// `Name(args)` または `Name` を `ScrollViewAction` にする。書式は `spec/scroll-view.toml` の例を参照。
+/// `Name(args)` または `Name` を `ScrollViewAction` にする。書式は `cases/scroll-view.toml` の例を参照。
 fn scroll_action(text: &str) -> Option<ScrollViewAction> {
     let (name, args) = match text.split_once('(') {
         Some((name, rest)) => (name, rest.strip_suffix(')')?),
@@ -1511,7 +1511,7 @@ fn behavior_close_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) 
         });
     };
     let mut state = CloseButtonState::new();
-    state.disabled = initial_flag(b, "disabled");
+    state.options.is_disabled = initial_flag(b, "disabled");
     let mut button = CloseButton;
     for text in &b.sequence {
         match close_button_action(text) {
@@ -1545,7 +1545,7 @@ fn behavior_action_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     };
     let mut state = ActionBarState::new();
     state.open = initial_flag(b, "open");
-    state.close_button.disabled = initial_flag(b, "close_disabled");
+    state.close_button.is_disabled = initial_flag(b, "close_disabled");
     let mut bar = ActionBar;
     for text in &b.sequence {
         let action = call(text).and_then(|(name, args)| match name {

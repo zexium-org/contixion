@@ -1,10 +1,10 @@
 //! `ActionBar` ウィジェット (SDD 準拠)。選択件数と、選択に対する操作を並べる帯。
 //!
-//! 構成 (SWC 1.12.6 `spectrum-action-bar.css`): `CloseButton`、件数文字、右寄せの操作群。
+//! 構成: `CloseButton`、件数文字、右寄せの操作群。
 //! `emphasized` は背景を `informative-background-color-default`、`CloseButton` と件数を白にし、影と枠を省く。
 //! 幅は呼び出し側が決める。`flexible = false` のとき親の主軸方向へ伸び、`flexible = true` のとき内容幅になる。
 //!
-//! 件数文字は `"{count} selected"` (SWC のドキュメント例)。ローカライズは対象外。
+//! 件数文字は `"{count} selected"`。ローカライズは対象外。
 
 use std::ops::{Deref, DerefMut};
 
@@ -163,7 +163,7 @@ impl Reducer for ActionBar {
             ActionBarAction::SetCount(count) => state.count = count,
             ActionBarAction::CloseButton(inner) => {
                 let _ = CloseButton.reduce(&mut state.close_button, inner);
-                if inner == CloseButtonAction::Click && !state.close_button.disabled {
+                if inner == CloseButtonAction::Click && !state.close_button.is_disabled {
                     state.open = false;
                 }
             }

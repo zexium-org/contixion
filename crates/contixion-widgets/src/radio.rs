@@ -1,35 +1,35 @@
-//! Radio ウィジェット (SWC 準拠)。
+//! Radio ウィジェット (SDD `radio-button` 準拠)。
 
-use crate::tokens::{Scale, Theme, TokenName};
+use std::ops::{Deref, DerefMut};
+
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{RadioButtonOptions, RadioButtonSize};
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::tokens::{Scale, Theme, TokenName};
+use crate::view::{self, View};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl_size_conversions!(RadioButtonSize);
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RadioState {
-    pub label: String,
-    pub size: Size,
-    pub checked: bool,
-    pub disabled: bool,
-    pub emphasized: bool,
-    pub invalid: bool,
+    pub options: RadioButtonOptions,
     pub hovered: bool,
     pub focused: bool,
 }
 
-impl Default for RadioState {
-    fn default() -> Self {
-        Self {
-            label: String::new(),
-            size: Size::M,
-            checked: false,
-            disabled: false,
-            emphasized: false,
-            invalid: false,
-            hovered: false,
-            focused: false,
-        }
+impl Deref for RadioState {
+    type Target = RadioButtonOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for RadioState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -37,56 +37,60 @@ impl RadioState {
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
-            label: label.into(),
+            options: RadioButtonOptions {
+                label: Some(label.into()),
+                ..RadioButtonOptions::default()
+            },
             ..Self::default()
         }
     }
 
     #[must_use]
+    pub fn label(&self) -> &str {
+        self.options.label.as_deref().unwrap_or("")
+    }
+
+    fn step(&self) -> Size {
+        Size::from(self.options.size)
+    }
+
+    #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::ComponentHeight75,
-            Size::M => TokenName::ComponentHeight100,
-            Size::L => TokenName::ComponentHeight200,
-            Size::XL => TokenName::ComponentHeight300,
-        };
+        let step = self.step();
+        let token = step.pick([
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight100,
+            TokenName::ComponentHeight200,
+            TokenName::ComponentHeight300,
+        ]);
         resolve_length_or(
-            Some(tok),
+            Some(token),
             Theme::Light,
             scale,
-            match self.size {
-                Size::S => 24.0,
-                Size::M => 32.0,
-                Size::L => 40.0,
-                Size::XL => 48.0,
-            },
+            step.pick([24.0, 32.0, 40.0, 48.0]),
         )
     }
 
     #[must_use]
     pub fn control_size(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::RadioButtonControlSizeSmall,
-            Size::M => TokenName::RadioButtonControlSizeMedium,
-            Size::L => TokenName::RadioButtonControlSizeLarge,
-            Size::XL => TokenName::RadioButtonControlSizeExtraLarge,
-        };
+        let step = self.step();
+        let token = step.pick([
+            TokenName::RadioButtonControlSizeSmall,
+            TokenName::RadioButtonControlSizeMedium,
+            TokenName::RadioButtonControlSizeLarge,
+            TokenName::RadioButtonControlSizeExtraLarge,
+        ]);
         resolve_length_or(
-            Some(tok),
+            Some(token),
             Theme::Light,
             scale,
-            match self.size {
-                Size::S => 12.0,
-                Size::M => 14.0,
-                Size::L => 16.0,
-                Size::XL => 18.0,
-            },
+            step.pick([12.0, 14.0, 16.0, 18.0]),
         )
     }
 
     #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled {
+        if self.is_disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),
                 theme,
@@ -105,15 +109,15 @@ impl RadioState {
 
     #[must_use]
     pub(crate) fn button_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled {
+        if self.is_disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),
                 theme,
                 scale,
                 [0.55, 0.55, 0.55, 1.0],
             )
-        } else if self.checked {
-            if self.emphasized {
+        } else if self.is_selected {
+            if self.is_emphasized {
                 resolve_color_or(
                     Some(TokenName::AccentColor900),
                     theme,
@@ -137,6 +141,23 @@ impl RadioState {
     pub const fn role(&self) -> Role {
         Role::RadioButton
     }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let side = self.control_size(scale);
+        let thickness = if self.is_selected { side * 0.3 } else { 2.0 };
+        View::row()
+            .min_height(self.height(scale))
+            .gap(8.0)
+            .align_center()
+            .with(view::ring(side, thickness, self.button_color(theme, scale)))
+            .with(View::text(
+                self.label(),
+                view::font(self.step(), scale),
+                400.0,
+                self.content_color(theme, scale),
+            ))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -154,45 +175,15 @@ impl Reducer for Radio {
     type State = RadioState;
     type Action = RadioAction;
 
+    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled {
-            return Effect::none();
-        }
         match action {
-            RadioAction::Select => {
-                state.checked = true;
-            }
-            RadioAction::Hover(h) => {
-                state.hovered = h;
-            }
-            RadioAction::Focus(f) => {
-                state.focused = f;
-            }
-            RadioAction::SetDisabled(d) => {
-                state.disabled = d;
-            }
+            RadioAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
+            _ if state.options.is_disabled => {}
+            RadioAction::Select => state.options.is_selected = true,
+            RadioAction::Hover(hovered) => state.hovered = hovered,
+            RadioAction::Focus(focused) => state.focused = focused,
         }
         Effect::none()
-    }
-}
-
-use crate::view::{self, View};
-
-impl RadioState {
-    #[must_use]
-    pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let c = self.control_size(scale);
-        let thickness = if self.checked { c * 0.3 } else { 2.0 };
-        View::row()
-            .min_height(self.height(scale))
-            .gap(8.0)
-            .align_center()
-            .with(view::ring(c, thickness, self.button_color(theme, scale)))
-            .with(View::text(
-                self.label.clone(),
-                view::font(self.size, scale),
-                400.0,
-                self.content_color(theme, scale),
-            ))
     }
 }

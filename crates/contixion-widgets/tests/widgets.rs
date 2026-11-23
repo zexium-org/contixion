@@ -179,15 +179,15 @@ fn checkbox_reducer_and_properties() {
     assert_close!(state.height(Scale::Desktop), 32.0);
     assert_close!(state.control_size(Scale::Desktop), 16.0);
 
-    assert!(!state.checked);
+    assert!(!state.is_selected);
     cb.reduce(&mut state, CheckboxAction::Toggle);
-    assert!(state.checked);
+    assert!(state.is_selected);
 
     cb.reduce(&mut state, CheckboxAction::SetIndeterminate(true));
-    assert!(state.indeterminate);
+    assert!(state.is_indeterminate);
     cb.reduce(&mut state, CheckboxAction::Toggle);
-    assert!(!state.indeterminate);
-    assert!(state.checked);
+    assert!(!state.is_indeterminate);
+    assert!(state.is_selected);
 }
 
 #[test]
@@ -198,9 +198,9 @@ fn radio_reducer_and_properties() {
     assert_close!(state.height(Scale::Desktop), 32.0);
     assert_close!(state.control_size(Scale::Desktop), 14.0);
 
-    assert!(!state.checked);
+    assert!(!state.is_selected);
     radio.reduce(&mut state, RadioAction::Select);
-    assert!(state.checked);
+    assert!(state.is_selected);
 }
 
 #[test]
@@ -212,9 +212,9 @@ fn switch_reducer_and_properties() {
     assert_close!(state.control_width(Scale::Desktop), 26.0);
     assert_close!(state.control_height(Scale::Desktop), 16.0);
 
-    assert!(!state.checked);
+    assert!(!state.is_selected);
     sw.reduce(&mut state, SwitchAction::Toggle);
-    assert!(state.checked);
+    assert!(state.is_selected);
 }
 
 #[test]
@@ -751,14 +751,14 @@ fn swatch_reducer_and_properties() {
     assert_close!(state.size_dimension(Scale::Desktop), 32.0);
     assert_close!(state.size_dimension(Scale::Mobile), 40.0);
 
-    state.size = Size::S;
+    state.options.size = Size::S.into();
     assert_close!(state.size_dimension(Scale::Desktop), 24.0);
-    state.size = Size::L;
+    state.options.size = Size::L.into();
     assert_close!(state.size_dimension(Scale::Desktop), 40.0);
 
-    assert!(!state.selected);
+    assert!(!state.is_selected);
     swatch.reduce(&mut state, SwatchAction::ToggleSelected);
-    assert!(state.selected);
+    assert!(state.is_selected);
 }
 
 #[test]
@@ -906,7 +906,7 @@ fn number_field_edits_text_with_a_caret() {
 #[test]
 fn symbols_are_icons() -> TestResult {
     let mut cb = CheckboxState::new("a");
-    cb.checked = true;
+    cb.is_selected = true;
     let view = cb.view(Theme::Dark, Scale::Desktop);
     let contixion_widgets::Built {
         placed: texts,

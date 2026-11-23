@@ -1804,19 +1804,19 @@ impl GalleryApp {
             (
                 Slot::Checkbox,
                 "CheckBox",
-                format!("Checked: {}", self.forms.checkbox.checked),
+                format!("Checked: {}", self.forms.checkbox.is_selected),
                 self.forms.checkbox.view(self.theme, self.scale),
             ),
             (
                 Slot::Radio,
                 "RadioButton",
-                format!("Checked: {}", self.forms.radio.checked),
+                format!("Checked: {}", self.forms.radio.is_selected),
                 self.forms.radio.view(self.theme, self.scale),
             ),
             (
                 Slot::Switch,
                 "Switch",
-                format!("Checked: {}", self.forms.switch.checked),
+                format!("Checked: {}", self.forms.switch.is_selected),
                 self.forms.switch.view(self.theme, self.scale),
             ),
             (
@@ -2186,7 +2186,7 @@ impl GalleryApp {
             (
                 Slot::Swatch,
                 "Button",
-                format!("Selected: {}", self.colors.swatch.selected),
+                format!("Selected: {}", self.colors.swatch.is_selected),
                 self.colors.swatch.view(self.theme, self.scale),
             ),
             (

@@ -101,11 +101,11 @@ pub fn component_view(
             .view(theme, scale)),
         "close-button" => {
             let mut state = CloseButtonState::new();
-            state.size = size_of(size)?;
+            state.options.size = size_of(size)?.into();
             state.hovered = flags.hovered;
             state.focused = flags.focused;
             state.active = flags.active;
-            state.disabled = flags.disabled;
+            state.options.is_disabled = flags.disabled;
             Ok(state.view(theme, scale))
         }
         "divider" => Ok(DividerState::new()
@@ -113,8 +113,8 @@ pub fn component_view(
             .view(theme, scale)),
         "swatch" => {
             let mut state = SwatchState::new(SWATCH_COLOR);
-            state.size = size_of(size)?;
-            state.disabled = flags.disabled;
+            state.options.size = size_of(size)?.into();
+            state.options.is_disabled = flags.disabled;
             Ok(state.view(theme, scale))
         }
         other => Err(format!("比較対象外の部品: {other}")),

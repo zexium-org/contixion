@@ -8,6 +8,7 @@ use contixion_layout::{
     TreeError, compute,
 };
 use proptest::prelude::*;
+use proptest::test_runner::FileFailurePersistence;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -494,7 +495,13 @@ fn build(specs: &[Spec]) -> Result<Tree, TreeError> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig { cases: 64, ..ProptestConfig::default() })]
+    #![proptest_config(ProptestConfig {
+        cases: 64,
+        failure_persistence: Some(Box::new(FileFailurePersistence::Direct(
+            "tests/gpu.proptest-regressions",
+        ))),
+        ..ProptestConfig::default()
+    })]
 
     #[test]
     fn gpu_layout_matches_cpu_within_0_01_px(

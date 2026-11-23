@@ -10,29 +10,9 @@ pub use contixion_design_data::components::{
     ProgressBarStaticColor,
 };
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
 
-impl From<Size> for ProgressBarSize {
-    fn from(size: Size) -> Self {
-        match size {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-impl From<ProgressBarSize> for Size {
-    fn from(size: ProgressBarSize) -> Self {
-        match size {
-            ProgressBarSize::S => Self::S,
-            ProgressBarSize::M => Self::M,
-            ProgressBarSize::L => Self::L,
-            ProgressBarSize::Xl => Self::XL,
-        }
-    }
-}
+impl_size_conversions!(ProgressBarSize);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProgressBarState {

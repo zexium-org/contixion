@@ -9,30 +9,10 @@ pub use contixion_design_data::components::{
 };
 use contixion_icons::IconName;
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{impl_size_conversions, resolve_color_or, resolve_length_or};
 use crate::view::View;
 
-impl From<Size> for BadgeSize {
-    fn from(size: Size) -> Self {
-        match size {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-impl From<BadgeSize> for Size {
-    fn from(size: BadgeSize) -> Self {
-        match size {
-            BadgeSize::S => Self::S,
-            BadgeSize::M => Self::M,
-            BadgeSize::L => Self::L,
-            BadgeSize::Xl => Self::XL,
-        }
-    }
-}
+impl_size_conversions!(BadgeSize);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BadgeState {

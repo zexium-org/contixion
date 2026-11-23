@@ -5,8 +5,8 @@ use std::ops::{Deref, DerefMut};
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-pub use contixion_design_data::components::{SwatchCornerRounding, SwatchOptions};
-use contixion_design_data::components::{SwatchPart, SwatchSize, SwatchState as SddSwatchState};
+pub use contixion_design_data::components::{SwatchCornerRounding, SwatchOptions, SwatchSize};
+use contixion_design_data::components::{SwatchPart, SwatchState as SddSwatchState};
 
 use crate::Size;
 use crate::common::resolve_color_or;
@@ -22,23 +22,10 @@ impl From<Size> for SwatchSize {
     }
 }
 
-impl From<SwatchSize> for Size {
-    fn from(s: SwatchSize) -> Self {
-        match s {
-            SwatchSize::Xs | SwatchSize::S => Self::S,
-            SwatchSize::M => Self::M,
-            SwatchSize::L => Self::L,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct SwatchState {
     pub options: SwatchOptions,
     pub color: [f32; 4],
-    pub selected: bool,
-    pub disabled: bool,
-    pub size: Size,
 }
 
 impl Deref for SwatchState {
@@ -59,9 +46,6 @@ impl Default for SwatchState {
         Self {
             options: SwatchOptions::default(),
             color: [1.0, 1.0, 1.0, 1.0],
-            selected: false,
-            disabled: false,
-            size: Size::M,
         }
     }
 }
@@ -78,7 +62,7 @@ impl SwatchState {
     #[must_use]
     pub fn active_states(&self) -> Vec<SddSwatchState> {
         let mut states = Vec::new();
-        if self.disabled || self.options.is_disabled {
+        if self.is_disabled {
             states.push(SddSwatchState::Disabled);
         }
         states
@@ -87,9 +71,9 @@ impl SwatchState {
     #[must_use]
     pub fn size_dimension(&self, scale: Scale) -> f32 {
         let tok = match self.size {
-            Size::S => TokenName::SwatchSizeSmall,
-            Size::M => TokenName::SwatchSizeMedium,
-            Size::L | Size::XL => TokenName::SwatchSizeLarge,
+            SwatchSize::Xs | SwatchSize::S => TokenName::SwatchSizeSmall,
+            SwatchSize::M => TokenName::SwatchSizeMedium,
+            SwatchSize::L => TokenName::SwatchSizeLarge,
         };
         match resolve(tok, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
@@ -115,8 +99,7 @@ impl SwatchState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let d = self.size_dimension(scale);
-        let is_sel = self.selected || self.options.is_selected;
-        let (width, color) = if is_sel {
+        let (width, color) = if self.is_selected {
             (2.0, view::gray(900, theme, scale))
         } else {
             (1.0, self.border_color(theme, scale))
@@ -150,22 +133,10 @@ impl Reducer for Swatch {
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
-            SwatchAction::ToggleSelected => {
-                if !state.disabled && !state.options.is_disabled {
-                    state.selected = !state.selected;
-                    state.options.is_selected = state.selected;
-                }
-            }
-            SwatchAction::SetSelected(s) => {
-                if !state.disabled && !state.options.is_disabled {
-                    state.selected = s;
-                    state.options.is_selected = s;
-                }
-            }
-            SwatchAction::SetDisabled(d) => {
-                state.disabled = d;
-                state.options.is_disabled = d;
-            }
+            SwatchAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
+            _ if state.is_disabled => {}
+            SwatchAction::ToggleSelected => state.options.is_selected = !state.options.is_selected,
+            SwatchAction::SetSelected(selected) => state.options.is_selected = selected,
         }
         Effect::none()
     }

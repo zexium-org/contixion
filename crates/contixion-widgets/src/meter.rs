@@ -11,30 +11,10 @@ use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::MeterVariant;
 use contixion_design_data::components::{MeterOptions, MeterPart, MeterSize};
 
-use crate::common::{Size, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_length_or};
 use crate::view::{self, View};
 
-impl From<Size> for MeterSize {
-    fn from(s: Size) -> Self {
-        match s {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-impl From<MeterSize> for Size {
-    fn from(s: MeterSize) -> Self {
-        match s {
-            MeterSize::S => Self::S,
-            MeterSize::M => Self::M,
-            MeterSize::L => Self::L,
-            MeterSize::Xl => Self::XL,
-        }
-    }
-}
+impl_size_conversions!(MeterSize);
 
 const PROGRESS_MAX: f32 = 100.0;
 /// 見出しと棒の縦の間隔 (論理 px)。

@@ -1,10 +1,10 @@
 //! `CloseButton` ウィジェット (SDD 準拠)。円形の閉じるボタン。
 //!
-//! 寸法 (SWC 1.12.6 `spectrum-close-button.css`): 直径と角丸は `component-height-{75,100,200,300}`、
+//! 寸法: 直径と角丸は `component-height-{75,100,200,300}`、
 //! 十字の大きさは `cross-icon-size-{75,100,200,300}`。背景は常に透明で、アイコン色だけが状態で変わる。
-//! `close-button-*` 名のトークンは tokens 15.6.0 に存在しない (F11)。
+//! `close-button-*` 名のトークンは SDD に存在しない (F11)。
 //!
-//! アイコンは `IconsWorkflow` の `Close`。SWC の十字 (UI アイコン) は図形が箱いっぱいに広がるが、`Close` は
+//! アイコンは `IconsWorkflow` の `Close`。UI アイコンの十字は図形が箱いっぱいに広がるが、`Close` は
 //! 20 px の箱の中央 `GLYPH_EXTENT` (path の外接幅 12.54 / 20) にだけ描かれる。そのため、十字の大きさを
 //! `GLYPH_EXTENT` で割った箱でアイコンを描き、見える十字の大きさをトークンに一致させる。
 
@@ -19,40 +19,17 @@ use contixion_design_data::components::{
 };
 use contixion_icons::IconName;
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
 use crate::view::View;
 
-impl From<Size> for CloseButtonSize {
-    fn from(s: Size) -> Self {
-        match s {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-impl From<CloseButtonSize> for Size {
-    fn from(s: CloseButtonSize) -> Self {
-        match s {
-            CloseButtonSize::S => Self::S,
-            CloseButtonSize::M => Self::M,
-            CloseButtonSize::L => Self::L,
-            CloseButtonSize::Xl => Self::XL,
-        }
-    }
-}
+impl_size_conversions!(CloseButtonSize);
 
 /// `Close.svg` の十字の外接幅を `viewBox` の幅 (20) で割った値。
 const GLYPH_EXTENT: f32 = 12.54 / 20.0;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CloseButtonState {
     pub options: CloseButtonOptions,
-    pub size: Size,
-    pub static_color: Option<CloseButtonStaticColor>,
-    pub disabled: bool,
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
@@ -68,20 +45,6 @@ impl Deref for CloseButtonState {
 impl DerefMut for CloseButtonState {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.options
-    }
-}
-
-impl Default for CloseButtonState {
-    fn default() -> Self {
-        Self {
-            options: CloseButtonOptions::default(),
-            size: Size::M,
-            static_color: None,
-            disabled: false,
-            hovered: false,
-            focused: false,
-            active: false,
-        }
     }
 }
 
@@ -109,30 +72,30 @@ impl CloseButtonState {
     /// 直径。角丸も同じ値で、円になる。
     #[must_use]
     pub fn diameter(&self, scale: Scale) -> f32 {
-        let token = match self.size {
-            Size::S => TokenName::ComponentHeight75,
-            Size::M => TokenName::ComponentHeight100,
-            Size::L => TokenName::ComponentHeight200,
-            Size::XL => TokenName::ComponentHeight300,
-        };
+        let token = Size::from(self.size).pick([
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight100,
+            TokenName::ComponentHeight200,
+            TokenName::ComponentHeight300,
+        ]);
         resolve_length_or(Some(token), Theme::Light, scale, 32.0)
     }
 
     /// 見える十字の大きさ。
     #[must_use]
     pub fn icon_size(&self, scale: Scale) -> f32 {
-        let (name, fallback) = match self.size {
-            Size::S => ("cross-icon-size-75", 8.0),
-            Size::M => ("cross-icon-size-100", 8.0),
-            Size::L => ("cross-icon-size-200", 10.0),
-            Size::XL => ("cross-icon-size-300", 12.0),
-        };
+        let (name, fallback) = Size::from(self.size).pick([
+            ("cross-icon-size-75", 8.0),
+            ("cross-icon-size-100", 8.0),
+            ("cross-icon-size-200", 10.0),
+            ("cross-icon-size-300", 12.0),
+        ]);
         resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
     }
 
     #[must_use]
     pub fn icon_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        let name = match (self.static_color, self.disabled || self.options.is_disabled) {
+        let name = match (self.static_color, self.is_disabled) {
             (None, true) => "disabled-content-color",
             (Some(CloseButtonStaticColor::White), true) => "disabled-static-white-content-color",
             (Some(CloseButtonStaticColor::Black), true) => "disabled-static-black-content-color",
@@ -173,7 +136,7 @@ impl Reducer for CloseButton {
     type Action = CloseButtonAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled || state.options.is_disabled {
+        if state.is_disabled {
             return Effect::none();
         }
         match action {

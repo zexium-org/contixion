@@ -132,7 +132,7 @@ fn sample_card(theme: Theme, scale: Scale) -> View {
 
 fn sample_checkbox(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = CheckboxState::new("Checkbox");
-    v.size = size;
+    v.options.size = size.into();
     v.view(theme, scale)
 }
 
@@ -276,7 +276,7 @@ fn sample_progress_circle(size: Size, theme: Theme, scale: Scale) -> View {
 
 fn sample_radio(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = RadioState::new("Radio");
-    v.size = size;
+    v.options.size = size.into();
     v.view(theme, scale)
 }
 
@@ -397,7 +397,7 @@ fn sample_status_light(app: &AppearanceTest, size: Size, theme: Theme, scale: Sc
 
 fn sample_swatch(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = SwatchState::new([0.2, 0.4, 1.0, 1.0]);
-    v.size = size;
+    v.options.size = size.into();
     v.view(theme, scale)
 }
 
@@ -414,13 +414,13 @@ fn sample_swatch_group(size: Size, theme: Theme, scale: Scale) -> View {
         });
     }
     v.selected = Some("a".into());
-    v.size = size;
+    v.options.size = size.into();
     v.view(theme, scale)
 }
 
 fn sample_switch(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = SwitchState::new("Switch");
-    v.size = size;
+    v.options.size = size.into();
     v.view(theme, scale)
 }
 
@@ -568,7 +568,7 @@ fn sample_button_group(app: &AppearanceTest, size: Size, theme: Theme, scale: Sc
 
 fn sample_close_button(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = CloseButtonState::new();
-    v.size = size;
+    v.options.size = size.into();
     v.view(theme, scale)
 }
 

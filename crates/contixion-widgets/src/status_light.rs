@@ -8,30 +8,10 @@ pub use contixion_design_data::components::{
     StatusLightOptions, StatusLightPart, StatusLightSize, StatusLightVariant,
 };
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
 use crate::view::{self, View};
 
-impl From<Size> for StatusLightSize {
-    fn from(size: Size) -> Self {
-        match size {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-impl From<StatusLightSize> for Size {
-    fn from(size: StatusLightSize) -> Self {
-        match size {
-            StatusLightSize::S => Self::S,
-            StatusLightSize::M => Self::M,
-            StatusLightSize::L => Self::L,
-            StatusLightSize::Xl => Self::XL,
-        }
-    }
-}
+impl_size_conversions!(StatusLightSize);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct StatusLightState {

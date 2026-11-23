@@ -25,8 +25,6 @@ pub struct Spec {
 #[derive(Debug, Deserialize)]
 pub struct Meta {
     pub component: String,
-    pub swc_version: String,
-    pub tokens_version: String,
 }
 
 /// 寸法テスト 1 行。

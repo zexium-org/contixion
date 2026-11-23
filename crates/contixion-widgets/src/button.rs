@@ -4,11 +4,10 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    ButtonOptions, ButtonPart, ButtonSize, ButtonSlot, ButtonState as SddButtonState,
-    ButtonStaticColor, ButtonStyle, ButtonVariant,
+use contixion_design_data::components::{
+    ButtonOptions, ButtonPart, ButtonSize, ButtonState as SddButtonState, ButtonStyle,
 };
+pub use contixion_design_data::components::{ButtonStaticColor, ButtonVariant};
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
@@ -212,7 +211,7 @@ impl ButtonState {
     }
 
     #[must_use]
-    pub fn is_disabled_effective(&self) -> bool {
+    pub const fn is_disabled_effective(&self) -> bool {
         self.disabled || self.options.is_disabled
     }
 

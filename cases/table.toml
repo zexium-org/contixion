@@ -1,0 +1,26 @@
+[meta]
+component = "Table"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/table"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+
+[[behaviors]]
+name = "select_row"
+sequence = ["SelectRow(1)"]
+expected = ["selected_rows=[1]"]
+
+[[behaviors]]
+name = "select_range"
+sequence = ["Click(1)", "ShiftClick(3)"]
+expected = ["selected_rows=[1,2,3]"]
+
+[[behaviors]]
+name = "select_all_then_clear_one"
+sequence = ["SelectAll", "DeselectRow(0)"]
+expected = ["selected_rows=[1,2,3,4]"]
+
+[[appearance]]
+name = "table_default"
+size = "m"
+min_nodes = 25
+texts = ["Name", "Type", "Item 1", "Value", "Item 2", "Value", "Item 3", "Value"]

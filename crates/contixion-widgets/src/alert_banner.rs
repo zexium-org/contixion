@@ -9,26 +9,23 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    AlertBannerOptions, AlertBannerPart, AlertBannerVariant,
-};
+pub use contixion_design_data::components::AlertBannerVariant;
+use contixion_design_data::components::{AlertBannerOptions, AlertBannerPart};
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme};
 
 use crate::common::{Size, token_length};
 use crate::view::{self, View};
 
-fn variant_icon(variant: AlertBannerVariant) -> Option<IconName> {
+const fn variant_icon(variant: AlertBannerVariant) -> Option<IconName> {
     match variant {
         AlertBannerVariant::Neutral => None,
-        AlertBannerVariant::Informative => Some(IconName::InfoCircle),
+        AlertBannerVariant::Informative | AlertBannerVariant::Accent => Some(IconName::InfoCircle),
         AlertBannerVariant::Negative => Some(IconName::AlertTriangle),
-        AlertBannerVariant::Accent => Some(IconName::InfoCircle),
     }
 }
 
-fn variant_background_token(variant: AlertBannerVariant) -> &'static str {
+const fn variant_background_token(variant: AlertBannerVariant) -> &'static str {
     match variant {
         AlertBannerVariant::Neutral => "neutral-background-color-default",
         AlertBannerVariant::Informative => "informative-background-color-default",
@@ -64,9 +61,11 @@ impl AlertBannerState {
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         let t = text.into();
-        let mut opts = AlertBannerOptions::default();
-        opts.text = Some(t.clone());
-        opts.variant = AlertBannerVariant::Neutral;
+        let opts = AlertBannerOptions {
+            text: Some(t.clone()),
+            variant: AlertBannerVariant::Neutral,
+            ..Default::default()
+        };
         Self {
             options: opts,
             text: t,
@@ -77,14 +76,14 @@ impl AlertBannerState {
     }
 
     #[must_use]
-    pub fn with_variant(mut self, variant: AlertBannerVariant) -> Self {
+    pub const fn with_variant(mut self, variant: AlertBannerVariant) -> Self {
         self.variant = variant;
         self.options.variant = variant;
         self
     }
 
     #[must_use]
-    pub fn with_dismissible(mut self, dismissible: bool) -> Self {
+    pub const fn with_dismissible(mut self, dismissible: bool) -> Self {
         self.dismissible = dismissible;
         self.options.is_dismissible = dismissible;
         self

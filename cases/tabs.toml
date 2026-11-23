@@ -1,0 +1,16 @@
+[meta]
+component = "Tabs"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/tabs"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+
+[[behaviors]]
+name = "select_tab"
+sequence = ["SelectTab(1)"]
+expected = ["selected_index=1"]
+
+[[appearance]]
+name = "tabs_default"
+size = "m"
+min_nodes = 15
+texts = ["Tab 1", "Tab 2", "Tab 3"]

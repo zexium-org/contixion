@@ -136,9 +136,6 @@ impl BadgeState {
     #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         let token_str = match self.options.variant {
-            BadgeVariant::Neutral | BadgeVariant::Gray => {
-                "neutral-subdued-background-color-default"
-            }
             BadgeVariant::Informative | BadgeVariant::Blue => {
                 "informative-background-color-default"
             }

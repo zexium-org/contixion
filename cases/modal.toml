@@ -1,0 +1,59 @@
+[meta]
+component = "Modal"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/modal"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[behaviors]]
+name = "default_closed"
+sequence = []
+expected = ["open=false"]
+
+[[behaviors]]
+name = "open"
+sequence = ["Open"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "close_after_open"
+sequence = ["Open", "Close"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "default_kind_centers_content"
+sequence = []
+expected = ["rect=200,200,400,200"]
+
+[[behaviors]]
+name = "fullscreen_keeps_margin"
+initial = { kind = "fullscreen" }
+sequence = []
+expected = ["rect=20,20,760,560"]
+
+[[behaviors]]
+name = "takeover_fills_viewport"
+initial = { kind = "takeover" }
+sequence = []
+expected = ["rect=0,0,800,600"]
+
+[[appearance]]
+name = "modal_default"
+min_nodes = 4
+texts = ["Modal content"]
+max_diff = 0.001
+
+[[appearance]]
+name = "modal_fullscreen"
+treatment = "fullscreen"
+min_nodes = 4
+texts = ["Modal content"]
+max_diff = 0.001
+
+[[appearance]]
+name = "modal_takeover"
+treatment = "takeover"
+min_nodes = 3
+texts = ["Modal content"]
+max_diff = 0.001

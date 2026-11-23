@@ -4,9 +4,8 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    ColorSliderChannel, ColorSliderOptions, ColorSliderOrientation, ColorSliderPart,
+use contixion_design_data::components::{
+    ColorSliderOptions, ColorSliderOrientation, ColorSliderPart,
     ColorSliderState as SddColorSliderState,
 };
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
@@ -14,6 +13,86 @@ use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use crate::common::resolve_color_or;
 use crate::num::usize_f32;
 use crate::view::{self, View};
+
+const LENGTH: f32 = 192.0;
+
+/// 色相 6 区間のグラデーション軌道。
+fn gradient_track(is_vert: bool, thickness: f32) -> View {
+    let segment = LENGTH / 6.0;
+    let radius = thickness / 2.0;
+    let mut track = if is_vert {
+        View::boxed()
+            .target(ColorSliderPart::Track as u32)
+            .size(thickness, LENGTH)
+    } else {
+        View::boxed()
+            .target(ColorSliderPart::Track as u32)
+            .size(LENGTH, thickness)
+    };
+    for i in 0..6_usize {
+        let from = crate::color_wheel::hue_color(usize_f32(i) * 60.0);
+        let to = crate::color_wheel::hue_color(usize_f32(i + 1) * 60.0);
+        let (radii, angle, x, y, width, height) = match (is_vert, i) {
+            (false, 0) => (
+                [radius, 0.0, 0.0, radius],
+                0.0,
+                0.0,
+                0.0,
+                segment,
+                thickness,
+            ),
+            (false, 5) => (
+                [0.0, radius, radius, 0.0],
+                0.0,
+                5.0 * segment,
+                0.0,
+                segment,
+                thickness,
+            ),
+            (false, _) => (
+                [0.0; 4],
+                0.0,
+                usize_f32(i) * segment,
+                0.0,
+                segment,
+                thickness,
+            ),
+            (true, 0) => (
+                [radius, radius, 0.0, 0.0],
+                std::f32::consts::FRAC_PI_2,
+                0.0,
+                0.0,
+                thickness,
+                segment,
+            ),
+            (true, 5) => (
+                [0.0, 0.0, radius, radius],
+                std::f32::consts::FRAC_PI_2,
+                0.0,
+                5.0 * segment,
+                thickness,
+                segment,
+            ),
+            (true, _) => (
+                [0.0; 4],
+                std::f32::consts::FRAC_PI_2,
+                0.0,
+                usize_f32(i) * segment,
+                thickness,
+                segment,
+            ),
+        };
+        track = track.with(
+            View::boxed()
+                .target(ColorSliderPart::Track as u32)
+                .size(width, height)
+                .at(x, y)
+                .radii(radii)
+                .gradient(from, to, angle),
+        );
+    }
+    track
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorSliderState {
@@ -97,83 +176,11 @@ impl ColorSliderState {
 
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        const LENGTH: f32 = 192.0;
         let is_vert =
             self.vertical || matches!(self.options.orientation, ColorSliderOrientation::Vertical);
         let thickness = self.track_width(scale);
-        let segment = LENGTH / 6.0;
         let radius = thickness / 2.0;
-        let mut track = if is_vert {
-            View::boxed()
-                .target(ColorSliderPart::Track as u32)
-                .size(thickness, LENGTH)
-        } else {
-            View::boxed()
-                .target(ColorSliderPart::Track as u32)
-                .size(LENGTH, thickness)
-        };
-        for i in 0..6_usize {
-            let from = crate::color_wheel::hue_color(usize_f32(i) * 60.0);
-            let to = crate::color_wheel::hue_color(usize_f32(i + 1) * 60.0);
-            let (radii, angle, x, y, width, height) = match (is_vert, i) {
-                (false, 0) => (
-                    [radius, 0.0, 0.0, radius],
-                    0.0,
-                    0.0,
-                    0.0,
-                    segment,
-                    thickness,
-                ),
-                (false, 5) => (
-                    [0.0, radius, radius, 0.0],
-                    0.0,
-                    5.0 * segment,
-                    0.0,
-                    segment,
-                    thickness,
-                ),
-                (false, _) => (
-                    [0.0; 4],
-                    0.0,
-                    usize_f32(i) * segment,
-                    0.0,
-                    segment,
-                    thickness,
-                ),
-                (true, 0) => (
-                    [radius, radius, 0.0, 0.0],
-                    std::f32::consts::FRAC_PI_2,
-                    0.0,
-                    0.0,
-                    thickness,
-                    segment,
-                ),
-                (true, 5) => (
-                    [0.0, 0.0, radius, radius],
-                    std::f32::consts::FRAC_PI_2,
-                    0.0,
-                    5.0 * segment,
-                    thickness,
-                    segment,
-                ),
-                (true, _) => (
-                    [0.0; 4],
-                    std::f32::consts::FRAC_PI_2,
-                    0.0,
-                    usize_f32(i) * segment,
-                    thickness,
-                    segment,
-                ),
-            };
-            track = track.with(
-                View::boxed()
-                    .target(ColorSliderPart::Track as u32)
-                    .size(width, height)
-                    .at(x, y)
-                    .radii(radii)
-                    .gradient(from, to, angle),
-            );
-        }
+        let track = gradient_track(is_vert, thickness);
         let along = self.value.clamp(0.0, 1.0) * (LENGTH - thickness);
         let handle = View::boxed()
             .target(ColorSliderPart::ColorHandle as u32)
@@ -228,7 +235,7 @@ impl Reducer for ColorSlider {
             ColorSliderAction::SetValue(v) => {
                 if !state.disabled && !state.options.is_disabled {
                     state.value = v.clamp(0.0, 1.0);
-                    state.options.value = Some(state.value as f64);
+                    state.options.value = Some(f64::from(state.value));
                 }
             }
             ColorSliderAction::SetFocused(f) => {

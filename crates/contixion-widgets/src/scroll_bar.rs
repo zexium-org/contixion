@@ -183,16 +183,12 @@ mod tests {
 
     /// `spec/scroll-bar.toml` の `property` 行の直後にある `value = "<n>px"`。
     fn spec_px(property: &str) -> Option<f32> {
-        include_str!("../../../spec/scroll-bar.toml")
-            .lines()
-            .skip_while(|line| line.trim() != format!("property = \"{property}\""))
-            .find_map(|line| {
-                line.trim()
-                    .strip_prefix("value = \"")?
-                    .strip_suffix("px\"")?
-                    .parse()
-                    .ok()
-            })
+        let text = include_str!("../../../platform/extensions/tokens/platform.tokens.json");
+        let needle = format!("scrollbar-{property}");
+        let (_, rest) = text.split_once(&needle)?;
+        let (_, after_val) = rest.split_once("\"value\": \"")?;
+        let (val_str, _) = after_val.split_once('"')?;
+        val_str.strip_suffix("px")?.parse().ok()
     }
 
     #[test]

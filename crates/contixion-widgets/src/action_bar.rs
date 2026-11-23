@@ -10,8 +10,7 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{ActionBarOptions, ActionBarPart};
+use contixion_design_data::components::{ActionBarOptions, ActionBarPart};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::close_button::{
@@ -20,7 +19,7 @@ use crate::close_button::{
 use crate::common::{resolve_color_or, resolve_length_or};
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ActionBarState {
     pub options: ActionBarOptions,
     pub open: bool,
@@ -40,19 +39,6 @@ impl Deref for ActionBarState {
 impl DerefMut for ActionBarState {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.options
-    }
-}
-
-impl Default for ActionBarState {
-    fn default() -> Self {
-        Self {
-            options: ActionBarOptions::default(),
-            open: false,
-            count: 0,
-            emphasized: false,
-            flexible: false,
-            close_button: CloseButtonState::default(),
-        }
     }
 }
 

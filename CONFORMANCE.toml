@@ -1,696 +1,698 @@
-
 [meta]
+spec_version = "1.0.0-draft"
+dataset_repo = "adobe/spectrum-design-data"
+dataset_ref = "@adobe/spectrum-design-data@3.30.0"
+layout_revision = 4
 swc_version = "1.12.6"
 tokens_version = "15.6.0"
 swc_tag = "gen1-1.12.6"
-swc_commit = "a51a39fdf818d8b15380299c356ec935d8915943"
-source = "reference/spectrum-web-components"
-source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6"
+source = "adobe/spectrum-design-data"
+source_url = "https://github.com/adobe/spectrum-design-data/tree/@adobe/spectrum-design-data@3.30.0"
 
 [[components]]
 name = "Accordion"
-package = "@spectrum-web-components/accordion"
-version = "1.12.6"
+sdd = "accordion"
 stage = "W4"
-spec = "spec/accordion.toml"
-sdd = ["accordion"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/accordion.toml"
 api_diff = 13
 
 [[components]]
 name = "ActionBar"
-package = "@spectrum-web-components/action-bar"
-version = "1.12.6"
+sdd = "action-bar"
 stage = "Extended"
-spec = "spec/action-bar.toml"
-sdd = ["action-bar"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/action-bar.toml"
 api_diff = 4
 
 [[components]]
 name = "ActionButton"
-package = "@spectrum-web-components/action-button"
-version = "1.12.6"
+sdd = "action-button"
 stage = "W1"
-spec = "spec/action-button.toml"
-sdd = ["action-button"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/action-button.toml"
 api_diff = 0
 
 [[components]]
 name = "ActionGroup"
-package = "@spectrum-web-components/action-group"
-version = "1.12.6"
+sdd = "action-group"
 stage = "Extended"
-spec = "spec/action-group.toml"
-sdd = ["action-group"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/action-group.toml"
 api_diff = 6
 
 [[components]]
 name = "ActionMenu"
-package = "@spectrum-web-components/action-menu"
-version = "1.12.6"
+sdd = ""
 stage = "Extended"
-spec = "spec/action-menu.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/action-menu.toml"
 
 [[components]]
 name = "AlertBanner"
-package = "@spectrum-web-components/alert-banner"
-version = "1.12.6"
+sdd = "alert-banner"
 stage = "Extended"
-spec = "spec/alert-banner.toml"
-sdd = ["alert-banner"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/alert-banner.toml"
 api_diff = 1
 
 [[components]]
 name = "AlertDialog"
-package = "@spectrum-web-components/alert-dialog"
-version = "1.12.6"
+sdd = "alert-dialog"
 stage = "Extended"
-spec = "spec/alert-dialog.toml"
-sdd = ["alert-dialog"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/alert-dialog.toml"
 api_diff = 4
 
 [[components]]
 name = "Asset"
-package = "@spectrum-web-components/asset"
-version = "1.12.6"
+sdd = ""
 stage = "Extended"
-spec = "spec/asset.toml"
-sdd = []
+source = "platform"
+derived = []
+cases = "cases/asset.toml"
 
 [[components]]
 name = "Avatar"
-package = "@spectrum-web-components/avatar"
-version = "1.12.6"
+sdd = "avatar"
 stage = "W4"
-spec = "spec/avatar.toml"
-sdd = ["avatar"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/avatar.toml"
 api_diff = 6
 
 [[components]]
 name = "Badge"
-package = "@spectrum-web-components/badge"
-version = "1.12.6"
+sdd = "badge"
 stage = "W1"
-spec = "spec/badge.toml"
-sdd = ["badge"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/badge.toml"
 api_diff = 0
 
 [[components]]
 name = "Breadcrumbs"
-package = "@spectrum-web-components/breadcrumbs"
-version = "1.12.6"
+sdd = "breadcrumbs"
 stage = "W4"
-spec = "spec/breadcrumbs.toml"
-sdd = ["breadcrumbs"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/breadcrumbs.toml"
 api_diff = 14
 
 [[components]]
 name = "ButtonGroup"
-package = "@spectrum-web-components/button-group"
-version = "1.12.6"
+sdd = "button-group"
 stage = "Extended"
-spec = "spec/button-group.toml"
-sdd = ["button-group"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/button-group.toml"
 api_diff = 2
 
 [[components]]
 name = "Button"
-package = "@spectrum-web-components/button"
-version = "1.12.6"
+sdd = "button"
 stage = "W1"
-spec = "spec/button.toml"
-sdd = ["button"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/button.toml"
 api_diff = 2
 
 [[components]]
 name = "Card"
-package = "@spectrum-web-components/card"
-version = "1.12.6"
+sdd = "card"
 stage = "W4"
-spec = "spec/card.toml"
-sdd = ["card"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/card.toml"
 api_diff = 12
 
 [[components]]
 name = "Checkbox"
-package = "@spectrum-web-components/checkbox"
-version = "1.12.6"
+sdd = "checkbox"
 stage = "W2"
-spec = "spec/checkbox.toml"
-sdd = ["checkbox"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/checkbox.toml"
 api_diff = 1
 
 [[components]]
 name = "ClearButton"
-package = "@spectrum-web-components/clear-button"
-version = "1.12.6"
+sdd = "clear-button"
 stage = "Extended"
-spec = "spec/clear-button.toml"
-sdd = ["clear-button"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/clear-button.toml"
 
 [[components]]
 name = "CloseButton"
-package = "@spectrum-web-components/close-button"
-version = "1.12.6"
+sdd = "close-button"
 stage = "Extended"
-spec = "spec/close-button.toml"
-sdd = ["close-button"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/close-button.toml"
 api_diff = 0
 
 [[components]]
 name = "Coachmark"
-package = "@spectrum-web-components/coachmark"
-version = "1.12.6"
+sdd = "coach-mark"
 stage = "Extended"
-spec = "spec/coachmark.toml"
-sdd = ["coach-mark", "coach-indicator"]
+source = "sdd"
+derived = []
+cases = "cases/coachmark.toml"
 api_diff = 6
 
 [[components]]
 name = "ColorArea"
-package = "@spectrum-web-components/color-area"
-version = "1.12.6"
+sdd = "color-area"
 stage = "W5"
-spec = "spec/color-area.toml"
-sdd = ["color-area"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/color-area.toml"
 api_diff = 4
 
 [[components]]
 name = "ColorField"
-package = "@spectrum-web-components/color-field"
-version = "1.12.6"
+sdd = ""
 stage = "W5"
-spec = "spec/color-field.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/color-field.toml"
 
 [[components]]
 name = "ColorHandle"
-package = "@spectrum-web-components/color-handle"
-version = "1.12.6"
+sdd = "color-handle"
 stage = "Extended"
-spec = "spec/color-handle.toml"
-sdd = ["color-handle"]
+source = "sdd"
+derived = []
+cases = "cases/color-handle.toml"
 api_diff = 4
 
 [[components]]
 name = "ColorLoupe"
-package = "@spectrum-web-components/color-loupe"
-version = "1.12.6"
+sdd = "color-loupe"
 stage = "Extended"
-spec = "spec/color-loupe.toml"
-sdd = ["color-loupe"]
+source = "sdd"
+derived = []
+cases = "cases/color-loupe.toml"
 api_diff = 1
 
 [[components]]
 name = "ColorSlider"
-package = "@spectrum-web-components/color-slider"
-version = "1.12.6"
+sdd = "color-slider"
 stage = "W5"
-spec = "spec/color-slider.toml"
-sdd = ["color-slider"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/color-slider.toml"
 api_diff = 3
 
 [[components]]
 name = "ColorWheel"
-package = "@spectrum-web-components/color-wheel"
-version = "1.12.6"
+sdd = "color-wheel"
 stage = "W5"
-spec = "spec/color-wheel.toml"
-sdd = ["color-wheel"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/color-wheel.toml"
 api_diff = 3
 
 [[components]]
 name = "Combobox"
-package = "@spectrum-web-components/combobox"
-version = "1.12.6"
+sdd = "combo-box"
 stage = "W3"
-spec = "spec/combobox.toml"
-sdd = ["combo-box"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/combobox.toml"
 api_diff = 20
 
 [[components]]
 name = "ContextualHelp"
-package = "@spectrum-web-components/contextual-help"
-version = "1.12.6"
+sdd = "contextual-help"
 stage = "Extended"
-spec = "spec/contextual-help.toml"
-sdd = ["contextual-help"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/contextual-help.toml"
 api_diff = 4
 
 [[components]]
 name = "Dialog"
-package = "@spectrum-web-components/dialog"
-version = "1.12.6"
+sdd = "standard-dialog"
 stage = "W3"
-spec = "spec/dialog.toml"
-sdd = ["standard-dialog"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/dialog.toml"
 api_diff = 12
 
 [[components]]
 name = "Divider"
-package = "@spectrum-web-components/divider"
-version = "1.12.6"
+sdd = "divider"
 stage = "W1"
-spec = "spec/divider.toml"
-sdd = ["divider"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/divider.toml"
 api_diff = 0
 
 [[components]]
 name = "Dropzone"
-package = "@spectrum-web-components/dropzone"
-version = "1.12.6"
+sdd = "drop-zone"
 stage = "Extended"
-spec = "spec/dropzone.toml"
-sdd = ["drop-zone"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/dropzone.toml"
 api_diff = 6
 
 [[components]]
 name = "FieldGroup"
-package = "@spectrum-web-components/field-group"
-version = "1.12.6"
+sdd = ""
 stage = "Extended"
-spec = "spec/field-group.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/field-group.toml"
 
 [[components]]
 name = "FieldLabel"
-package = "@spectrum-web-components/field-label"
-version = "1.12.6"
+sdd = "field-label"
 stage = "W2"
-spec = "spec/field-label.toml"
-sdd = ["field-label"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/field-label.toml"
 api_diff = 4
 
 [[components]]
 name = "HelpText"
-package = "@spectrum-web-components/help-text"
-version = "1.12.6"
+sdd = "help-text"
 stage = "W2"
-spec = "spec/help-text.toml"
-sdd = ["help-text"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/help-text.toml"
 api_diff = 2
 
 [[components]]
 name = "Icon"
-package = "@spectrum-web-components/icon"
-version = "1.12.6"
+sdd = ""
 stage = "W1"
-spec = "spec/icon.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/icon.toml"
 
 [[components]]
 name = "IconsUi"
-package = "@spectrum-web-components/icons-ui"
-version = "1.12.6"
+sdd = ""
 stage = "Extended"
-spec = "spec/icons-ui.toml"
-sdd = []
+source = "platform"
+derived = []
+cases = "cases/icons-ui.toml"
 
 [[components]]
 name = "IconsWorkflow"
-package = "@spectrum-web-components/icons-workflow"
-version = "1.12.6"
+sdd = ""
 stage = "W1"
-spec = "spec/icons-workflow.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/icons-workflow.toml"
 
 [[components]]
 name = "Icons"
-package = "@spectrum-web-components/icons"
-version = "1.12.6"
+sdd = ""
 stage = "Extended"
-spec = "spec/icons.toml"
-sdd = []
+source = "platform"
+derived = []
+cases = "cases/icons.toml"
 
 [[components]]
 name = "Iconset"
-package = "@spectrum-web-components/iconset"
-version = "1.12.6"
+sdd = ""
 stage = "Extended"
-spec = "spec/iconset.toml"
-sdd = []
+source = "platform"
+derived = []
+cases = "cases/iconset.toml"
 
 [[components]]
 name = "IllustratedMessage"
-package = "@spectrum-web-components/illustrated-message"
-version = "1.12.6"
+sdd = "illustrated-message"
 stage = "Extended"
-spec = "spec/illustrated-message.toml"
-sdd = ["illustrated-message"]
+source = "sdd"
+derived = []
+cases = "cases/illustrated-message.toml"
 api_diff = 8
 
 [[components]]
 name = "InfieldButton"
-package = "@spectrum-web-components/infield-button"
-version = "1.12.6"
+sdd = "in-field-button"
 stage = "Extended"
-spec = "spec/infield-button.toml"
-sdd = ["in-field-button"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/infield-button.toml"
 api_diff = 5
 
 [[components]]
 name = "Link"
-package = "@spectrum-web-components/link"
-version = "1.12.6"
+sdd = "link"
 stage = "W1"
-spec = "spec/link.toml"
-sdd = ["link"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/link.toml"
 api_diff = 2
 
 [[components]]
 name = "Menu"
-package = "@spectrum-web-components/menu"
-version = "1.12.6"
+sdd = "menu"
 stage = "W3"
-spec = "spec/menu.toml"
-sdd = ["menu"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/menu.toml"
 api_diff = 16
 
 [[components]]
 name = "Meter"
-package = "@spectrum-web-components/meter"
-version = "1.12.6"
+sdd = "meter"
 stage = "Extended"
-spec = "spec/meter.toml"
-sdd = ["meter"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/meter.toml"
 api_diff = 1
 
 [[components]]
 name = "Modal"
-package = "@spectrum-web-components/modal"
-version = "1.12.6"
+sdd = ""
 stage = "Extended"
-spec = "spec/modal.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/modal.toml"
 
 [[components]]
 name = "NumberField"
-package = "@spectrum-web-components/number-field"
-version = "1.12.6"
+sdd = "number-field"
 stage = "W2"
-spec = "spec/number-field.toml"
-sdd = ["number-field"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/number-field.toml"
 api_diff = 15
 
 [[components]]
 name = "Overlay"
-package = "@spectrum-web-components/overlay"
-version = "1.12.6"
+sdd = ""
 stage = "W3"
-spec = "spec/overlay.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/overlay.toml"
 
 [[components]]
 name = "PickerButton"
-package = "@spectrum-web-components/picker-button"
-version = "1.12.6"
+sdd = "in-field-button"
 stage = "Extended"
-spec = "spec/picker-button.toml"
-sdd = ["in-field-button"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/picker-button.toml"
 
 [[components]]
 name = "Picker"
-package = "@spectrum-web-components/picker"
-version = "1.12.6"
+sdd = "picker"
 stage = "W3"
-spec = "spec/picker.toml"
-sdd = ["picker"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/picker.toml"
 api_diff = 15
 
 [[components]]
 name = "Popover"
-package = "@spectrum-web-components/popover"
-version = "1.12.6"
+sdd = "popover"
 stage = "W3"
-spec = "spec/popover.toml"
-sdd = ["popover"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/popover.toml"
 api_diff = 9
 
 [[components]]
 name = "ProgressBar"
-package = "@spectrum-web-components/progress-bar"
-version = "1.12.6"
+sdd = "progress-bar"
 stage = "W1"
-spec = "spec/progress-bar.toml"
-sdd = ["progress-bar"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/progress-bar.toml"
 api_diff = 1
 
 [[components]]
 name = "ProgressCircle"
-package = "@spectrum-web-components/progress-circle"
-version = "1.12.6"
+sdd = "progress-circle"
 stage = "W1"
-spec = "spec/progress-circle.toml"
-sdd = ["progress-circle"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/progress-circle.toml"
 api_diff = 1
 
 [[components]]
 name = "Radio"
-package = "@spectrum-web-components/radio"
-version = "1.12.6"
+sdd = "radio-button"
 stage = "W2"
-spec = "spec/radio.toml"
-sdd = ["radio-button", "radio-group"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/radio.toml"
 api_diff = 7
 
 [[components]]
 name = "Search"
-package = "@spectrum-web-components/search"
-version = "1.12.6"
+sdd = "search-field"
 stage = "W2"
-spec = "spec/search.toml"
-sdd = ["search-field"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/search.toml"
 api_diff = 10
 
 [[components]]
 name = "Sidenav"
-package = "@spectrum-web-components/sidenav"
-version = "1.12.6"
+sdd = "side-navigation"
 stage = "W4"
-spec = "spec/sidenav.toml"
-sdd = ["side-navigation"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/sidenav.toml"
 api_diff = 8
 
 [[components]]
 name = "Slider"
-package = "@spectrum-web-components/slider"
-version = "1.12.6"
+sdd = "slider"
 stage = "W2"
-spec = "spec/slider.toml"
-sdd = ["slider"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/slider.toml"
 api_diff = 16
 
 [[components]]
 name = "SplitView"
-package = "@spectrum-web-components/split-view"
-version = "1.12.6"
+sdd = ""
 stage = "W4"
-spec = "spec/split-view.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/split-view.toml"
 
 [[components]]
 name = "StatusLight"
-package = "@spectrum-web-components/status-light"
-version = "1.12.6"
+sdd = "status-light"
 stage = "W1"
-spec = "spec/status-light.toml"
-sdd = ["status-light"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/status-light.toml"
 api_diff = 0
 
 [[components]]
 name = "Swatch"
-package = "@spectrum-web-components/swatch"
-version = "1.12.6"
+sdd = "swatch"
 stage = "W5"
-spec = "spec/swatch.toml"
-sdd = ["swatch"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/swatch.toml"
 api_diff = 6
 
 [[components]]
 name = "Switch"
-package = "@spectrum-web-components/switch"
-version = "1.12.6"
+sdd = "switch"
 stage = "W2"
-spec = "spec/switch.toml"
-sdd = ["switch"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/switch.toml"
 api_diff = 3
 
 [[components]]
 name = "Table"
-package = "@spectrum-web-components/table"
-version = "1.12.6"
+sdd = "table"
 stage = "W4"
-spec = "spec/table.toml"
-sdd = ["table"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/table.toml"
 api_diff = 9
 
 [[components]]
 name = "Tabs"
-package = "@spectrum-web-components/tabs"
-version = "1.12.6"
+sdd = "tabs"
 stage = "W4"
-spec = "spec/tabs.toml"
-sdd = ["tabs"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/tabs.toml"
 api_diff = 8
 
 [[components]]
 name = "Tags"
-package = "@spectrum-web-components/tags"
-version = "1.12.6"
+sdd = "tag"
 stage = "Extended"
-spec = "spec/tags.toml"
-sdd = ["tag", "tag-group"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/tags.toml"
 api_diff = 16
 
 [[components]]
 name = "TextField"
-package = "@spectrum-web-components/textfield"
-version = "1.12.6"
+sdd = "text-field"
 stage = "W2"
-spec = "spec/textfield.toml"
-sdd = ["text-field", "text-area"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/textfield.toml"
 api_diff = 22
 
 [[components]]
 name = "Thumbnail"
-package = "@spectrum-web-components/thumbnail"
-version = "1.12.6"
+sdd = "thumbnail"
 stage = "Extended"
-spec = "spec/thumbnail.toml"
-sdd = ["thumbnail"]
+source = "sdd"
+derived = []
+cases = "cases/thumbnail.toml"
 api_diff = 7
 
 [[components]]
 name = "Toast"
-package = "@spectrum-web-components/toast"
-version = "1.12.6"
+sdd = "toast"
 stage = "W3"
-spec = "spec/toast.toml"
-sdd = ["toast"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/toast.toml"
 api_diff = 7
 
 [[components]]
 name = "Tooltip"
-package = "@spectrum-web-components/tooltip"
-version = "1.12.6"
+sdd = "tooltip"
 stage = "W3"
-spec = "spec/tooltip.toml"
-sdd = ["tooltip"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/tooltip.toml"
 api_diff = 6
 
 [[components]]
 name = "TopNav"
-package = "@spectrum-web-components/top-nav"
-version = "1.12.6"
+sdd = ""
 stage = "W4"
-spec = "spec/top-nav.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/top-nav.toml"
 
 [[components]]
 name = "Tray"
-package = "@spectrum-web-components/tray"
-version = "1.12.6"
+sdd = "tray"
 stage = "W3"
-spec = "spec/tray.toml"
-sdd = ["tray"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/tray.toml"
 api_diff = 2
 
 [[components]]
 name = "Underlay"
-package = "@spectrum-web-components/underlay"
-version = "1.12.6"
+sdd = ""
 stage = "Extended"
-spec = "spec/underlay.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/underlay.toml"
 
 [[components]]
 name = "SwatchGroup"
-package = "@spectrum-web-components/swatch"
-version = "1.12.6"
+sdd = "swatch-group"
 stage = "W5"
-spec = "spec/swatch-group.toml"
-sdd = ["swatch-group"]
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/swatch-group.toml"
 api_diff = 3
 
 [[components]]
 name = "ScrollView"
-package = "contixion-widgets"
-version = "1.12.6"
+sdd = ""
 stage = "NeoUtl"
-spec = "spec/scroll-view.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/scroll-view.toml"
 
 [[components]]
 name = "ScrollBar"
-package = "contixion-widgets"
-version = "1.12.6"
+sdd = ""
 stage = "NeoUtl"
-spec = "spec/scroll-bar.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/scroll-bar.toml"
 
 [[components]]
 name = "ToggleButtonGroup"
-package = "contixion-widgets"
-version = "1.12.6"
-stage = "S2"
-spec = "spec/toggle-button-group.toml"
-sdd = ["action-group"]
+sdd = "action-group"
+stage = "Extended"
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/toggle-button-group.toml"
 
 [[components]]
 name = "ActionButtonGroup"
-package = "contixion-widgets"
-version = "1.12.6"
-stage = "S2"
-spec = "spec/action-button-group.toml"
-sdd = ["action-group"]
+sdd = "action-group"
+stage = "Extended"
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/action-button-group.toml"
 
 [[components]]
 name = "ContextMenu"
-package = "contixion-widgets"
-version = "1.12.6"
+sdd = ""
 stage = "NeoUtl"
-spec = "spec/context-menu.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/context-menu.toml"
 
 [[components]]
 name = "MenuBar"
-package = "contixion-widgets"
-version = "1.12.6"
+sdd = ""
 stage = "NeoUtl"
-spec = "spec/menu-bar.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/menu-bar.toml"
 
 [[components]]
 name = "ListView"
-package = "contixion-widgets"
-version = "1.12.6"
-stage = "S2"
-spec = "spec/list-view.toml"
-sdd = ["list-view"]
+sdd = "list-view"
+stage = "Extended"
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/list-view.toml"
 api_diff = 6
 
 [[components]]
 name = "TreeView"
-package = "contixion-widgets"
-version = "1.12.6"
-stage = "S2"
-spec = "spec/tree-view.toml"
-sdd = ["tree-view"]
+sdd = "tree-view"
+stage = "Extended"
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/tree-view.toml"
 api_diff = 17
 
 [[components]]
 name = "RangeSlider"
-package = "contixion-widgets"
-version = "1.12.6"
-stage = "S2"
-spec = "spec/range-slider.toml"
-sdd = ["slider"]
+sdd = "slider"
+stage = "Extended"
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/range-slider.toml"
 api_diff = 15
 
 [[components]]
 name = "LevelMeter"
-package = "contixion-widgets"
-version = "1.12.6"
+sdd = ""
 stage = "NeoUtl"
-spec = "spec/level-meter.toml"
-sdd = []
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/level-meter.toml"

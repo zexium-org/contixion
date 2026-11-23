@@ -36,11 +36,13 @@ impl DerefMut for ColorWheelState {
 
 impl Default for ColorWheelState {
     fn default() -> Self {
-        let mut opts = ColorWheelOptions::default();
-        opts.max_value = 360.0;
-        opts.min_value = 0.0;
-        opts.step = 1.0;
-        opts.value = Some(0.0);
+        let opts = ColorWheelOptions {
+            max_value: 360.0,
+            min_value: 0.0,
+            step: 1.0,
+            value: Some(0.0),
+            ..Default::default()
+        };
         Self {
             options: opts,
             hue: 0.0,
@@ -156,7 +158,7 @@ impl Reducer for ColorWheel {
                 if !state.disabled && !state.options.is_disabled {
                     let val = h.rem_euclid(360.0);
                     state.hue = val;
-                    state.options.value = Some(val as f64);
+                    state.options.value = Some(f64::from(val));
                 }
             }
             ColorWheelAction::SetFocused(f) => {

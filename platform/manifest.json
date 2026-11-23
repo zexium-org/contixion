@@ -1,0 +1,9 @@
+{
+  "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/manifest.schema.json",
+  "specVersion": "1.0.0-draft",
+  "foundationVersion": "@adobe/spectrum-design-data@3.30.0",
+  "platform": "contixion",
+  "platformVersion": "0.1.0",
+  "repository": "https://github.com/contixion/contixion",
+  "extensionsDir": "extensions"
+}

@@ -12,10 +12,9 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
+pub use contixion_design_data::components::CloseButtonStaticColor;
+use contixion_design_data::components::{
     CloseButtonOptions, CloseButtonPart, CloseButtonSize, CloseButtonState as SddCloseButtonState,
-    CloseButtonStaticColor,
 };
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};

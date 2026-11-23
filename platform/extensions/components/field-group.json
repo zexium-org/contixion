@@ -1,0 +1,15 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "field-group",
+  "meta": {
+    "reason": "SDD に FieldGroup の宣言が存在しないため platform 拡張として宣言 (form-item, field は別責務)"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "group",
+    "description": "Field group layout container",
+    "focusable": false,
+    "intents": [],
+    "keyboardIntents": []
+  }
+}

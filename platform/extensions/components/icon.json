@@ -1,0 +1,15 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "icon",
+  "meta": {
+    "reason": "SDD に Icon 部品の宣言が存在しないため platform 拡張として宣言"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "image",
+    "description": "Icon graphical indicator",
+    "focusable": false,
+    "intents": [],
+    "keyboardIntents": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "menu-bar",
+  "meta": {
+    "reason": "SDD に MenuBar の宣言が存在しないため platform 拡張として宣言"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "menu-bar",
+    "description": "Top-level application menu bar",
+    "focusable": true,
+    "intents": [
+      "navigate",
+      "choose"
+    ],
+    "keyboardIntents": [
+      "activate",
+      "navigate-items",
+      "dismiss"
+    ]
+  }
+}

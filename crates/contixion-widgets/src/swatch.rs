@@ -4,11 +4,8 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    SwatchCornerRounding, SwatchOptions, SwatchPart, SwatchShape, SwatchSize,
-    SwatchState as SddSwatchState, SwatchValue,
-};
+pub use contixion_design_data::components::{SwatchCornerRounding, SwatchOptions};
+use contixion_design_data::components::{SwatchPart, SwatchSize, SwatchState as SddSwatchState};
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::Size;
@@ -18,9 +15,9 @@ use crate::view::{self, View};
 impl From<Size> for SwatchSize {
     fn from(s: Size) -> Self {
         match s {
-            Size::S => SwatchSize::S,
-            Size::M => SwatchSize::M,
-            Size::L | Size::XL => SwatchSize::L,
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L | Size::XL => Self::L,
         }
     }
 }
@@ -28,9 +25,9 @@ impl From<Size> for SwatchSize {
 impl From<SwatchSize> for Size {
     fn from(s: SwatchSize) -> Self {
         match s {
-            SwatchSize::Xs | SwatchSize::S => Size::S,
-            SwatchSize::M => Size::M,
-            SwatchSize::L => Size::L,
+            SwatchSize::Xs | SwatchSize::S => Self::S,
+            SwatchSize::M => Self::M,
+            SwatchSize::L => Self::L,
         }
     }
 }

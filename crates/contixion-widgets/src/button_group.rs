@@ -6,10 +6,8 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    ButtonGroupOptions, ButtonGroupOrientation, ButtonGroupOverflowMode, ButtonGroupPart,
-    ButtonGroupSize, ButtonGroupSlot,
+use contixion_design_data::components::{
+    ButtonGroupOptions, ButtonGroupOrientation, ButtonGroupPart, ButtonGroupSize,
 };
 use contixion_tokens::{Scale, Theme, token_by_name};
 

@@ -1,0 +1,19 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "color-field",
+  "meta": {
+    "reason": "SDD に ColorField の宣言が存在しないため platform 拡張として宣言 (text-field 系は色入力を宣言しない)"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "textbox",
+    "description": "Color text input field",
+    "focusable": true,
+    "intents": [
+      "input"
+    ],
+    "keyboardIntents": [
+      "activate"
+    ]
+  }
+}

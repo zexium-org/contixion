@@ -1,0 +1,19 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "modal",
+  "meta": {
+    "reason": "SDD に Modal 全画面覆い機構の宣言が存在しないため platform 拡張として宣言"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "dialog",
+    "description": "Modal dialog backdrop container",
+    "focusable": false,
+    "intents": [
+      "dismiss"
+    ],
+    "keyboardIntents": [
+      "dismiss"
+    ]
+  }
+}

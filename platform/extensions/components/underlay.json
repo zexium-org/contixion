@@ -1,0 +1,19 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "underlay",
+  "meta": {
+    "reason": "SDD に Underlay の宣言が存在しないため platform 拡張として宣言"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "generic-container",
+    "description": "Backdrop underlay scrim layer",
+    "focusable": false,
+    "intents": [
+      "dismiss"
+    ],
+    "keyboardIntents": [
+      "dismiss"
+    ]
+  }
+}

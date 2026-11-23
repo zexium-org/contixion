@@ -1,0 +1,19 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "overlay",
+  "meta": {
+    "reason": "SDD に Overlay スタック機構の宣言が存在しないため platform 拡張として宣言"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "window",
+    "description": "Overlay floating window layer",
+    "focusable": false,
+    "intents": [
+      "dismiss"
+    ],
+    "keyboardIntents": [
+      "dismiss"
+    ]
+  }
+}

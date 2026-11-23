@@ -21,16 +21,10 @@ use contixion_widgets::{
 
 use crate::schema::{AccessibilityFailure, Spec};
 
-/// アクセシビリティテストを実行する。
+/// ウィジェットの実際の `accesskit::Role` を取得する。
 #[must_use]
-pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
-    let mut failures = Vec::new();
-
-    let Some(a11y) = &spec.accessibility else {
-        return failures;
-    };
-
-    let actual_role = match spec.meta.component.as_str() {
+pub fn widget_actual_role(component: &str) -> Role {
+    match component {
         "Button" => ButtonState::new("Test").accesskit_role(),
         "ActionButton" => ActionButtonState::new().accesskit_role(),
         "ActionGroup" | "ActionButtonGroup" => ActionGroupState::action_button_group().role(),
@@ -102,8 +96,19 @@ pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
         "PickerButton" => InfieldButtonState::picker().role(),
         "InfieldButton" => InfieldButtonState::new(InfieldButtonKind::Icon(IconName::Add)).role(),
         _ => Role::Unknown,
+    }
+}
+
+/// アクセシビリティテストを実行する。
+#[must_use]
+pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
+    let mut failures = Vec::new();
+
+    let Some(a11y) = &spec.accessibility else {
+        return failures;
     };
 
+    let actual_role = widget_actual_role(&spec.meta.component);
     let actual_str = format!("{actual_role:?}");
     if actual_str != a11y.role {
         failures.push(AccessibilityFailure {

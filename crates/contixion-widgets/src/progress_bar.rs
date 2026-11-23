@@ -109,7 +109,7 @@ impl ProgressBarState {
     }
 
     #[must_use]
-    pub fn with_static_color(mut self, static_color: ProgressBarStaticColor) -> Self {
+    pub const fn with_static_color(mut self, static_color: ProgressBarStaticColor) -> Self {
         self.options.static_color = Some(static_color);
         self
     }
@@ -217,7 +217,7 @@ impl Reducer for ProgressBar {
             ProgressBarAction::SetValue(val) => {
                 let clamped = val.map(|v| v.clamp(state.min, state.max));
                 state.value = clamped;
-                state.options.value = clamped.map(|v| v as f64);
+                state.options.value = clamped.map(f64::from);
                 state.options.is_indeterminate = clamped.is_none();
             }
         }

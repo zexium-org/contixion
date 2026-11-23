@@ -1,0 +1,15 @@
+[meta]
+component = "SwatchGroup"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/swatch"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+
+[[behaviors]]
+name = "select_value"
+sequence = ["Select(#00ff00)"]
+expected = ["selected=#00ff00"]
+
+[[appearance]]
+name = "swatch_group_default"
+size = "m"
+min_nodes = 4

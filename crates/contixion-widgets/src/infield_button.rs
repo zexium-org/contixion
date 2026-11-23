@@ -11,18 +11,12 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{InFieldButtonOptions, InFieldButtonPart};
+use contixion_design_data::components::{InFieldButtonOptions, InFieldButtonPart};
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme};
 
 use crate::common::{Size, token_length};
 use crate::view::{self, View};
-
-#[allow(dead_code)]
-pub type InfieldButtonPart = InFieldButtonPart;
-#[allow(dead_code)]
-pub type InfieldButtonOptions = InFieldButtonOptions;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InfieldButtonKind {

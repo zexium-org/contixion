@@ -4,10 +4,9 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
+use contixion_design_data::components::{
     ActionButtonOptions, ActionButtonPart, ActionButtonSize,
-    ActionButtonState as SddActionButtonState, ActionButtonStaticColor,
+    ActionButtonState as SddActionButtonState,
 };
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
@@ -37,7 +36,7 @@ impl From<ActionButtonSize> for Size {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ActionButtonState {
     pub label: Option<String>,
     pub icon: Option<IconName>,
@@ -49,23 +48,6 @@ pub struct ActionButtonState {
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
-}
-
-impl Default for ActionButtonState {
-    fn default() -> Self {
-        Self {
-            label: None,
-            icon: None,
-            options: ActionButtonOptions::default(),
-            quiet: false,
-            emphasized: false,
-            selected: false,
-            disabled: false,
-            hovered: false,
-            focused: false,
-            active: false,
-        }
-    }
 }
 
 impl Deref for ActionButtonState {
@@ -97,7 +79,7 @@ impl ActionButtonState {
     }
 
     #[must_use]
-    pub fn with_icon(mut self, icon: IconName) -> Self {
+    pub const fn with_icon(mut self, icon: IconName) -> Self {
         self.icon = Some(icon);
         self
     }
@@ -137,22 +119,22 @@ impl ActionButtonState {
     }
 
     #[must_use]
-    pub fn is_quiet_effective(&self) -> bool {
+    pub const fn is_quiet_effective(&self) -> bool {
         self.quiet || self.options.is_quiet
     }
 
     #[must_use]
-    pub fn is_emphasized_effective(&self) -> bool {
+    pub const fn is_emphasized_effective(&self) -> bool {
         self.emphasized || self.options.is_emphasized
     }
 
     #[must_use]
-    pub fn is_selected_effective(&self) -> bool {
+    pub const fn is_selected_effective(&self) -> bool {
         self.selected || self.options.is_selected
     }
 
     #[must_use]
-    pub fn is_disabled_effective(&self) -> bool {
+    pub const fn is_disabled_effective(&self) -> bool {
         self.disabled || self.options.is_disabled
     }
 

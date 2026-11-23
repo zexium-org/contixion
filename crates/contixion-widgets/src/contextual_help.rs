@@ -8,9 +8,8 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    ContextualHelpIcon, ContextualHelpOptions, ContextualHelpPart, ContextualHelpPopoverPlacement,
+use contixion_design_data::components::{
+    ContextualHelpIcon, ContextualHelpOptions, ContextualHelpPart,
     ContextualHelpState as SddContextualHelpState,
 };
 use contixion_icons::IconName;
@@ -21,7 +20,7 @@ use crate::view::{self, View};
 
 pub type ContextualHelpVariant = ContextualHelpIcon;
 
-fn help_icon(icon: ContextualHelpIcon) -> IconName {
+const fn help_icon(icon: ContextualHelpIcon) -> IconName {
     match icon {
         ContextualHelpIcon::Help => IconName::HelpCircle,
         ContextualHelpIcon::Info => IconName::InfoCircle,
@@ -74,7 +73,7 @@ impl ContextualHelpState {
     }
 
     #[must_use]
-    pub fn with_variant(mut self, variant: ContextualHelpVariant) -> Self {
+    pub const fn with_variant(mut self, variant: ContextualHelpVariant) -> Self {
         self.variant = variant;
         self.options.icon = variant;
         self

@@ -1,0 +1,15 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "scroll-view",
+  "meta": {
+    "reason": "SDD に ScrollView の宣言が存在しないため platform 拡張として宣言 (仮想化・スクロールコンテナ)"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "scroll-view",
+    "description": "Scrollable viewport container",
+    "focusable": false,
+    "intents": [],
+    "keyboardIntents": []
+  }
+}

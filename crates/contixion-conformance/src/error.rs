@@ -22,6 +22,8 @@ pub enum ConformanceError {
         spec: PathBuf,
         failures: Vec<String>,
     },
+    #[error("cases ファイル {} に derived 項目 `{}` が残存しています (SD3 違反)", .path.display(), .field)]
+    DerivedViolation { path: PathBuf, field: String },
 }
 
 fn dimension_message(spec: &std::path::Path, failures: &[String]) -> String {

@@ -4,8 +4,7 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
+use contixion_design_data::components::{
     ColorAreaOptions, ColorAreaPart, ColorAreaState as SddColorAreaState,
 };
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
@@ -172,8 +171,8 @@ impl Reducer for ColorArea {
                 if !state.disabled && !state.options.is_disabled {
                     state.x = x.clamp(0.0, 1.0);
                     state.y = y.clamp(0.0, 1.0);
-                    state.options.x_value = Some(state.x as f64);
-                    state.options.y_value = Some(state.y as f64);
+                    state.options.x_value = Some(f64::from(state.x));
+                    state.options.y_value = Some(f64::from(state.y));
                 }
             }
             ColorAreaAction::SetFocused(f) => {

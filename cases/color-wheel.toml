@@ -1,0 +1,15 @@
+[meta]
+component = "ColorWheel"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/color-wheel"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+
+[[behaviors]]
+name = "set_hue"
+sequence = ["SetHue(180.0)"]
+expected = ["hue=180.0"]
+
+[[appearance]]
+name = "color_wheel_default"
+size = "m"
+min_nodes = 123

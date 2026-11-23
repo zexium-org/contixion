@@ -551,10 +551,10 @@ fn options_code(
         out.push_str("}\n\n");
     }
     if !derivable {
-        let inits: String = fields
-            .iter()
-            .map(|f| format!("            {}: {},\n", f.name, f.kind.default_expr()))
-            .collect();
+        let mut inits = String::new();
+        for f in &fields {
+            let _ = writeln!(inits, "            {}: {},", f.name, f.kind.default_expr());
+        }
         let _ = write!(
             out,
             "impl Default for {type_name} {{\n    fn default() -> Self {{\n        Self {{\n{inits}        }}\n    }}\n}}\n\n"
@@ -606,9 +606,16 @@ fn constraints_code(
     if report.enforced > 0 {
         let _ = write!(
             out,
-            "impl {type_name} {{\n    /// error の制約に違反する組合せを検出する。\n    ///\n    /// # Errors\n    ///\n    /// 制約に違反する場合は、その説明を返す。\n    pub fn validate(&self) -> Result<(), OptionError> {{\n{checks}        Ok(())\n    }}\n}}\n\n"
+            "impl {type_name} {{\n    /// error の制約に違反する組合せを検出する。\n    ///\n    /// # Errors\n    ///\n    /// 制約に違反する場合は、その説明を返す。\n    pub const fn validate(&self) -> Result<(), OptionError> {{\n{checks}        Ok(())\n    }}\n}}\n\n"
         );
     }
+}
+
+struct StateEntry {
+    variant: String,
+    name: String,
+    trigger: &'static str,
+    precedence: u64,
 }
 
 fn states_code(
@@ -622,7 +629,7 @@ fn states_code(
         return Ok(());
     }
     let type_name = format!("{}State", component.type_name);
-    let mut entries: Vec<(String, String, &'static str, u64)> = Vec::new();
+    let mut entries: Vec<StateEntry> = Vec::new();
     for state in states {
         let name = str_field(state, "name")
             .ok_or_else(|| format!("{}: state の name がない", component.name))?;
@@ -641,23 +648,26 @@ fn states_code(
             Some("interaction") => "Some(StateTrigger::Interaction)",
             _ => "None",
         };
-        if entries.iter().any(|entry| entry.0 == pascal(name)) {
+        if entries.iter().any(|entry| entry.variant == pascal(name)) {
             return Err(format!("{}: state {name} が重複している", component.name).into());
         }
-        entries.push((pascal(name), name.to_owned(), trigger, precedence));
+        entries.push(StateEntry {
+            variant: pascal(name),
+            name: name.to_owned(),
+            trigger,
+            precedence,
+        });
     }
-    let variants: String = entries
-        .iter()
-        .map(|(variant, ..)| format!("    {variant},\n"))
-        .collect();
-    let all: String = entries
-        .iter()
-        .map(|(variant, ..)| format!("Self::{variant}, "))
-        .collect();
-    let pick = |body: &dyn Fn(&(String, String, &str, u64)) -> String| {
+    let mut variants = String::new();
+    let mut all = String::new();
+    for entry in &entries {
+        let _ = writeln!(variants, "    {},", entry.variant);
+        let _ = write!(all, "Self::{}, ", entry.variant);
+    }
+    let pick = |body: &dyn Fn(&StateEntry) -> String| {
         let arms: Vec<(String, String)> = entries
             .iter()
-            .map(|entry| (format!("Self::{}", entry.0), body(entry)))
+            .map(|entry| (format!("Self::{}", entry.variant), body(entry)))
             .collect();
         match_arms(&arms)
     };
@@ -665,9 +675,9 @@ fn states_code(
         out,
         "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]\npub enum {type_name} {{\n{variants}}}\n\nimpl {type_name} {{\n    pub const ALL: [Self; {}] = [{all}];\n}}\n\nimpl StateKind for {type_name} {{\n    fn name(self) -> &'static str {{\n        match self {{\n{}        }}\n    }}\n\n    fn trigger(self) -> Option<StateTrigger> {{\n        match self {{\n{}        }}\n    }}\n\n    fn precedence(self) -> u32 {{\n        match self {{\n{}        }}\n    }}\n}}\n\n",
         entries.len(),
-        pick(&|entry| format!("{:?}", entry.1)),
-        pick(&|entry| entry.2.to_owned()),
-        pick(&|entry| entry.3.to_string()),
+        pick(&|entry| format!("{:?}", entry.name)),
+        pick(&|entry| entry.trigger.to_owned()),
+        pick(&|entry| entry.precedence.to_string()),
     );
     Ok(())
 }
@@ -694,14 +704,12 @@ fn anatomy_code(
         parts.push((name.to_owned(), part));
     }
     let variant_of = |name: &str| format!("Self::{}", pascal(name));
-    let variants: String = parts
-        .iter()
-        .map(|(name, _)| format!("    {},\n", pascal(name)))
-        .collect();
-    let all: String = parts
-        .iter()
-        .map(|(name, _)| format!("{}, ", variant_of(name)))
-        .collect();
+    let mut variants = String::new();
+    let mut all = String::new();
+    for (name, _) in &parts {
+        let _ = writeln!(variants, "    {},", pascal(name));
+        let _ = write!(all, "{}, ", variant_of(name));
+    }
     let names: Vec<(String, String)> = parts
         .iter()
         .map(|(n, _)| (variant_of(n), format!("{n:?}")))
@@ -790,14 +798,12 @@ fn slots_code(
         entries.push((name.to_owned(), slot));
     }
     let variant_of = |name: &str| format!("Self::{}", pascal(name));
-    let variants: String = entries
-        .iter()
-        .map(|(n, _)| format!("    {},\n", pascal(n)))
-        .collect();
-    let all: String = entries
-        .iter()
-        .map(|(n, _)| format!("{}, ", variant_of(n)))
-        .collect();
+    let mut variants = String::new();
+    let mut all = String::new();
+    for (n, _) in &entries {
+        let _ = writeln!(variants, "    {},", pascal(n));
+        let _ = write!(all, "{}, ", variant_of(n));
+    }
     let names: Vec<(String, String)> = entries
         .iter()
         .map(|(n, _)| (variant_of(n), format!("{n:?}")))
@@ -903,10 +909,10 @@ fn vocabulary_code(out: &mut String, vocabulary: &Vocabulary) {
         ("SddIntent", &vocabulary.intents),
         ("SddKeyboardIntent", &vocabulary.keyboard_intents),
     ] {
-        let variants: String = set
-            .iter()
-            .map(|word| format!("    {},\n", pascal(word)))
-            .collect();
+        let mut variants = String::new();
+        for word in set {
+            let _ = writeln!(variants, "    {},", pascal(word));
+        }
         let arms: Vec<(String, String)> = set
             .iter()
             .map(|word| (format!("Self::{}", pascal(word)), format!("{word:?}")))

@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use contixion_conformance::{
-    check_dimensions, generate_conformance_md, run_spec_conformance, version_mismatches,
+    check_no_derived_in_cases, generate_conformance_md, run_cases_conformance, version_mismatches,
 };
 
 type TestResult = Result<(), Box<dyn Error>>;
@@ -18,16 +18,69 @@ fn root() -> Result<PathBuf, Box<dyn Error>> {
     Ok(root.to_path_buf())
 }
 
-fn assert_conformance(specs: &[&str]) -> TestResult {
+fn str_field<'a>(comp: &'a toml::Value, key: &str, default: &'a str) -> &'a str {
+    comp.get(key)
+        .and_then(toml::Value::as_str)
+        .unwrap_or(default)
+}
+
+fn derived_of(comp: &toml::Value) -> Vec<String> {
+    comp.get("derived")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(toml::Value::as_str)
+        .map(str::to_owned)
+        .collect()
+}
+
+fn assert_cases_conformance(cases: &[&str]) -> TestResult {
     let root = root()?;
-    for spec_name in specs {
-        let spec_path = root.join("spec").join(spec_name);
+    let manifest_text = fs::read_to_string(root.join("CONFORMANCE.toml"))?;
+    let manifest: toml::Value = toml::from_str(&manifest_text)?;
+    let components = manifest
+        .get("components")
+        .and_then(toml::Value::as_array)
+        .ok_or("CONFORMANCE.toml に components がありません")?;
+
+    for case_name in cases {
+        let cases_path = root.join("cases").join(case_name);
         assert!(
-            spec_path.exists(),
-            "spec が存在しません: {}",
-            spec_path.display()
+            cases_path.exists(),
+            "case ファイルが存在しません: {}",
+            cases_path.display()
         );
-        let res = run_spec_conformance(&spec_path)?;
+
+        let target_case_path = format!("cases/{case_name}");
+        let target_suffix = format!("/{case_name}");
+        let matching = components.iter().find(|c| {
+            c.get("cases")
+                .and_then(toml::Value::as_str)
+                .is_some_and(|cp| cp == target_case_path || cp.ends_with(&target_suffix))
+        });
+
+        let (name, sdd, source, derived) = matching.map_or_else(
+            || {
+                (
+                    "",
+                    "",
+                    "sdd",
+                    ["api", "dimensions", "colors", "a11y"]
+                        .map(str::to_owned)
+                        .to_vec(),
+                )
+            },
+            |comp| {
+                (
+                    str_field(comp, "name", ""),
+                    str_field(comp, "sdd", ""),
+                    str_field(comp, "source", "sdd"),
+                    derived_of(comp),
+                )
+            },
+        );
+
+        let res = run_cases_conformance(&cases_path, name, sdd, source, &derived, &root)?;
         assert!(
             res.all_passed,
             "コンポーネント {} の準拠テストが失敗しました: {:?}",
@@ -43,19 +96,35 @@ fn versions_match_source() -> TestResult {
     Ok(())
 }
 
+/// SD3 完了条件検査: `derived` に含まれる項目 (dimensions, colors, a11y) が
+/// `cases/` の各ファイルに存在しないことを全件検証する。
 #[test]
-fn button_dimensions() -> TestResult {
-    let spec_path = root()?.join("spec").join("button.toml");
-    if spec_path.exists() {
-        check_dimensions(&spec_path)?;
+fn no_derived_sections_in_cases() -> TestResult {
+    let root = root()?;
+    let manifest_text = fs::read_to_string(root.join("CONFORMANCE.toml"))?;
+    let manifest: toml::Value = toml::from_str(&manifest_text)?;
+    let components = manifest
+        .get("components")
+        .and_then(toml::Value::as_array)
+        .ok_or("CONFORMANCE.toml に components がありません")?;
+
+    for comp in components {
+        let Some(cases_path_str) = comp.get("cases").and_then(toml::Value::as_str) else {
+            continue;
+        };
+        let cases_path = root.join(cases_path_str);
+        if !cases_path.exists() {
+            continue;
+        }
+        check_no_derived_in_cases(&cases_path, &derived_of(comp))?;
     }
     Ok(())
 }
 
-/// 全 W1 コンポーネントの 5 項目準拠テスト。
+/// 全 W1 コンポーネントの準拠テスト。
 #[test]
 fn w1_components_conformance() -> TestResult {
-    assert_conformance(&[
+    assert_cases_conformance(&[
         "button.toml",
         "action-button.toml",
         "icon.toml",
@@ -68,10 +137,10 @@ fn w1_components_conformance() -> TestResult {
     ])
 }
 
-/// 全 W2 コンポーネントの 5 項目準拠テスト。
+/// 全 W2 コンポーネントの準拠テスト。
 #[test]
 fn w2_components_conformance() -> TestResult {
-    assert_conformance(&[
+    assert_cases_conformance(&[
         "checkbox.toml",
         "radio.toml",
         "switch.toml",
@@ -84,10 +153,10 @@ fn w2_components_conformance() -> TestResult {
     ])
 }
 
-/// 全 W3 コンポーネントの 5 項目準拠テスト。
+/// 全 W3 コンポーネントの準拠テスト。
 #[test]
 fn w3_components_conformance() -> TestResult {
-    assert_conformance(&[
+    assert_cases_conformance(&[
         "overlay.toml",
         "popover.toml",
         "tooltip.toml",
@@ -100,10 +169,10 @@ fn w3_components_conformance() -> TestResult {
     ])
 }
 
-/// 全 W4 コンポーネントの 5 項目準拠テスト。
+/// 全 W4 コンポーネントの準拠テスト。
 #[test]
 fn w4_components_conformance() -> TestResult {
-    assert_conformance(&[
+    assert_cases_conformance(&[
         "accordion.toml",
         "avatar.toml",
         "breadcrumbs.toml",
@@ -116,10 +185,10 @@ fn w4_components_conformance() -> TestResult {
     ])
 }
 
-/// 全 W5 コンポーネントの 5 項目準拠テスト。
+/// 全 W5 コンポーネントの準拠テスト。
 #[test]
 fn w5_components_conformance() -> TestResult {
-    assert_conformance(&[
+    assert_cases_conformance(&[
         "color-area.toml",
         "color-slider.toml",
         "color-wheel.toml",
@@ -129,16 +198,16 @@ fn w5_components_conformance() -> TestResult {
     ])
 }
 
-/// M1 の `NeoUtl` 部品の 5 項目準拠テスト。
+/// M1 の部品の準拠テスト。
 #[test]
 fn m1_components_conformance() -> TestResult {
-    assert_conformance(&["scroll-view.toml", "scroll-bar.toml"])
+    assert_cases_conformance(&["scroll-view.toml", "scroll-bar.toml"])
 }
 
-/// M3 の選択とグループの 5 項目準拠テスト。
+/// M3 の選択とグループの準拠テスト。
 #[test]
 fn m3_components_conformance() -> TestResult {
-    assert_conformance(&[
+    assert_cases_conformance(&[
         "action-group.toml",
         "button-group.toml",
         "toggle-button-group.toml",
@@ -148,10 +217,10 @@ fn m3_components_conformance() -> TestResult {
     ])
 }
 
-/// M4 のメニューの 5 項目準拠テスト。
+/// M4 のメニューの準拠テスト。
 #[test]
 fn m4_components_conformance() -> TestResult {
-    assert_conformance(&[
+    assert_cases_conformance(&[
         "menu.toml",
         "context-menu.toml",
         "action-menu.toml",
@@ -159,28 +228,28 @@ fn m4_components_conformance() -> TestResult {
     ])
 }
 
-/// M6 の範囲スライダーの 5 項目準拠テスト。
+/// M6 の範囲スライダーの準拠テスト。
 #[test]
 fn m6_components_conformance() -> TestResult {
-    assert_conformance(&["range-slider.toml"])
+    assert_cases_conformance(&["range-slider.toml"])
 }
 
-/// M7 の Meter と `LevelMeter` の 5 項目準拠テスト。
+/// M7 の Meter と `LevelMeter` の準拠テスト。
 #[test]
 fn m7_components_conformance() -> TestResult {
-    assert_conformance(&["meter.toml", "level-meter.toml"])
+    assert_cases_conformance(&["meter.toml", "level-meter.toml"])
 }
 
-/// M8 の Dropzone の 5 項目準拠テスト。
+/// M8 の Dropzone の準拠テスト。
 #[test]
 fn m8_dropzone_conformance() -> TestResult {
-    assert_conformance(&["dropzone.toml"])
+    assert_cases_conformance(&["dropzone.toml"])
 }
 
-/// M9 の拡張コンポーネントの 5 項目準拠テスト。
+/// M9 の拡張コンポーネントの準拠テスト。
 #[test]
 fn m9_components_conformance() -> TestResult {
-    assert_conformance(&[
+    assert_cases_conformance(&[
         "alert-banner.toml",
         "alert-dialog.toml",
         "underlay.toml",

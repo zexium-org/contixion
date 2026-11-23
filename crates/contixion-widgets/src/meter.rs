@@ -7,10 +7,8 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    MeterOptions, MeterPart, MeterSize, MeterStaticColor, MeterVariant,
-};
+pub use contixion_design_data::components::MeterVariant;
+use contixion_design_data::components::{MeterOptions, MeterPart, MeterSize};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_length_or};
@@ -82,7 +80,7 @@ const fn clamp_progress(value: f32) -> f32 {
     }
 }
 
-fn variant_token(variant: MeterVariant) -> &'static str {
+const fn variant_token(variant: MeterVariant) -> &'static str {
     match variant {
         MeterVariant::Informative => "informative-visual-color",
         MeterVariant::Positive => "positive-visual-color",
@@ -150,7 +148,7 @@ impl MeterState {
     }
 
     #[must_use]
-    pub fn with_variant(mut self, variant: MeterVariant) -> Self {
+    pub const fn with_variant(mut self, variant: MeterVariant) -> Self {
         self.variant = variant;
         self.options.variant = variant;
         self
@@ -269,7 +267,7 @@ impl Reducer for Meter {
         match action {
             MeterAction::SetProgress(progress) => {
                 state.progress = clamp_progress(progress);
-                state.options.value = Some(state.progress as f64);
+                state.options.value = Some(f64::from(state.progress));
             }
             MeterAction::SetVariant(variant) => {
                 state.variant = variant;

@@ -1,0 +1,15 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "asset",
+  "meta": {
+    "reason": "SDD に Asset の宣言が存在しないため platform 拡張として宣言"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "group",
+    "description": "Asset preview container",
+    "focusable": false,
+    "intents": [],
+    "keyboardIntents": []
+  }
+}

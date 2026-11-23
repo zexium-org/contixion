@@ -1,0 +1,36 @@
+[meta]
+component = "Button"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/button"
+source_css = "spectrum-button.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[behaviors]]
+name = "click_when_enabled"
+sequence = ["SetHovered(true)", "SetActive(true)", "Click", "SetActive(false)"]
+expected = ["hovered=true", "active=false"]
+
+[[behaviors]]
+name = "ignore_when_disabled"
+initial = { disabled = "true" }
+sequence = ["SetHovered(true)", "SetActive(true)", "Click"]
+expected = ["hovered=false", "active=false"]
+
+[[appearance]]
+name = "button_m_accent_fill"
+size = "m"
+variant = "accent"
+treatment = "fill"
+min_nodes = 2
+texts = ["Button"]
+max_diff = 0.001
+
+[[appearance]]
+name = "button_s_outline"
+size = "s"
+variant = "secondary"
+treatment = "outline"
+min_nodes = 2
+texts = ["Button"]
+max_diff = 0.001

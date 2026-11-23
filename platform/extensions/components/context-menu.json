@@ -1,0 +1,22 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "context-menu",
+  "meta": {
+    "reason": "SDD に ContextMenu の宣言が存在しないため platform 拡張として宣言 (menu は内容であり起動機構は宣言なし)"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "menu",
+    "description": "Context menu popup",
+    "focusable": true,
+    "intents": [
+      "trigger",
+      "choose"
+    ],
+    "keyboardIntents": [
+      "activate",
+      "dismiss",
+      "navigate-items"
+    ]
+  }
+}

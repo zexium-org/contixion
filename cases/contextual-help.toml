@@ -1,0 +1,62 @@
+[meta]
+component = "ContextualHelp"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/contextual-help"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[behaviors]]
+name = "default_closed"
+sequence = []
+expected = ["open=false", "disabled=false"]
+
+[[behaviors]]
+name = "toggle_opens"
+sequence = ["Toggle"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "toggle_twice_closes"
+sequence = ["Toggle", "Toggle"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "open_then_close"
+sequence = ["Open", "Close"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "disabled_rejects_open"
+sequence = ["SetDisabled(true)", "Open"]
+expected = ["open=false", "disabled=true"]
+
+[[behaviors]]
+name = "disabled_rejects_toggle"
+sequence = ["SetDisabled(true)", "Toggle"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "disabling_closes"
+sequence = ["Open", "SetDisabled(true)"]
+expected = ["open=false", "disabled=true"]
+
+[[appearance]]
+name = "contextual_help_closed"
+min_nodes = 3
+texts = []
+max_diff = 0.001
+
+[[appearance]]
+name = "contextual_help_info_closed"
+variant = "info"
+min_nodes = 3
+texts = []
+max_diff = 0.001
+
+[[appearance]]
+name = "contextual_help_open"
+treatment = "open"
+min_nodes = 6
+texts = ["Permission required", "Ask an admin for access."]
+max_diff = 0.001

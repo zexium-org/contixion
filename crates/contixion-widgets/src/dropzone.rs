@@ -10,9 +10,8 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    DropZoneOptions, DropZonePart, DropZoneSize, DropZoneState as SddDropZoneState,
+use contixion_design_data::components::{
+    DropZoneOptions, DropZonePart, DropZoneState as SddDropZoneState,
 };
 use contixion_tokens::{Scale, Theme, token_by_name};
 

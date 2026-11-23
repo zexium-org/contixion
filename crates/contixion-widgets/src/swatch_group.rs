@@ -4,10 +4,9 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
+use contixion_design_data::components::{
     SwatchGroupCornerRadius, SwatchGroupDensity, SwatchGroupOptions, SwatchGroupPart,
-    SwatchGroupSelectionMode, SwatchGroupSize, SwatchGroupSlot,
+    SwatchGroupSize,
 };
 use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
@@ -19,9 +18,9 @@ use crate::view::View;
 impl From<Size> for SwatchGroupSize {
     fn from(s: Size) -> Self {
         match s {
-            Size::S => SwatchGroupSize::S,
-            Size::M => SwatchGroupSize::M,
-            Size::L | Size::XL => SwatchGroupSize::L,
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L | Size::XL => Self::L,
         }
     }
 }
@@ -29,9 +28,9 @@ impl From<Size> for SwatchGroupSize {
 impl From<SwatchGroupSize> for Size {
     fn from(s: SwatchGroupSize) -> Self {
         match s {
-            SwatchGroupSize::Xs | SwatchGroupSize::S => Size::S,
-            SwatchGroupSize::M => Size::M,
-            SwatchGroupSize::L => Size::L,
+            SwatchGroupSize::Xs | SwatchGroupSize::S => Self::S,
+            SwatchGroupSize::M => Self::M,
+            SwatchGroupSize::L => Self::L,
         }
     }
 }
@@ -136,11 +135,13 @@ impl SwatchGroupState {
             .target(SwatchGroupPart::Container as u32)
             .gap(gap)
             .with_all(self.items.iter().map(|item| {
-                let mut s_opts = SwatchOptions::default();
-                s_opts.corner_rounding = rounding;
-                s_opts.size = self.size.into();
-                s_opts.is_selected = self.selected.as_deref() == Some(item.value.as_str());
-                s_opts.is_disabled = self.disabled;
+                let s_opts = SwatchOptions {
+                    corner_rounding: rounding,
+                    size: self.size.into(),
+                    is_selected: self.selected.as_deref() == Some(item.value.as_str()),
+                    is_disabled: self.disabled,
+                    ..Default::default()
+                };
                 SwatchState {
                     options: s_opts,
                     color: item.color,

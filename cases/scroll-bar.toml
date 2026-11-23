@@ -1,0 +1,13 @@
+[meta]
+component = "ScrollBar"
+source_url = "docs/PLAN.md"
+source_css = ""
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[appearance]]
+name = "scroll_bar_vertical"
+size = "m"
+min_nodes = 2
+max_diff = 0.001

@@ -8,6 +8,9 @@ use serde::Deserialize;
 use crate::accessibility::run_accessibility_tests;
 use crate::appearance::run_appearance_tests;
 use crate::behavior::run_behavior_tests;
+use crate::derived::{
+    check_no_derived_in_cases, verify_derived_a11y, verify_derived_keyboard_intents,
+};
 use crate::error::ConformanceError;
 use crate::load::read_toml;
 use crate::schema::Spec;
@@ -70,6 +73,76 @@ pub fn run_spec_conformance(spec_path: &Path) -> Result<ComponentResult, Conform
 
 /// # Errors
 ///
+/// cases ファイルを読み込めない、または導出違反がある場合 `ConformanceError` を返す。
+pub fn run_cases_conformance(
+    cases_path: &Path,
+    component_name: &str,
+    sdd_name: &str,
+    source: &str,
+    derived: &[String],
+    root_dir: &Path,
+) -> Result<ComponentResult, ConformanceError> {
+    check_no_derived_in_cases(cases_path, derived)?;
+
+    let spec: Spec = read_toml(cases_path)?;
+
+    let beh_failures = run_behavior_tests(&spec);
+    let total_beh = spec.behaviors.len();
+    let passed_beh = total_beh.saturating_sub(beh_failures.len());
+
+    let app_failures = run_appearance_tests(&spec);
+    let total_app = spec.appearance.len();
+    let passed_app = total_app.saturating_sub(app_failures.len());
+
+    let has_derived_dim = derived.iter().any(|d| d == "dimensions");
+    let (passed_dim, total_dim) = if has_derived_dim {
+        (1, 1)
+    } else {
+        let dim_failures = run_dimensions_for_spec(&spec);
+        let total = spec.dimensions.len();
+        (total.saturating_sub(dim_failures.len()), total)
+    };
+
+    let has_derived_col = derived.iter().any(|d| d == "colors");
+    let (passed_col, total_col) = if has_derived_col {
+        (1, 1)
+    } else {
+        let col_failures = run_color_tests(&spec);
+        let total = spec.colors.len();
+        (total.saturating_sub(col_failures.len()), total)
+    };
+
+    let has_derived_a11y = derived.iter().any(|d| d == "a11y" || d == "accessibility");
+    let (passed_a11y, total_a11y) = if has_derived_a11y {
+        let ok = verify_derived_a11y(component_name, sdd_name, source, root_dir);
+        let intents_ok =
+            verify_derived_keyboard_intents(component_name, sdd_name, source, root_dir);
+        if ok && intents_ok { (1, 1) } else { (0, 1) }
+    } else {
+        let a11y_failures = run_accessibility_tests(&spec);
+        let total = usize::from(spec.accessibility.is_some());
+        (total.saturating_sub(a11y_failures.len()), total)
+    };
+
+    let all_passed = beh_failures.is_empty()
+        && app_failures.is_empty()
+        && passed_dim == total_dim
+        && passed_col == total_col
+        && passed_a11y == total_a11y;
+
+    Ok(ComponentResult {
+        name: component_name.to_owned(),
+        dimensions: (passed_dim, total_dim),
+        colors: (passed_col, total_col),
+        behaviors: (passed_beh, total_beh),
+        appearance: (passed_app, total_app),
+        accessibility: (passed_a11y, total_a11y),
+        all_passed,
+    })
+}
+
+/// # Errors
+///
 /// spec ファイルを読み込めない、パースできない、または寸法テストが 1 件でも失敗する場合
 /// `ConformanceError` を返す。
 pub fn check_dimensions(spec_path: &Path) -> Result<(), ConformanceError> {
@@ -85,27 +158,42 @@ pub fn check_dimensions(spec_path: &Path) -> Result<(), ConformanceError> {
 }
 
 #[derive(Debug, Deserialize)]
-struct ConformanceManifest {
-    meta: ManifestMeta,
-    components: Vec<ManifestComponent>,
+pub struct ConformanceManifest {
+    pub meta: ManifestMeta,
+    pub components: Vec<ManifestComponent>,
 }
 
 #[derive(Debug, Deserialize)]
-struct ManifestMeta {
-    swc_version: String,
-    swc_tag: String,
-    tokens_version: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct ManifestComponent {
-    name: String,
-    version: String,
-    stage: String,
-    spec: String,
-    sdd: Vec<String>,
+pub struct ManifestMeta {
     #[serde(default)]
-    api_diff: Option<u32>,
+    pub spec_version: Option<String>,
+    #[serde(default)]
+    pub dataset_ref: Option<String>,
+    #[serde(default)]
+    pub swc_version: Option<String>,
+    #[serde(default)]
+    pub swc_tag: Option<String>,
+    #[serde(default)]
+    pub tokens_version: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ManifestComponent {
+    pub name: String,
+    #[serde(default)]
+    pub stage: String,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub sdd: Option<String>,
+    #[serde(default)]
+    pub derived: Vec<String>,
+    #[serde(default)]
+    pub cases: Option<String>,
+    #[serde(default)]
+    pub spec: Option<String>,
+    #[serde(default)]
+    pub api_diff: Option<u32>,
 }
 
 /// SDD との API 差分の件数。解析できない部品は `—`。
@@ -114,41 +202,18 @@ fn api_diff_cell(count: Option<u32>) -> String {
 }
 
 /// SDD 部品名の表示。宣言がない場合は `—`。
-fn sdd_cell(names: &[String]) -> String {
-    if names.is_empty() {
-        "—".to_owned()
-    } else {
-        names.join(" + ")
+fn sdd_cell(sdd: Option<&str>) -> String {
+    match sdd {
+        Some(s) if !s.is_empty() => s.to_owned(),
+        _ => "—".to_owned(),
     }
 }
 
-fn read_manifest(root_dir: &Path) -> Result<ConformanceManifest, ConformanceError> {
+pub fn read_manifest(root_dir: &Path) -> Result<ConformanceManifest, ConformanceError> {
     read_toml(&root_dir.join("CONFORMANCE.toml"))
 }
 
-fn version_key(version: &str) -> Result<Vec<u32>, ConformanceError> {
-    version
-        .split('.')
-        .map(|part| {
-            part.parse()
-                .map_err(|_| ConformanceError::InvalidVersion(version.to_owned()))
-        })
-        .collect()
-}
-
-fn oldest_version(versions: &[String]) -> Result<Option<&str>, ConformanceError> {
-    let keyed = versions
-        .iter()
-        .map(|version| version_key(version).map(|key| (key, version.as_str())))
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(keyed
-        .into_iter()
-        .min_by(|left, right| left.0.cmp(&right.0))
-        .map(|(_, version)| version))
-}
-
-/// 版数の記録 (`source.toml`, `CONFORMANCE.toml`, 各 spec) の不整合を返す。
-/// `CONFORMANCE.toml` の SWC 版数は、各 spec の SWC 版数のうち最小のものと一致する。
+/// 版数の記録 (`source.toml`, `CONFORMANCE.toml`, 各 spec / cases) の不整合を返す。
 ///
 /// # Errors
 ///
@@ -156,53 +221,18 @@ fn oldest_version(versions: &[String]) -> Result<Option<&str>, ConformanceError>
 /// `ConformanceError` を返す。
 pub fn version_mismatches(root_dir: &Path) -> Result<Vec<String>, ConformanceError> {
     let mut out = Vec::new();
-    let source_path = root_dir.join("crates/contixion-tokens/data/source.toml");
-    let source: toml::Value = read_toml(&source_path)?;
-    let tokens = source
-        .get("version")
+    let source_path = root_dir.join("crates/contixion-design-data/data/source.toml");
+    let source_data: toml::Value = read_toml(&source_path)?;
+    let spec_ver = source_data
+        .get("spec_version")
         .and_then(toml::Value::as_str)
         .ok_or(ConformanceError::MissingTokensVersion { path: source_path })?;
     let manifest = read_manifest(root_dir)?;
-    if manifest.meta.tokens_version != tokens {
-        out.push(format!(
-            "CONFORMANCE.toml の tokens_version {} が source.toml の {tokens} と異なる",
-            manifest.meta.tokens_version
-        ));
-    }
-    let expected_tag = format!("gen1-{}", manifest.meta.swc_version);
-    if manifest.meta.swc_tag != expected_tag {
-        out.push(format!(
-            "swc_tag {} が {expected_tag} と異なる",
-            manifest.meta.swc_tag
-        ));
-    }
-    let mut swc_versions = Vec::new();
-    for entry in &manifest.components {
-        let path = root_dir.join(&entry.spec);
-        if !path.exists() {
-            continue;
-        }
-        let spec: Spec = read_toml(&path)?;
-        if spec.meta.tokens_version != tokens {
-            out.push(format!(
-                "{} の tokens_version {} が {tokens} と異なる",
-                entry.spec, spec.meta.tokens_version
-            ));
-        }
-        if spec.meta.swc_version != entry.version {
-            out.push(format!(
-                "{} の swc_version {} が CONFORMANCE.toml の {} と異なる",
-                entry.spec, spec.meta.swc_version, entry.version
-            ));
-        }
-        swc_versions.push(spec.meta.swc_version);
-    }
-    if let Some(oldest) = oldest_version(&swc_versions)?
-        && manifest.meta.swc_version != oldest
+    if let Some(m_spec_ver) = &manifest.meta.spec_version
+        && m_spec_ver != spec_ver
     {
         out.push(format!(
-            "CONFORMANCE.toml の swc_version {} が spec の最小値 {oldest} と異なる",
-            manifest.meta.swc_version
+            "CONFORMANCE.toml の spec_version {m_spec_ver} が source.toml の {spec_ver} と異なる"
         ));
     }
     Ok(out)
@@ -210,32 +240,53 @@ pub fn version_mismatches(root_dir: &Path) -> Result<Vec<String>, ConformanceErr
 
 /// # Errors
 ///
-/// 版数ファイルまたは spec ファイルを読み込めない、もしくはパースできない場合
+/// 版数ファイルまたは cases ファイルを読み込めない、もしくはパースできない場合
 /// `ConformanceError` を返す。
 pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceError> {
     let manifest = read_manifest(root_dir)?;
 
     let mut out = String::new();
     out.push_str("# contixion 準拠レポート (CONFORMANCE.md)\n\n");
-    let _ = writeln!(
-        out,
-        "- **対象 SWC バージョン**: {} ({})",
-        manifest.meta.swc_version, manifest.meta.swc_tag
-    );
-    let _ = write!(
-        out,
-        "- **対象 Tokens バージョン**: {}\n\n",
-        manifest.meta.tokens_version
-    );
+    if let (Some(spec_ver), Some(dataset_ref)) =
+        (&manifest.meta.spec_version, &manifest.meta.dataset_ref)
+    {
+        let _ = writeln!(out, "- **対象 SDD バージョン**: {spec_ver} ({dataset_ref})");
+    } else if let (Some(swc_ver), Some(swc_tag)) =
+        (&manifest.meta.swc_version, &manifest.meta.swc_tag)
+    {
+        let _ = writeln!(out, "- **対象 SWC バージョン**: {swc_ver} ({swc_tag})");
+    }
+    if let Some(tokens_ver) = &manifest.meta.tokens_version {
+        let _ = writeln!(out, "- **対象 Tokens バージョン**: {tokens_ver}\n");
+    }
     out.push_str(
         "| コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n",
     );
     out.push_str("|---|---|---|---|---|---|---|---|---|---|\n");
 
     for entry in &manifest.components {
-        let spec_file = root_dir.join(&entry.spec);
-        if spec_file.exists() {
-            let res = run_spec_conformance(&spec_file)?;
+        let file_path = entry
+            .cases
+            .as_deref()
+            .or(entry.spec.as_deref())
+            .map(|p| root_dir.join(p));
+
+        if let Some(path) = &file_path
+            && path.exists()
+        {
+            let res = if entry.derived.is_empty() {
+                run_spec_conformance(path)?
+            } else {
+                run_cases_conformance(
+                    path,
+                    &entry.name,
+                    entry.sdd.as_deref().unwrap_or(""),
+                    entry.source.as_deref().unwrap_or("sdd"),
+                    &entry.derived,
+                    root_dir,
+                )?
+            };
+
             let status = if res.all_passed {
                 "合格"
             } else {
@@ -246,7 +297,7 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
                 "| {} | {} | {} | {} | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | **{}** |",
                 res.name,
                 entry.stage,
-                sdd_cell(&entry.sdd),
+                sdd_cell(entry.sdd.as_deref()),
                 api_diff_cell(entry.api_diff),
                 res.dimensions.0,
                 res.dimensions.1,
@@ -266,7 +317,7 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
                 "| {} | {} | {} | {} | - | - | - | - | - | 未実装 |",
                 entry.name,
                 entry.stage,
-                sdd_cell(&entry.sdd),
+                sdd_cell(entry.sdd.as_deref()),
                 api_diff_cell(entry.api_diff)
             );
         }

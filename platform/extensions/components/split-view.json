@@ -1,0 +1,20 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "split-view",
+  "meta": {
+    "reason": "SDD に SplitView の宣言が存在しないため platform 拡張として宣言"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "splitter",
+    "description": "Resizable split view separator and pane container",
+    "focusable": true,
+    "intents": [
+      "choose"
+    ],
+    "keyboardIntents": [
+      "increment",
+      "decrement"
+    ]
+  }
+}

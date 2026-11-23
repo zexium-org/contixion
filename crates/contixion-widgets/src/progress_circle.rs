@@ -110,7 +110,7 @@ impl ProgressCircleState {
     }
 
     #[must_use]
-    pub fn with_static_color(mut self, static_color: ProgressCircleStaticColor) -> Self {
+    pub const fn with_static_color(mut self, static_color: ProgressCircleStaticColor) -> Self {
         self.options.static_color = Some(static_color);
         self
     }
@@ -210,7 +210,7 @@ impl Reducer for ProgressCircle {
             ProgressCircleAction::SetValue(val) => {
                 let clamped = val.map(|v| v.clamp(0.0, 1.0));
                 state.value = clamped;
-                state.options.value = clamped.map(|v| v as f64);
+                state.options.value = clamped.map(f64::from);
                 state.options.is_indeterminate = clamped.is_none();
             }
         }

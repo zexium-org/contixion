@@ -14,11 +14,7 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    ActionGroupDensity, ActionGroupOptions, ActionGroupOrientation, ActionGroupOverflowMode,
-    ActionGroupPart, ActionGroupSelectionMode, ActionGroupSize, ActionGroupSlot,
-};
+use contixion_design_data::components::{ActionGroupOptions, ActionGroupPart, ActionGroupSize};
 use contixion_input::{Key, Modifiers};
 use contixion_tokens::{Scale, Theme, token_by_name};
 
@@ -81,8 +77,10 @@ impl ActionGroupState {
     /// `selects` を指定して作る。SWC の `ActionGroup` の既定は `SelectionMode::None`。
     #[must_use]
     pub fn new(selects: SelectionMode) -> Self {
-        let mut opts = ActionGroupOptions::default();
-        opts.enable_selection = !matches!(selects, SelectionMode::None);
+        let opts = ActionGroupOptions {
+            enable_selection: !matches!(selects, SelectionMode::None),
+            ..Default::default()
+        };
         Self {
             options: opts,
             items: Vec::new(),

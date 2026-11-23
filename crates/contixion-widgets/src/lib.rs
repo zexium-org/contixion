@@ -23,6 +23,7 @@
     reason = "ウィジェット状態の disabled / hovered / pressed / focused 等は独立した真偽値"
 )]
 
+mod mapping;
 mod num;
 
 mod action_button;
@@ -118,6 +119,7 @@ pub use divider::{DividerOrientation, DividerState};
 pub use host::{PointerCapture, Target, hit_test};
 pub use icon::IconState;
 pub use link::{Link, LinkAction, LinkState, LinkVariant};
+pub use mapping::*;
 pub use progress_bar::{ProgressBar, ProgressBarAction, ProgressBarState};
 pub use progress_circle::{ProgressCircle, ProgressCircleAction, ProgressCircleState};
 pub use status_light::{StatusLightState, StatusLightVariant};

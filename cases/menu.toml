@@ -1,0 +1,110 @@
+[meta]
+component = "Menu"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/menu"
+source_css = "spectrum-menu.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[behaviors]]
+name = "select_item"
+sequence = ["Select(1)"]
+expected = ["selected_index=1"]
+
+[[behaviors]]
+name = "arrow_down_enters_first"
+sequence = ["Key(ArrowDown)"]
+expected = ["focused=0"]
+
+[[behaviors]]
+name = "arrow_down_skips_divider_and_disabled"
+sequence = ["Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowDown)"]
+expected = ["focused=4"]
+
+[[behaviors]]
+name = "arrow_up_enters_last"
+sequence = ["Key(ArrowUp)"]
+expected = ["focused=5"]
+
+[[behaviors]]
+name = "arrow_down_wraps"
+sequence = ["Key(End)", "Key(ArrowDown)"]
+expected = ["focused=0"]
+
+[[behaviors]]
+name = "home_and_end"
+sequence = ["Key(End)", "Key(Home)"]
+expected = ["focused=0"]
+
+[[behaviors]]
+name = "enter_activates"
+sequence = ["Key(ArrowDown)", "Key(Enter)"]
+expected = ["activated=0"]
+
+[[behaviors]]
+name = "space_activates"
+sequence = ["Key(ArrowDown)", "Key(Space)"]
+expected = ["activated=0"]
+
+[[behaviors]]
+name = "enter_toggles_checked"
+sequence = ["Key(End)", "Key(Enter)"]
+expected = ["activated=5", "checked=true"]
+
+[[behaviors]]
+name = "arrow_right_opens_submenu"
+sequence = ["Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowRight)"]
+expected = ["open_submenu=4", "focused=0"]
+
+[[behaviors]]
+name = "arrow_left_closes_submenu"
+sequence = ["Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowRight)", "Key(ArrowLeft)"]
+expected = ["open_submenu=", "focused=4"]
+
+[[behaviors]]
+name = "escape_closes_submenu"
+sequence = ["Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowRight)", "Key(Escape)"]
+expected = ["open_submenu=", "focused=4"]
+
+[[behaviors]]
+name = "enter_on_submenu_item_activates_child"
+sequence = ["Key(ArrowDown)", "Key(ArrowDown)", "Key(ArrowDown)", "Key(Enter)", "Key(ArrowDown)", "Key(Enter)"]
+expected = ["activated=4.1", "open_submenu=4", "focused=1"]
+
+[[behaviors]]
+name = "pointer_activates_child"
+sequence = ["Activate(0,4)", "Activate(1,0)"]
+expected = ["activated=4.0"]
+
+[[behaviors]]
+name = "hover_outer_item_closes_inner"
+sequence = ["Activate(0,4)", "Hover(0,0)"]
+expected = ["open_submenu=", "focused=0"]
+
+[[behaviors]]
+name = "hover_disabled_ignored"
+sequence = ["Hover(0,3)"]
+expected = ["focused="]
+
+[[behaviors]]
+name = "disabled_not_activated"
+sequence = ["Activate(0,3)"]
+expected = ["activated="]
+
+[[behaviors]]
+name = "typeahead_first_letter"
+sequence = ["Key(w)"]
+expected = ["focused=5"]
+
+[[behaviors]]
+name = "typeahead_prefix"
+sequence = ["Key(c)", "Key(o)"]
+expected = ["focused=1"]
+
+[[appearance]]
+name = "menu_default"
+size = "m"
+min_nodes = 12
+texts = ["Edit", "Cut", "Ctrl+X", "Copy", "Paste", "Wrap", "More"]
+icons = ["Checkmark", "ChevronRight", "Copy"]
+max_diff = 0.001

@@ -1,0 +1,19 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "top-nav",
+  "meta": {
+    "reason": "SDD に TopNav の宣言が存在しないため platform 拡張として宣言"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "navigation",
+    "description": "Top header navigation bar",
+    "focusable": true,
+    "intents": [
+      "navigate"
+    ],
+    "keyboardIntents": [
+      "navigate-items"
+    ]
+  }
+}

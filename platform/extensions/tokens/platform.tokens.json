@@ -1,0 +1,102 @@
+[
+  {
+    "uuid": "platform-scrollbar-thickness",
+    "name": {
+      "legacyKey": "scrollbar-thickness",
+      "property": "thickness",
+      "component": "scrollbar"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "8px",
+    "description": "Scrollbar track thickness in normal state"
+  },
+  {
+    "uuid": "platform-scrollbar-thickness-hover",
+    "name": {
+      "legacyKey": "scrollbar-thickness-hover",
+      "property": "thickness",
+      "component": "scrollbar",
+      "state": "hover"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "12px",
+    "description": "Scrollbar track thickness in hover state"
+  },
+  {
+    "uuid": "platform-scrollbar-thumb-min-length",
+    "name": {
+      "legacyKey": "scrollbar-thumb-min-length",
+      "property": "thumb-min-length",
+      "component": "scrollbar"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "24px",
+    "description": "Scrollbar thumb minimum length"
+  },
+  {
+    "uuid": "platform-drop-zone-height",
+    "name": {
+      "legacyKey": "drop-zone-height",
+      "property": "height",
+      "component": "drop-zone"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "160px",
+    "description": "Dropzone container fixed height"
+  },
+  {
+    "uuid": "platform-drop-zone-border-dash-thickness",
+    "name": {
+      "legacyKey": "drop-zone-border-dash-thickness",
+      "property": "border-width",
+      "component": "drop-zone"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "2px",
+    "description": "Dropzone dashed border thickness"
+  },
+  {
+    "uuid": "platform-modal-fullscreen-margin",
+    "name": {
+      "legacyKey": "modal-fullscreen-margin",
+      "property": "margin",
+      "component": "modal"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "20px",
+    "description": "Modal fullscreen margin"
+  },
+  {
+    "uuid": "platform-field-group-spacing-horizontal",
+    "name": {
+      "legacyKey": "field-group-spacing-horizontal",
+      "property": "spacing",
+      "component": "field-group"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "16px",
+    "description": "FieldGroup horizontal field gap"
+  },
+  {
+    "uuid": "platform-field-group-spacing-vertical",
+    "name": {
+      "legacyKey": "field-group-spacing-vertical",
+      "property": "spacing",
+      "component": "field-group"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "4px",
+    "description": "FieldGroup vertical field gap"
+  },
+  {
+    "uuid": "platform-close-button-size",
+    "name": {
+      "legacyKey": "close-button-size",
+      "property": "size",
+      "component": "close-button"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "32px",
+    "description": "CloseButton dimension"
+  }
+]

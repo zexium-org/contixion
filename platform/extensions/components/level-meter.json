@@ -1,0 +1,15 @@
+{
+  "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
+  "name": "level-meter",
+  "meta": {
+    "reason": "SDD に LevelMeter の宣言が存在しないため platform 拡張として宣言 (meter とは別構造のオーディオ段階表示)"
+  },
+  "options": [],
+  "accessibility": {
+    "role": "meter",
+    "description": "Audio and signal level meter",
+    "focusable": false,
+    "intents": [],
+    "keyboardIntents": []
+  }
+}

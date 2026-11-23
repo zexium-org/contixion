@@ -8,10 +8,8 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-#[allow(unused_imports)]
-pub use contixion_design_data::components::{
-    AlertDialogOptions, AlertDialogPart, AlertDialogVariant,
-};
+pub use contixion_design_data::components::AlertDialogVariant;
+use contixion_design_data::components::{AlertDialogOptions, AlertDialogPart};
 use contixion_icons::IconName;
 use contixion_tokens::{Scale, Theme};
 
@@ -19,7 +17,7 @@ use crate::button::{ButtonState, ButtonTreatment, ButtonVariant};
 use crate::common::token_length;
 use crate::view::{self, View};
 
-fn variant_icon(variant: AlertDialogVariant) -> Option<IconName> {
+const fn variant_icon(variant: AlertDialogVariant) -> Option<IconName> {
     match variant {
         AlertDialogVariant::Warning => Some(IconName::AlertTriangle),
         AlertDialogVariant::Error => Some(IconName::AlertDiamond),
@@ -29,7 +27,7 @@ fn variant_icon(variant: AlertDialogVariant) -> Option<IconName> {
     }
 }
 
-fn variant_confirm_button(variant: AlertDialogVariant) -> ButtonVariant {
+const fn variant_confirm_button(variant: AlertDialogVariant) -> ButtonVariant {
     match variant {
         AlertDialogVariant::Error | AlertDialogVariant::Destructive => ButtonVariant::Negative,
         AlertDialogVariant::Confirmation
@@ -69,11 +67,13 @@ impl AlertDialogState {
     pub fn new(headline: impl Into<String>, description: impl Into<String>) -> Self {
         let hl = headline.into();
         let desc = description.into();
-        let mut opts = AlertDialogOptions::default();
-        opts.title = Some(hl.clone());
-        opts.description = Some(desc.clone());
-        opts.primary_action_label = Some("Confirm".to_string());
-        opts.variant = AlertDialogVariant::Confirmation;
+        let opts = AlertDialogOptions {
+            title: Some(hl.clone()),
+            description: Some(desc.clone()),
+            primary_action_label: Some("Confirm".to_string()),
+            variant: AlertDialogVariant::Confirmation,
+            ..Default::default()
+        };
         Self {
             options: opts,
             headline: hl,
@@ -87,7 +87,7 @@ impl AlertDialogState {
     }
 
     #[must_use]
-    pub fn with_variant(mut self, variant: AlertDialogVariant) -> Self {
+    pub const fn with_variant(mut self, variant: AlertDialogVariant) -> Self {
         self.variant = variant;
         self.options.variant = variant;
         self
@@ -96,7 +96,7 @@ impl AlertDialogState {
     #[must_use]
     pub fn with_confirm(mut self, label: impl Into<String>) -> Self {
         let lbl = label.into();
-        self.confirm_label = lbl.clone();
+        self.confirm_label.clone_from(&lbl);
         self.options.primary_action_label = Some(lbl);
         self
     }

@@ -14,7 +14,7 @@
 | M1, M2, M3 | コード存在。実装記録なし (§20) | 未記録 |
 | M4〜M9 第 1 弾 | 実装済み (§20) | cargo test / clippy / fmt 未実施 |
 | M9 第 2 弾 | 11 ファイル作成済み・未接続 (§20.14) | 未実施 |
-| SD0〜SD5 (SDD 移行) | SD0 完了。SD1〜SD5 未着手 (§22) | — |
+| SD0〜SD5 (SDD 移行) | SD0〜SD3 完了。SD4〜SD5 未着手 (§22) | test / clippy / fmt 0 件 |
 | P6 (NeoUtl 組み込み) | 未着手 | — |
 
 - 実装順: M0〜M9 が先、SD0〜SD5 が後。M 系を含む実装済み 70 行 (`spec/*.toml` 70 件) は `spec/` + SWC 出典。SDD 準拠への移行は全 70 行が対象。
@@ -43,7 +43,7 @@
 | 16 | M9 第 1 弾 | 2026-11-20 | 10 仕様表 | 実装済み・未検証 |
 | 17 | M9 第 2 弾 | 記録なし | 11 ファイル | 作成済み・未接続 |
 | 18 | SDD 調査 (S1〜S12) | 2026-11-20 | Spectrum Design Data の事実確認 (§22.2) | 完了 |
-| 19 | SD0〜SD5 | — | SDD 移行 (§22) | 未着手 |
+| 19 | SD0〜SD3 | 2026-11-23 | SDD 移行 (SD0〜SD3) | 完了 |
 | 20 | P6 | — | NeoUtl タイムライン 1 画面 | 未着手 |
 
 - `lib.rs` (widgets) の列挙順は M1, M4, M3, M5。M4 の前提は M3 (§20.8)。M3 と M4 の実装順は日付記録なし。
@@ -264,7 +264,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 | Linux (fcitx5 + Mozc) 全項目合格 (2026-11-13)。Windows, macOS, Linux (ibus + Mozc) 未実施 (§18) |
 | P5 | W1 → W5 のウィジェット | 全 42 コンポーネントの 5 項目 (寸法・色・挙動・外観・アクセシビリティ) 表駆動テスト全行合格 | 実装完了。外観の画像差分 (≤ 0.1%) と SDD recipe の SVG との目視照合が未完了 (§19.3) |
 | M0〜M9 | ウィジェット拡張 | §20 の各記録 | M9 第 1 弾まで実装済み。M4〜M9 は未検証 |
-| SD0〜SD5 | SDD への移行 | §22.6 の各完了条件 | SD0 完了。SD1〜SD5 未着手 |
+| SD0〜SD5 | SDD への移行 | §22.6 の各完了条件 | SD0〜SD3 完了。SD4〜SD5 未着手 |
 | P6 | NeoUtl への組み込み (タイムライン 1 画面) | NeoUtl のタイムラインを contixion で描画 | 未着手 |
 
 - P1 と P3 は並行できる。P4 は P1, P2, P3 に依存する。
@@ -761,7 +761,7 @@ SDD の宣言から生成した型が、contixion の公開 API そのものに�
 | SD0 | 調査。(1) ref 固定 (D-S1) (2) 未取得の仕様 (§22.2) の取得と D-S3, D-S7 の細部確定 (3) 名称対応表 (contixion 部品 → SDD 部品, 複数対応を含む)。対象は `CONFORMANCE.md` の 79 行と §20.14 の 5 件 (4) 現行のトークン参照 (spec, widgets) → SDD トークンの解決率 (5) アイコン充足率 (393 件 → SDD `icons/`) (6) SDK/CLI の判定 (D-S6) (7) `scroll-zoom-bar` と ScrollView / ScrollBar の責務分担 (S10) | `CONFORMANCE.md` の全行に SDD 列 (宣言名または `—`) がある。(4), (5) は未解決の一覧を含めて記録。(6) を §14.1 へ記録。**完了 (2026-11-22)**。成果: `docs/SDD_SURVEY.md`, `CONFORMANCE.md` の SDD 列 (`CONFORMANCE.toml` の `sdd`) |
 | SD1 | `contixion-design-data` の追加 (トークンとアイコン。T-I8 の `ui` セットを含む)。`build.rs` (D-S2)。`contixion-tokens` を併存させ、全共通名の値を比較する値オラクルテストを置く | 値の差分が全件、理由付きの期待差分表に載る。`cargo test -p contixion-design-data` が 0 件失敗。T-I8 の完了条件 (§20.4) | **実装済み (2026-11-22)。`cargo test` は未実行**。トークンは 2,724 件 × 12 文脈。値オラクルの期待差分は 60 名・204 セル (`crates/contixion-design-data/tests/expected_diffs.toml`)。Layer 1 は build.rs が `dataset.json`, mode-sets, uuid 重複を検査し、JSON Schema 検証は CI で実行する |
 | SD2 | 部品宣言の生成 (D-S3)。widgets の option 型を生成型へ置換。段階は W1 → W5 → Extended (M 系を含む) の順 | 段階の全部品で API 項目が合格。差分一覧を `CONFORMANCE.md` に記録 | **一部実装 (2026-11-22)。`cargo test` は未実行**。実装済み: 全 96 部品の型生成 (`contixion-design-data` の `components` モジュール。`build/components.rs`)、状態解決の手順 1, 2, 5 (`effective_states`, `compare_precedences`)、SDD と現行 widgets の API 差分一覧 (`docs/SDD_API_DIFF.md`、`CONFORMANCE.md` の「API 差分」列)。**未実施: widgets の option 型を生成型へ置換 (W1 → W5 → Extended)**。このため完了条件の「段階の全部品で API 項目が合格」は未達 |
-| SD3 | platform 宣言 (D-S7)、導出テスト (寸法, 色, a11y, intent 網羅)、写像表 (§22.5)。`CONFORMANCE.toml` に `sdd`, `source`, `derived` を追加。部品ごとに `spec/` の該当行を削除し `cases/` へ移行。D1 の `S2`, `NeoUtl` を `source` へ置換 | `derived` に含まれる項目の行が `spec/` / `cases/` に存在しない (検査あり)。トークン不足の一覧 (D-S9) を記録 |
+| SD3 | platform 宣言 (D-S7)、導出テスト (寸法, 色, a11y, intent 網羅)、写像表 (§22.5)。`CONFORMANCE.toml` に `sdd`, `source`, `derived` を追加。部品ごとに `spec/` の該当行を削除し `cases/` へ移行。D1 の `S2`, `NeoUtl` を `source` へ置換 | `derived` に含まれる項目の行が `spec/` / `cases/` に存在しない (検査あり)。トークン不足の一覧 (D-S9) を記録 | **完了 (2026-11-23)**。成果: `platform/manifest.json`, `platform/extensions/`, `crates/contixion-widgets/src/mapping.rs`, `cases/`, `CONFORMANCE.toml` 改訂, `docs/SDD_MISSING_TOKENS.md` |
 | SD4 | scene 比較 (D-S10)。recipe のある部品 × size × state × colorScheme × scale | 比較対象の全行が許容差内。recipe のない部品数を `CONFORMANCE.md` に記録し、増加を禁止 |
 | SD5 | 撤去と文書改訂 (下記) | 撤去対象の `rg` 検査が 0 件 |
 

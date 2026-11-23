@@ -1,0 +1,19 @@
+[meta]
+component = "Link"
+source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/link"
+source_css = "spectrum-link.css"
+swc_version = "1.12.6"
+tokens_version = "15.6.0"
+tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
+
+[[behaviors]]
+name = "hover_link"
+sequence = ["SetHovered(true)"]
+expected = ["hovered=true"]
+
+[[appearance]]
+name = "link_primary"
+variant = "primary"
+min_nodes = 3
+texts = ["Link"]
+max_diff = 0.001

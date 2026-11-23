@@ -13,7 +13,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
-DATA = ROOT / "crates/contixion-design-data/data/components"
+DATA = ROOT / "third_party/spectrum-design-data/packages/design-data/components"
 WIDGETS = ROOT / "crates/contixion-widgets/src"
 
 ALIASES = {

@@ -34,7 +34,10 @@ fn count_matches_svg_files_and_ui_icons() -> Result<(), Box<dyn std::error::Erro
     for entry in std::fs::read_dir(dir)? {
         files += usize::from(entry?.path().extension().is_some_and(|x| x == "svg"));
     }
-    let ui = count_in("../contixion-design-data/data/icons/ui.json", "icons")?;
+    let ui = count_in(
+        "../../third_party/spectrum-design-data/packages/design-data/icons/ui.json",
+        "icons",
+    )?;
     assert_eq!(ui, UI_NAMES.len());
     assert_eq!(IconName::ALL.len(), files + ui);
     Ok(())

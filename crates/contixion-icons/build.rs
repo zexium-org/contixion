@@ -16,7 +16,7 @@ type Matrix = [f64; 6];
 const PRECISION: f64 = 100_000.0;
 
 /// SDD の UI アイコンセット (`contixion-design-data` が保持する)。
-const UI_ICONS: &str = "../contixion-design-data/data/icons/ui.json";
+const UI_ICONS: &str = "../../third_party/spectrum-design-data/packages/design-data/icons/ui.json";
 
 const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 

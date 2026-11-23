@@ -28,6 +28,8 @@ jobs:
       TITLE: ${{ matrix.title }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - id: v
         run: |
           echo "current=$(tools/update-spectrum.sh current "$KIND")" >> "$GITHUB_OUTPUT"

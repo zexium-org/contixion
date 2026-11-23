@@ -1,4 +1,4 @@
-//! `data/` の SDD データセットを cascade 解決し、静的配列へ変換する。
+//! Git サブモジュール `third_party/spectrum-design-data` の SDD データセットを cascade 解決し、静的配列へ変換する。
 //!
 //! 部品宣言からの型の生成は `build/components.rs`。
 //!
@@ -42,7 +42,6 @@ struct Source {
     repository: String,
     release_tag: String,
     commit: String,
-    tarball_sha256: String,
     spec_version: String,
     layout_revision: u64,
     cli_version: String,
@@ -65,20 +64,30 @@ struct Index<'a> {
     by_concept: HashMap<&'a str, Vec<usize>>,
 }
 
+/// SDD データセットの位置 (Git サブモジュール内の `packages/design-data`)。crate 根からの相対パス。
+const SDD_DIR: &str = "../../third_party/spectrum-design-data/packages/design-data";
+
 fn main() -> BuildResult<()> {
-    for path in [
-        "data/source.toml",
-        "data/dataset.json",
-        "data/mode-sets",
-        "data/tokens",
-        "data/relationships",
-        "data/components",
+    println!("cargo:rerun-if-changed=data/source.toml");
+    for name in [
+        "dataset.json",
+        "mode-sets",
+        "tokens",
+        "relationships",
+        "components",
     ] {
-        println!("cargo:rerun-if-changed={path}");
+        println!("cargo:rerun-if-changed={SDD_DIR}/{name}");
     }
     let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR")?);
-    let data = root.join("data");
-    let source: Source = toml::from_str(&fs::read_to_string(data.join("source.toml"))?)?;
+    let data = root.join(SDD_DIR);
+    if !data.join("dataset.json").is_file() {
+        return Err(format!(
+            "SDD サブモジュールが未取得: `git submodule update --init` を実行する ({})",
+            data.display()
+        )
+        .into());
+    }
+    let source: Source = toml::from_str(&fs::read_to_string(root.join("data/source.toml"))?)?;
     check_dataset(&data, &source)?;
     check_mode_sets(&data)?;
 
@@ -388,8 +397,8 @@ fn generate(source: &Source, rows: &[Row], index: &Index<'_>, components: &[Vec<
     );
     let _ = writeln!(
         out,
-        "// tarball sha256 {} / design-data-cli {} sha256 {}",
-        source.tarball_sha256, source.cli_version, source.cli_sha256
+        "// design-data-cli {} sha256 {}",
+        source.cli_version, source.cli_sha256
     );
     out.push_str("// DO NOT EDIT\n\n");
     let _ = writeln!(out, "pub const TOKEN_COUNT: usize = {};", components.len());

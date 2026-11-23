@@ -718,7 +718,7 @@ SD0 で取得済みの仕様: manifest, state-model, relationship-format, option
 
 | # | 決定 | 理由 |
 |---|---|---|
-| D-S1 | 取り込みは ref (tag または sha) 固定の vendoring。対象: `tokens/`, `components/`, `fields/`, `mode-sets/`, `registry/`, `icons/`, `relationships/`, `visuals/` (存在する場合), `dataset.json`、および `design-data-spec/schemas/`。配置: `crates/contixion-design-data/data/`。`data/source.toml` に repo, ref, commit sha, tarball の sha256, `spec_version`, `layout_revision`, CI 用 CLI の版と sha256 を記録。ビルドは非ネットワーク | 再現性。S1 の変動を更新 PR に閉じ込める |
+| D-S1 | 取り込みは Git サブモジュール `third_party/spectrum-design-data` (adobe/spectrum-design-data) の tag 固定。gitlink が commit を保持する。使用範囲: `packages/design-data/` の `tokens/`, `components/`, `fields/`, `mode-sets/`, `registry/`, `icons/`, `relationships/`, `visuals/` (存在する場合), `dataset.json`、および `packages/design-data-spec/schemas/`。`crates/contixion-design-data/data/source.toml` に repo, release_tag, commit sha, `spec_version`, `layout_revision`, CI 用 CLI の版と sha256 を記録。`tools/update-sdd.sh check` が gitlink と `source.toml` の commit、`dataset.json` との整合を検査する。ビルドは非ネットワーク (サブモジュール未取得はビルド失敗) | 再現性。S1 の変動を更新 PR に閉じ込める。tarball の sha256 は git のオブジェクト識別子で代替 |
 | D-S2 | `build.rs` の処理: Layer 1 検証 (SD0 提案: SDK 非採用のため、`build.rs` は serde 型付き逆直列化 (`deny_unknown_fields`)、JSON Schema は CI の `validate-dataset` が担う。SD1 で確定) → cascade 解決 (mode-set の全組合せ。`colorScheme` × `scale` × `contrast`。値の欠落は解決失敗) → 静的配列の生成。検証失敗はビルド失敗。Layer 2 (規則 `SPEC-*`) は更新 PR の CI で実行 | 不正データの混入を build で止める |
 | D-S3 | 生成物: (a) トークン: `TokenId` (newtype) と値配列、構造名による引き (b) 部品: `<Name>Options`, option 値の enum, `Default`, `<Name>State`, `<Name>Slot`, `<Name>Part` (c) a11y: `role`, `focusable`, `keyboard_intents` の定数。命名: option 名 camelCase → snake_case、値 → PascalCase (数字始まりは `N` を前置)、予約語は `r#` 状態は部品ごとに 7 段階でプロパティ単位に解決する (優先度 hover 50, keyboard-focus 60, down 70。`disabled` は interaction 状態を除外)。部品寸法は `relationships/` の CTR を介して解決する。states 宣言がない部品 (55/96) は `<Name>State` を生成しない | API を型に固定する (2-09) |
 | D-S4 | widgets の公開 option 型は生成型のみ。State は `options: <Name>Options` を所有し、interaction 状態 (hover, pressed, focused) は SDD の state モデルに従う別項目とする。独自の公開項目は platform 宣言に記載したものに限る | 手書き型と宣言の乖離を排除 |
@@ -793,7 +793,7 @@ SD5 の撤去対象:
 
 ### 22.7 更新手順 (SD5 以降)
 
-- 毎週月曜 0:00 UTC に `design-data-update` を実行する。最新 release の ref を取得し、vendoring を更新する。
+- 毎週月曜 0:00 UTC に `design-data-update` を実行する。最新 release の tag を取得し、`tools/update-sdd.sh update <tag>` でサブモジュールと `source.toml` を更新する。
 - 意味差分 (SDD の change taxonomy: 追加, 削除, 変更, 非互換) を PR 本文へ出力する。差分実装は D-S6 の判定に従う。
 - `cargo test --workspace` の結果を PR 本文に記録する。失敗は draft。
 - 生成コードのコンパイルエラーが、削除・改名された宣言の検出手段になる。

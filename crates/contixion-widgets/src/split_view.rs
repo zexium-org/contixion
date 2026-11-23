@@ -1,9 +1,9 @@
 //! `SplitView` ウィジェット。
 
 use crate::common::resolve_color_or;
+use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SplitViewState {

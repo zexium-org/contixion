@@ -1,9 +1,9 @@
 //! Checkbox ウィジェット (SWC 準拠)。
 
+use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_icons::IconName;
-use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 

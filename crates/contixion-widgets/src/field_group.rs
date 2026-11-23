@@ -2,9 +2,9 @@
 //!
 //! 欄どうしの間隔は tokens にない (D7)。SWC の CSS の値を `HORIZONTAL_GAP` と `VERTICAL_GAP` に持つ。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme};
 
 use crate::help_text::HelpTextState;
 use crate::view::View;

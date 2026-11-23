@@ -3,10 +3,10 @@
 //! 行は固定行高で、`virtual_list::visible_range` の行だけを生成する (D5)。ヘッダは `ScrollView` の外に固定する。
 //! 選択は `Selection<usize>` が所有する。行 `r` の上端は内容座標で `r * (row_height + divider_width)`。
 
+use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_input::Modifiers;
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::Size;
 use crate::num::usize_f32;

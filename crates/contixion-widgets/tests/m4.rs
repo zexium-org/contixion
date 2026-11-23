@@ -6,7 +6,7 @@ use std::time::Duration;
 use contixion_core::{EffectRunner, Reducer};
 use contixion_layout::compute;
 use contixion_runtime::{Executor, Manual};
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     Key, Menu, MenuAction, MenuItemData, MenuPart, MenuSite, MenuState, OverlayLayer, OverlayStack,
     OverlayStackAction, OverlayStackState, PopoverPlacement, ScrollViewAction, TextRun, View,

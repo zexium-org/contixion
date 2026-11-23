@@ -1,9 +1,9 @@
 //! `ColorField` ウィジェット。
 
+use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_input::{TextInput, TextInputAction, TextInputState};
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::common::resolve_color_or;
 

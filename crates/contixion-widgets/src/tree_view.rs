@@ -14,11 +14,11 @@
 
 use std::collections::BTreeSet;
 
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
 use contixion_icons::IconName;
 use contixion_input::Modifiers;
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_length_or};
 use crate::num::usize_f32;

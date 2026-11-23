@@ -1,8 +1,8 @@
 //! Avatar ウィジェット。
 
+use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AvatarSize {

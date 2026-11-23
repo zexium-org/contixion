@@ -5,11 +5,11 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::MeterVariant;
 use contixion_design_data::components::{MeterOptions, MeterPart, MeterSize};
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_length_or};
 use crate::view::{self, View};

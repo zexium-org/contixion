@@ -10,6 +10,7 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::CloseButtonStaticColor;
@@ -17,7 +18,6 @@ use contixion_design_data::components::{
     CloseButtonOptions, CloseButtonPart, CloseButtonSize, CloseButtonState as SddCloseButtonState,
 };
 use contixion_icons::IconName;
-use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::View;

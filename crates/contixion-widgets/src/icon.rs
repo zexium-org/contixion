@@ -1,8 +1,8 @@
 //! Icon ウィジェット (SWC 準拠)。
 
+use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_icons::IconName;
-use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 
@@ -49,7 +49,7 @@ impl IconState {
     #[must_use]
     pub(crate) fn fill_color(theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
-            contixion_tokens::token_by_name("neutral-content-color-default"),
+            crate::tokens::token_by_name("neutral-content-color-default"),
             theme,
             scale,
             [0.2, 0.2, 0.2, 1.0],

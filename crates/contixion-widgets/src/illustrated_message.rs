@@ -5,7 +5,7 @@
 //! 挿絵は呼び出し側が `View` で渡す (画像の描画は Q4)。
 
 use accesskit::Role;
-use contixion_tokens::{Scale, Theme};
+use crate::tokens::{Scale, Theme};
 
 use crate::common::{Size, token_length};
 use crate::view::{self, View};

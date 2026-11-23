@@ -3,10 +3,10 @@
 //! 高さは `component-height-{75,100,200}` (`S`, `M`, `L`)。`XL` は `L` と同じ。
 //! 焦点は左右キーで 1 つずつ動き、端で止まる (折り返さない)。無効のとき `SetDisabled` 以外は無視する。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_icons::IconName;
-use contixion_tokens::{Scale, Theme};
 
 use crate::common::{Size, token_length};
 use crate::view::{self, View};

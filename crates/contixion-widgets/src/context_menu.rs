@@ -4,9 +4,9 @@
 //! 配置は `at` を左上とし、画面端では `place` が反転する。項目が実行されるか、根の階層で `Escape` を受けると閉じる。
 //! 外側クリックで閉じる規則は `OverlayStack` が持つ。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme};
 
 use crate::menu::{Menu, MenuAction, MenuPart, MenuSite, MenuState};
 use crate::popover::PopoverPlacement;

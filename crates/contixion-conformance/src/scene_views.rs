@@ -6,7 +6,7 @@ use contixion_design_data::components::{
     ActionButtonPart, ActionButtonSize, BadgePart, ButtonPart, CloseButtonPart, DividerPart,
     SwatchPart,
 };
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     ActionButtonState, BadgeState, ButtonState, ButtonVariant, CloseButtonState, DividerState,
     Size, SwatchState, View,

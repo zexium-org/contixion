@@ -6,10 +6,10 @@
 
 use std::ops::Range;
 
+use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_input::{TextInput, TextInputAction, TextInputState};
-use contixion_tokens::{Scale, Theme, TokenName};
 
 use crate::common::{Size, resolve_length_or};
 

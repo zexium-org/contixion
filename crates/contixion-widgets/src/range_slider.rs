@@ -4,9 +4,9 @@
 //! 値の更新は全て `bound` を通り、範囲外の入力は最寄りの許容値へ寄る。
 //! 描画は `view::slider_track` を Slider と共用し、トークンは `slider-*` を使う。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme};
 
 use crate::common::Size;
 use crate::slider::{TRACK_WIDTH, handle_size, labeled, ratio, track};

@@ -5,9 +5,9 @@
 //! 時刻は Reducer の外から `Update::elapsed_ms` で受け取る。Reducer は時計を持たない。
 //! 色は `positive`, `notice`, `negative` の visual-color トークンで、帯ごとに切り替える。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme};
 
 use crate::common::Size;
 use crate::meter::{rail_color, thickness, width};

@@ -1,7 +1,7 @@
 //! M3: `ActionGroup`, `ButtonGroup`, `ActionBar`, `CloseButton` の Reducer と描画。
 
 use contixion_core::Reducer;
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     ActionBar, ActionBarAction, ActionBarState, ActionButtonState, ActionGroup, ActionGroupAction,
     ActionGroupState, ButtonState, CloseButtonAction, CloseButtonState, Key, Modifiers,

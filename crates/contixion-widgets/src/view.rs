@@ -6,12 +6,12 @@
 use std::ops::Range;
 
 use crate::num::usize_f32;
+use crate::tokens::{Scale, Theme, token_by_name};
 use contixion_icons::IconName;
 use contixion_input::{Composition, TextInputState};
 use contixion_layout::{
     AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree, TreeBuilder, TreeError,
 };
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::host::Target;

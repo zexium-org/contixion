@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use contixion_tokens::{Scale, Theme, TokenValue, resolve, token_by_name};
+use contixion_widgets::tokens::{Scale, Theme, TokenValue, resolve, token_by_name};
 
 use crate::error::ConformanceError;
 use crate::load::read_toml;

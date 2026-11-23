@@ -3,8 +3,8 @@
 //! SWC にスクロールバーはなく、寸法は定数である (D7)。`spec/scroll-bar.toml` の値と
 //! このファイルの単体テストが一致を検証する。長さと位置の単位は論理 px。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::{Node, Orientation, Role};
-use contixion_tokens::{Scale, Theme};
 
 use crate::view::{self, View};
 

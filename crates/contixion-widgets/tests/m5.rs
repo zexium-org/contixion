@@ -2,7 +2,7 @@
 
 use contixion_core::Reducer;
 use contixion_layout::compute;
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     Built, FocusMove, ListView, ListViewAction, ListViewPart, ListViewState, OVERSCAN, ScrollAxis,
     ScrollPart, ScrollViewAction, SelectionMode, Table, TableAction, TablePart, TableState,

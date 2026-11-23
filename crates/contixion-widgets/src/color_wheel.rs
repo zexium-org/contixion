@@ -2,12 +2,12 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::{
     ColorWheelOptions, ColorWheelPart, ColorWheelState as SddColorWheelState,
 };
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 use crate::num::f32_u32;

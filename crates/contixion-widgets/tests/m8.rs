@@ -1,7 +1,7 @@
 //! M8: `Dropzone` の受理・状態・描画の節点数。内部ドラッグの部品は `host.rs` の単体テストが検証する。
 
 use contixion_core::Reducer;
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{Dropzone, DropzoneAction, DropzoneState, FILES};
 
 /// ホストが決める内部ドラッグの種類。

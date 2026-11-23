@@ -12,11 +12,11 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{ActionGroupOptions, ActionGroupPart, ActionGroupSize};
 use contixion_input::{Key, Modifiers};
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 use crate::common::{Size, resolve_length_or};

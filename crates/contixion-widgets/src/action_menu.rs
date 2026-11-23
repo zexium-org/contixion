@@ -5,11 +5,11 @@
 //! ボタンのキー: 閉じている間、`Enter`, `Space`, `ArrowDown` は先頭、`ArrowUp` は末尾の項目へフォーカスして開く。
 //! 開いている間、根の階層の `Escape` で閉じる。他のキーは `Menu` へ渡す。項目が実行されると閉じる。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Lens, Prism, Reducer, Scope};
 use contixion_icons::IconName;
 use contixion_input::Key;
-use contixion_tokens::{Scale, Theme};
 
 use crate::action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 use crate::menu::{Menu, MenuAction, MenuPart, MenuSite, MenuState};

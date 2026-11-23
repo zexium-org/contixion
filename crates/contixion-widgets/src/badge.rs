@@ -2,12 +2,12 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 pub use contixion_design_data::components::{
     BadgeOptions, BadgePart, BadgeSize, BadgeStyle, BadgeVariant,
 };
 use contixion_icons::IconName;
-use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::View;

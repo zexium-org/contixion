@@ -12,7 +12,7 @@
 
 use contixion_core::Reducer;
 use contixion_layout::compute;
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     AccordionItem, AccordionState, ActionBarState, ActionButtonState, ActionGroupState,
     ActionMenuState, AvatarState, BadgeState, BadgeVariant, BreadcrumbItem, BreadcrumbsState,

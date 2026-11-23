@@ -2,12 +2,12 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::{
     LinkOptions, LinkPart, LinkState as SddLinkState, LinkStaticColor, LinkVariant,
 };
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::resolve_color_or;
 use crate::view::{self, View};

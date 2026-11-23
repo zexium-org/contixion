@@ -1,8 +1,8 @@
 //! Tooltip ウィジェット (SWC 準拠)。
 
+use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 

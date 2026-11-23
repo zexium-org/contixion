@@ -9,10 +9,10 @@
 //! キー操作は `Focus` (Arrow / Home / End)、`Activate` (Enter / Space) へホストが変換する。`Focus` の後はホストが
 //! `reveal_focused` を呼ぶ (`MenuState::reveal_focused` と同じ規則)。
 
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
 use contixion_input::Modifiers;
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::{Size, resolve_length_or};
 use crate::scroll_view::{ScrollAxes, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState};

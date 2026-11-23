@@ -8,12 +8,12 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{
     DropZoneOptions, DropZonePart, DropZoneState as SddDropZoneState,
 };
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::common::resolve_length_or;
 use crate::view::{self, View};

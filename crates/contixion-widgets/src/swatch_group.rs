@@ -2,13 +2,13 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{
     SwatchGroupCornerRadius, SwatchGroupDensity, SwatchGroupOptions, SwatchGroupPart,
     SwatchGroupSize,
 };
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 
 use crate::Size;
 use crate::common::resolve_color_or;

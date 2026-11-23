@@ -1,6 +1,6 @@
 //! contixion-widgets: 共通型とヘルパー。
 
-use contixion_tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
+use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
 /// ウィジェットのサイズ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]

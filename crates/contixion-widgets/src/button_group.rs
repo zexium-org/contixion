@@ -4,12 +4,12 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{
     ButtonGroupOptions, ButtonGroupOrientation, ButtonGroupPart, ButtonGroupSize,
 };
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::button::{Button, ButtonAction, ButtonState};
 use crate::common::{Size, resolve_length_or};

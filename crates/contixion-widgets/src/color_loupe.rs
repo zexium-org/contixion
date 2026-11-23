@@ -6,7 +6,7 @@
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_tokens::{Scale, Theme};
+use crate::tokens::{Scale, Theme};
 
 use crate::common::token_length;
 use crate::view::{self, View};

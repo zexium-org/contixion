@@ -9,7 +9,7 @@ use std::fs;
 use std::path::Path;
 
 use contixion_layout::{Layout, LayoutRect, NodeId, Paint, compute};
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{Built, IconRun, TextRun};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;

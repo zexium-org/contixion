@@ -8,10 +8,10 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{ActionBarOptions, ActionBarPart};
-use contixion_tokens::{Scale, Theme, token_by_name};
 
 use crate::close_button::{
     CloseButton, CloseButtonAction, CloseButtonState, CloseButtonStaticColor,

@@ -2,6 +2,7 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{
@@ -9,7 +10,6 @@ use contixion_design_data::components::{
     ActionButtonState as SddActionButtonState,
 };
 use contixion_icons::IconName;
-use contixion_tokens::{Scale, Theme, TokenName, token_by_name};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::{self, View};

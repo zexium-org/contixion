@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use contixion_tokens::{Scale, Theme, TokenValue};
+use contixion_widgets::tokens::{Scale, Theme, TokenValue};
 use serde::Deserialize;
 
 /// 1 コンポーネントの仕様表全体。

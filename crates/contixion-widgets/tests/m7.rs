@@ -1,7 +1,7 @@
 //! M7: `Meter` の進捗・変種・描画、`LevelMeter` のピークホールドと減衰。時刻は Action で与える。
 
 use contixion_core::Reducer;
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     LevelMeter, LevelMeterAction, LevelMeterState, Meter, MeterAction, MeterState, MeterVariant,
     ProgressBarState,

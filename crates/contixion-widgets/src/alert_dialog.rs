@@ -6,12 +6,12 @@
 
 use std::ops::{Deref, DerefMut};
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::AlertDialogVariant;
 use contixion_design_data::components::{AlertDialogOptions, AlertDialogPart};
 use contixion_icons::IconName;
-use contixion_tokens::{Scale, Theme};
 
 use crate::button::{ButtonState, ButtonTreatment, ButtonVariant};
 use crate::common::token_length;

@@ -3,7 +3,7 @@
 
 use accesskit::Role;
 use contixion_core::Reducer;
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     AlertBanner, AlertBannerAction, AlertBannerState, AlertBannerVariant, AlertDialog,
     AlertDialogAction, AlertDialogState, ComboboxState, ContextualHelp, ContextualHelpAction,

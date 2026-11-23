@@ -22,7 +22,7 @@ type Laid = (contixion_layout::Tree, Vec<contixion_layout::LayoutRect>);
 
 use contixion_core::Reducer;
 use contixion_input::TextInputAction;
-use contixion_tokens::{Scale, Theme};
+use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     Accordion, AccordionAction, AccordionItem, AccordionState, ActionButton, ActionButtonAction,
     ActionButtonState, Avatar, AvatarAction, AvatarSize, AvatarState, BadgeState, BadgeVariant,
@@ -423,7 +423,7 @@ fn tooltip_and_menu_reducers() {
     let mut tt_state = TooltipState::new("Tooltip hint");
     assert_eq!(tt_state.role(), accesskit::Role::Tooltip);
     assert_close!(tt_state.max_width(Scale::Desktop), 160.0);
-    assert_close!(tt_state.tip_height(Scale::Desktop), 5.0);
+    assert_close!(tt_state.tip_height(Scale::Desktop), 4.0);
 
     tt.reduce(&mut tt_state, TooltipAction::Open);
     assert!(tt_state.open);

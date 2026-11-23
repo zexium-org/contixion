@@ -8,10 +8,10 @@
 //! `ArrowRight` は、`Submenu` の項目なら開き、そうでなければ右隣のメニューへ移る。
 //! 他のキーは開いている `Menu` へ渡す。項目が実行されると閉じる。ニーモニックは対象外。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_input::Key;
-use contixion_tokens::{Scale, Theme};
 
 use crate::common::Size;
 use crate::menu::{Menu, MenuAction, MenuPart, MenuSite, MenuState};

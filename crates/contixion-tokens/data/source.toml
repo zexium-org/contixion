@@ -1,4 +1,0 @@
-package = "@adobe/spectrum-tokens"
-version = "15.6.0"
-integrity = "sha512-eMciiuA/2yt0dKLko2LI1QLktb9RohlckXR4brCTIxX/l5T2jfxP5DjuFEAqJUTxRnEVVrbkMtVWnyZdl7J5Ow=="
-file = "dist/json/variables.json"

@@ -1,0 +1,449 @@
+{
+  "component": "action-button",
+  "width": 127.40666666666667,
+  "height": 76.0,
+  "press": {
+    "part": null,
+    "scale": 0.948890726891926,
+    "cx": 63.70333333333333,
+    "cy": 38.0
+  },
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 111.40666666666667,
+      "h": 60.0,
+      "fill": "rgb(50, 50, 50)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 10.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "height",
+          "token": "base-height-extra-large",
+          "value": "60px",
+          "chain": [],
+          "relationship": {
+            "uuid": "2e58b24e-e2ee-5c10-ba74-6387ae0f751a",
+            "context": "Height",
+            "property": "component-height-300"
+          }
+        },
+        {
+          "prop": "paddingInlineStart",
+          "token": "base-padding-horizontal-extra-large",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "7e53086d-d262-596c-ba1e-594dc2dd3c78",
+            "context": "Spacing (start/end edges)",
+            "property": "component-edge-to-visual-300"
+          }
+        },
+        {
+          "prop": "paddingInlineEnd",
+          "token": "base-padding-horizontal-extra-large",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "7e53086d-d262-596c-ba1e-594dc2dd3c78",
+            "context": "Spacing (start/end edges)",
+            "property": "component-edge-to-visual-300"
+          }
+        },
+        {
+          "prop": "gap",
+          "token": "base-gap-extra-large",
+          "value": "6px",
+          "chain": [],
+          "relationship": {
+            "uuid": "83b6deec-8bb9-5a4f-99f6-1926579686d4",
+            "context": "Spacing (icon to label)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-medium-size-extra-large",
+          "value": "10px",
+          "chain": [
+            "corner-radius-700"
+          ],
+          "relationship": {
+            "uuid": "f5fa29ca-be5f-5e32-a19b-0cba3da46b47",
+            "context": "Rounding",
+            "property": "corner-radius"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "color-gray-200-dark",
+          "value": "rgb(50, 50, 50)",
+          "chain": [],
+          "relationship": {
+            "uuid": "9ed46663-c114-5335-bbce-4088b9a584e1",
+            "context": "Background",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "pressDifference",
+          "token": "component-size-difference",
+          "value": "-2px",
+          "chain": [],
+          "relationship": {
+            "uuid": "77fd0ef7-c7ab-5c1b-9f53-36b8acc41f34",
+            "context": "Component size (down)",
+            "property": "component-size-difference"
+          }
+        },
+        {
+          "prop": "pressWidthRatio",
+          "token": "component-size-width-ratio",
+          "value": "0.3333",
+          "chain": [],
+          "relationship": {
+            "uuid": "b6b8764d-eb2e-5fc5-b6ff-aef963bdde1b",
+            "context": "Component size (down)",
+            "property": "component-size-width-ratio"
+          }
+        },
+        {
+          "prop": "pressMinPerspective",
+          "token": "component-size-minimum-perspective",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "f762b762-4a33-57c0-a3ff-5e99da5b2b6e",
+            "context": "Component size (down)",
+            "property": "component-size-minimum-perspective"
+          }
+        },
+        {
+          "prop": "pressMaxPerspective",
+          "token": "component-size-maximum-perspective",
+          "value": "96px",
+          "chain": [],
+          "relationship": {
+            "uuid": "1724c9ae-fe34-5287-9057-db1a5b74f5b9",
+            "context": "Component size (down)",
+            "property": "component-size-maximum-perspective"
+          }
+        }
+      ]
+    },
+    {
+      "part": "icon",
+      "kind": "icon",
+      "x": 20.0,
+      "y": 23.0,
+      "w": 30.0,
+      "h": 30.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(242, 242, 242)",
+      "icon": {
+        "set": "workflow",
+        "name": "add",
+        "drawing": {
+          "viewBox": "0 0 20 20",
+          "paths": [
+            {
+              "d": "m16.25,9.25h-5.5V3.75c0-.41406-.33594-.75-.75-.75s-.75.33594-.75.75v5.5H3.75c-.41406,0-.75.33594-.75.75s.33594.75.75.75h5.5v5.5c0,.41406.33594.75.75.75s.75-.33594.75-.75v-5.5h5.5c.41406,0,.75-.33594.75-.75s-.33594-.75-.75-.75Z"
+            }
+          ]
+        }
+      },
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-down",
+          "value": "rgb(242, 242, 242)",
+          "chain": [
+            "color-gray-900-dark"
+          ],
+          "relationship": {
+            "uuid": "4d51ae68-349f-506f-9866-add1d033b5a1",
+            "context": "Icon",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "workflow-icon-extra-large",
+          "value": "30px",
+          "chain": [],
+          "relationship": {
+            "uuid": "0879c400-f8b5-5257-b060-fa540372cb72",
+            "context": "Icon",
+            "property": "workflow-icon-size-300"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "workflow-icon-extra-large",
+          "value": "30px",
+          "chain": [],
+          "relationship": {
+            "uuid": "0879c400-f8b5-5257-b060-fa540372cb72",
+            "context": "Icon",
+            "property": "workflow-icon-size-300"
+          }
+        }
+      ]
+    },
+    {
+      "part": "label",
+      "kind": "text",
+      "x": 56.0,
+      "y": 25.0,
+      "w": 51.40666666666667,
+      "h": 26.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 22.0,
+      "font_weight": "medium",
+      "color": "rgb(242, 242, 242)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-down",
+          "value": "rgb(242, 242, 242)",
+          "chain": [
+            "color-gray-900-dark"
+          ],
+          "relationship": {
+            "uuid": "8487e4e7-3817-5e9a-bea6-3a9331d5fee6",
+            "context": "Label",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-300",
+          "value": "22px",
+          "chain": [],
+          "relationship": {
+            "uuid": "f4aa51ea-856a-52fc-ab6d-cd8e52baac9e",
+            "context": "Label",
+            "property": "font-size-300"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "medium-font-weight",
+          "value": "medium",
+          "chain": [],
+          "relationship": {
+            "uuid": "26795ff5-1c5f-55f0-90e4-52a52be144d5",
+            "context": "Label",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-font-size-300",
+          "value": "26px",
+          "chain": [],
+          "relationship": {
+            "uuid": "391b7338-a360-5409-ac1b-f968e88ad21a",
+            "context": "Label",
+            "property": "line-height-font-size-300"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "gap": 6.0,
+    "padding": [
+      0.0,
+      12.0,
+      0.0,
+      12.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "height",
+      "part": "container",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 111.40666666666667,
+      "h": 60.0,
+      "token": {
+        "prop": "height",
+        "token": "base-height-extra-large",
+        "value": "60px",
+        "chain": [],
+        "relationship": {
+          "uuid": "2e58b24e-e2ee-5c10-ba74-6387ae0f751a",
+          "context": "Height",
+          "property": "component-height-300"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingInlineStart",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 12.0,
+      "h": 60.0,
+      "token": {
+        "prop": "paddingInlineStart",
+        "token": "base-padding-horizontal-extra-large",
+        "value": "12px",
+        "chain": [],
+        "relationship": {
+          "uuid": "7e53086d-d262-596c-ba1e-594dc2dd3c78",
+          "context": "Spacing (start/end edges)",
+          "property": "component-edge-to-visual-300"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingInlineEnd",
+      "x": 107.40666666666667,
+      "y": 8.0,
+      "w": 12.0,
+      "h": 60.0,
+      "token": {
+        "prop": "paddingInlineEnd",
+        "token": "base-padding-horizontal-extra-large",
+        "value": "12px",
+        "chain": [],
+        "relationship": {
+          "uuid": "7e53086d-d262-596c-ba1e-594dc2dd3c78",
+          "context": "Spacing (start/end edges)",
+          "property": "component-edge-to-visual-300"
+        }
+      }
+    },
+    {
+      "kind": "radius",
+      "part": "container",
+      "prop": "cornerRadius",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 10.0,
+      "h": 10.0,
+      "token": {
+        "prop": "cornerRadius",
+        "token": "corner-radius-medium-size-extra-large",
+        "value": "10px",
+        "chain": [
+          "corner-radius-700"
+        ],
+        "relationship": {
+          "uuid": "f5fa29ca-be5f-5e32-a19b-0cba3da46b47",
+          "context": "Rounding",
+          "property": "corner-radius"
+        }
+      }
+    },
+    {
+      "kind": "gap",
+      "part": "label",
+      "prop": "gap",
+      "x": 50.0,
+      "y": 25.0,
+      "w": 6.0,
+      "h": 26.0,
+      "token": {
+        "prop": "gap",
+        "token": "base-gap-extra-large",
+        "value": "6px",
+        "chain": [],
+        "relationship": {
+          "uuid": "83b6deec-8bb9-5a4f-99f6-1926579686d4",
+          "context": "Spacing (icon to label)",
+          "property": "space-between"
+        }
+      }
+    },
+    {
+      "kind": "width",
+      "part": "icon",
+      "prop": "width",
+      "x": 20.0,
+      "y": 23.0,
+      "w": 30.0,
+      "h": 30.0,
+      "token": {
+        "prop": "width",
+        "token": "workflow-icon-extra-large",
+        "value": "30px",
+        "chain": [],
+        "relationship": {
+          "uuid": "0879c400-f8b5-5257-b060-fa540372cb72",
+          "context": "Icon",
+          "property": "workflow-icon-size-300"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "icon",
+      "prop": "height",
+      "x": 20.0,
+      "y": 23.0,
+      "w": 30.0,
+      "h": 30.0,
+      "token": {
+        "prop": "height",
+        "token": "workflow-icon-extra-large",
+        "value": "30px",
+        "chain": [],
+        "relationship": {
+          "uuid": "0879c400-f8b5-5257-b060-fa540372cb72",
+          "context": "Icon",
+          "property": "workflow-icon-size-300"
+        }
+      }
+    },
+    {
+      "kind": "press",
+      "part": "container",
+      "prop": "pressWidthRatio",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 111.40666666666667,
+      "h": 60.0,
+      "token": {
+        "prop": "pressWidthRatio",
+        "token": "component-size-width-ratio",
+        "value": "0.3333",
+        "chain": [],
+        "relationship": {
+          "uuid": "b6b8764d-eb2e-5fc5-b6ff-aef963bdde1b",
+          "context": "Component size (down)",
+          "property": "component-size-width-ratio"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

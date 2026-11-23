@@ -10,8 +10,8 @@ pub use contixion_layout as layout;
 pub use contixion_macros::{Lens, Prism};
 pub use contixion_runtime as runtime;
 pub use contixion_text as text;
-pub use contixion_tokens as tokens;
 pub use contixion_widgets as widgets;
+pub use contixion_widgets::tokens;
 
 #[cfg(feature = "gpu")]
 pub use contixion_gpu as gpu;

@@ -1,0 +1,253 @@
+{
+  "component": "badge",
+  "width": 72.71333333333334,
+  "height": 48.0,
+  "press": null,
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 56.71333333333334,
+      "h": 32.0,
+      "fill": "rgb(80, 80, 80)",
+      "stroke": "transparent",
+      "stroke_width": 0.0,
+      "radius": 8.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "height",
+          "token": "base-height-medium",
+          "value": "32px",
+          "chain": [],
+          "relationship": {
+            "uuid": "6506e05d-9f64-5a30-a686-08cb75c83967",
+            "context": "Minimum height",
+            "property": "component-height-100"
+          }
+        },
+        {
+          "prop": "paddingInlineStart",
+          "token": "base-padding-horizontal-medium",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "3611eb58-f1bb-5e2d-a0b5-f0c9bf097879",
+            "context": "Spacing (start/end edges)",
+            "property": "component-edge-to-text-100"
+          }
+        },
+        {
+          "prop": "paddingInlineEnd",
+          "token": "base-padding-horizontal-medium",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "3611eb58-f1bb-5e2d-a0b5-f0c9bf097879",
+            "context": "Spacing (start/end edges)",
+            "property": "component-edge-to-text-100"
+          }
+        },
+        {
+          "prop": "gap",
+          "token": "base-gap-medium",
+          "value": "6px",
+          "chain": [],
+          "relationship": {
+            "uuid": "968bb729-399e-5abf-964f-6c24a844f5ff",
+            "context": "Spacing (icon to label)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-medium-size-medium",
+          "value": "8px",
+          "chain": [
+            "corner-radius-500"
+          ],
+          "relationship": {
+            "uuid": "b6b6aa8b-0a71-5256-ab9c-f7d1cb16ec73",
+            "context": "Rounding",
+            "property": "corner-radius"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "neutral-subdued-background-color-default",
+          "value": "rgb(80, 80, 80)",
+          "chain": [
+            "color-gray-700-light"
+          ],
+          "relationship": {
+            "uuid": "8b67bbcb-a3a0-5d77-843b-04f59f33505a",
+            "context": "Background (semantic)",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "label",
+      "kind": "text",
+      "x": 20.0,
+      "y": 15.0,
+      "w": 32.71333333333334,
+      "h": 18.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 14.0,
+      "font_weight": "medium",
+      "color": "rgb(255, 255, 255)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "color-transparent-static-white-1000",
+          "value": "rgb(255, 255, 255)",
+          "chain": [],
+          "relationship": {
+            "uuid": "e7824b7d-297e-5aca-b9f5-0445b6e49dca",
+            "context": "Text and icon (semantic)",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-100",
+          "value": "14px",
+          "chain": [],
+          "relationship": {
+            "uuid": "764812ce-0360-5cf8-93d7-31eb14bf8067",
+            "context": "Label",
+            "property": "font-size-100"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "medium-font-weight",
+          "value": "medium",
+          "chain": [],
+          "relationship": {
+            "uuid": "47eed422-708c-531b-81aa-975b802b6508",
+            "context": "Label",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-font-size-100",
+          "value": "18px",
+          "chain": [],
+          "relationship": {
+            "uuid": "83cdfe77-76e9-5f37-88e2-549dc0a1497b",
+            "context": "Label",
+            "property": "line-height-font-size-100"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "padding": [
+      7.0,
+      12.0,
+      7.0,
+      12.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "height",
+      "part": "container",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 56.71333333333334,
+      "h": 32.0,
+      "token": {
+        "prop": "height",
+        "token": "base-height-medium",
+        "value": "32px",
+        "chain": [],
+        "relationship": {
+          "uuid": "6506e05d-9f64-5a30-a686-08cb75c83967",
+          "context": "Minimum height",
+          "property": "component-height-100"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingInlineStart",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 12.0,
+      "h": 32.0,
+      "token": {
+        "prop": "paddingInlineStart",
+        "token": "base-padding-horizontal-medium",
+        "value": "12px",
+        "chain": [],
+        "relationship": {
+          "uuid": "3611eb58-f1bb-5e2d-a0b5-f0c9bf097879",
+          "context": "Spacing (start/end edges)",
+          "property": "component-edge-to-text-100"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingInlineEnd",
+      "x": 52.71333333333334,
+      "y": 8.0,
+      "w": 12.0,
+      "h": 32.0,
+      "token": {
+        "prop": "paddingInlineEnd",
+        "token": "base-padding-horizontal-medium",
+        "value": "12px",
+        "chain": [],
+        "relationship": {
+          "uuid": "3611eb58-f1bb-5e2d-a0b5-f0c9bf097879",
+          "context": "Spacing (start/end edges)",
+          "property": "component-edge-to-text-100"
+        }
+      }
+    },
+    {
+      "kind": "radius",
+      "part": "container",
+      "prop": "cornerRadius",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 8.0,
+      "h": 8.0,
+      "token": {
+        "prop": "cornerRadius",
+        "token": "corner-radius-medium-size-medium",
+        "value": "8px",
+        "chain": [
+          "corner-radius-500"
+        ],
+        "relationship": {
+          "uuid": "b6b6aa8b-0a71-5256-ab9c-f7d1cb16ec73",
+          "context": "Rounding",
+          "property": "corner-radius"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

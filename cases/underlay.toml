@@ -1,10 +1,5 @@
 [meta]
 component = "Underlay"
-source_url = "https://github.com/adobe/spectrum-web-components/tree/gen1-1.12.6/1st-gen/packages/underlay"
-source_css = ""
-swc_version = "1.12.6"
-tokens_version = "15.6.0"
-tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
 
 [[behaviors]]
 name = "default_closed"

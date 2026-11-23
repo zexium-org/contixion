@@ -1,0 +1,2148 @@
+{
+  "states": [
+    {
+      "id": "action-button-xs-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-light-desktop.svg",
+      "scene": "action-button-xs-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-light-mobile.svg",
+      "scene": "action-button-xs-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-dark-desktop.svg",
+      "scene": "action-button-xs-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-dark-mobile.svg",
+      "scene": "action-button-xs-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-down-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-down-light-desktop.svg",
+      "scene": "action-button-xs-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-down-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-down-light-mobile.svg",
+      "scene": "action-button-xs-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-down-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-down-dark-desktop.svg",
+      "scene": "action-button-xs-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-down-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-down-dark-mobile.svg",
+      "scene": "action-button-xs-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-hover-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-hover-light-desktop.svg",
+      "scene": "action-button-xs-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-hover-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-hover-light-mobile.svg",
+      "scene": "action-button-xs-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-hover-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-hover-dark-desktop.svg",
+      "scene": "action-button-xs-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-hover-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-hover-dark-mobile.svg",
+      "scene": "action-button-xs-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-keyboard-focus-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-keyboard-focus-light-desktop.svg",
+      "scene": "action-button-xs-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-keyboard-focus-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-keyboard-focus-light-mobile.svg",
+      "scene": "action-button-xs-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-keyboard-focus-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-keyboard-focus-dark-desktop.svg",
+      "scene": "action-button-xs-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xs-keyboard-focus-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xs-keyboard-focus-dark-mobile.svg",
+      "scene": "action-button-xs-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-light-desktop.svg",
+      "scene": "action-button-s-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-light-mobile.svg",
+      "scene": "action-button-s-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-dark-desktop.svg",
+      "scene": "action-button-s-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-dark-mobile.svg",
+      "scene": "action-button-s-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-down-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-down-light-desktop.svg",
+      "scene": "action-button-s-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-down-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-down-light-mobile.svg",
+      "scene": "action-button-s-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-down-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-down-dark-desktop.svg",
+      "scene": "action-button-s-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-down-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-down-dark-mobile.svg",
+      "scene": "action-button-s-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-hover-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-hover-light-desktop.svg",
+      "scene": "action-button-s-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-hover-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-hover-light-mobile.svg",
+      "scene": "action-button-s-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-hover-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-hover-dark-desktop.svg",
+      "scene": "action-button-s-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-hover-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-hover-dark-mobile.svg",
+      "scene": "action-button-s-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-keyboard-focus-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-keyboard-focus-light-desktop.svg",
+      "scene": "action-button-s-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-keyboard-focus-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-keyboard-focus-light-mobile.svg",
+      "scene": "action-button-s-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-keyboard-focus-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-keyboard-focus-dark-desktop.svg",
+      "scene": "action-button-s-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-s-keyboard-focus-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-s-keyboard-focus-dark-mobile.svg",
+      "scene": "action-button-s-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-light-desktop.svg",
+      "scene": "action-button-m-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-light-mobile.svg",
+      "scene": "action-button-m-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-dark-desktop.svg",
+      "scene": "action-button-m-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-dark-mobile.svg",
+      "scene": "action-button-m-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-down-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-down-light-desktop.svg",
+      "scene": "action-button-m-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-down-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-down-light-mobile.svg",
+      "scene": "action-button-m-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-down-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-down-dark-desktop.svg",
+      "scene": "action-button-m-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-down-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-down-dark-mobile.svg",
+      "scene": "action-button-m-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-hover-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-hover-light-desktop.svg",
+      "scene": "action-button-m-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-hover-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-hover-light-mobile.svg",
+      "scene": "action-button-m-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-hover-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-hover-dark-desktop.svg",
+      "scene": "action-button-m-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-hover-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-hover-dark-mobile.svg",
+      "scene": "action-button-m-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-keyboard-focus-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-keyboard-focus-light-desktop.svg",
+      "scene": "action-button-m-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-keyboard-focus-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-keyboard-focus-light-mobile.svg",
+      "scene": "action-button-m-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-keyboard-focus-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-keyboard-focus-dark-desktop.svg",
+      "scene": "action-button-m-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-m-keyboard-focus-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-m-keyboard-focus-dark-mobile.svg",
+      "scene": "action-button-m-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-light-desktop.svg",
+      "scene": "action-button-l-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-light-mobile.svg",
+      "scene": "action-button-l-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-dark-desktop.svg",
+      "scene": "action-button-l-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-dark-mobile.svg",
+      "scene": "action-button-l-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-down-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-down-light-desktop.svg",
+      "scene": "action-button-l-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-down-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-down-light-mobile.svg",
+      "scene": "action-button-l-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-down-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-down-dark-desktop.svg",
+      "scene": "action-button-l-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-down-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-down-dark-mobile.svg",
+      "scene": "action-button-l-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-hover-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-hover-light-desktop.svg",
+      "scene": "action-button-l-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-hover-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-hover-light-mobile.svg",
+      "scene": "action-button-l-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-hover-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-hover-dark-desktop.svg",
+      "scene": "action-button-l-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-hover-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-hover-dark-mobile.svg",
+      "scene": "action-button-l-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-keyboard-focus-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-keyboard-focus-light-desktop.svg",
+      "scene": "action-button-l-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-keyboard-focus-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-keyboard-focus-light-mobile.svg",
+      "scene": "action-button-l-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-keyboard-focus-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-keyboard-focus-dark-desktop.svg",
+      "scene": "action-button-l-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-l-keyboard-focus-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-l-keyboard-focus-dark-mobile.svg",
+      "scene": "action-button-l-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-light-desktop.svg",
+      "scene": "action-button-xl-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-light-mobile.svg",
+      "scene": "action-button-xl-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-dark-desktop.svg",
+      "scene": "action-button-xl-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-dark-mobile.svg",
+      "scene": "action-button-xl-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-down-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-down-light-desktop.svg",
+      "scene": "action-button-xl-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-down-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-down-light-mobile.svg",
+      "scene": "action-button-xl-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-down-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-down-dark-desktop.svg",
+      "scene": "action-button-xl-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-down-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-down-dark-mobile.svg",
+      "scene": "action-button-xl-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-hover-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-hover-light-desktop.svg",
+      "scene": "action-button-xl-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-hover-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-hover-light-mobile.svg",
+      "scene": "action-button-xl-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-hover-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-hover-dark-desktop.svg",
+      "scene": "action-button-xl-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-hover-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-hover-dark-mobile.svg",
+      "scene": "action-button-xl-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-keyboard-focus-light-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-keyboard-focus-light-desktop.svg",
+      "scene": "action-button-xl-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-keyboard-focus-light-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-keyboard-focus-light-mobile.svg",
+      "scene": "action-button-xl-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-keyboard-focus-dark-desktop",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-keyboard-focus-dark-desktop.svg",
+      "scene": "action-button-xl-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-button-xl-keyboard-focus-dark-mobile",
+      "component": "action-button",
+      "platform": null,
+      "svg": "action-button-xl-keyboard-focus-dark-mobile.svg",
+      "scene": "action-button-xl-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-s-light-desktop",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-s-light-desktop.svg",
+      "scene": "badge-s-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-s-light-mobile",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-s-light-mobile.svg",
+      "scene": "badge-s-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-s-dark-desktop",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-s-dark-desktop.svg",
+      "scene": "badge-s-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-s-dark-mobile",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-s-dark-mobile.svg",
+      "scene": "badge-s-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-m-light-desktop",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-m-light-desktop.svg",
+      "scene": "badge-m-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-m-light-mobile",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-m-light-mobile.svg",
+      "scene": "badge-m-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-m-dark-desktop",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-m-dark-desktop.svg",
+      "scene": "badge-m-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-m-dark-mobile",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-m-dark-mobile.svg",
+      "scene": "badge-m-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-l-light-desktop",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-l-light-desktop.svg",
+      "scene": "badge-l-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-l-light-mobile",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-l-light-mobile.svg",
+      "scene": "badge-l-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-l-dark-desktop",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-l-dark-desktop.svg",
+      "scene": "badge-l-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-l-dark-mobile",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-l-dark-mobile.svg",
+      "scene": "badge-l-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-xl-light-desktop",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-xl-light-desktop.svg",
+      "scene": "badge-xl-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-xl-light-mobile",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-xl-light-mobile.svg",
+      "scene": "badge-xl-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-xl-dark-desktop",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-xl-dark-desktop.svg",
+      "scene": "badge-xl-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "badge-xl-dark-mobile",
+      "component": "badge",
+      "platform": null,
+      "svg": "badge-xl-dark-mobile.svg",
+      "scene": "badge-xl-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-light-desktop.svg",
+      "scene": "button-s-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-light-mobile.svg",
+      "scene": "button-s-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-dark-desktop.svg",
+      "scene": "button-s-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-dark-mobile.svg",
+      "scene": "button-s-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-down-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-down-light-desktop.svg",
+      "scene": "button-s-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-down-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-down-light-mobile.svg",
+      "scene": "button-s-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-down-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-down-dark-desktop.svg",
+      "scene": "button-s-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-down-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-down-dark-mobile.svg",
+      "scene": "button-s-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-hover-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-hover-light-desktop.svg",
+      "scene": "button-s-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-hover-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-hover-light-mobile.svg",
+      "scene": "button-s-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-hover-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-hover-dark-desktop.svg",
+      "scene": "button-s-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-hover-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-hover-dark-mobile.svg",
+      "scene": "button-s-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-keyboard-focus-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-keyboard-focus-light-desktop.svg",
+      "scene": "button-s-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-keyboard-focus-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-keyboard-focus-light-mobile.svg",
+      "scene": "button-s-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-keyboard-focus-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-keyboard-focus-dark-desktop.svg",
+      "scene": "button-s-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-s-keyboard-focus-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-s-keyboard-focus-dark-mobile.svg",
+      "scene": "button-s-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-light-desktop.svg",
+      "scene": "button-m-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-light-mobile.svg",
+      "scene": "button-m-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-dark-desktop.svg",
+      "scene": "button-m-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-dark-mobile.svg",
+      "scene": "button-m-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-down-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-down-light-desktop.svg",
+      "scene": "button-m-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-down-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-down-light-mobile.svg",
+      "scene": "button-m-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-down-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-down-dark-desktop.svg",
+      "scene": "button-m-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-down-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-down-dark-mobile.svg",
+      "scene": "button-m-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-hover-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-hover-light-desktop.svg",
+      "scene": "button-m-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-hover-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-hover-light-mobile.svg",
+      "scene": "button-m-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-hover-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-hover-dark-desktop.svg",
+      "scene": "button-m-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-hover-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-hover-dark-mobile.svg",
+      "scene": "button-m-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-keyboard-focus-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-keyboard-focus-light-desktop.svg",
+      "scene": "button-m-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-keyboard-focus-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-keyboard-focus-light-mobile.svg",
+      "scene": "button-m-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-keyboard-focus-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-keyboard-focus-dark-desktop.svg",
+      "scene": "button-m-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-m-keyboard-focus-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-m-keyboard-focus-dark-mobile.svg",
+      "scene": "button-m-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-light-desktop.svg",
+      "scene": "button-l-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-light-mobile.svg",
+      "scene": "button-l-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-dark-desktop.svg",
+      "scene": "button-l-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-dark-mobile.svg",
+      "scene": "button-l-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-down-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-down-light-desktop.svg",
+      "scene": "button-l-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-down-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-down-light-mobile.svg",
+      "scene": "button-l-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-down-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-down-dark-desktop.svg",
+      "scene": "button-l-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-down-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-down-dark-mobile.svg",
+      "scene": "button-l-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-hover-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-hover-light-desktop.svg",
+      "scene": "button-l-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-hover-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-hover-light-mobile.svg",
+      "scene": "button-l-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-hover-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-hover-dark-desktop.svg",
+      "scene": "button-l-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-hover-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-hover-dark-mobile.svg",
+      "scene": "button-l-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-keyboard-focus-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-keyboard-focus-light-desktop.svg",
+      "scene": "button-l-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-keyboard-focus-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-keyboard-focus-light-mobile.svg",
+      "scene": "button-l-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-keyboard-focus-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-keyboard-focus-dark-desktop.svg",
+      "scene": "button-l-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-l-keyboard-focus-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-l-keyboard-focus-dark-mobile.svg",
+      "scene": "button-l-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-light-desktop.svg",
+      "scene": "button-xl-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-light-mobile.svg",
+      "scene": "button-xl-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-dark-desktop.svg",
+      "scene": "button-xl-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-dark-mobile.svg",
+      "scene": "button-xl-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-down-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-down-light-desktop.svg",
+      "scene": "button-xl-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-down-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-down-light-mobile.svg",
+      "scene": "button-xl-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-down-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-down-dark-desktop.svg",
+      "scene": "button-xl-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-down-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-down-dark-mobile.svg",
+      "scene": "button-xl-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-hover-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-hover-light-desktop.svg",
+      "scene": "button-xl-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-hover-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-hover-light-mobile.svg",
+      "scene": "button-xl-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-hover-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-hover-dark-desktop.svg",
+      "scene": "button-xl-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-hover-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-hover-dark-mobile.svg",
+      "scene": "button-xl-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-keyboard-focus-light-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-keyboard-focus-light-desktop.svg",
+      "scene": "button-xl-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-keyboard-focus-light-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-keyboard-focus-light-mobile.svg",
+      "scene": "button-xl-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-keyboard-focus-dark-desktop",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-keyboard-focus-dark-desktop.svg",
+      "scene": "button-xl-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "button-xl-keyboard-focus-dark-mobile",
+      "component": "button",
+      "platform": null,
+      "svg": "button-xl-keyboard-focus-dark-mobile.svg",
+      "scene": "button-xl-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-light-desktop.svg",
+      "scene": "close-button-s-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-light-mobile.svg",
+      "scene": "close-button-s-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-dark-desktop.svg",
+      "scene": "close-button-s-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-dark-mobile.svg",
+      "scene": "close-button-s-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-down-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-down-light-desktop.svg",
+      "scene": "close-button-s-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-down-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-down-light-mobile.svg",
+      "scene": "close-button-s-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-down-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-down-dark-desktop.svg",
+      "scene": "close-button-s-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-down-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-down-dark-mobile.svg",
+      "scene": "close-button-s-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-hover-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-hover-light-desktop.svg",
+      "scene": "close-button-s-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-hover-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-hover-light-mobile.svg",
+      "scene": "close-button-s-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-hover-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-hover-dark-desktop.svg",
+      "scene": "close-button-s-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-hover-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-hover-dark-mobile.svg",
+      "scene": "close-button-s-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-keyboard-focus-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-keyboard-focus-light-desktop.svg",
+      "scene": "close-button-s-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-keyboard-focus-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-keyboard-focus-light-mobile.svg",
+      "scene": "close-button-s-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-keyboard-focus-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-keyboard-focus-dark-desktop.svg",
+      "scene": "close-button-s-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-s-keyboard-focus-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-s-keyboard-focus-dark-mobile.svg",
+      "scene": "close-button-s-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-light-desktop.svg",
+      "scene": "close-button-m-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-light-mobile.svg",
+      "scene": "close-button-m-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-dark-desktop.svg",
+      "scene": "close-button-m-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-dark-mobile.svg",
+      "scene": "close-button-m-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-down-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-down-light-desktop.svg",
+      "scene": "close-button-m-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-down-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-down-light-mobile.svg",
+      "scene": "close-button-m-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-down-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-down-dark-desktop.svg",
+      "scene": "close-button-m-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-down-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-down-dark-mobile.svg",
+      "scene": "close-button-m-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-hover-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-hover-light-desktop.svg",
+      "scene": "close-button-m-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-hover-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-hover-light-mobile.svg",
+      "scene": "close-button-m-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-hover-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-hover-dark-desktop.svg",
+      "scene": "close-button-m-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-hover-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-hover-dark-mobile.svg",
+      "scene": "close-button-m-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-keyboard-focus-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-keyboard-focus-light-desktop.svg",
+      "scene": "close-button-m-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-keyboard-focus-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-keyboard-focus-light-mobile.svg",
+      "scene": "close-button-m-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-keyboard-focus-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-keyboard-focus-dark-desktop.svg",
+      "scene": "close-button-m-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-m-keyboard-focus-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-m-keyboard-focus-dark-mobile.svg",
+      "scene": "close-button-m-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-light-desktop.svg",
+      "scene": "close-button-l-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-light-mobile.svg",
+      "scene": "close-button-l-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-dark-desktop.svg",
+      "scene": "close-button-l-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-dark-mobile.svg",
+      "scene": "close-button-l-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-down-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-down-light-desktop.svg",
+      "scene": "close-button-l-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-down-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-down-light-mobile.svg",
+      "scene": "close-button-l-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-down-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-down-dark-desktop.svg",
+      "scene": "close-button-l-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-down-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-down-dark-mobile.svg",
+      "scene": "close-button-l-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-hover-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-hover-light-desktop.svg",
+      "scene": "close-button-l-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-hover-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-hover-light-mobile.svg",
+      "scene": "close-button-l-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-hover-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-hover-dark-desktop.svg",
+      "scene": "close-button-l-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-hover-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-hover-dark-mobile.svg",
+      "scene": "close-button-l-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-keyboard-focus-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-keyboard-focus-light-desktop.svg",
+      "scene": "close-button-l-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-keyboard-focus-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-keyboard-focus-light-mobile.svg",
+      "scene": "close-button-l-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-keyboard-focus-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-keyboard-focus-dark-desktop.svg",
+      "scene": "close-button-l-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-l-keyboard-focus-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-l-keyboard-focus-dark-mobile.svg",
+      "scene": "close-button-l-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-light-desktop.svg",
+      "scene": "close-button-xl-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-light-mobile.svg",
+      "scene": "close-button-xl-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-dark-desktop.svg",
+      "scene": "close-button-xl-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-dark-mobile.svg",
+      "scene": "close-button-xl-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-down-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-down-light-desktop.svg",
+      "scene": "close-button-xl-down-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-down-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-down-light-mobile.svg",
+      "scene": "close-button-xl-down-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-down-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-down-dark-desktop.svg",
+      "scene": "close-button-xl-down-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-down-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-down-dark-mobile.svg",
+      "scene": "close-button-xl-down-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-hover-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-hover-light-desktop.svg",
+      "scene": "close-button-xl-hover-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-hover-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-hover-light-mobile.svg",
+      "scene": "close-button-xl-hover-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-hover-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-hover-dark-desktop.svg",
+      "scene": "close-button-xl-hover-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-hover-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-hover-dark-mobile.svg",
+      "scene": "close-button-xl-hover-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-keyboard-focus-light-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-keyboard-focus-light-desktop.svg",
+      "scene": "close-button-xl-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-keyboard-focus-light-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-keyboard-focus-light-mobile.svg",
+      "scene": "close-button-xl-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-keyboard-focus-dark-desktop",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-keyboard-focus-dark-desktop.svg",
+      "scene": "close-button-xl-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "close-button-xl-keyboard-focus-dark-mobile",
+      "component": "close-button",
+      "platform": null,
+      "svg": "close-button-xl-keyboard-focus-dark-mobile.svg",
+      "scene": "close-button-xl-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-s-light-desktop",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-s-light-desktop.svg",
+      "scene": "divider-s-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-s-light-mobile",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-s-light-mobile.svg",
+      "scene": "divider-s-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-s-dark-desktop",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-s-dark-desktop.svg",
+      "scene": "divider-s-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-s-dark-mobile",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-s-dark-mobile.svg",
+      "scene": "divider-s-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-m-light-desktop",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-m-light-desktop.svg",
+      "scene": "divider-m-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-m-light-mobile",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-m-light-mobile.svg",
+      "scene": "divider-m-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-m-dark-desktop",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-m-dark-desktop.svg",
+      "scene": "divider-m-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-m-dark-mobile",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-m-dark-mobile.svg",
+      "scene": "divider-m-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-l-light-desktop",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-l-light-desktop.svg",
+      "scene": "divider-l-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-l-light-mobile",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-l-light-mobile.svg",
+      "scene": "divider-l-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-l-dark-desktop",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-l-dark-desktop.svg",
+      "scene": "divider-l-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "divider-l-dark-mobile",
+      "component": "divider",
+      "platform": null,
+      "svg": "divider-l-dark-mobile.svg",
+      "scene": "divider-l-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-xs-light-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-xs-light-desktop.svg",
+      "scene": "swatch-xs-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-xs-light-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-xs-light-mobile.svg",
+      "scene": "swatch-xs-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-xs-dark-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-xs-dark-desktop.svg",
+      "scene": "swatch-xs-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-xs-dark-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-xs-dark-mobile.svg",
+      "scene": "swatch-xs-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-xs-keyboard-focus-light-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-xs-keyboard-focus-light-desktop.svg",
+      "scene": "swatch-xs-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-xs-keyboard-focus-light-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-xs-keyboard-focus-light-mobile.svg",
+      "scene": "swatch-xs-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-xs-keyboard-focus-dark-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-xs-keyboard-focus-dark-desktop.svg",
+      "scene": "swatch-xs-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-xs-keyboard-focus-dark-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-xs-keyboard-focus-dark-mobile.svg",
+      "scene": "swatch-xs-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-s-light-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-s-light-desktop.svg",
+      "scene": "swatch-s-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-s-light-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-s-light-mobile.svg",
+      "scene": "swatch-s-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-s-dark-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-s-dark-desktop.svg",
+      "scene": "swatch-s-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-s-dark-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-s-dark-mobile.svg",
+      "scene": "swatch-s-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-s-keyboard-focus-light-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-s-keyboard-focus-light-desktop.svg",
+      "scene": "swatch-s-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-s-keyboard-focus-light-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-s-keyboard-focus-light-mobile.svg",
+      "scene": "swatch-s-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-s-keyboard-focus-dark-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-s-keyboard-focus-dark-desktop.svg",
+      "scene": "swatch-s-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-s-keyboard-focus-dark-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-s-keyboard-focus-dark-mobile.svg",
+      "scene": "swatch-s-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-m-light-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-m-light-desktop.svg",
+      "scene": "swatch-m-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-m-light-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-m-light-mobile.svg",
+      "scene": "swatch-m-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-m-dark-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-m-dark-desktop.svg",
+      "scene": "swatch-m-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-m-dark-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-m-dark-mobile.svg",
+      "scene": "swatch-m-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-m-keyboard-focus-light-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-m-keyboard-focus-light-desktop.svg",
+      "scene": "swatch-m-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-m-keyboard-focus-light-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-m-keyboard-focus-light-mobile.svg",
+      "scene": "swatch-m-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-m-keyboard-focus-dark-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-m-keyboard-focus-dark-desktop.svg",
+      "scene": "swatch-m-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-m-keyboard-focus-dark-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-m-keyboard-focus-dark-mobile.svg",
+      "scene": "swatch-m-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-l-light-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-l-light-desktop.svg",
+      "scene": "swatch-l-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-l-light-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-l-light-mobile.svg",
+      "scene": "swatch-l-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-l-dark-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-l-dark-desktop.svg",
+      "scene": "swatch-l-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-l-dark-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-l-dark-mobile.svg",
+      "scene": "swatch-l-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-l-keyboard-focus-light-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-l-keyboard-focus-light-desktop.svg",
+      "scene": "swatch-l-keyboard-focus-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-l-keyboard-focus-light-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-l-keyboard-focus-light-mobile.svg",
+      "scene": "swatch-l-keyboard-focus-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-l-keyboard-focus-dark-desktop",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-l-keyboard-focus-dark-desktop.svg",
+      "scene": "swatch-l-keyboard-focus-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "swatch-l-keyboard-focus-dark-mobile",
+      "component": "swatch",
+      "platform": null,
+      "svg": "swatch-l-keyboard-focus-dark-mobile.svg",
+      "scene": "swatch-l-keyboard-focus-dark-mobile.scene.json",
+      "diagnostics": []
+    }
+  ]
+}

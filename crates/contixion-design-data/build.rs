@@ -52,6 +52,8 @@ struct Row {
     uuid: String,
     concept: Option<String>,
     legacy: Option<String>,
+    /// `legacyKey` を持たない `tokens/` の行について、構造化名から導く旧名互換のキー (`structured_key`)。
+    key: Option<String>,
     modes: [Option<String>; 3],
     value: Option<Value>,
     reference: Option<String>,
@@ -200,15 +202,65 @@ fn parse_row(item: &Value, whole_file: bool) -> BuildResult<Row> {
         .or_else(|| name.and_then(|n| n.get("legacyKey")))
         .and_then(Value::as_str)
         .map(str::to_owned);
+    let key = name
+        .filter(|_| whole_file && legacy.is_none())
+        .and_then(structured_key);
     Ok(Row {
         uuid,
         concept: str_field(item, "conceptId").map(str::to_owned),
+        key,
         modes: MODE_SETS.map(|(key, _, _)| mode(key)),
         value: item.get("value").cloned(),
         reference: str_field(item, "$ref").map(str::to_owned),
         listed: whole_file || legacy.is_some(),
         legacy,
     })
+}
+
+/// 構造化名から旧名 (`legacyKey`) と同形式のキーを導く。モード軸 (`MODE_SETS`) の項目は除く。
+///
+/// 対応する形は下記のみで、他は `None`。モード軸以外の全項目をキーに含めるため、異なるトークンは衝突しない。
+/// - `{property}` → `property`
+/// - `{property, scaleIndex}` → `property-index`
+/// - `{icon, property, scaleIndex}` → `icon-icon-property-index`
+/// - `{colorFamily, property: color, scaleIndex}` → `family-index`、`scaleIndex` なしは `family`
+/// - `{colorRole, property: color, scaleIndex}` → `role-color-index`
+/// - `{from, property: space-between, scaleIndex, to}` → `from-to-to-index`
+fn structured_key(name: &serde_json::Map<String, Value>) -> Option<String> {
+    let fields: BTreeMap<&str, &Value> = name
+        .iter()
+        .filter(|(field, _)| MODE_SETS.iter().all(|(mode, _, _)| *mode != field.as_str()))
+        .map(|(field, value)| (field.as_str(), value))
+        .collect();
+    let text = |field: &str| fields.get(field).and_then(|value| value.as_str());
+    let index = |field: &str| fields.get(field).and_then(|value| value.as_u64());
+    let property = text("property")?;
+    let names: Vec<&str> = fields.keys().copied().collect();
+    match (names.as_slice(), property) {
+        (["property"], _) => Some(property.to_owned()),
+        (["property", "scaleIndex"], _) => Some(format!("{property}-{}", index("scaleIndex")?)),
+        (["icon", "property", "scaleIndex"], _) => Some(format!(
+            "{}-icon-{property}-{}",
+            text("icon")?,
+            index("scaleIndex")?
+        )),
+        (["colorFamily", "property", "scaleIndex"], "color") => {
+            Some(format!("{}-{}", text("colorFamily")?, index("scaleIndex")?))
+        }
+        (["colorFamily", "property"], "color") => text("colorFamily").map(str::to_owned),
+        (["colorRole", "property", "scaleIndex"], "color") => Some(format!(
+            "{}-color-{}",
+            text("colorRole")?,
+            index("scaleIndex")?
+        )),
+        (["from", "property", "scaleIndex", "to"], "space-between") => Some(format!(
+            "{}-to-{}-{}",
+            text("from")?,
+            text("to")?,
+            index("scaleIndex")?
+        )),
+        _ => None,
+    }
 }
 
 fn build_index(rows: &[Row]) -> BuildResult<Index<'_>> {
@@ -254,16 +306,18 @@ fn union(parent: &mut [usize], a: usize, b: usize) {
     }
 }
 
-/// 同じ conceptId または同じ `legacyKey` を持つ出力対象の行を 1 つのトークンにまとめる。
+/// 同じ conceptId、同じ `legacyKey`、または同じ構造化名のキーを持つ出力対象の行を 1 つのトークンにまとめる。
 /// 成分は先頭の行の順に並び、各成分の行は文書順。
 fn build_components(rows: &[Row]) -> Vec<Vec<usize>> {
     let mut parent: Vec<usize> = (0..rows.len()).collect();
     let mut first_by_concept: HashMap<&str, usize> = HashMap::new();
     let mut first_by_legacy: HashMap<&str, usize> = HashMap::new();
+    let mut first_by_key: HashMap<&str, usize> = HashMap::new();
     for (position, row) in rows.iter().enumerate().filter(|(_, row)| row.listed) {
         for (first, key) in [
             (&mut first_by_concept, row.concept.as_deref()),
             (&mut first_by_legacy, row.legacy.as_deref()),
+            (&mut first_by_key, row.key.as_deref()),
         ] {
             let Some(key) = key else { continue };
             match first.get(key).copied() {
@@ -435,6 +489,7 @@ fn generate(source: &Source, rows: &[Row], index: &Index<'_>, components: &[Vec<
     }
     let mut uuids: BTreeMap<&str, usize> = BTreeMap::new();
     let mut legacy_keys: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut structured_keys: BTreeMap<&str, usize> = BTreeMap::new();
     for (position, row) in rows.iter().enumerate() {
         let Some(&slot) = component_of.get(&position) else {
             continue;
@@ -443,9 +498,13 @@ fn generate(source: &Source, rows: &[Row], index: &Index<'_>, components: &[Vec<
         if let Some(key) = row.legacy.as_deref() {
             legacy_keys.insert(key, slot);
         }
+        if let Some(key) = row.key.as_deref() {
+            structured_keys.insert(key, slot);
+        }
     }
     push_table(&mut out, "UUIDS", &uuids);
     push_table(&mut out, "LEGACY_KEYS", &legacy_keys);
+    push_table(&mut out, "STRUCTURED_KEYS", &structured_keys);
     out
 }
 
@@ -457,7 +516,7 @@ fn push_table(out: &mut String, name: &str, table: &BTreeMap<&str, usize>) {
     out.push_str("];\n\n");
 }
 
-/// 解決済みの値文字列を `TokenValue` の式へ変換する。`contixion-tokens` と同じ規則。
+/// 解決済みの値文字列を `TokenValue` の式へ変換する。
 fn value_expr(text: Option<&str>) -> String {
     let Some(text) = text.filter(|text| !text.is_empty() && *text != "null") else {
         return "None".to_owned();

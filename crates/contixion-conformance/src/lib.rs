@@ -13,6 +13,8 @@ pub mod derived;
 mod error;
 mod load;
 mod report;
+mod scene;
+mod scene_views;
 mod schema;
 mod token;
 
@@ -24,3 +26,4 @@ pub use report::{
     ComponentResult, check_dimensions, generate_conformance_md, run_cases_conformance,
     run_spec_conformance, version_mismatches,
 };
+pub use scene::{SceneReport, run_scene_comparison};

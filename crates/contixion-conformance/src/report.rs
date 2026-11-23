@@ -169,12 +169,6 @@ pub struct ManifestMeta {
     pub spec_version: Option<String>,
     #[serde(default)]
     pub dataset_ref: Option<String>,
-    #[serde(default)]
-    pub swc_version: Option<String>,
-    #[serde(default)]
-    pub swc_tag: Option<String>,
-    #[serde(default)]
-    pub tokens_version: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -226,7 +220,7 @@ pub fn version_mismatches(root_dir: &Path) -> Result<Vec<String>, ConformanceErr
     let spec_ver = source_data
         .get("spec_version")
         .and_then(toml::Value::as_str)
-        .ok_or(ConformanceError::MissingTokensVersion { path: source_path })?;
+        .ok_or(ConformanceError::MissingVersion { path: source_path })?;
     let manifest = read_manifest(root_dir)?;
     if let Some(m_spec_ver) = &manifest.meta.spec_version
         && m_spec_ver != spec_ver
@@ -250,14 +244,10 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
     if let (Some(spec_ver), Some(dataset_ref)) =
         (&manifest.meta.spec_version, &manifest.meta.dataset_ref)
     {
-        let _ = writeln!(out, "- **対象 SDD バージョン**: {spec_ver} ({dataset_ref})");
-    } else if let (Some(swc_ver), Some(swc_tag)) =
-        (&manifest.meta.swc_version, &manifest.meta.swc_tag)
-    {
-        let _ = writeln!(out, "- **対象 SWC バージョン**: {swc_ver} ({swc_tag})");
-    }
-    if let Some(tokens_ver) = &manifest.meta.tokens_version {
-        let _ = writeln!(out, "- **対象 Tokens バージョン**: {tokens_ver}\n");
+        let _ = writeln!(
+            out,
+            "- **対象 SDD バージョン**: {spec_ver} ({dataset_ref})\n"
+        );
     }
     out.push_str(
         "| コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n",

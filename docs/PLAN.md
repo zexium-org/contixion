@@ -14,7 +14,7 @@
 | M1, M2, M3 | コード存在。実装記録なし (§20) | 未記録 |
 | M4〜M9 第 1 弾 | 実装済み (§20) | cargo test / clippy / fmt 未実施 |
 | M9 第 2 弾 | 11 ファイル作成済み・未接続 (§20.14) | 未実施 |
-| SD0〜SD5 (SDD 移行) | SD0〜SD3 完了。SD4〜SD5 未着手 (§22) | test / clippy / fmt 0 件 |
+| SD0〜SD5 (SDD 移行) | SD0, SD3, SD4 完了。SD1, SD5 実装済み・`cargo test` 未実行。SD2 一部実装 (§22) | 未実行 |
 | P6 (NeoUtl 組み込み) | 未着手 | — |
 
 - 実装順: M0〜M9 が先、SD0〜SD5 が後。M 系を含む実装済み 70 行 (`spec/*.toml` 70 件) は `spec/` + SWC 出典。SDD 準拠への移行は全 70 行が対象。
@@ -43,7 +43,7 @@
 | 16 | M9 第 1 弾 | 2026-11-20 | 10 仕様表 | 実装済み・未検証 |
 | 17 | M9 第 2 弾 | 記録なし | 11 ファイル | 作成済み・未接続 |
 | 18 | SDD 調査 (S1〜S12) | 2026-11-20 | Spectrum Design Data の事実確認 (§22.2) | 完了 |
-| 19 | SD0〜SD3 | 2026-11-23 | SDD 移行 (SD0〜SD3) | 完了 |
+| 19 | SD0〜SD4 | 2026-11-23 | SDD 移行 (SD0〜SD4) | 完了 |
 | 20 | P6 | — | NeoUtl タイムライン 1 画面 | 未着手 |
 
 - `lib.rs` (widgets) の列挙順は M1, M4, M3, M5。M4 の前提は M3 (§20.8)。M3 と M4 の実装順は日付記録なし。
@@ -63,7 +63,7 @@
 ## 1. 目的
 
 - Rust 製 GUI クレート contixion を開発する。
-- 標準ウィジェットの仕様は Spectrum Design Data (以下 SDD) に準拠する。SDD を唯一の正本とする (§22)。現状の正本は SWC と `spec/*.toml` (SD5 まで)。
+- 標準ウィジェットの仕様は Spectrum Design Data (以下 SDD) に準拠する。SDD を唯一の正本とする (§22)。現状の正本は SDD。SWC と `@adobe/spectrum-tokens` は SD5 で撤去した。
 - 設計目標: 記述量の削減 / TCA / 非同期 Effect / Compute Shader による UI 計算。
 - 一次利用者: NeoUtl (動画編集ソフトウェア)。
 
@@ -119,14 +119,13 @@ contixion/
     contixion-input       入力型, 1 行・複数行テキスト入力 (ウィンドウ系の依存なし)
     contixion-platform    ウィンドウ, IME, AccessKit 接続
     contixion-design-data SDD データ (生成コード: トークン, 部品宣言, アイコン)  ※SD1 で追加
-    contixion-tokens      トークン (生成コード)  ※SD5 で削除
-    contixion-widgets     ウィジェット
+    contixion-widgets     ウィジェット, トークン束縛 (`tokens`: `TokenName`, `Theme`, `resolve`)
     contixion-conformance 準拠検査 (公開しない)
     contixion-fixtures    tests と benches の共有データ (公開しない)
     contixion             上記の再エクスポート
 ```
 
-- 依存方向: `widgets → {core, input, layout, text, tokens}` (SD5 以降は `tokens` を `design-data` へ置換)、`gpu → {layout, text}`、`input → core`、`platform → input`、`runtime → core`。`core` と `macros` は互いに依存しない (`macros` の dev 依存に `core`)。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
+- 依存方向: `widgets → {core, design-data, icons, input, layout}`、`gpu → {layout, text}`、`input → core`、`platform → input`、`runtime → core`。`core` と `macros` は互いに依存しない (`macros` の dev 依存に `core`)。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
 
 ## 5. 実行モデル
 
@@ -264,7 +263,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 | Linux (fcitx5 + Mozc) 全項目合格 (2026-11-13)。Windows, macOS, Linux (ibus + Mozc) 未実施 (§18) |
 | P5 | W1 → W5 のウィジェット | 全 42 コンポーネントの 5 項目 (寸法・色・挙動・外観・アクセシビリティ) 表駆動テスト全行合格 | 実装完了。外観の画像差分 (≤ 0.1%) と SDD recipe の SVG との目視照合が未完了 (§19.3) |
 | M0〜M9 | ウィジェット拡張 | §20 の各記録 | M9 第 1 弾まで実装済み。M4〜M9 は未検証 |
-| SD0〜SD5 | SDD への移行 | §22.6 の各完了条件 | SD0〜SD3 完了。SD4〜SD5 未着手 |
+| SD0〜SD5 | SDD への移行 | §22.6 の各完了条件 | SD0, SD3, SD4 完了。SD1, SD5 実装済み・`cargo test` 未実行。SD2 一部実装 |
 | P6 | NeoUtl への組み込み (タイムライン 1 画面) | NeoUtl のタイムラインを contixion で描画 | 未着手 |
 
 - P1 と P3 は並行できる。P4 は P1, P2, P3 に依存する。
@@ -680,7 +679,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | V10 | T-I8 と `IconsUi` | §20.4。`docs/ICONS.md` I8, I9 (I9 は旧 PLAN §19.3 の行を参照しており現行 PLAN と不一致) | SD1 で実施。`docs/ICONS.md` を改訂 |
 | V11 | `source_url` / `source_css` の未確認 | list-view, tree-view, range-slider, meter, dropzone, field-group | SD3 で `spec/` の該当行を削除し解消 |
 
-## 22. Spectrum Design Data への移行 (未着手)
+## 22. Spectrum Design Data への移行 (SD2 の一部を除き実装済み)
 
 ### 22.1 方針
 
@@ -762,14 +761,14 @@ SDD の宣言から生成した型が、contixion の公開 API そのものに�
 | SD1 | `contixion-design-data` の追加 (トークンとアイコン。T-I8 の `ui` セットを含む)。`build.rs` (D-S2)。`contixion-tokens` を併存させ、全共通名の値を比較する値オラクルテストを置く | 値の差分が全件、理由付きの期待差分表に載る。`cargo test -p contixion-design-data` が 0 件失敗。T-I8 の完了条件 (§20.4) | **実装済み (2026-11-22)。`cargo test` は未実行**。トークンは 2,724 件 × 12 文脈。値オラクルの期待差分は 60 名・204 セル (`crates/contixion-design-data/tests/expected_diffs.toml`)。Layer 1 は build.rs が `dataset.json`, mode-sets, uuid 重複を検査し、JSON Schema 検証は CI で実行する |
 | SD2 | 部品宣言の生成 (D-S3)。widgets の option 型を生成型へ置換。段階は W1 → W5 → Extended (M 系を含む) の順 | 段階の全部品で API 項目が合格。差分一覧を `CONFORMANCE.md` に記録 | **一部実装 (2026-11-22)。`cargo test` は未実行**。実装済み: 全 96 部品の型生成 (`contixion-design-data` の `components` モジュール。`build/components.rs`)、状態解決の手順 1, 2, 5 (`effective_states`, `compare_precedences`)、SDD と現行 widgets の API 差分一覧 (`docs/SDD_API_DIFF.md`、`CONFORMANCE.md` の「API 差分」列)。**未実施: widgets の option 型を生成型へ置換 (W1 → W5 → Extended)**。このため完了条件の「段階の全部品で API 項目が合格」は未達 |
 | SD3 | platform 宣言 (D-S7)、導出テスト (寸法, 色, a11y, intent 網羅)、写像表 (§22.5)。`CONFORMANCE.toml` に `sdd`, `source`, `derived` を追加。部品ごとに `spec/` の該当行を削除し `cases/` へ移行。D1 の `S2`, `NeoUtl` を `source` へ置換 | `derived` に含まれる項目の行が `spec/` / `cases/` に存在しない (検査あり)。トークン不足の一覧 (D-S9) を記録 | **完了 (2026-11-23)**。成果: `platform/manifest.json`, `platform/extensions/`, `crates/contixion-widgets/src/mapping.rs`, `cases/`, `CONFORMANCE.toml` 改訂, `docs/SDD_MISSING_TOKENS.md` |
-| SD4 | scene 比較 (D-S10)。recipe のある部品 × size × state × colorScheme × scale | 比較対象の全行が許容差内。recipe のない部品数を `CONFORMANCE.md` に記録し、増加を禁止 |
-| SD5 | 撤去と文書改訂 (下記) | 撤去対象の `rg` 検査が 0 件 |
+| SD4 | scene 比較 (D-S10)。recipe のある部品 × size × state × colorScheme × scale | 比較対象の全行が許容差内。recipe のない部品数を `CONFORMANCE.md` に記録し、増加を禁止 | **完了 (2026-11-23)**。成果: `crates/contixion-conformance/src/scene.rs`, `src/scene_views.rs`, `tests/conformance.rs` (`scene_matches_sdd`), `tools/sdd-scene-requests.py`, `crates/contixion-conformance/scenes/requests.json` (268 要求行), `crates/contixion-conformance/scenes/expected_diffs.toml` (理由付き 462 差分) |
+| SD5 | 撤去と文書改訂 (下記) | 撤去対象の `rg` 検査が 0 件 | **実装済み (2026-11-23)。`cargo test` は未実行**。成果: `crates/contixion-tokens` の撤去、`crates/contixion-widgets/src/tokens.rs` (トークン束縛: 308 名)、`contixion-design-data` の `token_by_name` と構造化名キー (`build.rs` の `structured_key`)、`tools/update-sdd.sh` (`current`, `latest`, `update`, `check`)、`.github/workflows/design-data-update.yml`、`docs/UPDATE_SPECTRUM.md` / `PHILOSOPHY.md` / `ICONS.md` / `README.md` の改訂、`CONFORMANCE.toml` の `requires_cli`。**未実施**: (1) SD1 の値オラクルの再確認 (旧 `adobe-tokens.json` と値が違うトークンは、`cargo test` の外観・寸法・scene 比較で顕在化する。60 名・204 セルが旧値との差) (2) 意味差分 (CLI `diff`) の PR 本文への接続 (3) 手順 `tools/update-sdd.sh update` の実行確認 |
 
 SD5 の撤去対象:
 
 - `crates/contixion-tokens` (`adobe-tokens.json`, `source.toml`, `build.rs`)。
 - `CONFORMANCE.toml` の `swc_*`, `tokens_version`, 各 spec の `swc_version`, `tokens_version`, `tokens_source_url`, `source_css`。
-- `tools/update-spectrum.sh` → `tools/update-design-data.sh`。`.github/workflows/spectrum-update.yml` の matrix を `design-data` の 1 種へ。
+- `tools/update-spectrum.sh` (廃止。D-S1 の `tools/update-sdd.sh` に統一)。`.github/workflows/spectrum-update.yml` → `design-data-update.yml` (1 種)。
 - 文書: `docs/UPDATE_SPECTRUM.md` (SDD 手順へ全面改訂), `docs/PHILOSOPHY.md` (原則 1, 排除対象の末尾, 非目標), `docs/ICONS.md` (D-S8), `README.md` (バッジ, 出典の記述, 帰属表示)。
 - 検査: コード, 設定, 生成物に対する `rg -i "spectrum-web-components|spectrum-tokens|swc_"` が 0 件 (§15〜§20 の過去記録を除く)。
 

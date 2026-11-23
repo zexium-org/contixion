@@ -5,7 +5,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use contixion_conformance::{
-    check_no_derived_in_cases, generate_conformance_md, run_cases_conformance, version_mismatches,
+    check_no_derived_in_cases, generate_conformance_md, run_cases_conformance,
+    run_scene_comparison, version_mismatches,
 };
 
 type TestResult = Result<(), Box<dyn Error>>;
@@ -268,5 +269,38 @@ fn generate_conformance_file() -> TestResult {
     let root = root()?;
     let md = generate_conformance_md(&root)?;
     fs::write(root.join("CONFORMANCE.md"), md)?;
+    Ok(())
+}
+
+/// 比較対象外の recipe 部品数の上限 (SD4: 増加を禁止する)。
+const MAX_UNCOMPARED_RECIPES: usize = 15;
+
+/// SD4 完了条件: scene 比較の全行が許容差内。
+#[test]
+fn scene_matches_sdd() -> TestResult {
+    let report = run_scene_comparison(&root()?)?;
+    assert!(
+        report.missing.is_empty(),
+        "scene 未取得: {:?}",
+        report.missing
+    );
+    assert!(
+        report
+            .unsupported
+            .iter()
+            .all(|row| row.starts_with("swatch-xs-")),
+        "比較不能の行: {:?}",
+        report.unsupported
+    );
+    assert!(
+        report.differences.is_empty(),
+        "scene 差分:\n{}",
+        report.differences.join("\n")
+    );
+    assert!(
+        report.uncompared.len() <= MAX_UNCOMPARED_RECIPES,
+        "比較対象外の recipe 部品が増加: {:?}",
+        report.uncompared
+    );
     Ok(())
 }

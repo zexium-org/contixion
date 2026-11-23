@@ -81,7 +81,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 fn workflow_entries(root: &Path) -> Result<Vec<(String, String)>, Box<dyn Error>> {
     let dir = fs::read_dir(root.join("data/workflow")).map_err(|e| {
         BuildError(format!(
-            "data/workflow を読めない ({e})。`tools/update-spectrum.sh icons <workflow_version>` で取得する"
+            "data/workflow を読めない ({e})。`docs/ICONS.md` の例外 E1 (凍結データ) を復元する"
         ))
     })?;
     let mut files = Vec::new();

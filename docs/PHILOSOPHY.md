@@ -12,7 +12,7 @@ NeoUtl (AviUtl を超える動画編集ソフトウェア) の UI 基盤を、Ru
 
 | # | 原則 | 帰結 | 検証 |
 |---|---|---|---|
-| 1 | 仕様は表で記述する | `spec/<component>.toml` が準拠の唯一の基準になる | 表駆動テスト 5 項目 |
+| 1 | 仕様は宣言データで記述する | Spectrum Design Data (SDD) が準拠の唯一の正本になる。SDD に宣言がない部品は `platform/` の宣言、挙動と外観は `cases/<component>.toml` | 表駆動テスト 5 項目 |
 | 2 | State の変更箇所は Reducer のみ | ウィジェットの内部状態は各 Reducer が所有する | `Reducer::reduce(&mut State, Action) -> Effect` 以外の変更経路を持たない |
 | 3 | 副作用は Effect が表現する | キャンセル・合成・debounce が演算として存在する | Effect 演算 7 種の単体テスト |
 | 4 | UI の計算は Compute Shader が行う | レイアウト・クリップ・描画命令生成を並列化する | 10,000 矩形 ≤ 4 ms / フレーム |
@@ -27,24 +27,24 @@ NeoUtl (AviUtl を超える動画編集ソフトウェア) の UI 基盤を、Ru
 
 HTML, CSS, DOM, JavaScript, ARIA, ブラウザエンジン, WebView, wasm ターゲット, CSS 実装ライブラリ (Taffy を含む)。
 
-SWC は仕様の出典として読む。実行しない。
+SDD は JSON データのみを使う。SDD の Web 資産 (サイト, React 実装, WASM) を依存グラフに含めない。
 
 ## 判断順序
 
 衝突時は上位を優先する。
 
 1. 持続可能性 (保守する人数と時間が増えない選択)
-2. 準拠 (仕様表との一致)
+2. 準拠 (SDD と `cases/` との一致)
 3. 性能 (フレーム時間)
 4. 記述量 (利用者のコード行数)
 
 ## 非目標
 
 - ブラウザ上での実行
-- SWC の実行結果との画素一致
+- Web 実装 (SDD の React 実装を含む) の描画結果との画素一致
 - Adobe Clean の同梱
 - 式を持つレイアウト属性 (calc 相当)
-- SWC 固定バージョン外のコンポーネントのうち、NeoUtl の画面仕様が参照しないもの
+- SDD の固定 ref に宣言がないコンポーネントのうち、NeoUtl の画面仕様が参照しないもの
 
 ## 成功条件
 

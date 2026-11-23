@@ -1,0 +1,111 @@
+{
+  "component": "divider",
+  "width": 32.0,
+  "height": 17.0,
+  "press": null,
+  "nodes": [
+    {
+      "part": "line",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 1.0,
+      "fill": "rgb(50, 50, 50)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.5,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "minWidth",
+          "token": "bar-minimum-width-2x-small",
+          "value": "16px",
+          "chain": [],
+          "relationship": {
+            "uuid": "5f735347-8c40-59d7-a403-d3af41bfe9ce",
+            "context": "Horizontal",
+            "property": "horizontal-minimum-width"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "bar-thickness-2x-small",
+          "value": "1px",
+          "chain": [],
+          "relationship": {
+            "uuid": "4de34f6d-65ed-561c-bca6-79c3914c9b37",
+            "context": "Thickness",
+            "property": "thickness"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "color-gray-200-dark",
+          "value": "rgb(50, 50, 50)",
+          "chain": [],
+          "relationship": {
+            "uuid": "a0602ed7-19c1-581d-9352-2322a151259c",
+            "context": "Fill",
+            "property": "color"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "padding": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "width",
+      "part": "line",
+      "prop": "minWidth",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 1.0,
+      "token": {
+        "prop": "minWidth",
+        "token": "bar-minimum-width-2x-small",
+        "value": "16px",
+        "chain": [],
+        "relationship": {
+          "uuid": "5f735347-8c40-59d7-a403-d3af41bfe9ce",
+          "context": "Horizontal",
+          "property": "horizontal-minimum-width"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "line",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 1.0,
+      "token": {
+        "prop": "height",
+        "token": "bar-thickness-2x-small",
+        "value": "1px",
+        "chain": [],
+        "relationship": {
+          "uuid": "4de34f6d-65ed-561c-bca6-79c3914c9b37",
+          "context": "Thickness",
+          "property": "thickness"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

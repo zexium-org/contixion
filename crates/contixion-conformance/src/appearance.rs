@@ -42,7 +42,7 @@ use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
 const VIEWPORT: [f32; 2] = [800.0, 600.0];
 
 /// 文字の寸法を決定的に求める。幅は全角を 1.0 em、その他を 0.55 em とし、高さは 1.3 em とする。
-fn measure(run: &TextRun) -> [f32; 2] {
+pub fn measure(run: &TextRun) -> [f32; 2] {
     let width: f32 = run
         .text
         .chars()

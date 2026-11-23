@@ -66,6 +66,30 @@ pub fn check_no_derived_in_cases(
     Ok(())
 }
 
+fn sdd_or_platform_component_decl(
+    component_name: &str,
+    sdd_name: &str,
+    source: &str,
+    root_dir: &Path,
+) -> std::path::PathBuf {
+    if source == "platform" || sdd_name.is_empty() {
+        let kebab = to_kebab_case(component_name);
+        root_dir
+            .join("platform")
+            .join("extensions")
+            .join("components")
+            .join(format!("{kebab}.json"))
+    } else {
+        root_dir
+            .join("third_party")
+            .join("spectrum-design-data")
+            .join("packages")
+            .join("design-data")
+            .join("components")
+            .join(format!("{sdd_name}.json"))
+    }
+}
+
 /// コンポーネントのアクセシビリティ定義を SDD または platform 宣言から読み込み、
 /// 写像表を介してウィジェットの実際の `Role` と一致することを検証する。
 #[must_use]
@@ -80,21 +104,7 @@ pub fn verify_derived_a11y(
         return false;
     }
 
-    let decl_path = if source == "platform" || sdd_name.is_empty() {
-        let kebab = to_kebab_case(component_name);
-        root_dir
-            .join("platform")
-            .join("extensions")
-            .join("components")
-            .join(format!("{kebab}.json"))
-    } else {
-        root_dir
-            .join("crates")
-            .join("contixion-design-data")
-            .join("data")
-            .join("components")
-            .join(format!("{sdd_name}.json"))
-    };
+    let decl_path = sdd_or_platform_component_decl(component_name, sdd_name, source, root_dir);
 
     if !decl_path.exists() {
         return false;
@@ -126,21 +136,7 @@ pub fn verify_derived_keyboard_intents(
     source: &str,
     root_dir: &Path,
 ) -> bool {
-    let decl_path = if source == "platform" || sdd_name.is_empty() {
-        let kebab = to_kebab_case(component_name);
-        root_dir
-            .join("platform")
-            .join("extensions")
-            .join("components")
-            .join(format!("{kebab}.json"))
-    } else {
-        root_dir
-            .join("crates")
-            .join("contixion-design-data")
-            .join("data")
-            .join("components")
-            .join(format!("{sdd_name}.json"))
-    };
+    let decl_path = sdd_or_platform_component_decl(component_name, sdd_name, source, root_dir);
 
     if !decl_path.exists() {
         return true;
@@ -161,12 +157,12 @@ pub fn verify_derived_keyboard_intents(
         return true;
     };
 
-    for item in intents {
-        let Some(intent_name) = item.as_str() else {
+    for intent_val in intents {
+        let Some(intent_str) = intent_val.as_str() else {
             continue;
         };
-        let keys = sdd_keyboard_intent_keys(intent_name);
-        if keys.is_empty() {
+        let mapped_keys = sdd_keyboard_intent_keys(intent_str);
+        if mapped_keys.is_empty() {
             return false;
         }
     }
@@ -174,6 +170,7 @@ pub fn verify_derived_keyboard_intents(
     true
 }
 
+/// キャメルケースまたはパスカルケースの文字列をケバブケースに変換する。
 fn to_kebab_case(s: &str) -> String {
     let mut out = String::new();
     for (i, ch) in s.chars().enumerate() {
@@ -181,7 +178,7 @@ fn to_kebab_case(s: &str) -> String {
             if i > 0 {
                 out.push('-');
             }
-            out.push(ch.to_ascii_lowercase());
+            out.extend(ch.to_lowercase());
         } else {
             out.push(ch);
         }

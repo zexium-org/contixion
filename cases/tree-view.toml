@@ -1,10 +1,6 @@
 [meta]
 component = "TreeView"
 source_url = "https://react-spectrum.adobe.com/TreeView"
-source_css = ""
-swc_version = "1.12.6"
-tokens_version = "15.6.0"
-tokens_source_url = "https://www.npmjs.com/package/@adobe/spectrum-tokens/v/15.6.0"
 
 [[behaviors]]
 name = "expand"

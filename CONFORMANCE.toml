@@ -3,9 +3,7 @@ spec_version = "1.0.0-draft"
 dataset_repo = "adobe/spectrum-design-data"
 dataset_ref = "@adobe/spectrum-design-data@3.30.0"
 layout_revision = 4
-swc_version = "1.12.6"
-tokens_version = "15.6.0"
-swc_tag = "gen1-1.12.6"
+requires_cli = "0.60.0"
 source = "adobe/spectrum-design-data"
 source_url = "https://github.com/adobe/spectrum-design-data/tree/@adobe/spectrum-design-data@3.30.0"
 

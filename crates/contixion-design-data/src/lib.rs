@@ -1,7 +1,7 @@
 //! Spectrum Design Data (SDD) のトークン。
 //!
 //! `build.rs` が `data/` を cascade 解決し、トークンごと・モード文脈ごとの値を静的配列へ生成する。
-//! トークンは `uuid` または `legacyKey` で引く。
+//! トークンは `uuid`、`legacyKey`、または旧名互換の名前 (`token_by_name`) で引く。
 
 mod generated {
     use crate::TokenValue;
@@ -159,10 +159,19 @@ pub fn token_by_uuid(uuid: &str) -> Option<TokenId> {
     lookup(&generated::UUIDS, uuid)
 }
 
-/// `legacyKey` (旧 `@adobe/spectrum-tokens` の名前) からトークンを引く。
+/// `legacyKey` (旧トークン名) からトークンを引く。
 #[must_use]
 pub fn token_by_legacy_key(key: &str) -> Option<TokenId> {
     lookup(&generated::LEGACY_KEYS, key)
+}
+
+/// 旧名 (`legacyKey`) またはそれと同形式の名前からトークンを引く。
+///
+/// `legacyKey` を持たない行は、構造化名から導いたキー (`corner-radius-100`, `component-height-100`,
+/// `gray-100`, `text-to-visual-100` など。導出規則は `build.rs` の `structured_key`) で引く。
+#[must_use]
+pub fn token_by_name(name: &str) -> Option<TokenId> {
+    lookup(&generated::LEGACY_KEYS, name).or_else(|| lookup(&generated::STRUCTURED_KEYS, name))
 }
 
 /// 文脈での値。複合値と未解決は `None`。
@@ -285,7 +294,44 @@ mod tests {
     }
 
     #[test]
+    fn structured_names_resolve_like_legacy_names() {
+        for (name, desktop, mobile) in [
+            ("component-height-100", 32.0, 40.0),
+            ("corner-radius-100", 4.0, 4.0),
+        ] {
+            let id = token_by_name(name);
+            assert!(id.is_some(), "{name}");
+            let at = |scale| {
+                id.and_then(|id| {
+                    resolve(
+                        id,
+                        ModeContext {
+                            scale,
+                            ..LIGHT_DESKTOP
+                        },
+                    )
+                })
+            };
+            assert_eq!(
+                at(Scale::Desktop),
+                Some(TokenValue::Length(desktop)),
+                "{name}"
+            );
+            assert_eq!(
+                at(Scale::Mobile),
+                Some(TokenValue::Length(mobile)),
+                "{name}"
+            );
+        }
+        assert_eq!(
+            token_by_name("checkbox-control-size-medium"),
+            token_by_legacy_key("checkbox-control-size-medium")
+        );
+    }
+
+    #[test]
     fn unknown_keys_are_absent() {
+        assert_eq!(token_by_name("no-such-token"), None);
         assert_eq!(token_by_legacy_key("no-such-token"), None);
         assert_eq!(token_by_uuid("no-such-uuid"), None);
     }

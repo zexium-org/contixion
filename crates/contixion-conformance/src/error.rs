@@ -13,8 +13,13 @@ pub enum ConformanceError {
         path: PathBuf,
         source: toml::de::Error,
     },
-    #[error("`version` が文字列として存在しない: {}", .path.display())]
-    MissingTokensVersion { path: PathBuf },
+    #[error("JSON のパース失敗: {}: {source}", .path.display())]
+    ParseJson {
+        path: PathBuf,
+        source: serde_json::Error,
+    },
+    #[error("`spec_version` が文字列として存在しない: {}", .path.display())]
+    MissingVersion { path: PathBuf },
     #[error("版数が `.` 区切りの非負整数でない: {0}")]
     InvalidVersion(String),
     #[error("{}", dimension_message(.spec, .failures))]

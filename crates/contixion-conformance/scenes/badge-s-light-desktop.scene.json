@@ -1,0 +1,253 @@
+{
+  "component": "badge",
+  "width": 64.04,
+  "height": 40.0,
+  "press": null,
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 48.040000000000006,
+      "h": 24.0,
+      "fill": "rgb(80, 80, 80)",
+      "stroke": "transparent",
+      "stroke_width": 0.0,
+      "radius": 7.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "height",
+          "token": "base-height-small",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "7095a28b-11e1-51bb-bb97-12b255e13039",
+            "context": "Minimum height",
+            "property": "component-height-75"
+          }
+        },
+        {
+          "prop": "paddingInlineStart",
+          "token": "base-padding-horizontal-small",
+          "value": "10px",
+          "chain": [],
+          "relationship": {
+            "uuid": "285ae659-a582-5dea-a58e-2a1b5477acca",
+            "context": "Spacing (start/end edges)",
+            "property": "component-edge-to-text-75"
+          }
+        },
+        {
+          "prop": "paddingInlineEnd",
+          "token": "base-padding-horizontal-small",
+          "value": "10px",
+          "chain": [],
+          "relationship": {
+            "uuid": "285ae659-a582-5dea-a58e-2a1b5477acca",
+            "context": "Spacing (start/end edges)",
+            "property": "component-edge-to-text-75"
+          }
+        },
+        {
+          "prop": "gap",
+          "token": "base-gap-small",
+          "value": "4px",
+          "chain": [],
+          "relationship": {
+            "uuid": "f10a3001-844a-582a-82ce-8b011bcd5c5c",
+            "context": "Spacing (icon to label)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-medium-size-small",
+          "value": "7px",
+          "chain": [
+            "corner-radius-400"
+          ],
+          "relationship": {
+            "uuid": "933f619c-03a9-5af7-99e4-4b8635303303",
+            "context": "Rounding",
+            "property": "corner-radius"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "neutral-subdued-background-color-default",
+          "value": "rgb(80, 80, 80)",
+          "chain": [
+            "color-gray-700-light"
+          ],
+          "relationship": {
+            "uuid": "8b67bbcb-a3a0-5d77-843b-04f59f33505a",
+            "context": "Background (semantic)",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "label",
+      "kind": "text",
+      "x": 18.0,
+      "y": 12.0,
+      "w": 28.040000000000003,
+      "h": 16.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 12.0,
+      "font_weight": "medium",
+      "color": "rgb(255, 255, 255)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "color-transparent-static-white-1000",
+          "value": "rgb(255, 255, 255)",
+          "chain": [],
+          "relationship": {
+            "uuid": "e7824b7d-297e-5aca-b9f5-0445b6e49dca",
+            "context": "Text and icon (semantic)",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-75",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "81ad243d-7692-5723-9937-d8707f1975b7",
+            "context": "Label",
+            "property": "font-size-75"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "medium-font-weight",
+          "value": "medium",
+          "chain": [],
+          "relationship": {
+            "uuid": "47eed422-708c-531b-81aa-975b802b6508",
+            "context": "Label",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-font-size-75",
+          "value": "16px",
+          "chain": [],
+          "relationship": {
+            "uuid": "430e7353-129b-5420-90bd-bf4774610419",
+            "context": "Label",
+            "property": "line-height-font-size-75"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "padding": [
+      4.0,
+      10.0,
+      4.0,
+      10.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "height",
+      "part": "container",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 48.040000000000006,
+      "h": 24.0,
+      "token": {
+        "prop": "height",
+        "token": "base-height-small",
+        "value": "24px",
+        "chain": [],
+        "relationship": {
+          "uuid": "7095a28b-11e1-51bb-bb97-12b255e13039",
+          "context": "Minimum height",
+          "property": "component-height-75"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingInlineStart",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 10.0,
+      "h": 24.0,
+      "token": {
+        "prop": "paddingInlineStart",
+        "token": "base-padding-horizontal-small",
+        "value": "10px",
+        "chain": [],
+        "relationship": {
+          "uuid": "285ae659-a582-5dea-a58e-2a1b5477acca",
+          "context": "Spacing (start/end edges)",
+          "property": "component-edge-to-text-75"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingInlineEnd",
+      "x": 46.040000000000006,
+      "y": 8.0,
+      "w": 10.0,
+      "h": 24.0,
+      "token": {
+        "prop": "paddingInlineEnd",
+        "token": "base-padding-horizontal-small",
+        "value": "10px",
+        "chain": [],
+        "relationship": {
+          "uuid": "285ae659-a582-5dea-a58e-2a1b5477acca",
+          "context": "Spacing (start/end edges)",
+          "property": "component-edge-to-text-75"
+        }
+      }
+    },
+    {
+      "kind": "radius",
+      "part": "container",
+      "prop": "cornerRadius",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 7.0,
+      "h": 7.0,
+      "token": {
+        "prop": "cornerRadius",
+        "token": "corner-radius-medium-size-small",
+        "value": "7px",
+        "chain": [
+          "corner-radius-400"
+        ],
+        "relationship": {
+          "uuid": "933f619c-03a9-5af7-99e4-4b8635303303",
+          "context": "Rounding",
+          "property": "corner-radius"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

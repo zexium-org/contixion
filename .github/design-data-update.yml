@@ -1,0 +1,46 @@
+name: design-data-update
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - id: v
+        run: |
+          latest=$(tools/update-sdd.sh latest)
+          echo "current=$(tools/update-sdd.sh current)" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "version=${latest##*@}" >> "$GITHUB_OUTPUT"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        env:
+          LATEST: ${{ steps.v.outputs.latest }}
+        run: tools/update-sdd.sh update "$LATEST" | tee "$RUNNER_TEMP/summary.txt"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        uses: dtolnay/rust-toolchain@stable
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        id: test
+        run: |
+          if cargo test --workspace; then ok=true; else ok=false; fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "cargo test --workspace: $ok" >> "$RUNNER_TEMP/summary.txt"
+      - if: steps.v.outputs.current != steps.v.outputs.latest
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: design-data-${{ steps.v.outputs.version }}
+          title: "SDD ${{ steps.v.outputs.version }}"
+          commit-message: "SDD ${{ steps.v.outputs.version }}"
+          body-path: ${{ runner.temp }}/summary.txt
+          draft: ${{ steps.test.outputs.ok != 'true' }}

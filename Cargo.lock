@@ -737,7 +737,6 @@ dependencies = [
  "contixion-platform",
  "contixion-runtime",
  "contixion-text",
- "contixion-tokens",
  "contixion-widgets",
  "pollster",
  "unicode-segmentation",
@@ -749,8 +748,8 @@ version = "0.1.0"
 dependencies = [
  "accesskit",
  "contixion-core",
+ "contixion-design-data",
  "contixion-layout",
- "contixion-tokens",
  "contixion-widgets",
  "serde",
  "serde_json",
@@ -769,7 +768,6 @@ dependencies = [
 name = "contixion-design-data"
 version = "0.1.0"
 dependencies = [
- "contixion-tokens",
  "serde",
  "serde_json",
  "toml",
@@ -873,15 +871,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "contixion-tokens"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "toml",
-]
-
-[[package]]
 name = "contixion-widgets"
 version = "0.1.0"
 dependencies = [
@@ -892,7 +881,6 @@ dependencies = [
  "contixion-input",
  "contixion-layout",
  "contixion-runtime",
- "contixion-tokens",
  "proptest",
 ]
 

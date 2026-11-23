@@ -1,0 +1,315 @@
+{
+  "component": "close-button",
+  "width": 46.0,
+  "height": 46.0,
+  "press": null,
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 30.0,
+      "h": 30.0,
+      "fill": "rgb(225, 225, 225)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 15.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "width",
+          "token": "base-height-small",
+          "value": "30px",
+          "chain": [],
+          "relationship": {
+            "uuid": "a86fecbe-84a7-5b98-a61c-4aae2f90dc09",
+            "context": "Button size",
+            "property": "component-height-75"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "base-height-small",
+          "value": "30px",
+          "chain": [],
+          "relationship": {
+            "uuid": "a86fecbe-84a7-5b98-a61c-4aae2f90dc09",
+            "context": "Button size",
+            "property": "component-height-75"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "color-gray-200-light",
+          "value": "rgb(225, 225, 225)",
+          "chain": [],
+          "relationship": {
+            "uuid": "1bfc1c8f-f469-597c-8442-e537707b9ec0",
+            "context": "Background",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "icon",
+      "kind": "icon",
+      "x": 17.0,
+      "y": 17.0,
+      "w": 12.0,
+      "h": 12.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(19, 19, 19)",
+      "icon": {
+        "set": "ui",
+        "name": "cross",
+        "drawing": {
+          "viewBox": "0 0 10 10",
+          "paths": [
+            {
+              "d": "m6.289,5l2.92242-2.92285c.35596-.35645.35596-.93359,0-1.28906-.35645-.35547-.93359-.35547-1.28906,0l-2.92236,2.92285L2.07764.78809c-.35547-.35547-.93262-.35547-1.28906,0-.35596.35547-.35596.93262,0,1.28906l2.92242,2.92285L.78857,7.92285c-.35596.35645-.35596.93359,0,1.28906.17822.17773.41113.2666.64453.2666s.4668-.08887.64453-.2666l2.92236-2.92285,2.92236,2.92285c.17773.17773.41113.2666.64453.2666s.46631-.08887.64453-.2666c.35596-.35547.35596-.93262,0-1.28906l-2.92242-2.92285Z"
+            }
+          ]
+        }
+      },
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-key-focus",
+          "value": "rgb(19, 19, 19)",
+          "chain": [
+            "color-gray-900-light"
+          ],
+          "relationship": {
+            "uuid": "037377be-8775-58d4-946e-d052cb73467e",
+            "context": "Cross icon",
+            "property": "content-color"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "cross-size-mobile-200",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "34cd8ec0-25a4-5930-8ef4-528aa3e6cb77",
+            "context": "Cross icon size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "cross-size-mobile-200",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "34cd8ec0-25a4-5930-8ef4-528aa3e6cb77",
+            "context": "Cross icon size",
+            "property": "size"
+          }
+        }
+      ]
+    },
+    {
+      "part": "focus-indicator",
+      "kind": "ring",
+      "x": 5.0,
+      "y": 5.0,
+      "w": 36.0,
+      "h": 36.0,
+      "fill": null,
+      "stroke": "rgb(75, 117, 255)",
+      "stroke_width": 2.0,
+      "radius": 18.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "stroke",
+          "token": "focus-indicator-color",
+          "value": "rgb(75, 117, 255)",
+          "chain": [
+            "color-blue-800-light"
+          ],
+          "relationship": {
+            "uuid": "c9dcdca1-d554-54a0-8faa-217fdedee773",
+            "context": "Focus ring",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "strokeWidth",
+          "token": "focus-indicator-thickness",
+          "value": "2px",
+          "chain": [],
+          "relationship": {
+            "uuid": "e4f55d88-8753-5563-b8b6-973fc32d2494",
+            "context": "Focus ring",
+            "property": "thickness"
+          }
+        },
+        {
+          "prop": "gapToParent",
+          "token": "focus-ring-gap",
+          "value": "2px",
+          "chain": [
+            "spacing-50"
+          ],
+          "relationship": {
+            "uuid": "bfdda508-8d71-532b-9729-4195e3f4f766",
+            "context": "Focus ring",
+            "property": "gap"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "padding": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "width",
+      "part": "container",
+      "prop": "width",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 30.0,
+      "h": 30.0,
+      "token": {
+        "prop": "width",
+        "token": "base-height-small",
+        "value": "30px",
+        "chain": [],
+        "relationship": {
+          "uuid": "a86fecbe-84a7-5b98-a61c-4aae2f90dc09",
+          "context": "Button size",
+          "property": "component-height-75"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "container",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 30.0,
+      "h": 30.0,
+      "token": {
+        "prop": "height",
+        "token": "base-height-small",
+        "value": "30px",
+        "chain": [],
+        "relationship": {
+          "uuid": "a86fecbe-84a7-5b98-a61c-4aae2f90dc09",
+          "context": "Button size",
+          "property": "component-height-75"
+        }
+      }
+    },
+    {
+      "kind": "width",
+      "part": "icon",
+      "prop": "width",
+      "x": 17.0,
+      "y": 17.0,
+      "w": 12.0,
+      "h": 12.0,
+      "token": {
+        "prop": "width",
+        "token": "cross-size-mobile-200",
+        "value": "12px",
+        "chain": [],
+        "relationship": {
+          "uuid": "34cd8ec0-25a4-5930-8ef4-528aa3e6cb77",
+          "context": "Cross icon size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "icon",
+      "prop": "height",
+      "x": 17.0,
+      "y": 17.0,
+      "w": 12.0,
+      "h": 12.0,
+      "token": {
+        "prop": "height",
+        "token": "cross-size-mobile-200",
+        "value": "12px",
+        "chain": [],
+        "relationship": {
+          "uuid": "34cd8ec0-25a4-5930-8ef4-528aa3e6cb77",
+          "context": "Cross icon size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "focus-thickness",
+      "part": "focus-indicator",
+      "prop": "strokeWidth",
+      "x": 8.0,
+      "y": 4.0,
+      "w": 30.0,
+      "h": 2.0,
+      "token": {
+        "prop": "strokeWidth",
+        "token": "focus-indicator-thickness",
+        "value": "2px",
+        "chain": [],
+        "relationship": {
+          "uuid": "e4f55d88-8753-5563-b8b6-973fc32d2494",
+          "context": "Focus ring",
+          "property": "thickness"
+        }
+      }
+    },
+    {
+      "kind": "focus-gap",
+      "part": "focus-indicator",
+      "prop": "gapToParent",
+      "x": 8.0,
+      "y": 6.0,
+      "w": 30.0,
+      "h": 2.0,
+      "token": {
+        "prop": "gapToParent",
+        "token": "focus-ring-gap",
+        "value": "2px",
+        "chain": [
+          "spacing-50"
+        ],
+        "relationship": {
+          "uuid": "bfdda508-8d71-532b-9729-4195e3f4f766",
+          "context": "Focus ring",
+          "property": "gap"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

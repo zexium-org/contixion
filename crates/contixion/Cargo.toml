@@ -7,7 +7,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "Rust 製 GUI クレート (Spectrum Web Components 仕様準拠)"
+description = "Rust 製 GUI クレート (Spectrum Design Data 準拠)"
 
 [dependencies]
 contixion-core.workspace = true
@@ -16,7 +16,6 @@ contixion-layout.workspace = true
 contixion-macros.workspace = true
 contixion-runtime.workspace = true
 contixion-text.workspace = true
-contixion-tokens.workspace = true
 contixion-widgets.workspace = true
 
 [features]

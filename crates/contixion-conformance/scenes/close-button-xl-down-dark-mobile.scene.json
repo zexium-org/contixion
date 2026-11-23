@@ -1,0 +1,275 @@
+{
+  "component": "close-button",
+  "width": 76.0,
+  "height": 76.0,
+  "press": {
+    "part": null,
+    "scale": 0.9230769230769231,
+    "cx": 38.0,
+    "cy": 38.0
+  },
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 60.0,
+      "h": 60.0,
+      "fill": "rgb(50, 50, 50)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 30.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "width",
+          "token": "base-height-extra-large",
+          "value": "60px",
+          "chain": [],
+          "relationship": {
+            "uuid": "ecb86e17-4978-570d-8137-2d253c955421",
+            "context": "Button size",
+            "property": "component-height-300"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "base-height-extra-large",
+          "value": "60px",
+          "chain": [],
+          "relationship": {
+            "uuid": "ecb86e17-4978-570d-8137-2d253c955421",
+            "context": "Button size",
+            "property": "component-height-300"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "color-gray-200-dark",
+          "value": "rgb(50, 50, 50)",
+          "chain": [],
+          "relationship": {
+            "uuid": "07602829-b7f9-5965-aa60-bd5982f80720",
+            "context": "Background",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "pressDifference",
+          "token": "component-size-difference",
+          "value": "-2px",
+          "chain": [],
+          "relationship": {
+            "uuid": "039ec835-b2b4-5289-a592-7f7779379442",
+            "context": "Button size (down)",
+            "property": "component-size-difference"
+          }
+        },
+        {
+          "prop": "pressWidthRatio",
+          "token": "component-size-width-ratio",
+          "value": "0.3333",
+          "chain": [],
+          "relationship": {
+            "uuid": "30cfea9e-600c-5522-9591-1c2cccaa0d4f",
+            "context": "Button size (down)",
+            "property": "component-size-width-ratio"
+          }
+        },
+        {
+          "prop": "pressMinPerspective",
+          "token": "component-size-minimum-perspective",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "e2650b3e-0058-55a3-a5bc-9aa3ffa636af",
+            "context": "Button size (down)",
+            "property": "component-size-minimum-perspective"
+          }
+        }
+      ]
+    },
+    {
+      "part": "icon",
+      "kind": "icon",
+      "x": 30.0,
+      "y": 30.0,
+      "w": 16.0,
+      "h": 16.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(242, 242, 242)",
+      "icon": {
+        "set": "ui",
+        "name": "cross",
+        "drawing": {
+          "viewBox": "0 0 14 14",
+          "paths": [
+            {
+              "d": "m8.45709,7l4.53949-4.53906c.40186-.40234.40186-1.05469,0-1.45703-.40234-.40234-1.05469-.40234-1.45703,0l-4.53955,4.53906L2.46045,1.00391c-.40234-.40234-1.05469-.40234-1.45703,0-.40186.40234-.40186,1.05469,0,1.45703l4.53949,4.53906L1.00342,11.53906c-.40186.40234-.40186,1.05469,0,1.45703.20117.20117.46484.30176.72852.30176s.52734-.10059.72852-.30176l4.53955-4.53906,4.53955,4.53906c.20117.20117.46484.30176.72852.30176s.52734-.10059.72852-.30176c.40186-.40234.40186-1.05469,0-1.45703l-4.53949-4.53906Z"
+            }
+          ]
+        }
+      },
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-down",
+          "value": "rgb(242, 242, 242)",
+          "chain": [
+            "color-gray-900-dark"
+          ],
+          "relationship": {
+            "uuid": "099de897-e8ae-5c69-ad08-ddc7e7939cb3",
+            "context": "Cross icon",
+            "property": "content-color"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "cross-size-mobile-500",
+          "value": "16px",
+          "chain": [],
+          "relationship": {
+            "uuid": "49de6029-3de0-5c75-9da6-191d574d688c",
+            "context": "Cross icon size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "cross-size-mobile-500",
+          "value": "16px",
+          "chain": [],
+          "relationship": {
+            "uuid": "49de6029-3de0-5c75-9da6-191d574d688c",
+            "context": "Cross icon size",
+            "property": "size"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "padding": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "width",
+      "part": "container",
+      "prop": "width",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 60.0,
+      "h": 60.0,
+      "token": {
+        "prop": "width",
+        "token": "base-height-extra-large",
+        "value": "60px",
+        "chain": [],
+        "relationship": {
+          "uuid": "ecb86e17-4978-570d-8137-2d253c955421",
+          "context": "Button size",
+          "property": "component-height-300"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "container",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 60.0,
+      "h": 60.0,
+      "token": {
+        "prop": "height",
+        "token": "base-height-extra-large",
+        "value": "60px",
+        "chain": [],
+        "relationship": {
+          "uuid": "ecb86e17-4978-570d-8137-2d253c955421",
+          "context": "Button size",
+          "property": "component-height-300"
+        }
+      }
+    },
+    {
+      "kind": "width",
+      "part": "icon",
+      "prop": "width",
+      "x": 30.0,
+      "y": 30.0,
+      "w": 16.0,
+      "h": 16.0,
+      "token": {
+        "prop": "width",
+        "token": "cross-size-mobile-500",
+        "value": "16px",
+        "chain": [],
+        "relationship": {
+          "uuid": "49de6029-3de0-5c75-9da6-191d574d688c",
+          "context": "Cross icon size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "icon",
+      "prop": "height",
+      "x": 30.0,
+      "y": 30.0,
+      "w": 16.0,
+      "h": 16.0,
+      "token": {
+        "prop": "height",
+        "token": "cross-size-mobile-500",
+        "value": "16px",
+        "chain": [],
+        "relationship": {
+          "uuid": "49de6029-3de0-5c75-9da6-191d574d688c",
+          "context": "Cross icon size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "press",
+      "part": "container",
+      "prop": "pressWidthRatio",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 60.0,
+      "h": 60.0,
+      "token": {
+        "prop": "pressWidthRatio",
+        "token": "component-size-width-ratio",
+        "value": "0.3333",
+        "chain": [],
+        "relationship": {
+          "uuid": "30cfea9e-600c-5522-9591-1c2cccaa0d4f",
+          "context": "Button size (down)",
+          "property": "component-size-width-ratio"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

@@ -7,7 +7,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion ウィジェット (SWC 準拠)"
+description = "contixion ウィジェット (Spectrum Design Data 準拠)"
 
 [dependencies]
 accesskit.workspace = true
@@ -16,7 +16,6 @@ contixion-design-data.workspace = true
 contixion-icons.workspace = true
 contixion-layout.workspace = true
 contixion-input.workspace = true
-contixion-tokens.workspace = true
 
 [dev-dependencies]
 contixion-runtime.workspace = true

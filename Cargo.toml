@@ -12,7 +12,6 @@ members = [
     "crates/contixion-gpu",
     "crates/contixion-text",
     "crates/contixion-platform",
-    "crates/contixion-tokens",
     "crates/contixion-design-data",
     "crates/contixion-widgets",
     "crates/contixion-conformance",
@@ -38,7 +37,6 @@ contixion-fixtures = { path = "crates/contixion-fixtures" }
 contixion-gpu = { path = "crates/contixion-gpu" }
 contixion-text = { path = "crates/contixion-text" }
 contixion-platform = { path = "crates/contixion-platform" }
-contixion-tokens = { path = "crates/contixion-tokens" }
 contixion-design-data = { path = "crates/contixion-design-data" }
 contixion-widgets = { path = "crates/contixion-widgets" }
 

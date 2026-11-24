@@ -1,34 +1,40 @@
-//! Combobox ウィジェット (SWC 準拠)。
+//! Combobox ウィジェット (SDD `combo-box` 準拠)。
+//!
+//! 値は `input` が保持する。`options.value` は使わない。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::ComboBoxOptions;
+pub use contixion_design_data::components::ComboBoxSize;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 
-use crate::common::{Size, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl_size_conversions!(ComboBoxSize);
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ComboboxState {
+    pub options: ComboBoxOptions,
     pub input: TextInputState,
-    pub size: Size,
     pub open: bool,
-    pub disabled: bool,
     pub quiet: bool,
     pub hovered: bool,
     pub focused: bool,
 }
 
-impl Default for ComboboxState {
-    fn default() -> Self {
-        Self {
-            input: TextInputState::default(),
-            size: Size::M,
-            open: false,
-            disabled: false,
-            quiet: false,
-            hovered: false,
-            focused: false,
-        }
+impl Deref for ComboboxState {
+    type Target = ComboBoxOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for ComboboxState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -40,7 +46,8 @@ impl ComboboxState {
 
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
+        let size = Size::from(self.options.size);
+        let tok = match size {
             Size::S => TokenName::ComponentHeight75,
             Size::M => TokenName::ComponentHeight100,
             Size::L => TokenName::ComponentHeight200,
@@ -50,7 +57,7 @@ impl ComboboxState {
             Some(tok),
             Theme::Light,
             scale,
-            match self.size {
+            match size {
                 Size::S => 24.0,
                 Size::M => 32.0,
                 Size::L => 40.0,
@@ -96,7 +103,7 @@ impl Reducer for Combobox {
     type Action = ComboboxAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled && !matches!(action, ComboboxAction::SetDisabled(_)) {
+        if state.is_disabled && !matches!(action, ComboboxAction::SetDisabled(_)) {
             return Effect::none();
         }
         match action {
@@ -118,7 +125,7 @@ impl Reducer for Combobox {
                 state.focused = f;
             }
             ComboboxAction::SetDisabled(d) => {
-                state.disabled = d;
+                state.options.is_disabled = d;
             }
         }
         Effect::none()
@@ -131,10 +138,11 @@ use crate::view::{self, View};
 impl ComboboxState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let size = Size::from(self.options.size);
         let style = view::FieldStyle {
-            size: self.size,
+            size,
             height: self.height(scale),
-            disabled: self.disabled,
+            disabled: self.is_disabled,
             quiet: self.quiet,
             hovered: self.hovered,
             focused: self.focused || self.open,
@@ -144,16 +152,16 @@ impl ComboboxState {
             .with(view::text_edit(
                 &self.input,
                 "",
-                self.size,
-                self.disabled,
+                size,
+                self.is_disabled,
                 self.focused,
                 theme,
                 scale,
             ))
             .with(
                 InfieldButtonState::picker()
-                    .with_size(self.size)
-                    .with_disabled(self.disabled)
+                    .with_size(size)
+                    .with_disabled(self.is_disabled)
                     .field_view(theme, scale),
             )
     }

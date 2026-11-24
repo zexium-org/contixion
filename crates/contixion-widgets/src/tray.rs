@@ -1,19 +1,39 @@
-//! Tray ウィジェット (SWC 準拠)。
+//! Tray ウィジェット (SDD 準拠)。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::TrayOptions;
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrayState {
+    pub options: TrayOptions,
     pub open: bool,
 }
 
 impl Default for TrayState {
     fn default() -> Self {
-        Self { open: true }
+        Self {
+            options: TrayOptions::default(),
+            open: true,
+        }
+    }
+}
+
+impl Deref for TrayState {
+    type Target = TrayOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for TrayState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 

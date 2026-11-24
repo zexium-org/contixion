@@ -1,15 +1,18 @@
-//! Dialog ウィジェット (SWC 準拠)。
+//! Dialog ウィジェット (SDD `standard-dialog` 準拠)。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::StandardDialogOptions;
 use contixion_icons::IconName;
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DialogState {
-    pub headline: String,
+    pub options: StandardDialogOptions,
     pub open: bool,
     pub dismissable: bool,
 }
@@ -17,10 +20,23 @@ pub struct DialogState {
 impl Default for DialogState {
     fn default() -> Self {
         Self {
-            headline: String::new(),
+            options: StandardDialogOptions::default(),
             open: true,
             dismissable: true,
         }
+    }
+}
+
+impl Deref for DialogState {
+    type Target = StandardDialogOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for DialogState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -28,7 +44,10 @@ impl DialogState {
     #[must_use]
     pub fn new(headline: impl Into<String>) -> Self {
         Self {
-            headline: headline.into(),
+            options: StandardDialogOptions {
+                title: Some(headline.into()),
+                ..StandardDialogOptions::default()
+            },
             ..Self::default()
         }
     }
@@ -108,7 +127,7 @@ impl DialogState {
         let fs = view::font(crate::common::Size::L, scale);
         let color = self.content_color(theme, scale);
         let mut head = View::row().between().align_center().with(View::text(
-            self.headline.clone(),
+            self.title.as_deref().unwrap_or_default(),
             fs * 1.25,
             700.0,
             color,

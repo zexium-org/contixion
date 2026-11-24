@@ -156,7 +156,7 @@ fn sample_color_wheel(theme: Theme, scale: Scale) -> View {
 
 fn sample_combobox(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = ComboboxState::with_value("Combobox");
-    v.size = size;
+    v.size = size.into();
     v.view(theme, scale)
 }
 
@@ -244,8 +244,8 @@ fn sample_overlay(theme: Theme, scale: Scale) -> View {
 
 fn sample_picker(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = PickerState::new();
-    v.size = size;
-    v.selected_value = Some("Option".into());
+    v.size = size.into();
+    v.value = Some("Option".into());
     v.view(theme, scale)
 }
 

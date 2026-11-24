@@ -552,10 +552,10 @@ fn behavior_picker(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "selected=Option1" && state.selected_value.as_deref() != Some("Option1") {
+        if exp == "selected=Option1" && state.value.as_deref() != Some("Option1") {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: selected=Option1, 実際: {:?}", state.selected_value),
+                message: format!("期待値: selected=Option1, 実際: {:?}", state.value),
             });
         }
     }

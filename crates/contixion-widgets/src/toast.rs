@@ -1,15 +1,18 @@
-//! Toast ウィジェット (SWC 準拠)。
+//! Toast ウィジェット (SDD 準拠)。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::ToastOptions;
 use contixion_icons::IconName;
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToastState {
-    pub message: String,
+    pub options: ToastOptions,
     pub open: bool,
     pub timeout: Option<u64>,
 }
@@ -17,10 +20,23 @@ pub struct ToastState {
 impl Default for ToastState {
     fn default() -> Self {
         Self {
-            message: String::new(),
+            options: ToastOptions::default(),
             open: true,
             timeout: Some(6000),
         }
+    }
+}
+
+impl Deref for ToastState {
+    type Target = ToastOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for ToastState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -28,7 +44,10 @@ impl ToastState {
     #[must_use]
     pub fn new(message: impl Into<String>) -> Self {
         Self {
-            message: message.into(),
+            options: ToastOptions {
+                text: Some(message.into()),
+                ..ToastOptions::default()
+            },
             ..Self::default()
         }
     }
@@ -124,7 +143,12 @@ impl ToastState {
                 scale,
                 8.0,
             ))
-            .with(View::text(self.message.clone(), fs, 400.0, color))
+            .with(View::text(
+                self.text.as_deref().unwrap_or_default(),
+                fs,
+                400.0,
+                color,
+            ))
             .with(View::icon(IconName::Close, fs * 1.2, color))
     }
 }

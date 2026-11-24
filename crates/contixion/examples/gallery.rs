@@ -898,7 +898,7 @@ impl GalleryApp {
             });
         }
         app.overlays.menu.selected_index = Some(1);
-        app.overlays.picker.selected_value = Some(PICKER_OPTIONS[0].into());
+        app.overlays.picker.value = Some(PICKER_OPTIONS[0].into());
         app.overlays.combobox = ComboboxState::with_value("Spectrum");
         app.forms.search.placeholder = Some("Search widgets...".into());
         app.text_area = TextFieldState {
@@ -1897,7 +1897,7 @@ impl GalleryApp {
             (
                 Slot::Picker,
                 "ComboBox",
-                format!("Selected: {:?}", self.overlays.picker.selected_value),
+                format!("Selected: {:?}", self.overlays.picker.value),
                 self.overlays.picker.view(self.theme, self.scale),
             ),
             (
@@ -2655,7 +2655,7 @@ impl GalleryApp {
     fn text_size(&self, slot: Slot) -> Size {
         match slot {
             Slot::Search => Size::from(self.forms.search.size),
-            Slot::Combobox => self.overlays.combobox.size,
+            Slot::Combobox => Size::from(self.overlays.combobox.size),
             Slot::NumberField => Size::from(self.forms.number_field.size),
             Slot::ColorField => Size::M,
             _ => Size::from(self.text_field.size),
@@ -3363,9 +3363,9 @@ impl GalleryApp {
                 send!(Tray, self.overlays.tray, action);
             }
             Slot::Picker => {
-                let current = PICKER_OPTIONS.iter().position(|option| {
-                    self.overlays.picker.selected_value.as_deref() == Some(*option)
-                });
+                let current = PICKER_OPTIONS
+                    .iter()
+                    .position(|option| self.overlays.picker.value.as_deref() == Some(*option));
                 let next = current.map_or(0, |i| (i + 1) % PICKER_OPTIONS.len());
                 if let Some(option) = PICKER_OPTIONS.get(next) {
                     send!(

@@ -1,4 +1,4 @@
-//! Menu ウィジェット (SWC 準拠) と、浮かせた Menu の階層描画。
+//! Menu ウィジェット (SDD 準拠) と、浮かせた Menu の階層描画。
 //!
 //! 項目: `Item`, `Divider`, `Section`, `Submenu` (`MenuItemKind`)。`Item` は `icon`, `shortcut`, `checked` を持てる。
 //! `checked` が `Some` の項目は、実行のたびに値を反転する (`MenuItemCheckBox`)。
@@ -16,16 +16,18 @@
 //! 長いメニュー: `max_height` を超える根の階層は `ScrollView` で包む (`levels` のみ)。ホストは `ScrollViewAction::measured`
 //! の結果を `MenuAction::Scroll` で送る。キーで `focused` が動いたら `reveal_focused` を呼ぶ。サブメニューは包まない。
 
+use std::ops::{Deref, DerefMut};
 use std::time::Duration;
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, EffectId, Reducer};
+use contixion_design_data::components::{MenuOptions, MenuSize};
 use contixion_icons::IconName;
 use contixion_input::Key;
 use contixion_layout::compute;
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
 use crate::placement::place;
 use crate::popover::PopoverPlacement;
 use crate::scroll_view::{ScrollPart, ScrollView, ScrollViewAction, ScrollViewState};
@@ -180,8 +182,12 @@ fn border_width(scale: Scale) -> f32 {
     resolve_length_or(token_by_name("border-width-100"), Theme::Light, scale, 1.0)
 }
 
+impl_size_conversions!(MenuSize);
+
+/// SDD の `items` は生成されない。`items` が項目を保持する。
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MenuState {
+    pub options: MenuOptions,
     pub items: Vec<MenuItemData>,
     pub selected_index: Option<usize>,
     /// 最も内側の開いた階層で、キーまたはポインタが指す項目。
@@ -196,6 +202,19 @@ pub struct MenuState {
     activated: Option<Vec<usize>>,
 }
 
+impl Deref for MenuState {
+    type Target = MenuOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for MenuState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl MenuState {
     #[must_use]
     pub fn new() -> Self {
@@ -204,15 +223,18 @@ impl MenuState {
 
     #[must_use]
     pub fn item_height(&self, scale: Scale) -> f32 {
-        resolve_length_or(
-            Some(TokenName::ComponentHeight100),
-            Theme::Light,
-            scale,
-            match scale {
-                Scale::Desktop => 32.0,
-                Scale::Mobile => 40.0,
-            },
-        )
+        let size = Size::from(self.options.size);
+        let token = size.pick([
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight100,
+            TokenName::ComponentHeight200,
+            TokenName::ComponentHeight300,
+        ]);
+        let fallback = match scale {
+            Scale::Desktop => [24.0, 32.0, 40.0, 48.0],
+            Scale::Mobile => [32.0, 40.0, 48.0, 56.0],
+        };
+        resolve_length_or(Some(token), Theme::Light, scale, size.pick(fallback))
     }
 
     #[must_use]

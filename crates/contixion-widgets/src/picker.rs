@@ -1,33 +1,34 @@
-//! Picker ウィジェット (SWC 準拠)。
+//! Picker ウィジェット (SDD 準拠)。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{PickerOptions, PickerSize};
 
-use crate::common::{Size, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl_size_conversions!(PickerSize);
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct PickerState {
-    pub selected_value: Option<String>,
-    pub size: Size,
+    pub options: PickerOptions,
     pub open: bool,
-    pub disabled: bool,
-    pub quiet: bool,
     pub hovered: bool,
     pub focused: bool,
 }
 
-impl Default for PickerState {
-    fn default() -> Self {
-        Self {
-            selected_value: None,
-            size: Size::M,
-            open: false,
-            disabled: false,
-            quiet: false,
-            hovered: false,
-            focused: false,
-        }
+impl Deref for PickerState {
+    type Target = PickerOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for PickerState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -39,7 +40,8 @@ impl PickerState {
 
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
+        let size = Size::from(self.options.size);
+        let tok = match size {
             Size::S => TokenName::ComponentHeight75,
             Size::M => TokenName::ComponentHeight100,
             Size::L => TokenName::ComponentHeight200,
@@ -49,7 +51,7 @@ impl PickerState {
             Some(tok),
             Theme::Light,
             scale,
-            match self.size {
+            match size {
                 Size::S => 24.0,
                 Size::M => 32.0,
                 Size::L => 40.0,
@@ -81,12 +83,12 @@ impl Reducer for Picker {
     type Action = PickerAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled && !matches!(action, PickerAction::SetDisabled(_)) {
+        if state.is_disabled && !matches!(action, PickerAction::SetDisabled(_)) {
             return Effect::none();
         }
         match action {
             PickerAction::Select(val) => {
-                state.selected_value = Some(val);
+                state.options.value = Some(val);
                 state.open = false;
             }
             PickerAction::ToggleOpen => {
@@ -99,7 +101,7 @@ impl Reducer for Picker {
                 state.focused = f;
             }
             PickerAction::SetDisabled(d) => {
-                state.disabled = d;
+                state.options.is_disabled = d;
             }
         }
         Effect::none()
@@ -112,23 +114,24 @@ use crate::view::{self, View};
 impl PickerState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let size = Size::from(self.options.size);
         let style = view::FieldStyle {
-            size: self.size,
+            size,
             height: self.height(scale),
-            disabled: self.disabled,
-            quiet: self.quiet,
+            disabled: self.is_disabled,
+            quiet: self.is_quiet,
             hovered: self.hovered,
             focused: self.focused || self.open,
             ..view::FieldStyle::default()
         };
-        let value = self.selected_value.clone().unwrap_or_default();
+        let value = self.value.as_deref().unwrap_or_default();
         view::field(theme, scale, &style)
             .with(
                 view::field_text(
-                    &value,
-                    "Select an option",
-                    self.size,
-                    self.disabled,
+                    value,
+                    self.placeholder.as_deref().unwrap_or("Select an option"),
+                    size,
+                    self.is_disabled,
                     theme,
                     scale,
                 )
@@ -136,8 +139,8 @@ impl PickerState {
             )
             .with(
                 InfieldButtonState::picker()
-                    .with_size(self.size)
-                    .with_disabled(self.disabled)
+                    .with_size(size)
+                    .with_disabled(self.is_disabled)
                     .field_view(theme, scale),
             )
     }

@@ -448,7 +448,7 @@ fn picker_and_combobox_reducers() {
     assert_close!(pk_state.height(Scale::Desktop), 32.0);
 
     pk.reduce(&mut pk_state, PickerAction::Select("Option1".to_string()));
-    assert_eq!(pk_state.selected_value, Some("Option1".to_string()));
+    assert_eq!(pk_state.value, Some("Option1".to_string()));
 
     let mut cb = Combobox;
     let mut cb_state = ComboboxState::new();

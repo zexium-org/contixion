@@ -1,34 +1,31 @@
-//! Popover ウィジェット (SWC 準拠)。
+//! Popover ウィジェット (SDD 準拠)。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::PopoverOptions;
+pub use contixion_design_data::components::PopoverPlacement;
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum PopoverPlacement {
-    #[default]
-    Bottom,
-    Top,
-    Left,
-    Right,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct PopoverState {
+    pub options: PopoverOptions,
     pub open: bool,
-    pub tip: bool,
-    pub placement: PopoverPlacement,
 }
 
-impl Default for PopoverState {
-    fn default() -> Self {
-        Self {
-            open: false,
-            tip: false,
-            placement: PopoverPlacement::Bottom,
-        }
+impl Deref for PopoverState {
+    type Target = PopoverOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for PopoverState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -91,7 +88,7 @@ impl Reducer for Popover {
                 state.open = !state.open;
             }
             PopoverAction::SetPlacement(p) => {
-                state.placement = p;
+                state.options.placement = p;
             }
         }
         Effect::none()

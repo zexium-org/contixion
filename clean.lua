@@ -7,7 +7,7 @@ local table_concat = table.concat
 local EXCLUDE_DIRS = {
     "target", ".git", ".svn", ".hg", "neoutl-wgpu", "node_modules",
     "dist", "build", "out", ".next", ".nuxt", "__pycache__", ".venv", "venv",
-    ".idea", ".vscode", "slang", "sdk", "wiki", "aviutl2_sdk_mirror", "i18n"
+    ".idea", ".vscode", "slang", "sdk", "wiki", "aviutl2_sdk_mirror", "i18n", "third_party"
 }
 
 local DOC_LINES = { "///", "//!" }

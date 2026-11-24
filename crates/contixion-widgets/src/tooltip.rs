@@ -1,34 +1,31 @@
-//! Tooltip ウィジェット (SWC 準拠)。
+//! Tooltip ウィジェット (SDD 準拠)。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::TooltipOptions;
+pub use contixion_design_data::components::TooltipPlacement;
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum TooltipPlacement {
-    #[default]
-    Top,
-    Bottom,
-    Left,
-    Right,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct TooltipState {
-    pub label: String,
+    pub options: TooltipOptions,
     pub open: bool,
-    pub placement: TooltipPlacement,
 }
 
-impl Default for TooltipState {
-    fn default() -> Self {
-        Self {
-            label: String::new(),
-            open: false,
-            placement: TooltipPlacement::Top,
-        }
+impl Deref for TooltipState {
+    type Target = TooltipOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for TooltipState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -36,8 +33,11 @@ impl TooltipState {
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
-            label: label.into(),
-            ..Self::default()
+            options: TooltipOptions {
+                label: Some(label.into()),
+                ..TooltipOptions::default()
+            },
+            open: false,
         }
     }
 
@@ -123,7 +123,7 @@ impl Reducer for Tooltip {
                 state.open = !state.open;
             }
             TooltipAction::SetLabel(lbl) => {
-                state.label = lbl;
+                state.options.label = Some(lbl);
             }
         }
         Effect::none()
@@ -151,7 +151,7 @@ impl TooltipState {
                 4.0,
             ))
             .with(View::text(
-                self.label.clone(),
+                self.label.as_deref().unwrap_or_default(),
                 view::font(crate::common::Size::S, scale),
                 400.0,
                 view::gray(50, theme, scale),

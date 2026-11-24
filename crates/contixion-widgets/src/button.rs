@@ -22,9 +22,6 @@ impl_size_conversions!(ButtonSize);
 pub struct ButtonState {
     pub label: String,
     pub options: ButtonOptions,
-    pub treatment: ButtonTreatment,
-    pub disabled: bool,
-    pub pending: bool,
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
@@ -45,9 +42,6 @@ impl Default for ButtonState {
                 is_label_hidden: false,
                 icon: None,
             },
-            treatment: ButtonStyle::Fill,
-            disabled: false,
-            pending: false,
             hovered: false,
             focused: false,
             active: false,
@@ -82,7 +76,7 @@ impl ButtonState {
     #[must_use]
     pub fn active_states(&self) -> Vec<SddButtonState> {
         let mut states = Vec::new();
-        if self.disabled || self.options.is_disabled {
+        if self.options.is_disabled {
             states.push(SddButtonState::Disabled);
         }
         if self.hovered {
@@ -181,27 +175,17 @@ impl ButtonState {
         }
     }
 
-    #[must_use]
-    pub fn effective_style(&self) -> ButtonStyle {
-        if self.treatment == ButtonStyle::Outline || self.options.style == ButtonStyle::Outline {
-            ButtonStyle::Outline
-        } else {
-            ButtonStyle::Fill
-        }
-    }
-
-    #[must_use]
-    pub const fn is_disabled_effective(&self) -> bool {
-        self.disabled || self.options.is_disabled
+    const fn is_outline(&self) -> bool {
+        matches!(self.options.style, ButtonStyle::Outline)
     }
 
     #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.effective_style() == ButtonStyle::Outline {
+        if self.is_outline() {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
-        if self.is_disabled_effective() {
+        if self.options.is_disabled {
             return resolve_color_or(
                 token_by_name("gray-100"),
                 theme,
@@ -256,11 +240,11 @@ impl ButtonState {
 
     #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.effective_style() == ButtonStyle::Fill {
+        if !self.is_outline() {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
-        if self.is_disabled_effective() {
+        if self.options.is_disabled {
             return resolve_color_or(
                 token_by_name("gray-200"),
                 theme,
@@ -280,7 +264,7 @@ impl ButtonState {
 
     #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.is_disabled_effective() {
+        if self.options.is_disabled {
             return resolve_color_or(
                 token_by_name("disabled-content-color"),
                 theme,
@@ -289,7 +273,7 @@ impl ButtonState {
             );
         }
 
-        if self.effective_style() == ButtonStyle::Outline {
+        if self.is_outline() {
             let token_str = if self.active {
                 "neutral-content-color-down"
             } else if self.focused {
@@ -327,7 +311,7 @@ impl Reducer for Button {
     type Action = ButtonAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.is_disabled_effective() {
+        if state.options.is_disabled {
             return Effect::none();
         }
 
@@ -356,7 +340,7 @@ impl ButtonState {
             .justify_center()
             .fill(self.background_color(theme, scale))
             .radius(self.corner_radius(scale));
-        if self.effective_style() == ButtonStyle::Outline {
+        if self.is_outline() {
             v = v.border(self.border_width(), self.border_color(theme, scale));
         }
         if let Some(name) = self.icon {

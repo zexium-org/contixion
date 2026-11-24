@@ -98,5 +98,16 @@
     "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
     "value": "32px",
     "description": "CloseButton dimension"
+  },
+  {
+    "uuid": "platform-menu-minimum-width",
+    "name": {
+      "legacyKey": "menu-minimum-width",
+      "property": "minimum-width",
+      "component": "menu"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "180px",
+    "description": "Menu surface minimum width"
   }
 ]

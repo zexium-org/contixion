@@ -80,7 +80,7 @@ pub fn component_view(
             state.hovered = flags.hovered;
             state.focused = flags.focused;
             state.active = flags.active;
-            state.disabled = flags.disabled;
+            state.options.is_disabled = flags.disabled;
             Ok(state.view(theme, scale))
         }
         "action-button" => {

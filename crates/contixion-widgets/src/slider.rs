@@ -1,39 +1,59 @@
-//! Slider ウィジェット (SWC 準拠)。
+//! Slider ウィジェット (SDD `slider` 準拠)。
+//!
+//! 値は `options.value` (未設定は `min_value`)。寸法関数は `RangeSlider` と共有し、`Size` を受け取る。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{SliderOptions, SliderSize};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::num::f64_f32;
 use crate::view::{self, SliderTrack, View};
 
-#[derive(Debug, Clone, PartialEq)]
+impl From<Size> for SliderSize {
+    fn from(size: Size) -> Self {
+        match size {
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L => Self::L,
+            Size::XL => Self::Xl,
+        }
+    }
+}
+
+/// SDD の deprecated 値 (`Small` など) は、置換先の値 (`S` など) と同じ段階へ写す。
+impl From<SliderSize> for Size {
+    fn from(size: SliderSize) -> Self {
+        match size {
+            SliderSize::S | SliderSize::Small => Self::S,
+            SliderSize::M | SliderSize::Medium => Self::M,
+            SliderSize::L | SliderSize::Large => Self::L,
+            SliderSize::Xl | SliderSize::ExtraLarge => Self::XL,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct SliderState {
-    pub label: String,
-    pub size: Size,
-    pub value: f64,
-    pub min: f64,
-    pub max: f64,
-    pub step: f64,
-    pub disabled: bool,
+    pub options: SliderOptions,
     pub hovered: bool,
     pub focused: bool,
 }
 
-impl Default for SliderState {
-    fn default() -> Self {
-        Self {
-            label: String::new(),
-            size: Size::M,
-            value: 0.0,
-            min: 0.0,
-            max: 100.0,
-            step: 1.0,
-            disabled: false,
-            hovered: false,
-            focused: false,
-        }
+impl Deref for SliderState {
+    type Target = SliderOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for SliderState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -142,19 +162,37 @@ impl SliderState {
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
-            label: label.into(),
+            options: SliderOptions {
+                label: Some(label.into()),
+                ..SliderOptions::default()
+            },
             ..Self::default()
         }
     }
 
     #[must_use]
+    pub fn label(&self) -> &str {
+        self.options.label.as_deref().unwrap_or("")
+    }
+
+    /// 現在値。未設定は `min_value`。
+    #[must_use]
+    pub fn value(&self) -> f64 {
+        self.options.value.unwrap_or(self.options.min_value)
+    }
+
+    fn size_step(&self) -> Size {
+        Size::from(self.options.size)
+    }
+
+    #[must_use]
     pub fn handle_size(&self, scale: Scale) -> f32 {
-        handle_size(self.size, scale)
+        handle_size(self.size_step(), scale)
     }
 
     #[must_use]
     pub fn control_height(&self, scale: Scale) -> f32 {
-        control_height(self.size, scale)
+        control_height(self.size_step(), scale)
     }
 
     #[must_use]
@@ -181,28 +219,19 @@ impl Reducer for Slider {
     type Action = SliderAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled {
+        if state.is_disabled && !matches!(action, SliderAction::SetDisabled(_)) {
             return Effect::none();
         }
+        let options = &mut state.options;
+        let (min, max, step) = (options.min_value, options.max_value, options.step);
+        let current = options.value.unwrap_or(min);
         match action {
-            SliderAction::SetValue(val) => {
-                state.value = val.clamp(state.min, state.max);
-            }
-            SliderAction::StepUp => {
-                state.value = (state.value + state.step).clamp(state.min, state.max);
-            }
-            SliderAction::StepDown => {
-                state.value = (state.value - state.step).clamp(state.min, state.max);
-            }
-            SliderAction::Hover(h) => {
-                state.hovered = h;
-            }
-            SliderAction::Focus(f) => {
-                state.focused = f;
-            }
-            SliderAction::SetDisabled(d) => {
-                state.disabled = d;
-            }
+            SliderAction::SetValue(val) => options.value = Some(val.clamp(min, max)),
+            SliderAction::StepUp => options.value = Some((current + step).clamp(min, max)),
+            SliderAction::StepDown => options.value = Some((current - step).clamp(min, max)),
+            SliderAction::Hover(h) => state.hovered = h,
+            SliderAction::Focus(f) => state.focused = f,
+            SliderAction::SetDisabled(d) => options.is_disabled = d,
         }
         Effect::none()
     }
@@ -211,13 +240,15 @@ impl Reducer for Slider {
 impl SliderState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let track = track(self.size, self.disabled, theme, scale);
-        let at = ratio(self.value, self.min, self.max);
+        let step = self.size_step();
+        let track = track(step, self.is_disabled, theme, scale);
+        let value = self.value();
+        let at = ratio(value, self.min_value, self.max_value);
         let control = view::slider_track(&track, [0.0, track.center_x(at)], &[at]);
         labeled(
-            self.size,
-            self.disabled,
-            (&self.label, self.value.to_string()),
+            step,
+            self.is_disabled,
+            (self.label(), value.to_string()),
             theme,
             scale,
             control,

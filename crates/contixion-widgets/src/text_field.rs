@@ -1,17 +1,22 @@
-//! `TextField` ウィジェット (SWC 準拠)。
+//! `TextField` ウィジェット (SDD `text-field` 準拠)。
+//!
+//! SDD に無い `placeholder`・`multiline`・`grows`・`readonly`・`quiet` は状態が持つ。
 //!
 //! `multiline` は複数行入力 (text area)。高さは既定で `MULTILINE_ROWS` 行分に固定し、内容が超える分はホストが
 //! スクロールする (SWC: 固定の高さで、超えるとスクロール)。`grows` は内容の行数に高さを合わせる。
 //! 折り返しはホストが `contixion-text` の `LineMap` で行い、各行の描画範囲を `view_with_lines` へ渡す。
 
-use std::ops::Range;
+use std::ops::{Deref, DerefMut, Range};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{TextFieldOptions, TextFieldSize};
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 
-use crate::common::{Size, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_length_or};
+
+impl_size_conversions!(TextFieldSize);
 
 /// `multiline` で `grows` でないときの表示行数。SWC 1.12.6 に行数の指定はなく、NeoUtl の既定値。
 pub const MULTILINE_ROWS: usize = 3;
@@ -19,37 +24,31 @@ pub const MULTILINE_ROWS: usize = 3;
 /// 複数行入力の上下の余白。
 const AREA_PAD_Y: f32 = 6.0;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct TextFieldState {
+    pub options: TextFieldOptions,
     pub input: TextInputState,
     pub placeholder: String,
-    pub size: Size,
     pub multiline: bool,
     /// `multiline` のとき、高さを内容の行数に合わせる。
     pub grows: bool,
-    pub disabled: bool,
     pub readonly: bool,
-    pub invalid: bool,
     pub quiet: bool,
     pub hovered: bool,
     pub focused: bool,
 }
 
-impl Default for TextFieldState {
-    fn default() -> Self {
-        Self {
-            input: TextInputState::default(),
-            placeholder: String::new(),
-            size: Size::M,
-            multiline: false,
-            grows: false,
-            disabled: false,
-            readonly: false,
-            invalid: false,
-            quiet: false,
-            hovered: false,
-            focused: false,
-        }
+impl Deref for TextFieldState {
+    type Target = TextFieldOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for TextFieldState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -62,31 +61,31 @@ impl TextFieldState {
         }
     }
 
+    fn step_size(&self) -> Size {
+        Size::from(self.options.size)
+    }
+
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::ComponentHeight75,
-            Size::M => TokenName::ComponentHeight100,
-            Size::L => TokenName::ComponentHeight200,
-            Size::XL => TokenName::ComponentHeight300,
-        };
+        let step = self.step_size();
+        let token = step.pick([
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight100,
+            TokenName::ComponentHeight200,
+            TokenName::ComponentHeight300,
+        ]);
         resolve_length_or(
-            Some(tok),
+            Some(token),
             Theme::Light,
             scale,
-            match self.size {
-                Size::S => 24.0,
-                Size::M => 32.0,
-                Size::L => 40.0,
-                Size::XL => 48.0,
-            },
+            step.pick([24.0, 32.0, 40.0, 48.0]),
         )
     }
 
     /// 複数行入力の 1 行の高さ。
     #[must_use]
     pub fn line_height(&self, scale: Scale) -> f32 {
-        view::line_height(self.size, scale)
+        view::line_height(self.step_size(), scale)
     }
 
     /// 複数行入力の本文領域の高さ。`grows` は `line_count` 行分、そうでなければ `MULTILINE_ROWS` 行分。
@@ -133,7 +132,7 @@ impl Reducer for TextField {
     type Action = TextFieldAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled && !matches!(action, TextFieldAction::SetDisabled(_)) {
+        if state.is_disabled && !matches!(action, TextFieldAction::SetDisabled(_)) {
             return Effect::none();
         }
         match action {
@@ -167,7 +166,7 @@ impl Reducer for TextField {
                 Effect::none()
             }
             TextFieldAction::SetDisabled(d) => {
-                state.disabled = d;
+                state.options.is_disabled = d;
                 Effect::none()
             }
             TextFieldAction::SetReadonly(r) => {
@@ -175,7 +174,7 @@ impl Reducer for TextField {
                 Effect::none()
             }
             TextFieldAction::SetInvalid(i) => {
-                state.invalid = i;
+                state.options.is_error = i;
                 Effect::none()
             }
             TextFieldAction::SetQuiet(q) => {
@@ -198,12 +197,12 @@ use crate::num::usize_f32;
 use crate::view::{self, View};
 
 impl TextFieldState {
-    const fn field_style(&self, height: f32) -> view::FieldStyle {
+    fn field_style(&self, height: f32) -> view::FieldStyle {
         view::FieldStyle {
-            size: self.size,
+            size: self.step_size(),
             height,
-            disabled: self.disabled,
-            invalid: self.invalid,
+            disabled: self.is_disabled,
+            invalid: self.is_error,
             quiet: self.quiet,
             hovered: self.hovered,
             focused: self.focused,
@@ -222,8 +221,8 @@ impl TextFieldState {
         view::field(theme, scale, &style).with(view::text_edit(
             &self.input,
             &self.placeholder,
-            self.size,
-            self.disabled,
+            self.step_size(),
+            self.is_disabled,
             self.focused,
             theme,
             scale,

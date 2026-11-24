@@ -3,13 +3,17 @@
 //! 不変条件: `min ≤ start`、`start + min_distance ≤ end`、`end ≤ max`。
 //! 値の更新は全て `bound` を通り、範囲外の入力は最寄りの許容値へ寄る。
 //! 描画は `view::slider_track` を Slider と共用し、トークンは `slider-*` を使う。
+//! `label`・`size`・`min_value`・`max_value`・`step`・`is_disabled` は `SliderOptions` が単一の保持先である。
+//! `options` は非公開で、変更は不変条件を保つ `with_*` と reducer を通す。
+
+use std::ops::Deref;
 
 use crate::tokens::{Scale, Theme};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
 
 use crate::common::Size;
-use crate::slider::{TRACK_WIDTH, handle_size, labeled, ratio, track};
+use crate::slider::{SliderOptions, SliderSize, TRACK_WIDTH, handle_size, labeled, ratio, track};
 use crate::view::{self, View};
 
 /// 区間の端のつまみ。
@@ -35,19 +39,22 @@ const fn bound(value: f64, lo: f64, hi: f64) -> f64 {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct RangeSliderState {
-    pub label: String,
-    pub size: Size,
+    options: SliderOptions,
     /// 押下中のつまみ。
     pub active: Option<RangeHandle>,
-    pub disabled: bool,
     pub hovered: bool,
     pub focused: bool,
     start: f64,
     end: f64,
-    min: f64,
-    max: f64,
-    step: f64,
     min_distance: f64,
+}
+
+impl Deref for RangeSliderState {
+    type Target = SliderOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
 }
 
 impl RangeSliderState {
@@ -56,25 +63,50 @@ impl RangeSliderState {
     pub fn new(label: impl Into<String>, min: f64, max: f64) -> Self {
         let (min, max) = if min <= max { (min, max) } else { (max, min) };
         Self {
-            label: label.into(),
-            size: Size::M,
+            options: SliderOptions {
+                label: Some(label.into()),
+                min_value: min,
+                max_value: max,
+                step: 1.0,
+                size: SliderSize::M,
+                is_range: true,
+                ..SliderOptions::default()
+            },
             active: None,
-            disabled: false,
             hovered: false,
             focused: false,
             start: min,
             end: max,
-            min,
-            max,
-            step: 1.0,
             min_distance: 0.0,
         }
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: Size) -> Self {
+        self.options.size = size.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub fn label(&self) -> &str {
+        self.options.label.as_deref().unwrap_or("")
+    }
+
+    #[must_use]
+    pub fn size(&self) -> Size {
+        Size::from(self.options.size)
     }
 
     /// 刻み。負値は 0 (刻みなし) とする。
     #[must_use]
     pub const fn with_step(mut self, step: f64) -> Self {
-        self.step = step.max(0.0);
+        self.options.step = step.max(0.0);
         self
     }
 
@@ -94,9 +126,21 @@ impl RangeSliderState {
     }
 
     const fn settle(mut self) -> Self {
-        self.min_distance = bound(self.min_distance, 0.0, self.max - self.min);
-        self.start = bound(self.start, self.min, self.max - self.min_distance);
-        self.end = bound(self.end, self.start + self.min_distance, self.max);
+        self.min_distance = bound(
+            self.min_distance,
+            0.0,
+            self.options.max_value - self.options.min_value,
+        );
+        self.start = bound(
+            self.start,
+            self.options.min_value,
+            self.options.max_value - self.min_distance,
+        );
+        self.end = bound(
+            self.end,
+            self.start + self.min_distance,
+            self.options.max_value,
+        );
         self
     }
 
@@ -108,21 +152,6 @@ impl RangeSliderState {
     #[must_use]
     pub const fn end(&self) -> f64 {
         self.end
-    }
-
-    #[must_use]
-    pub const fn min(&self) -> f64 {
-        self.min
-    }
-
-    #[must_use]
-    pub const fn max(&self) -> f64 {
-        self.max
-    }
-
-    #[must_use]
-    pub const fn step(&self) -> f64 {
-        self.step
     }
 
     #[must_use]
@@ -142,8 +171,14 @@ impl RangeSliderState {
     #[must_use]
     pub const fn bounds(&self, handle: RangeHandle) -> [f64; 2] {
         match handle {
-            RangeHandle::Start => [self.min, (self.end - self.min_distance).max(self.min)],
-            RangeHandle::End => [(self.start + self.min_distance).min(self.max), self.max],
+            RangeHandle::Start => [
+                self.options.min_value,
+                (self.end - self.min_distance).max(self.options.min_value),
+            ],
+            RangeHandle::End => [
+                (self.start + self.min_distance).min(self.options.max_value),
+                self.options.max_value,
+            ],
         }
     }
 
@@ -159,7 +194,7 @@ impl RangeSliderState {
     /// 軌道全幅に対する位置 `fraction` (0.0..=1.0) を、つまみの中心が動く範囲の比率へ直す。
     #[must_use]
     pub fn ratio_at(&self, fraction: f32, scale: Scale) -> f32 {
-        let handle = handle_size(self.size, scale);
+        let handle = handle_size(self.size(), scale);
         let travel = TRACK_WIDTH - handle;
         (fraction
             .clamp(0.0, 1.0)
@@ -169,17 +204,20 @@ impl RangeSliderState {
     }
 
     fn raw_at(&self, position: f32) -> f64 {
-        f64::from(position.clamp(0.0, 1.0)).mul_add(self.max - self.min, self.min)
+        f64::from(position.clamp(0.0, 1.0)).mul_add(
+            self.options.max_value - self.options.min_value,
+            self.options.min_value,
+        )
     }
 
     /// 比率 `position` (0.0..=1.0) の値。`step` が正なら `min` からの刻みへ丸める。
     #[must_use]
     pub fn value_at(&self, position: f32) -> f64 {
         let raw = self.raw_at(position);
-        if self.step > 0.0 {
-            ((raw - self.min) / self.step)
+        if self.options.step > 0.0 {
+            ((raw - self.options.min_value) / self.options.step)
                 .round()
-                .mul_add(self.step, self.min)
+                .mul_add(self.options.step, self.options.min_value)
         } else {
             raw
         }
@@ -195,7 +233,7 @@ impl RangeSliderState {
             RangeHandle::Start
         } else if raw > mid {
             RangeHandle::End
-        } else if raw >= f64::midpoint(self.min, self.max) {
+        } else if raw >= f64::midpoint(self.options.min_value, self.options.max_value) {
             RangeHandle::Start
         } else {
             RangeHandle::End
@@ -212,14 +250,14 @@ impl RangeSliderState {
     pub fn handle_node(&self, handle: RangeHandle) -> Node {
         let [lo, hi] = self.bounds(handle);
         let mut node = Node::new(Role::Slider);
-        node.set_label(format!("{} ({})", self.label, handle.name()));
+        node.set_label(format!("{} ({})", self.label(), handle.name()));
         node.set_numeric_value(self.value(handle));
         node.set_min_numeric_value(lo);
         node.set_max_numeric_value(hi);
-        if self.step > 0.0 {
-            node.set_numeric_value_step(self.step);
+        if self.options.step > 0.0 {
+            node.set_numeric_value_step(self.options.step);
         }
-        if self.disabled {
+        if self.options.is_disabled {
             node.set_disabled();
         }
         node
@@ -227,10 +265,10 @@ impl RangeSliderState {
 
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let track = track(self.size, self.disabled, theme, scale);
+        let track = track(self.size(), self.options.is_disabled, theme, scale);
         let (from, to) = (
-            ratio(self.start, self.min, self.max),
-            ratio(self.end, self.min, self.max),
+            ratio(self.start, self.options.min_value, self.options.max_value),
+            ratio(self.end, self.options.min_value, self.options.max_value),
         );
         let control = view::slider_track(
             &track,
@@ -238,9 +276,9 @@ impl RangeSliderState {
             &[from, to],
         );
         labeled(
-            self.size,
-            self.disabled,
-            (&self.label, format!("{} – {}", self.start, self.end)),
+            self.size(),
+            self.options.is_disabled,
+            (self.label(), format!("{} – {}", self.start, self.end)),
             theme,
             scale,
             control,
@@ -280,24 +318,24 @@ impl Reducer for RangeSlider {
     type Action = RangeSliderAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled && !matches!(action, RangeSliderAction::SetDisabled(_)) {
+        if state.options.is_disabled && !matches!(action, RangeSliderAction::SetDisabled(_)) {
             return Effect::none();
         }
         match action {
             RangeSliderAction::SetStart(value) => state.set(RangeHandle::Start, value),
             RangeSliderAction::SetEnd(value) => state.set(RangeHandle::End, value),
             RangeSliderAction::StepUp(handle) => {
-                state.set(handle, state.value(handle) + state.step);
+                state.set(handle, state.value(handle) + state.options.step);
             }
             RangeSliderAction::StepDown(handle) => {
-                state.set(handle, state.value(handle) - state.step);
+                state.set(handle, state.value(handle) - state.options.step);
             }
             RangeSliderAction::Press(handle) => state.active = Some(handle),
             RangeSliderAction::Release => state.active = None,
             RangeSliderAction::Hover(hovered) => state.hovered = hovered,
             RangeSliderAction::Focus(focused) => state.focused = focused,
             RangeSliderAction::SetDisabled(disabled) => {
-                state.disabled = disabled;
+                state.options.is_disabled = disabled;
                 if disabled {
                     state.active = None;
                 }

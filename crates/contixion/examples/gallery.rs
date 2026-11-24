@@ -912,17 +912,16 @@ impl GalleryApp {
         app.layouts.accordion.open_indexes = vec![0];
         app.layouts.sidenav.selected_index = Some(0);
         app.layouts.top_nav.selected_index = Some(0);
-        app.forms.slider.value = 40.0;
+        app.forms.slider.value = Some(40.0);
         app.layouts.table.row_count = 4;
         let _ = Table.reduce(&mut app.layouts.table, TableAction::SelectRow(1));
         app.layouts.tree_view.expanded.insert(0);
         app.reflow_tree();
         app.colors.swatch_group.selected = Some("#e00".into());
         app.colors.color_field = ColorFieldState::with_value("#3366ff");
-        app.colors.color_slider.value = 0.3;
-        app.colors.color_area.x = 0.6;
-        app.colors.color_area.y = 0.4;
-        app.colors.color_wheel.hue = 120.0;
+        app.colors.color_slider.set_value(0.3);
+        app.colors.color_area.set_coordinates(0.6, 0.4);
+        app.colors.color_wheel.set_hue(120.0);
         app
     }
 
@@ -1822,7 +1821,7 @@ impl GalleryApp {
             (
                 Slot::Slider,
                 "Slider",
-                format!("Val: {:.1}", self.forms.slider.value),
+                format!("Val: {:.1}", self.forms.slider.value()),
                 self.forms.slider.view(self.theme, self.scale),
             ),
             (
@@ -2067,7 +2066,7 @@ impl GalleryApp {
         let bar = if self.groups.action_bar.open {
             let mut actions = ActionGroupState::new(SelectionMode::None)
                 .with_quiet(true)
-                .with_emphasized(self.groups.action_bar.emphasized);
+                .with_emphasized(self.groups.action_bar.is_emphasized);
             for label in ["Edit", "Delete"] {
                 actions = actions.with_item(ActionButtonState::new().with_label(label));
             }
@@ -2160,24 +2159,25 @@ impl GalleryApp {
                 "Group",
                 format!(
                     "X: {:.2}, Y: {:.2}",
-                    self.colors.color_area.x, self.colors.color_area.y
+                    self.colors.color_area.x(),
+                    self.colors.color_area.y()
                 ),
                 self.colors.color_area.view_with_hue(
                     self.theme,
                     self.scale,
-                    self.colors.color_wheel.hue,
+                    self.colors.color_wheel.hue(),
                 ),
             ),
             (
                 Slot::ColorSlider,
                 "Slider",
-                format!("Val: {:.2}", self.colors.color_slider.value),
+                format!("Val: {:.2}", self.colors.color_slider.value()),
                 self.colors.color_slider.view(self.theme, self.scale),
             ),
             (
                 Slot::ColorWheel,
                 "Slider",
-                format!("Hue: {:.0}°", self.colors.color_wheel.hue),
+                format!("Hue: {:.0}°", self.colors.color_wheel.hue()),
                 self.colors.color_wheel.view(self.theme, self.scale),
             ),
             (
@@ -2656,9 +2656,9 @@ impl GalleryApp {
         match slot {
             Slot::Search => Size::from(self.forms.search.size),
             Slot::Combobox => self.overlays.combobox.size,
-            Slot::NumberField => self.forms.number_field.size,
+            Slot::NumberField => Size::from(self.forms.number_field.size),
             Slot::ColorField => Size::M,
-            _ => self.text_field.size,
+            _ => Size::from(self.text_field.size),
         }
     }
 
@@ -2842,7 +2842,7 @@ impl GalleryApp {
         self.area_width = (card_w - 34.0).max(192.0);
         let text = self.text_area.input.composition().text;
         let style = TextStyle {
-            size: view::font(self.text_area.size, self.scale) * self.dpi,
+            size: view::font(self.text_area.size.into(), self.scale) * self.dpi,
             weight: 400.0,
         };
         let wrap = (self.area_width - 24.0) * self.dpi;
@@ -3571,7 +3571,7 @@ impl GalleryApp {
                 )
             ),
             Slot::ColorSlider => {
-                let value = if self.colors.color_slider.vertical {
+                let value = if self.colors.color_slider.is_vertical() {
                     fraction(y, r.y, r.height)
                 } else {
                     fraction(x, r.x, r.width)
@@ -3609,8 +3609,8 @@ impl GalleryApp {
             return;
         };
         let (min, max, step) = (
-            self.forms.slider.min,
-            self.forms.slider.max,
+            self.forms.slider.min_value,
+            self.forms.slider.max_value,
             self.forms.slider.step,
         );
         let raw = f64::from(fraction(x, track.x, track.width)).mul_add(max - min, min);

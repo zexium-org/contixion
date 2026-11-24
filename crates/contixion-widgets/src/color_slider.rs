@@ -11,7 +11,7 @@ use contixion_design_data::components::{
 };
 
 use crate::common::resolve_color_or;
-use crate::num::usize_f32;
+use crate::num::{f64_f32, usize_f32};
 use crate::view::{self, View};
 
 const LENGTH: f32 = 192.0;
@@ -94,25 +94,10 @@ fn gradient_track(is_vert: bool, thickness: f32) -> View {
     track
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ColorSliderState {
     pub options: ColorSliderOptions,
-    pub value: f32,
-    pub vertical: bool,
-    pub disabled: bool,
     pub focused: bool,
-}
-
-impl Default for ColorSliderState {
-    fn default() -> Self {
-        Self {
-            options: ColorSliderOptions::default(),
-            value: 0.0,
-            vertical: false,
-            disabled: false,
-            focused: false,
-        }
-    }
 }
 
 impl Deref for ColorSliderState {
@@ -141,6 +126,27 @@ impl ColorSliderState {
             states.push(SddColorSliderState::KeyboardFocus);
         }
         states
+    }
+
+    /// `0.0..=1.0` に正規化した値。`options.value` を単一の保持先とする。
+    #[must_use]
+    pub fn value(&self) -> f32 {
+        self.options.value.map_or(0.0, f64_f32).clamp(0.0, 1.0)
+    }
+
+    pub fn set_value(&mut self, value: f32) {
+        self.options.value = Some(f64::from(value.clamp(0.0, 1.0)));
+    }
+
+    #[must_use]
+    pub fn with_value(mut self, value: f32) -> Self {
+        self.set_value(value);
+        self
+    }
+
+    #[must_use]
+    pub const fn is_vertical(&self) -> bool {
+        matches!(self.options.orientation, ColorSliderOrientation::Vertical)
     }
 
     #[must_use]
@@ -176,19 +182,16 @@ impl ColorSliderState {
 
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let is_vert =
-            self.vertical || matches!(self.options.orientation, ColorSliderOrientation::Vertical);
+        let is_vert = self.is_vertical();
         let thickness = self.track_width(scale);
         let radius = thickness / 2.0;
         let track = gradient_track(is_vert, thickness);
-        let along = self.value.clamp(0.0, 1.0) * (LENGTH - thickness);
+        let along = self.value() * (LENGTH - thickness);
         let handle = View::boxed()
             .target(ColorSliderPart::ColorHandle as u32)
             .size(thickness, thickness)
             .radius(radius)
-            .fill(crate::color_wheel::hue_color(
-                self.value.clamp(0.0, 1.0) * 360.0,
-            ))
+            .fill(crate::color_wheel::hue_color(self.value() * 360.0))
             .border(3.0, view::white(theme, scale))
             .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0);
         let handle = if is_vert {
@@ -233,16 +236,14 @@ impl Reducer for ColorSlider {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             ColorSliderAction::SetValue(v) => {
-                if !state.disabled && !state.options.is_disabled {
-                    state.value = v.clamp(0.0, 1.0);
-                    state.options.value = Some(f64::from(state.value));
+                if !state.options.is_disabled {
+                    state.set_value(v);
                 }
             }
             ColorSliderAction::SetFocused(f) => {
                 state.focused = f;
             }
             ColorSliderAction::SetDisabled(d) => {
-                state.disabled = d;
                 state.options.is_disabled = d;
             }
         }

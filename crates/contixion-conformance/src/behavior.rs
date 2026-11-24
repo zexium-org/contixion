@@ -47,7 +47,7 @@ fn behavior_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     if let Some(d) = b.initial.get("disabled")
         && d == "true"
     {
-        state.disabled = true;
+        state.options.is_disabled = true;
     }
 
     for action_str in &b.sequence {
@@ -228,10 +228,10 @@ fn behavior_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "value=1.0" && (state.value - 1.0).abs() > 0.001 {
+        if exp == "value=1.0" && (state.value() - 1.0).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=1.0, 実際: {}", state.value),
+                message: format!("期待値: value=1.0, 実際: {}", state.value()),
             });
         }
     }
@@ -1034,16 +1034,16 @@ fn behavior_color_area(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "x=0.5" && (state.x - 0.5).abs() > 0.001 {
+        if exp == "x=0.5" && (state.x() - 0.5).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: x=0.5, 実際: {}", state.x),
+                message: format!("期待値: x=0.5, 実際: {}", state.x()),
             });
         }
-        if exp == "y=0.5" && (state.y - 0.5).abs() > 0.001 {
+        if exp == "y=0.5" && (state.y() - 0.5).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: y=0.5, 実際: {}", state.y),
+                message: format!("期待値: y=0.5, 実際: {}", state.y()),
             });
         }
     }
@@ -1058,10 +1058,10 @@ fn behavior_color_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) 
         }
     }
     for exp in &b.expected {
-        if exp == "value=0.75" && (state.value - 0.75).abs() > 0.001 {
+        if exp == "value=0.75" && (state.value() - 0.75).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=0.75, 実際: {}", state.value),
+                message: format!("期待値: value=0.75, 実際: {}", state.value()),
             });
         }
     }
@@ -1076,10 +1076,10 @@ fn behavior_color_wheel(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "hue=180.0" && (state.hue - 180.0).abs() > 0.001 {
+        if exp == "hue=180.0" && (state.hue() - 180.0).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: hue=180.0, 実際: {}", state.hue),
+                message: format!("期待値: hue=180.0, 実際: {}", state.hue()),
             });
         }
     }
@@ -1469,7 +1469,7 @@ fn behavior_button_group(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) 
     state.items = (0..item_count(b))
         .map(|index| {
             let mut item = ButtonState::new(format!("Item {index}"));
-            item.disabled = disabled.contains(&index);
+            item.options.is_disabled = disabled.contains(&index);
             item
         })
         .collect();
@@ -1619,13 +1619,13 @@ fn behavior_range_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) 
     let min = initial_number(b, "min", 0.0);
     let max = initial_number(b, "max", 100.0);
     let mut state = RangeSliderState::new("Test", min, max)
+        .with_disabled(initial_flag(b, "disabled"))
         .with_step(initial_number(b, "step", 1.0))
         .with_min_distance(initial_number(b, "min_distance", 0.0))
         .with_values(
             initial_number(b, "start", min),
             initial_number(b, "end", max),
         );
-    state.disabled = initial_flag(b, "disabled");
     let mut slider = RangeSlider;
     for text in &b.sequence {
         match range_slider_action(text) {

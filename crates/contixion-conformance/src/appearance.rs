@@ -119,7 +119,7 @@ fn sample_button(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -
         v.variant = ButtonVariant::Secondary;
     }
     if app.treatment == "outline" {
-        v.treatment = ButtonTreatment::Outline;
+        v.style = ButtonTreatment::Outline;
     }
     v.view(theme, scale)
 }
@@ -137,10 +137,9 @@ fn sample_checkbox(size: Size, theme: Theme, scale: Scale) -> View {
 }
 
 fn sample_color_area(theme: Theme, scale: Scale) -> View {
-    let mut v = ColorAreaState::new();
-    v.x = 0.6;
-    v.y = 0.4;
-    v.view(theme, scale)
+    ColorAreaState::new()
+        .with_coordinates(0.6, 0.4)
+        .view(theme, scale)
 }
 
 fn sample_color_field(theme: Theme, scale: Scale) -> View {
@@ -148,15 +147,11 @@ fn sample_color_field(theme: Theme, scale: Scale) -> View {
 }
 
 fn sample_color_slider(theme: Theme, scale: Scale) -> View {
-    let mut v = ColorSliderState::new();
-    v.value = 0.3;
-    v.view(theme, scale)
+    ColorSliderState::new().with_value(0.3).view(theme, scale)
 }
 
 fn sample_color_wheel(theme: Theme, scale: Scale) -> View {
-    let mut v = ColorWheelState::new();
-    v.hue = 120.0;
-    v.view(theme, scale)
+    ColorWheelState::new().with_hue(120.0).view(theme, scale)
 }
 
 fn sample_combobox(size: Size, theme: Theme, scale: Scale) -> View {
@@ -237,7 +232,7 @@ fn sample_menu_bar(theme: Theme, scale: Scale) -> View {
 
 fn sample_number_field(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = NumberFieldState::new(Some(12.0));
-    v.size = size;
+    v.size = size.into();
     v.view(theme, scale)
 }
 
@@ -301,15 +296,16 @@ fn sample_sidenav(theme: Theme, scale: Scale) -> View {
 
 fn sample_slider(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = SliderState::new("Slider");
-    v.size = size;
-    v.value = 40.0;
+    v.size = size.into();
+    v.value = Some(40.0);
     v.view(theme, scale)
 }
 
 fn sample_range_slider(size: Size, theme: Theme, scale: Scale) -> View {
-    let mut v = RangeSliderState::new("Range", 0.0, 100.0).with_values(20.0, 80.0);
-    v.size = size;
-    v.view(theme, scale)
+    RangeSliderState::new("Range", 0.0, 100.0)
+        .with_values(20.0, 80.0)
+        .with_size(size)
+        .view(theme, scale)
 }
 
 fn sample_meter(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
@@ -492,7 +488,7 @@ fn sample_tabs(theme: Theme, scale: Scale) -> View {
 
 fn sample_text_field(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = TextFieldState::new("");
-    v.size = size;
+    v.size = size.into();
     v.placeholder = "Placeholder".into();
     v.view(theme, scale)
 }
@@ -577,8 +573,8 @@ fn sample_action_bar(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
     let mut v = ActionBarState::new();
     v.open = true;
     v.count = 2;
-    v.emphasized = app.name.contains("emphasized");
-    actions.options.is_emphasized = v.emphasized;
+    v.is_emphasized = app.name.contains("emphasized");
+    actions.options.is_emphasized = v.is_emphasized;
     v.view_with(theme, scale, actions.view(theme, scale))
 }
 

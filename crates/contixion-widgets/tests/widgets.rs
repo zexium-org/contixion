@@ -66,11 +66,11 @@ fn button_reducer_and_layout() {
     btn.reduce(&mut state, ButtonAction::SetActive(true));
     assert!(state.active);
 
-    state.disabled = true;
+    state.options.is_disabled = true;
     btn.reduce(&mut state, ButtonAction::SetActive(false));
     assert!(state.active);
-    state.disabled = false;
-    state.treatment = ButtonTreatment::Outline;
+    state.options.is_disabled = false;
+    state.style = ButtonTreatment::Outline;
     let bg = state.background_color(Theme::Light, Scale::Desktop);
     assert_array_close!(bg, [0.0, 0.0, 0.0, 0.0]);
 }
@@ -226,13 +226,13 @@ fn slider_reducer_and_clamping() {
     assert_close!(state.control_height(Scale::Desktop), 16.0);
 
     sl.reduce(&mut state, SliderAction::SetValue(50.0));
-    assert_close!(state.value, 50.0);
+    assert_close!(state.value(), 50.0);
 
     sl.reduce(&mut state, SliderAction::StepUp);
-    assert_close!(state.value, 51.0);
+    assert_close!(state.value(), 51.0);
 
     sl.reduce(&mut state, SliderAction::SetValue(150.0));
-    assert_close!(state.value, 100.0);
+    assert_close!(state.value(), 100.0);
 }
 
 #[test]
@@ -681,15 +681,15 @@ fn color_area_reducer_and_properties() {
     assert_close!(state.height(Scale::Mobile), 240.0);
     assert_close!(state.border_width(Scale::Desktop), 1.0);
 
-    assert_close!(state.x, 0.0);
-    assert_close!(state.y, 0.0);
+    assert_close!(state.x(), 0.0);
+    assert_close!(state.y(), 0.0);
     area.reduce(&mut state, ColorAreaAction::SetCoordinates(0.5, 0.75));
-    assert_close!(state.x, 0.5);
-    assert_close!(state.y, 0.75);
+    assert_close!(state.x(), 0.5);
+    assert_close!(state.y(), 0.75);
 
     area.reduce(&mut state, ColorAreaAction::SetCoordinates(1.5, -0.5));
-    assert_close!(state.x, 1.0);
-    assert_close!(state.y, 0.0);
+    assert_close!(state.x(), 1.0);
+    assert_close!(state.y(), 0.0);
 }
 
 #[test]
@@ -701,12 +701,12 @@ fn color_slider_reducer_and_properties() {
     assert_close!(state.track_width(Scale::Mobile), 30.0);
     assert_close!(state.border_width(Scale::Desktop), 1.0);
 
-    assert_close!(state.value, 0.0);
+    assert_close!(state.value(), 0.0);
     slider.reduce(&mut state, ColorSliderAction::SetValue(0.75));
-    assert_close!(state.value, 0.75);
+    assert_close!(state.value(), 0.75);
 
     slider.reduce(&mut state, ColorSliderAction::SetValue(1.5));
-    assert_close!(state.value, 1.0);
+    assert_close!(state.value(), 1.0);
 }
 
 #[test]
@@ -718,12 +718,12 @@ fn color_wheel_reducer_and_properties() {
     assert_close!(state.width(Scale::Mobile), 240.0);
     assert_close!(state.area_margin(Scale::Desktop), 12.0);
 
-    assert_close!(state.hue, 0.0);
+    assert_close!(state.hue(), 0.0);
     wheel.reduce(&mut state, ColorWheelAction::SetHue(180.0));
-    assert_close!(state.hue, 180.0);
+    assert_close!(state.hue(), 180.0);
 
     wheel.reduce(&mut state, ColorWheelAction::SetHue(400.0));
-    assert_close!(state.hue, 40.0);
+    assert_close!(state.hue(), 40.0);
 }
 
 #[test]

@@ -10,14 +10,12 @@ pub use contixion_design_data::components::{
 };
 
 use crate::common::{resolve_color_or, resolve_length_or};
-use crate::num::f32_u32;
+use crate::num::{f32_u32, f64_f32};
 use crate::view::{self, View};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorWheelState {
     pub options: ColorWheelOptions,
-    pub hue: f32,
-    pub disabled: bool,
     pub focused: bool,
 }
 
@@ -45,14 +43,28 @@ impl Default for ColorWheelState {
         };
         Self {
             options: opts,
-            hue: 0.0,
-            disabled: false,
             focused: false,
         }
     }
 }
 
 impl ColorWheelState {
+    /// 度 (`0.0..360.0`)。`options.value` を単一の保持先とする。
+    #[must_use]
+    pub fn hue(&self) -> f32 {
+        self.options.value.map_or(0.0, f64_f32)
+    }
+
+    pub fn set_hue(&mut self, hue: f32) {
+        self.options.value = Some(f64::from(hue.rem_euclid(360.0)));
+    }
+
+    #[must_use]
+    pub fn with_hue(mut self, hue: f32) -> Self {
+        self.set_hue(hue);
+        self
+    }
+
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -109,12 +121,12 @@ impl ColorWheelState {
             24.0,
         );
         let r = (d - t) / 2.0;
-        let turn = self.hue.rem_euclid(360.0) / 360.0;
+        let turn = self.hue() / 360.0;
         let handle = View::boxed()
             .target(ColorWheelPart::ColorHandle as u32)
             .size(t, t)
             .radius(t / 2.0)
-            .fill(hue_color(self.hue))
+            .fill(hue_color(self.hue()))
             .border(3.0, view::white(theme, scale))
             .shadow([0.0, 0.0, 0.0, 0.4], [0.0, 0.0], 2.0, 0.0);
         let v = View::boxed()
@@ -155,17 +167,14 @@ impl Reducer for ColorWheel {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             ColorWheelAction::SetHue(h) => {
-                if !state.disabled && !state.options.is_disabled {
-                    let val = h.rem_euclid(360.0);
-                    state.hue = val;
-                    state.options.value = Some(f64::from(val));
+                if !state.options.is_disabled {
+                    state.set_hue(h);
                 }
             }
             ColorWheelAction::SetFocused(f) => {
                 state.focused = f;
             }
             ColorWheelAction::SetDisabled(d) => {
-                state.disabled = d;
                 state.options.is_disabled = d;
             }
         }

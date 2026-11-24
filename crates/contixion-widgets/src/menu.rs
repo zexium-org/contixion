@@ -31,7 +31,7 @@ use crate::popover::PopoverPlacement;
 use crate::scroll_view::{ScrollPart, ScrollView, ScrollViewAction, ScrollViewState};
 use crate::view::{self, Measure, View};
 
-/// 面の最小幅 (論理 px)。トークンがないため D7 で `spec/menu.toml` に記録する。
+/// 面の最小幅 (論理 px)。SDD にトークンがないため、platform 拡張トークン `menu-minimum-width` (D-S9) が出典。
 const MIN_WIDTH: f32 = 180.0;
 /// 項目の左右の余白。
 const PAD_X: f32 = 12.0;
@@ -746,5 +746,25 @@ impl Reducer for Menu {
             }
         }
         Effect::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `platform.tokens.json` の `legacyKey` が `menu-minimum-width` の項目の `value` (px)。
+    fn platform_px(legacy_key: &str) -> Option<f32> {
+        let text = include_str!("../../../platform/extensions/tokens/platform.tokens.json");
+        let needle = format!("\"legacyKey\": \"{legacy_key}\"");
+        let (_, rest) = text.split_once(&needle)?;
+        let (_, after_val) = rest.split_once("\"value\": \"")?;
+        let (val_str, _) = after_val.split_once('"')?;
+        val_str.strip_suffix("px")?.parse().ok()
+    }
+
+    #[test]
+    fn min_width_equals_the_platform_token() {
+        assert_eq!(platform_px("menu-minimum-width"), Some(MIN_WIDTH));
     }
 }

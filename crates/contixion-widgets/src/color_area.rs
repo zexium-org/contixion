@@ -10,27 +10,13 @@ use contixion_design_data::components::{
 };
 
 use crate::common::{resolve_color_or, resolve_length_or};
+use crate::num::f64_f32;
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ColorAreaState {
     pub options: ColorAreaOptions,
-    pub x: f32,
-    pub y: f32,
-    pub disabled: bool,
     pub focused: bool,
-}
-
-impl Default for ColorAreaState {
-    fn default() -> Self {
-        Self {
-            options: ColorAreaOptions::default(),
-            x: 0.0,
-            y: 0.0,
-            disabled: false,
-            focused: false,
-        }
-    }
 }
 
 impl Deref for ColorAreaState {
@@ -47,6 +33,29 @@ impl DerefMut for ColorAreaState {
 }
 
 impl ColorAreaState {
+    /// `0.0..=1.0` に正規化した横座標。`options.x_value` を単一の保持先とする。
+    #[must_use]
+    pub fn x(&self) -> f32 {
+        self.options.x_value.map_or(0.0, f64_f32).clamp(0.0, 1.0)
+    }
+
+    /// `0.0..=1.0` に正規化した縦座標。`options.y_value` を単一の保持先とする。
+    #[must_use]
+    pub fn y(&self) -> f32 {
+        self.options.y_value.map_or(0.0, f64_f32).clamp(0.0, 1.0)
+    }
+
+    pub fn set_coordinates(&mut self, x: f32, y: f32) {
+        self.options.x_value = Some(f64::from(x.clamp(0.0, 1.0)));
+        self.options.y_value = Some(f64::from(y.clamp(0.0, 1.0)));
+    }
+
+    #[must_use]
+    pub fn with_coordinates(mut self, x: f32, y: f32) -> Self {
+        self.set_coordinates(x, y);
+        self
+    }
+
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -121,11 +130,8 @@ impl ColorAreaState {
         let handle_node = view::ring(handle, 2.0, white)
             .target(ColorAreaPart::ColorHandle as u32)
             .at(
-                self.x
-                    .clamp(0.0, 1.0)
-                    .mul_add(w, -(handle / 2.0))
-                    .clamp(0.0, w - handle),
-                (1.0 - self.y.clamp(0.0, 1.0))
+                self.x().mul_add(w, -(handle / 2.0)).clamp(0.0, w - handle),
+                (1.0 - self.y())
                     .mul_add(h, -(handle / 2.0))
                     .clamp(0.0, h - handle),
             )
@@ -168,18 +174,14 @@ impl Reducer for ColorArea {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             ColorAreaAction::SetCoordinates(x, y) => {
-                if !state.disabled && !state.options.is_disabled {
-                    state.x = x.clamp(0.0, 1.0);
-                    state.y = y.clamp(0.0, 1.0);
-                    state.options.x_value = Some(f64::from(state.x));
-                    state.options.y_value = Some(f64::from(state.y));
+                if !state.options.is_disabled {
+                    state.set_coordinates(x, y);
                 }
             }
             ColorAreaAction::SetFocused(f) => {
                 state.focused = f;
             }
             ColorAreaAction::SetDisabled(d) => {
-                state.disabled = d;
                 state.options.is_disabled = d;
             }
         }

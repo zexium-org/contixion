@@ -1,7 +1,7 @@
 //! `ActionBar` ウィジェット (SDD 準拠)。選択件数と、選択に対する操作を並べる帯。
 //!
 //! 構成: `CloseButton`、件数文字、右寄せの操作群。
-//! `emphasized` は背景を `informative-background-color-default`、`CloseButton` と件数を白にし、影と枠を省く。
+//! `is_emphasized` は背景を `informative-background-color-default`、`CloseButton` と件数を白にし、影と枠を省く。
 //! 幅は呼び出し側が決める。`flexible = false` のとき親の主軸方向へ伸び、`flexible = true` のとき内容幅になる。
 //!
 //! 件数文字は `"{count} selected"`。ローカライズは対象外。
@@ -24,7 +24,6 @@ pub struct ActionBarState {
     pub options: ActionBarOptions,
     pub open: bool,
     pub count: usize,
-    pub emphasized: bool,
     pub flexible: bool,
     pub close_button: CloseButtonState,
 }
@@ -95,7 +94,7 @@ impl ActionBarState {
 
     #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        let is_emp = self.emphasized || self.options.is_emphasized;
+        let is_emp = self.is_emphasized;
         let name = if is_emp {
             "informative-background-color-default"
         } else {
@@ -106,7 +105,7 @@ impl ActionBarState {
 
     #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        let is_emp = self.emphasized || self.options.is_emphasized;
+        let is_emp = self.is_emphasized;
         if is_emp {
             return [0.0; 4];
         }
@@ -120,7 +119,7 @@ impl ActionBarState {
 
     #[must_use]
     pub fn counter_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        let is_emp = self.emphasized || self.options.is_emphasized;
+        let is_emp = self.is_emphasized;
         let name = if is_emp {
             "white"
         } else {
@@ -182,7 +181,7 @@ impl ActionBarState {
         let space = |name: &str, fallback: f32| {
             resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
         };
-        let is_emp = self.emphasized || self.options.is_emphasized;
+        let is_emp = self.is_emphasized;
         let mut close_button = self.close_button.clone();
         close_button.static_color = is_emp.then_some(CloseButtonStaticColor::White);
         let mut bar = View::row()

@@ -95,7 +95,7 @@ impl CoachmarkState {
         let button = |label: &str, variant, treatment| {
             let mut state = ButtonState::new(label);
             state.variant = variant;
-            state.treatment = treatment;
+            state.style = treatment;
             state.view(theme, scale)
         };
         let next = if self.is_last() { "Done" } else { "Next" };

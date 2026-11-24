@@ -1,21 +1,27 @@
-//! `NumberField` ウィジェット (SWC 準拠)。
+//! `NumberField` ウィジェット (SDD `number-field` 準拠)。
+//!
+//! SDD に無い `value`・`min`・`max`・`step`・`readonly` は状態が持つ。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{NumberFieldOptions, NumberFieldSize};
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 
-use crate::common::{Size, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_length_or};
+
+impl_size_conversions!(NumberFieldSize);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct NumberFieldState {
+    pub options: NumberFieldOptions,
     pub value: Option<f64>,
     pub input: TextInputState,
     pub min: Option<f64>,
     pub max: Option<f64>,
     pub step: f64,
-    pub size: Size,
-    pub disabled: bool,
     pub readonly: bool,
     pub hovered: bool,
     pub focused: bool,
@@ -24,17 +30,30 @@ pub struct NumberFieldState {
 impl Default for NumberFieldState {
     fn default() -> Self {
         Self {
+            options: NumberFieldOptions::default(),
             value: None,
             input: TextInputState::default(),
             min: None,
             max: None,
             step: 1.0,
-            size: Size::M,
-            disabled: false,
             readonly: false,
             hovered: false,
             focused: false,
         }
+    }
+}
+
+impl Deref for NumberFieldState {
+    type Target = NumberFieldOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for NumberFieldState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -88,24 +107,24 @@ impl NumberFieldState {
         self.input.preedit = None;
     }
 
+    fn step_size(&self) -> Size {
+        Size::from(self.options.size)
+    }
+
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::ComponentHeight75,
-            Size::M => TokenName::ComponentHeight100,
-            Size::L => TokenName::ComponentHeight200,
-            Size::XL => TokenName::ComponentHeight300,
-        };
+        let step = self.step_size();
+        let token = step.pick([
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight100,
+            TokenName::ComponentHeight200,
+            TokenName::ComponentHeight300,
+        ]);
         resolve_length_or(
-            Some(tok),
+            Some(token),
             Theme::Light,
             scale,
-            match self.size {
-                Size::S => 24.0,
-                Size::M => 32.0,
-                Size::L => 40.0,
-                Size::XL => 48.0,
-            },
+            step.pick([24.0, 32.0, 40.0, 48.0]),
         )
     }
 
@@ -134,7 +153,7 @@ impl Reducer for NumberField {
     type Action = NumberFieldAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled && !matches!(action, NumberFieldAction::SetDisabled(_)) {
+        if state.is_disabled && !matches!(action, NumberFieldAction::SetDisabled(_)) {
             return Effect::none();
         }
         if state.readonly
@@ -186,7 +205,7 @@ impl Reducer for NumberField {
                 }
             }
             NumberFieldAction::SetDisabled(d) => {
-                state.disabled = d;
+                state.options.is_disabled = d;
             }
         }
         Effect::none()
@@ -199,39 +218,39 @@ use crate::view::{self, View};
 impl NumberFieldState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let step = self.step_size();
         let style = view::FieldStyle {
-            size: self.size,
+            size: step,
             height: self.height(scale),
-            disabled: self.disabled,
+            disabled: self.is_disabled,
+            invalid: self.is_error,
             hovered: self.hovered,
             focused: self.focused,
             ..view::FieldStyle::default()
         };
-        view::field(theme, scale, &style)
-            .with(view::text_edit(
-                &self.input,
-                "",
-                self.size,
-                self.disabled,
-                self.focused,
-                theme,
-                scale,
-            ))
-            .with(
-                View::column()
-                    .with(
-                        InfieldButtonState::step_up()
-                            .with_size(self.size)
-                            .with_disabled(self.disabled)
-                            .field_view(theme, scale),
-                    )
-                    .with(
-                        InfieldButtonState::step_down()
-                            .with_size(self.size)
-                            .with_disabled(self.disabled)
-                            .field_view(theme, scale),
-                    ),
-            )
+        let field = view::field(theme, scale, &style).with(view::text_edit(
+            &self.input,
+            "",
+            step,
+            self.is_disabled,
+            self.focused,
+            theme,
+            scale,
+        ));
+        if self.hide_stepper {
+            return field;
+        }
+        let button = |button: InfieldButtonState| {
+            button
+                .with_size(step)
+                .with_disabled(self.is_disabled)
+                .field_view(theme, scale)
+        };
+        field.with(
+            View::column()
+                .with(button(InfieldButtonState::step_up()))
+                .with(button(InfieldButtonState::step_down())),
+        )
     }
 
     /// 欄の根から本文までの前順距離。

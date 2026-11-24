@@ -1,37 +1,36 @@
-//! `HelpText` ウィジェット (SWC 準拠)。
+//! `HelpText` ウィジェット (SDD 準拠)。
 
-use crate::tokens::{Scale, Theme, TokenName};
+use std::ops::{Deref, DerefMut};
+
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{HelpTextOptions, HelpTextSize, HelpTextVariant};
 use contixion_icons::IconName;
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::tokens::{Scale, Theme, TokenName};
+use crate::view::{self, View};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum HelpTextVariant {
-    #[default]
-    Neutral,
-    Negative,
-}
+impl_size_conversions!(HelpTextSize);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HelpTextState {
-    pub text: String,
-    pub variant: HelpTextVariant,
-    pub size: Size,
-    pub disabled: bool,
+    pub options: HelpTextOptions,
+    /// SDD は `hide_icon` だけを持ち、記号の種類は宣言しない。種類はここが唯一の表現である。
     pub icon: Option<IconName>,
 }
 
-impl Default for HelpTextState {
-    fn default() -> Self {
-        Self {
-            text: String::new(),
-            variant: HelpTextVariant::Neutral,
-            size: Size::M,
-            disabled: false,
-            icon: None,
-        }
+impl Deref for HelpTextState {
+    type Target = HelpTextOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for HelpTextState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -39,39 +38,44 @@ impl HelpTextState {
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         Self {
-            text: text.into(),
-            ..Self::default()
+            options: HelpTextOptions {
+                text: Some(text.into()),
+                ..HelpTextOptions::default()
+            },
+            icon: None,
         }
     }
 
     #[must_use]
     pub const fn with_variant(mut self, variant: HelpTextVariant) -> Self {
-        self.variant = variant;
+        self.options.variant = variant;
         self
+    }
+
+    fn step(&self) -> Size {
+        Size::from(self.options.size)
     }
 
     #[must_use]
     pub fn min_height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S | Size::M => TokenName::ComponentHeight75,
-            Size::L => TokenName::ComponentHeight100,
-            Size::XL => TokenName::ComponentHeight200,
-        };
+        let step = self.step();
+        let token = step.pick([
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight100,
+            TokenName::ComponentHeight200,
+        ]);
         resolve_length_or(
-            Some(tok),
+            Some(token),
             Theme::Light,
             scale,
-            match self.size {
-                Size::S | Size::M => 24.0,
-                Size::L => 32.0,
-                Size::XL => 40.0,
-            },
+            step.pick([24.0, 24.0, 32.0, 40.0]),
         )
     }
 
     #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled {
+        if self.is_disabled {
             resolve_color_or(
                 Some(TokenName::DisabledContentColor),
                 theme,
@@ -100,6 +104,27 @@ impl HelpTextState {
     pub const fn role(&self) -> Role {
         Role::Paragraph
     }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let fs = view::font(self.step(), scale) - 2.0;
+        let color = self.content_color(theme, scale);
+        View::row()
+            .min_height(self.min_height(scale))
+            .gap(8.0)
+            .align_center()
+            .with_all(
+                self.icon
+                    .filter(|_| !self.hide_icon)
+                    .map(|name| View::icon(name, fs * 1.2, color)),
+            )
+            .with(View::text(
+                self.text.as_deref().unwrap_or_default(),
+                fs,
+                400.0,
+                color,
+            ))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -118,32 +143,10 @@ impl Reducer for HelpText {
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
-            HelpTextAction::SetText(text) => {
-                state.text = text;
-            }
-            HelpTextAction::SetVariant(v) => {
-                state.variant = v;
-            }
-            HelpTextAction::SetDisabled(disabled) => {
-                state.disabled = disabled;
-            }
+            HelpTextAction::SetText(text) => state.options.text = Some(text),
+            HelpTextAction::SetVariant(variant) => state.options.variant = variant,
+            HelpTextAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
         }
         Effect::none()
-    }
-}
-
-use crate::view::{self, View};
-
-impl HelpTextState {
-    #[must_use]
-    pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let fs = view::font(self.size, scale) - 2.0;
-        let color = self.content_color(theme, scale);
-        View::row()
-            .min_height(self.min_height(scale))
-            .gap(8.0)
-            .align_center()
-            .with_all(self.icon.map(|name| View::icon(name, fs * 1.2, color)))
-            .with(View::text(self.text.clone(), fs, 400.0, color))
     }
 }

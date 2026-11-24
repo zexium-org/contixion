@@ -178,14 +178,14 @@ fn sample_divider(size: Size, theme: Theme, scale: Scale) -> View {
 
 fn sample_field_label(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = FieldLabelState::new("Label");
-    v.size = size;
-    v.required = true;
+    v.options.size = size.into();
+    v.options.is_required = true;
     v.view(theme, scale)
 }
 
 fn sample_help_text(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = HelpTextState::new("Help text");
-    v.size = size;
+    v.options.size = size.into();
     v.view(theme, scale)
 }
 
@@ -282,8 +282,8 @@ fn sample_radio(size: Size, theme: Theme, scale: Scale) -> View {
 
 fn sample_search(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = SearchState::new("");
-    v.size = size;
-    v.placeholder = "Search".into();
+    v.options.size = size.into();
+    v.options.placeholder = Some("Search".into());
     v.view(theme, scale)
 }
 

@@ -127,7 +127,7 @@ pub use status_light::{StatusLightState, StatusLightVariant};
 pub use view::{Built, FieldStyle, IconRun, Measure, Placed, PlacedIcon, TextRun, View};
 
 pub use checkbox::{Checkbox, CheckboxAction, CheckboxState};
-pub use field_label::{FieldLabel, FieldLabelAction, FieldLabelState, SideAligned};
+pub use field_label::{FieldLabel, FieldLabelAction, FieldLabelState};
 pub use help_text::{HelpText, HelpTextAction, HelpTextState, HelpTextVariant};
 pub use number_field::{NumberField, NumberFieldAction, NumberFieldState};
 pub use radio::{Radio, RadioAction, RadioState};

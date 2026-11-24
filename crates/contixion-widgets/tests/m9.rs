@@ -546,7 +546,7 @@ fn infield_button_field_view_and_host_widgets() {
         assert_eq!(count(search.view(Theme::Light, scale)), 5);
         search = SearchState::new("q");
         assert_eq!(count(search.view(Theme::Light, scale)), 7);
-        search.disabled = true;
+        search.options.is_disabled = true;
         assert_eq!(count(search.view(Theme::Light, scale)), 5);
     }
 }

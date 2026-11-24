@@ -1,33 +1,40 @@
-//! Search ウィジェット (SWC 準拠)。
+//! Search ウィジェット (SDD `search-field` 準拠)。
+//!
+//! 本文は `input` (`TextInputState`) が持つ。編集状態 (カーソル・選択・変換中の文字) を伴うため、
+//! SDD の `value` は使わず `options.value` は常に `None` とする。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::{SearchFieldOptions, SearchFieldSize};
 use contixion_icons::IconName;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 
-use crate::common::{Size, resolve_length_or};
+use crate::common::{Size, impl_size_conversions, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+impl_size_conversions!(SearchFieldSize);
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct SearchState {
+    pub options: SearchFieldOptions,
     pub input: TextInputState,
-    pub placeholder: String,
-    pub size: Size,
-    pub disabled: bool,
     pub hovered: bool,
     pub focused: bool,
 }
 
-impl Default for SearchState {
-    fn default() -> Self {
-        Self {
-            input: TextInputState::default(),
-            placeholder: String::new(),
-            size: Size::M,
-            disabled: false,
-            hovered: false,
-            focused: false,
-        }
+impl Deref for SearchState {
+    type Target = SearchFieldOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for SearchState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -40,24 +47,24 @@ impl SearchState {
         }
     }
 
+    fn step(&self) -> Size {
+        Size::from(self.options.size)
+    }
+
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
-            Size::S => TokenName::ComponentHeight75,
-            Size::M => TokenName::ComponentHeight100,
-            Size::L => TokenName::ComponentHeight200,
-            Size::XL => TokenName::ComponentHeight300,
-        };
+        let step = self.step();
+        let token = step.pick([
+            TokenName::ComponentHeight75,
+            TokenName::ComponentHeight100,
+            TokenName::ComponentHeight200,
+            TokenName::ComponentHeight300,
+        ]);
         resolve_length_or(
-            Some(tok),
+            Some(token),
             Theme::Light,
             scale,
-            match self.size {
-                Size::S => 24.0,
-                Size::M => 32.0,
-                Size::L => 40.0,
-                Size::XL => 48.0,
-            },
+            step.pick([24.0, 32.0, 40.0, 48.0]),
         )
     }
 
@@ -86,7 +93,7 @@ impl Reducer for Search {
     type Action = SearchAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled && !matches!(action, SearchAction::SetDisabled(_)) {
+        if state.is_disabled && !matches!(action, SearchAction::SetDisabled(_)) {
             return Effect::none();
         }
         match action {
@@ -109,8 +116,8 @@ impl Reducer for Search {
                 state.input.preedit = None;
                 Effect::none()
             }
-            SearchAction::SetPlaceholder(p) => {
-                state.placeholder = p;
+            SearchAction::SetPlaceholder(placeholder) => {
+                state.options.placeholder = Some(placeholder);
                 Effect::none()
             }
             SearchAction::Hover(h) => {
@@ -121,8 +128,8 @@ impl Reducer for Search {
                 state.focused = f;
                 Effect::none()
             }
-            SearchAction::SetDisabled(d) => {
-                state.disabled = d;
+            SearchAction::SetDisabled(disabled) => {
+                state.options.is_disabled = disabled;
                 Effect::none()
             }
         }
@@ -135,32 +142,33 @@ use crate::view::{self, View};
 impl SearchState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let step = self.step();
         let style = view::FieldStyle {
-            size: self.size,
+            size: step,
             height: self.height(scale),
-            disabled: self.disabled,
+            disabled: self.is_disabled,
             hovered: self.hovered,
             focused: self.focused,
             pill: true,
             ..view::FieldStyle::default()
         };
-        let fs = view::font(self.size, scale);
+        let fs = view::font(step, scale);
         let subdued = view::subdued_color(theme, scale);
         let mut v = view::field(theme, scale, &style)
             .with(View::icon(IconName::Search, fs * 1.2, subdued))
             .with(view::text_edit(
                 &self.input,
-                &self.placeholder,
-                self.size,
-                self.disabled,
+                self.placeholder.as_deref().unwrap_or_default(),
+                step,
+                self.is_disabled,
                 self.focused,
                 theme,
                 scale,
             ));
-        if !self.input.text.is_empty() && !self.disabled {
+        if !self.input.text.is_empty() && !self.is_disabled {
             v = v.with(
                 InfieldButtonState::clear()
-                    .with_size(self.size)
+                    .with_size(step)
                     .field_view(theme, scale),
             );
         }

@@ -900,7 +900,7 @@ impl GalleryApp {
         app.overlays.menu.selected_index = Some(1);
         app.overlays.picker.selected_value = Some(PICKER_OPTIONS[0].into());
         app.overlays.combobox = ComboboxState::with_value("Spectrum");
-        app.forms.search.placeholder = "Search widgets...".into();
+        app.forms.search.placeholder = Some("Search widgets...".into());
         app.text_area = TextFieldState {
             multiline: true,
             placeholder: "Notes".into(),
@@ -1850,7 +1850,10 @@ impl GalleryApp {
             (
                 Slot::FieldLabel,
                 "Label",
-                format!("label: {}", self.forms.field_label.label),
+                format!(
+                    "label: {}",
+                    self.forms.field_label.label.as_deref().unwrap_or_default()
+                ),
                 self.forms.field_label.view(self.theme, self.scale),
             ),
             (
@@ -2649,9 +2652,9 @@ impl GalleryApp {
         }
     }
 
-    const fn text_size(&self, slot: Slot) -> Size {
+    fn text_size(&self, slot: Slot) -> Size {
         match slot {
-            Slot::Search => self.forms.search.size,
+            Slot::Search => Size::from(self.forms.search.size),
             Slot::Combobox => self.overlays.combobox.size,
             Slot::NumberField => self.forms.number_field.size,
             Slot::ColorField => Size::M,

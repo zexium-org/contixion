@@ -382,7 +382,7 @@ fn field_label_and_help_text_properties() {
         &mut fl,
         FieldLabelAction::SetLabel("Email Address".to_string()),
     );
-    assert_eq!(fl.label, "Email Address");
+    assert_eq!(fl.label.as_deref(), Some("Email Address"));
 
     let mut ht_reducer = HelpText;
     let mut ht =

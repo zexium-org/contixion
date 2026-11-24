@@ -1,9 +1,14 @@
-//! Sidenav ウィジェット。
+//! Sidenav ウィジェット (SDD `side-navigation` 準拠)。
+//!
+//! `selection_mode` が `None` のとき選択を受け付けない。`Multiple` は未対応 (単一選択として動く)。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::{SideNavigationOptions, SideNavigationSelectionMode};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SidenavItem {
@@ -23,9 +28,23 @@ impl SidenavItem {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SidenavState {
+    pub options: SideNavigationOptions,
     pub items: Vec<SidenavItem>,
     pub selected_index: Option<usize>,
     pub disabled: bool,
+}
+
+impl Deref for SidenavState {
+    type Target = SideNavigationOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for SidenavState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
 }
 
 impl SidenavState {
@@ -80,7 +99,9 @@ impl Reducer for Sidenav {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             SidenavAction::Select(idx) => {
-                if !state.disabled {
+                if !state.disabled
+                    && state.options.selection_mode != SideNavigationSelectionMode::None
+                {
                     state.selected_index = Some(idx);
                 }
             }

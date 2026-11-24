@@ -1,9 +1,14 @@
-//! Breadcrumbs ウィジェット。
+//! Breadcrumbs ウィジェット (SDD 準拠)。
+//!
+//! SDD の `items`, `is_multiline`, `size`, `is_truncated`, `size_override` は未対応。`separator` だけを描画に反映する。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::{BreadcrumbsOptions, BreadcrumbsSeparator};
 use contixion_icons::IconName;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,10 +29,24 @@ impl BreadcrumbItem {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BreadcrumbsState {
+    pub options: BreadcrumbsOptions,
     pub items: Vec<BreadcrumbItem>,
     pub selected_index: Option<usize>,
     pub compact: bool,
     pub disabled: bool,
+}
+
+impl Deref for BreadcrumbsState {
+    type Target = BreadcrumbsOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for BreadcrumbsState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
 }
 
 impl BreadcrumbsState {
@@ -114,7 +133,7 @@ impl BreadcrumbsState {
             .gap(8.0)
             .align_center();
         for (i, item) in self.items.iter().enumerate() {
-            if i > 0 {
+            if i > 0 && self.options.separator == BreadcrumbsSeparator::Chevron {
                 v = v.with(View::icon(IconName::ChevronRight, fs * 1.2, subdued));
             }
             let (weight, color) = if i == last {

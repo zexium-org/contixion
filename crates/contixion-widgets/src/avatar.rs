@@ -1,38 +1,32 @@
-//! Avatar ウィジェット。
+//! Avatar ウィジェット (SDD 準拠)。
+//!
+//! `AvatarSize` は SDD の数値段階 (`N50` .. `N1500`)。トークンがある `N700` までを解決し、それより大きい段階は `N700` の寸法を使う。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::AvatarOptions;
+pub use contixion_design_data::components::AvatarSize;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum AvatarSize {
-    Size50,
-    Size100,
-    Size200,
-    Size300,
-    Size400,
-    #[default]
-    Size500,
-    Size600,
-    Size700,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AvatarState {
+    pub options: AvatarOptions,
     pub image_url: Option<String>,
     pub alt_text: String,
-    pub size: AvatarSize,
-    pub disabled: bool,
 }
 
-impl Default for AvatarState {
-    fn default() -> Self {
-        Self {
-            image_url: None,
-            alt_text: String::new(),
-            size: AvatarSize::Size500,
-            disabled: false,
-        }
+impl Deref for AvatarState {
+    type Target = AvatarOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for AvatarState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -44,15 +38,15 @@ impl AvatarState {
 
     #[must_use]
     pub(crate) const fn size_token(&self) -> TokenName {
-        match self.size {
-            AvatarSize::Size50 => TokenName::AvatarSize50,
-            AvatarSize::Size100 => TokenName::AvatarSize100,
-            AvatarSize::Size200 => TokenName::AvatarSize200,
-            AvatarSize::Size300 => TokenName::AvatarSize300,
-            AvatarSize::Size400 => TokenName::AvatarSize400,
-            AvatarSize::Size500 => TokenName::AvatarSize500,
-            AvatarSize::Size600 => TokenName::AvatarSize600,
-            AvatarSize::Size700 => TokenName::AvatarSize700,
+        match self.options.size {
+            AvatarSize::N50 => TokenName::AvatarSize50,
+            AvatarSize::N75 | AvatarSize::N100 => TokenName::AvatarSize100,
+            AvatarSize::N200 => TokenName::AvatarSize200,
+            AvatarSize::N300 => TokenName::AvatarSize300,
+            AvatarSize::N400 => TokenName::AvatarSize400,
+            AvatarSize::N500 => TokenName::AvatarSize500,
+            AvatarSize::N600 => TokenName::AvatarSize600,
+            _ => TokenName::AvatarSize700,
         }
     }
 
@@ -85,7 +79,7 @@ impl Reducer for Avatar {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             AvatarAction::SetDisabled(disabled) => {
-                state.disabled = disabled;
+                state.options.is_disabled = disabled;
             }
             AvatarAction::SetImageUrl(url) => {
                 state.image_url = url;
@@ -117,7 +111,7 @@ impl AvatarState {
                 initial,
                 d * 0.4,
                 700.0,
-                view::content_color(theme, scale, self.disabled),
+                view::content_color(theme, scale, self.is_disabled),
             ))
     }
 }

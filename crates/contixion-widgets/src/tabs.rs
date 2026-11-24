@@ -1,9 +1,14 @@
-//! Tabs ウィジェット。
+//! Tabs ウィジェット (SDD 準拠)。
+//!
+//! SDD の `items` は `items` が保持する。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::{TabsOptions, TabsOrientation};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TabItem {
@@ -23,14 +28,32 @@ impl TabItem {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TabsState {
+    pub options: TabsOptions,
     pub items: Vec<TabItem>,
     pub selected_index: usize,
     pub compact: bool,
-    pub vertical: bool,
     pub quiet: bool,
 }
 
+impl Deref for TabsState {
+    type Target = TabsOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for TabsState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl TabsState {
+    #[must_use]
+    pub fn is_vertical(&self) -> bool {
+        self.options.orientation == TabsOrientation::Vertical
+    }
+
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -110,7 +133,8 @@ impl TabsState {
         let fs = view::font(crate::common::Size::M, scale);
         let accent = Self::accent_color(theme, scale);
         let thickness = self.indicator_thickness(scale);
-        let mut list = if self.vertical {
+        let vertical = self.is_vertical();
+        let mut list = if vertical {
             View::column()
         } else {
             View::row()
@@ -135,7 +159,7 @@ impl TabsState {
                     color,
                 ));
             let indicator = if selected { accent } else { view::CLEAR };
-            list = list.with(if self.vertical {
+            list = list.with(if vertical {
                 View::row()
                     .gap(12.0)
                     .with(View::boxed().width(thickness).fill(indicator))
@@ -147,7 +171,7 @@ impl TabsState {
                     .with(View::boxed().height(thickness).fill(indicator))
             });
         }
-        if self.vertical || self.quiet {
+        if vertical || self.quiet {
             return list;
         }
         View::column().stretch().with(list).with(

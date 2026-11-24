@@ -1163,7 +1163,7 @@ impl GalleryApp {
             | Slot::ButtonGroup
             | Slot::ActionBar
             | Slot::MenuBar => Some(&mut widget.children),
-            Slot::Tabs if self.layouts.tabs.vertical || self.layouts.tabs.quiet => {
+            Slot::Tabs if self.layouts.tabs.is_vertical() || self.layouts.tabs.quiet => {
                 Some(&mut widget.children)
             }
             Slot::Tabs => widget.children.first_mut().map(|list| &mut list.children),

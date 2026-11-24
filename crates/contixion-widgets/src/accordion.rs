@@ -1,12 +1,19 @@
-//! Accordion ウィジェット。
+//! Accordion ウィジェット (SDD 準拠)。
+//!
+//! SDD の `items`, `is_open`, `content`, `is_multiple` は未対応。項目は `items` と `open_indexes` が保持する。
 
-use crate::common::resolve_color_or;
+use std::ops::{Deref, DerefMut};
+
+use crate::common::{impl_size_conversions, resolve_color_or};
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::{AccordionOptions, AccordionSize};
 use contixion_icons::IconName;
 
 use crate::Size;
+
+impl_size_conversions!(AccordionSize);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccordionItem {
@@ -24,22 +31,23 @@ impl AccordionItem {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AccordionState {
+    pub options: AccordionOptions,
     pub items: Vec<AccordionItem>,
     pub open_indexes: Vec<usize>,
-    pub size: Size,
-    pub disabled: bool,
 }
 
-impl Default for AccordionState {
-    fn default() -> Self {
-        Self {
-            items: Vec::new(),
-            open_indexes: Vec::new(),
-            size: Size::M,
-            disabled: false,
-        }
+impl Deref for AccordionState {
+    type Target = AccordionOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for AccordionState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -114,7 +122,7 @@ impl Reducer for Accordion {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             AccordionAction::Toggle(idx) => {
-                if !state.disabled {
+                if !state.is_disabled {
                     if let Some(pos) = state.open_indexes.iter().position(|&i| i == idx) {
                         state.open_indexes.remove(pos);
                     } else {
@@ -124,7 +132,7 @@ impl Reducer for Accordion {
                 }
             }
             AccordionAction::SetDisabled(disabled) => {
-                state.disabled = disabled;
+                state.options.is_disabled = disabled;
             }
         }
         Effect::none()
@@ -136,7 +144,7 @@ use crate::view::{self, View};
 impl AccordionState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let fs = view::font(self.size, scale);
+        let fs = view::font(Size::from(self.options.size), scale);
         let fg = self.content_color(theme, scale);
         let line = view::gray(200, theme, scale);
         let mut v = View::column().min_width(240.0).stretch();

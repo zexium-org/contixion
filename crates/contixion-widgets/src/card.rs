@@ -1,21 +1,44 @@
-//! Card ウィジェット。
+//! Card ウィジェット (SDD 準拠)。
+//!
+//! 静かな見た目は `options.variant` が `Quiet` の状態。
+
+use std::ops::{Deref, DerefMut};
 
 use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::{CardOptions, CardVariant};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CardState {
+    pub options: CardOptions,
     pub title: String,
     pub subtitle: Option<String>,
     pub selected: bool,
-    pub quiet: bool,
     pub horizontal: bool,
     pub disabled: bool,
 }
 
+impl Deref for CardState {
+    type Target = CardOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for CardState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl CardState {
+    #[must_use]
+    pub fn is_quiet(&self) -> bool {
+        self.options.variant == CardVariant::Quiet
+    }
+
     #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         Self {
@@ -90,7 +113,11 @@ impl Reducer for Card {
                 }
             }
             CardAction::SetQuiet(q) => {
-                state.quiet = q;
+                state.options.variant = if q {
+                    CardVariant::Quiet
+                } else {
+                    CardVariant::Primary
+                };
             }
         }
         Effect::none()
@@ -105,7 +132,7 @@ impl CardState {
         let fs = view::font(crate::common::Size::M, scale);
         let (width, color) = if self.selected {
             (2.0, view::accent_color(theme, scale))
-        } else if self.quiet {
+        } else if self.is_quiet() {
             (0.0, view::CLEAR)
         } else {
             (self.border_width(scale), view::gray(300, theme, scale))

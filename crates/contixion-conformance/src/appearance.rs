@@ -73,7 +73,7 @@ fn sample_accordion(size: Size, theme: Theme, scale: Scale) -> View {
         });
     }
     v.open_indexes = vec![0];
-    v.size = size;
+    v.size = size.into();
     v.view(theme, scale)
 }
 

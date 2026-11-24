@@ -663,7 +663,7 @@ fn behavior_avatar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         }
     }
     for exp in &b.expected {
-        if exp == "disabled=true" && !state.disabled {
+        if exp == "disabled=true" && !state.is_disabled {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
                 message: "期待値: disabled=true, 実際: false".to_string(),

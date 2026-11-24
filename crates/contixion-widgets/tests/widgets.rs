@@ -524,13 +524,13 @@ fn avatar_reducer_and_dimensions() {
     assert_close!(state.dimension(Scale::Desktop), 40.0);
     assert_close!(state.dimension(Scale::Mobile), 44.0);
 
-    state.size = AvatarSize::Size50;
+    state.size = AvatarSize::N50;
     assert_close!(state.dimension(Scale::Desktop), 16.0);
     assert_close!(state.dimension(Scale::Mobile), 20.0);
 
-    assert!(!state.disabled);
+    assert!(!state.is_disabled);
     avatar.reduce(&mut state, AvatarAction::SetDisabled(true));
-    assert!(state.disabled);
+    assert!(state.is_disabled);
 }
 
 #[test]
@@ -609,11 +609,11 @@ fn table_reducer_and_selection() {
     assert_close!(state.row_height(Scale::Mobile), 50.0);
     assert_close!(state.divider_width(Scale::Desktop), 1.0);
 
-    state.size = Size::S;
+    state.size = Size::S.into();
     assert_close!(state.row_height(Scale::Desktop), 32.0);
-    state.size = Size::L;
+    state.size = Size::L.into();
     assert_close!(state.row_height(Scale::Desktop), 48.0);
-    state.size = Size::XL;
+    state.size = Size::XL.into();
     assert_close!(state.row_height(Scale::Desktop), 56.0);
 
     let selected = |state: &TableState| {

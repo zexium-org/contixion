@@ -3,17 +3,24 @@
 //! 行は固定行高で、`virtual_list::visible_range` の行だけを生成する (D5)。ヘッダは `ScrollView` の外に固定する。
 //! 選択は `Selection<usize>` が所有する。行 `r` の上端は内容座標で `r * (row_height + divider_width)`。
 
+use std::ops::{Deref, DerefMut};
+
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+pub use contixion_design_data::components::TableDensity;
+use contixion_design_data::components::{TableOptions, TableSize};
 use contixion_input::Modifiers;
 
 use crate::Size;
+use crate::common::impl_size_conversions;
 use crate::num::usize_f32;
 use crate::scroll_view::{ScrollAxes, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState};
 use crate::selection::{Selection, SelectionAction, SelectionMode};
 use crate::view::{self, View};
 use crate::virtual_list::{OVERSCAN, spacer_heights, visible_range};
+
+impl_size_conversions!(TableSize);
 
 /// 列幅。
 const COLUMN: f32 = 120.0;
@@ -21,14 +28,6 @@ const COLUMN: f32 = 120.0;
 const PAD_X: f32 = 12.0;
 /// 表の最小幅。
 const MIN_WIDTH: f32 = 320.0;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum TableDensity {
-    Compact,
-    #[default]
-    Regular,
-    Spacious,
-}
 
 /// `view_with` が `View::target` に付ける部位。`tag` の値はホストが決める。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,8 +38,7 @@ pub enum TablePart {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TableState {
-    pub size: Size,
-    pub density: TableDensity,
+    pub options: TableOptions,
     pub selection: Selection<usize>,
     pub row_count: usize,
     pub scroll: ScrollViewState,
@@ -49,12 +47,24 @@ pub struct TableState {
 impl Default for TableState {
     fn default() -> Self {
         Self {
-            size: Size::M,
-            density: TableDensity::Regular,
+            options: TableOptions::default(),
             selection: Selection::new(SelectionMode::Multiple),
             row_count: 0,
             scroll: ScrollViewState::new(ScrollAxes::Vertical),
         }
+    }
+}
+
+impl Deref for TableState {
+    type Target = TableOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for TableState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
     }
 }
 
@@ -69,7 +79,7 @@ impl TableState {
 
     #[must_use]
     pub fn row_height(&self, scale: Scale) -> f32 {
-        let tok = match self.size {
+        let tok = match Size::from(self.options.size) {
             Size::S => TokenName::TableRowHeightSmall,
             Size::M => TokenName::TableRowHeightMedium,
             Size::L => TokenName::TableRowHeightLarge,
@@ -169,7 +179,7 @@ impl TableState {
         cells: &[Vec<String>],
         tag: impl Fn(TablePart) -> u32,
     ) -> View {
-        let fs = view::font(self.size, scale);
+        let fs = view::font(Size::from(self.options.size), scale);
         let fg = view::content_color(theme, scale, false);
         let line = view::gray(200, theme, scale);
         let selected = view::gray(100, theme, scale);
@@ -193,7 +203,7 @@ impl TableState {
         };
         let divider_line = || View::boxed().size(width, divider).fill(line);
 
-        let has_header = !header.is_empty();
+        let has_header = !header.is_empty() && !self.options.hide_header;
         let header_height = if has_header { pitch } else { 0.0 };
         let table = View::column().width(width);
         let table = if has_header {

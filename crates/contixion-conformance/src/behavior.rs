@@ -102,7 +102,7 @@ fn behavior_action_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>)
         }
     }
     for exp in &b.expected {
-        if exp == "selected=true" && !state.selected {
+        if exp == "selected=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
                 message: "期待値: selected=true, 実際: false".to_string(),
@@ -1416,12 +1416,13 @@ fn behavior_action_group(component: &str, b: &BehaviorTest, failures: &mut Vec<B
     state.items = (0..item_count(b))
         .map(|index| {
             let mut item = ActionButtonState::new().with_label(format!("Item {index}"));
-            item.disabled = disabled.contains(&index);
+            item.options.is_disabled = disabled.contains(&index);
             item
         })
         .collect();
-    state.vertical = initial_flag(b, "vertical");
-    state.disabled = initial_flag(b, "disabled");
+    state = state
+        .with_vertical(initial_flag(b, "vertical"))
+        .with_disabled(initial_flag(b, "disabled"));
     let mut group = ActionGroup;
     for text in &b.sequence {
         match action_group_action(text) {

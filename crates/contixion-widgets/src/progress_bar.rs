@@ -6,42 +6,29 @@ use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::{
-    ProgressBarLabelPosition, ProgressBarOptions, ProgressBarPart, ProgressBarSize,
-    ProgressBarStaticColor,
+    ProgressBarOptions, ProgressBarPart, ProgressBarSize, ProgressBarStaticColor,
 };
 
 use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::num::range_ratio;
 
 impl_size_conversions!(ProgressBarSize);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProgressBarState {
     pub options: ProgressBarOptions,
-    pub value: Option<f32>,
-    pub min: f32,
-    pub max: f32,
     pub show_value_label: bool,
 }
 
+/// 値域の既定は `0..1` (SDD の `0..100` を上書きする)。
 impl Default for ProgressBarState {
     fn default() -> Self {
         Self {
             options: ProgressBarOptions {
                 value: Some(0.0),
-                min_value: 0.0,
                 max_value: 1.0,
-                size: ProgressBarSize::M,
-                label: None,
-                hide_label: false,
-                is_indeterminate: false,
-                label_position: ProgressBarLabelPosition::Top,
-                static_color: None,
-                value_label: None,
-                width: None,
+                ..ProgressBarOptions::default()
             },
-            value: Some(0.0),
-            min: 0.0,
-            max: 1.0,
             show_value_label: false,
         }
     }
@@ -68,10 +55,8 @@ impl ProgressBarState {
     }
 
     #[must_use]
-    pub const fn with_value(mut self, value: f32) -> Self {
-        let clamped = value.clamp(self.min, self.max);
-        self.value = Some(clamped);
-        self.options.value = Some(clamped as f64);
+    pub const fn with_value(mut self, value: f64) -> Self {
+        self.options.value = Some(value.clamp(self.options.min_value, self.options.max_value));
         self.options.is_indeterminate = false;
         self
     }
@@ -96,30 +81,21 @@ impl ProgressBarState {
 
     #[must_use]
     pub fn indeterminate() -> Self {
-        Self {
-            value: None,
-            options: ProgressBarOptions {
-                value: None,
-                is_indeterminate: true,
-                ..ProgressBarOptions::default()
-            },
-            ..Self::default()
-        }
+        let mut state = Self::default();
+        state.options.value = None;
+        state.options.is_indeterminate = true;
+        state
     }
 
     #[must_use]
     pub const fn is_indeterminate(&self) -> bool {
-        self.options.is_indeterminate || self.value.is_none()
+        self.options.is_indeterminate || self.options.value.is_none()
     }
 
     #[must_use]
     pub fn progress_ratio(&self) -> f32 {
-        self.value.map_or(0.0, |v| {
-            if (self.max - self.min).abs() < f32::EPSILON {
-                0.0
-            } else {
-                ((v - self.min) / (self.max - self.min)).clamp(0.0, 1.0)
-            }
+        self.options.value.map_or(0.0, |value| {
+            range_ratio(value, self.options.min_value, self.options.max_value)
         })
     }
 
@@ -182,7 +158,7 @@ impl ProgressBarState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProgressBarAction {
-    SetValue(Option<f32>),
+    SetValue(Option<f64>),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -195,10 +171,9 @@ impl Reducer for ProgressBar {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             ProgressBarAction::SetValue(val) => {
-                let clamped = val.map(|v| v.clamp(state.min, state.max));
-                state.value = clamped;
-                state.options.value = clamped.map(f64::from);
-                state.options.is_indeterminate = clamped.is_none();
+                let options = &mut state.options;
+                options.value = val.map(|v| v.clamp(options.min_value, options.max_value));
+                options.is_indeterminate = options.value.is_none();
             }
         }
         Effect::none()

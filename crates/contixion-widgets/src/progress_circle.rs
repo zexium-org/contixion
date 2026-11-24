@@ -10,7 +10,7 @@ pub use contixion_design_data::components::{
 };
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
-use crate::num::f32_usize;
+use crate::num::{f32_usize, range_ratio};
 
 impl From<Size> for ProgressCircleSize {
     fn from(size: Size) -> Self {
@@ -35,22 +35,18 @@ impl From<ProgressCircleSize> for Size {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProgressCircleState {
     pub options: ProgressCircleOptions,
-    pub value: Option<f32>,
     pub over_background: bool,
 }
 
+/// 値域の既定は `0..1` (SDD の `0..100` を上書きする)。
 impl Default for ProgressCircleState {
     fn default() -> Self {
         Self {
             options: ProgressCircleOptions {
                 value: Some(0.0),
-                size: ProgressCircleSize::M,
-                max_value: 100.0,
-                min_value: 0.0,
-                is_indeterminate: false,
-                static_color: None,
+                max_value: 1.0,
+                ..ProgressCircleOptions::default()
             },
-            value: Some(0.0),
             over_background: false,
         }
     }
@@ -77,30 +73,23 @@ impl ProgressCircleState {
     }
 
     #[must_use]
-    pub const fn with_value(mut self, value: f32) -> Self {
-        let clamped = value.clamp(0.0, 1.0);
-        self.value = Some(clamped);
-        self.options.value = Some(clamped as f64);
+    pub const fn with_value(mut self, value: f64) -> Self {
+        self.options.value = Some(value.clamp(self.options.min_value, self.options.max_value));
         self.options.is_indeterminate = false;
         self
     }
 
     #[must_use]
     pub fn indeterminate() -> Self {
-        Self {
-            value: None,
-            options: ProgressCircleOptions {
-                value: None,
-                is_indeterminate: true,
-                ..ProgressCircleOptions::default()
-            },
-            ..Self::default()
-        }
+        let mut state = Self::default();
+        state.options.value = None;
+        state.options.is_indeterminate = true;
+        state
     }
 
     #[must_use]
     pub const fn is_indeterminate(&self) -> bool {
-        self.options.is_indeterminate || self.value.is_none()
+        self.options.is_indeterminate || self.options.value.is_none()
     }
 
     #[must_use]
@@ -195,7 +184,7 @@ impl ProgressCircleState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProgressCircleAction {
-    SetValue(Option<f32>),
+    SetValue(Option<f64>),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -208,10 +197,9 @@ impl Reducer for ProgressCircle {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             ProgressCircleAction::SetValue(val) => {
-                let clamped = val.map(|v| v.clamp(0.0, 1.0));
-                state.value = clamped;
-                state.options.value = clamped.map(f64::from);
-                state.options.is_indeterminate = clamped.is_none();
+                let options = &mut state.options;
+                options.value = val.map(|v| v.clamp(options.min_value, options.max_value));
+                options.is_indeterminate = options.value.is_none();
             }
         }
         Effect::none()
@@ -226,7 +214,9 @@ impl ProgressCircleState {
         let d = self.diameter(scale);
         let t = self.thickness(scale);
         let r = (d - t) / 2.0;
-        let sweep = self.value.map_or(0.25, |v| v.clamp(0.0, 1.0));
+        let sweep = self.options.value.map_or(0.25, |value| {
+            range_ratio(value, self.options.min_value, self.options.max_value)
+        });
         let fill = self.fill_color(theme, scale);
         let count = f32_usize(
             ((std::f32::consts::TAU * r * sweep) / (t * 0.4))

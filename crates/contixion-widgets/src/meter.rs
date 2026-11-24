@@ -1,6 +1,6 @@
 //! `Meter` ウィジェット (SDD 準拠)。進捗 `0..=100` を、変種ごとの色の棒で示す。
 //!
-//! 不変条件: `progress` は常に `0.0..=100.0`。更新は全て `clamp_progress` を通り、`NaN` は 0 になる。
+//! 不変条件: 値は常に `min_value..=max_value` (既定 `0..=100`)。更新は全て `set_progress` を通り、`NaN` は下限になる。
 //! 寸法のトークンは `meter-*`。`LevelMeter` と共有する。
 
 use std::ops::{Deref, DerefMut};
@@ -12,11 +12,11 @@ pub use contixion_design_data::components::MeterVariant;
 use contixion_design_data::components::{MeterOptions, MeterPart, MeterSize};
 
 use crate::common::{Size, impl_size_conversions, resolve_length_or};
+use crate::num::{f64_f32, range_ratio};
 use crate::view::{self, View};
 
 impl_size_conversions!(MeterSize);
 
-const PROGRESS_MAX: f32 = 100.0;
 /// 見出しと棒の縦の間隔 (論理 px)。
 const HEAD_GAP: f32 = 4.0;
 /// 横置きの見出し・棒・値の間隔 (論理 px)。
@@ -51,15 +51,6 @@ pub fn rail_color(theme: Theme, scale: Scale) -> [f32; 4] {
     view::gray(300, theme, scale)
 }
 
-/// 進捗を `0.0..=100.0` へ収める。`NaN` は 0。
-const fn clamp_progress(value: f32) -> f32 {
-    if value.is_nan() {
-        0.0
-    } else {
-        value.clamp(0.0, PROGRESS_MAX)
-    }
-}
-
 const fn variant_token(variant: MeterVariant) -> &'static str {
     match variant {
         MeterVariant::Informative => "informative-visual-color",
@@ -69,15 +60,11 @@ const fn variant_token(variant: MeterVariant) -> &'static str {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct MeterState {
     pub options: MeterOptions,
-    pub label: Option<String>,
-    pub variant: MeterVariant,
-    pub size: Size,
     /// 見出しを棒の左に置く。
     pub side_label: bool,
-    progress: f32,
 }
 
 impl Deref for MeterState {
@@ -93,19 +80,6 @@ impl DerefMut for MeterState {
     }
 }
 
-impl Default for MeterState {
-    fn default() -> Self {
-        Self {
-            options: MeterOptions::default(),
-            label: None,
-            variant: MeterVariant::Informative,
-            size: Size::M,
-            side_label: false,
-            progress: 0.0,
-        }
-    }
-}
-
 impl MeterState {
     #[must_use]
     pub fn new() -> Self {
@@ -114,29 +88,36 @@ impl MeterState {
 
     #[must_use]
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
-        let lbl = label.into();
-        self.label = Some(lbl.clone());
-        self.options.label = Some(lbl);
+        self.options.label = Some(label.into());
         self
     }
 
-    /// 進捗 (百分率) を設定する。範囲外は端へ収める。
+    /// 値 (`min_value..=max_value`) を設定する。範囲外は端へ収め、`NaN` は下限にする。
+    fn set_progress(&mut self, progress: f32) {
+        let options = &mut self.options;
+        let value = f64::from(progress);
+        options.value = Some(if value.is_nan() {
+            options.min_value
+        } else {
+            value.clamp(options.min_value, options.max_value)
+        });
+    }
+
+    /// 進捗 (既定の値域では百分率) を設定する。範囲外は端へ収める。
     #[must_use]
-    pub const fn with_progress(mut self, progress: f32) -> Self {
-        self.progress = clamp_progress(progress);
+    pub fn with_progress(mut self, progress: f32) -> Self {
+        self.set_progress(progress);
         self
     }
 
     #[must_use]
     pub const fn with_variant(mut self, variant: MeterVariant) -> Self {
-        self.variant = variant;
         self.options.variant = variant;
         self
     }
 
     #[must_use]
-    pub fn with_size(mut self, size: Size) -> Self {
-        self.size = size;
+    pub fn with_size(mut self, size: impl Into<MeterSize>) -> Self {
         self.options.size = size.into();
         self
     }
@@ -147,16 +128,20 @@ impl MeterState {
         self
     }
 
-    /// 進捗 (百分率、`0.0..=100.0`)。
+    /// 進捗 (既定の値域では百分率)。値がなければ 0。
     #[must_use]
-    pub const fn progress(&self) -> f32 {
-        self.progress
+    pub fn progress(&self) -> f32 {
+        f64_f32(self.options.value.unwrap_or(0.0))
     }
 
     /// 進捗の比率 (`0.0..=1.0`)。
     #[must_use]
-    pub const fn ratio(&self) -> f32 {
-        self.progress / PROGRESS_MAX
+    pub fn ratio(&self) -> f32 {
+        range_ratio(
+            self.options.value.unwrap_or(0.0),
+            self.options.min_value,
+            self.options.max_value,
+        )
     }
 
     #[must_use]
@@ -180,26 +165,27 @@ impl MeterState {
         if let Some(label) = &self.label {
             node.set_label(label.as_str());
         }
-        node.set_numeric_value(f64::from(self.progress));
-        node.set_min_numeric_value(0.0);
-        node.set_max_numeric_value(f64::from(PROGRESS_MAX));
+        node.set_numeric_value(self.options.value.unwrap_or(0.0));
+        node.set_min_numeric_value(self.options.min_value);
+        node.set_max_numeric_value(self.options.max_value);
         node
     }
 
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let length = width(scale);
-        let fs = view::font(self.size, scale);
+        let size = Size::from(self.options.size);
+        let fs = view::font(size, scale);
         let fg = view::content_color(theme, scale, false);
         let text = |content: &str| View::text(content, fs, 400.0, fg);
         let label = self
             .label
             .as_deref()
             .map(|c| text(c).target(MeterPart::Label as u32));
-        let value = text(&format!("{:.0}%", self.progress)).target(MeterPart::Value as u32);
+        let value = text(&format!("{:.0}%", self.progress())).target(MeterPart::Value as u32);
         let bar = view::bar(
             length * self.ratio(),
-            thickness(self.size, scale),
+            thickness(size, scale),
             rail_color(theme, scale),
             self.fill_color(theme, scale),
         )
@@ -246,13 +232,9 @@ impl Reducer for Meter {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             MeterAction::SetProgress(progress) => {
-                state.progress = clamp_progress(progress);
-                state.options.value = Some(f64::from(state.progress));
+                state.set_progress(progress);
             }
-            MeterAction::SetVariant(variant) => {
-                state.variant = variant;
-                state.options.variant = variant;
-            }
+            MeterAction::SetVariant(variant) => state.options.variant = variant,
         }
         Effect::none()
     }

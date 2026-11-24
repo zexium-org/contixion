@@ -37,9 +37,6 @@ const fn variant_background_token(variant: AlertBannerVariant) -> &'static str {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AlertBannerState {
     pub options: AlertBannerOptions,
-    pub text: String,
-    pub variant: AlertBannerVariant,
-    pub dismissible: bool,
     open: bool,
 }
 
@@ -57,34 +54,26 @@ impl DerefMut for AlertBannerState {
 }
 
 impl AlertBannerState {
-    /// 閉じた状態の帯。SWC の `open` の既定値に従う。
+    /// 閉じた状態の帯。
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
-        let t = text.into();
-        let opts = AlertBannerOptions {
-            text: Some(t.clone()),
-            variant: AlertBannerVariant::Neutral,
-            ..Default::default()
-        };
         Self {
-            options: opts,
-            text: t,
-            variant: AlertBannerVariant::Neutral,
-            dismissible: false,
+            options: AlertBannerOptions {
+                text: Some(text.into()),
+                ..AlertBannerOptions::default()
+            },
             open: false,
         }
     }
 
     #[must_use]
     pub const fn with_variant(mut self, variant: AlertBannerVariant) -> Self {
-        self.variant = variant;
         self.options.variant = variant;
         self
     }
 
     #[must_use]
     pub const fn with_dismissible(mut self, dismissible: bool) -> Self {
-        self.dismissible = dismissible;
         self.options.is_dismissible = dismissible;
         self
     }
@@ -121,7 +110,7 @@ impl AlertBannerState {
         let bottom = token_length("alert-banner-bottom-to-text", scale, 20.0);
         let icon = variant_icon(self.variant)
             .map(|name| View::icon(name, font * 1.3, color).target(AlertBannerPart::Icon as u32));
-        let close = (self.dismissible || self.options.is_dismissible).then(|| {
+        let close = self.is_dismissible.then(|| {
             View::icon(IconName::Close, font * 1.2, color)
                 .target(AlertBannerPart::CloseButton as u32)
         });
@@ -140,7 +129,7 @@ impl AlertBannerState {
             .radius(token_length("corner-radius-100", scale, 4.0))
             .with_all(icon)
             .with(
-                View::text(self.text.as_str(), font, 400.0, color)
+                View::text(self.text.as_deref().unwrap_or_default(), font, 400.0, color)
                     .target(AlertBannerPart::Text as u32)
                     .grow(1.0),
             )

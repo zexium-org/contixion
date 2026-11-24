@@ -983,7 +983,7 @@ impl GalleryApp {
     fn sample_group(mut group: ActionGroupState, disable_last: bool) -> ActionGroupState {
         for (index, label) in ["Edit", "Copy", "Delete"].into_iter().enumerate() {
             let mut item = ActionButtonState::new().with_label(label);
-            item.disabled = disable_last && index == 2;
+            item.options.is_disabled = disable_last && index == 2;
             group = group.with_item(item);
         }
         group
@@ -1707,7 +1707,7 @@ impl GalleryApp {
                 format!(
                     "H: {:.0}px, Selected: {}",
                     self.basics.action_button.height(self.scale),
-                    self.basics.action_button.selected
+                    self.basics.action_button.is_selected
                 ),
                 self.basics.action_button.view(self.theme, self.scale),
             ),
@@ -2062,9 +2062,9 @@ impl GalleryApp {
         let selected =
             |group: &ActionGroupState| format!("Selected: {:?}", group.selection.selected());
         let bar = if self.groups.action_bar.open {
-            let mut actions = ActionGroupState::new(SelectionMode::None);
-            actions.quiet = true;
-            actions.emphasized = self.groups.action_bar.emphasized;
+            let mut actions = ActionGroupState::new(SelectionMode::None)
+                .with_quiet(true)
+                .with_emphasized(self.groups.action_bar.emphasized);
             for label in ["Edit", "Delete"] {
                 actions = actions.with_item(ActionButtonState::new().with_label(label));
             }
@@ -3529,8 +3529,11 @@ impl GalleryApp {
         };
         match hit.slot {
             Slot::ProgressBar => {
-                let (min, max) = (self.basics.progress_bar.min, self.basics.progress_bar.max);
-                let value = fraction(x, r.x, r.width).mul_add(max - min, min);
+                let (min, max) = (
+                    self.basics.progress_bar.min_value,
+                    self.basics.progress_bar.max_value,
+                );
+                let value = f64::from(fraction(x, r.x, r.width)).mul_add(max - min, min);
                 send!(
                     ProgressBar,
                     self.basics.progress_bar,
@@ -3540,7 +3543,7 @@ impl GalleryApp {
             Slot::ProgressCircle => send!(
                 ProgressCircle,
                 self.basics.progress_circle,
-                ProgressCircleAction::SetValue(Some(turn_at(&r, x, y)))
+                ProgressCircleAction::SetValue(Some(f64::from(turn_at(&r, x, y))))
             ),
             Slot::Meter => send!(
                 Meter,

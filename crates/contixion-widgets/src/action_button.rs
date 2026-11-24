@@ -38,13 +38,9 @@ impl From<ActionButtonSize> for Size {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ActionButtonState {
-    pub label: Option<String>,
-    pub icon: Option<IconName>,
     pub options: ActionButtonOptions,
-    pub quiet: bool,
-    pub emphasized: bool,
-    pub selected: bool,
-    pub disabled: bool,
+    /// SDD の `icon` は参照型のため生成されない。ここが唯一の表現である。
+    pub icon: Option<IconName>,
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
@@ -72,9 +68,7 @@ impl ActionButtonState {
 
     #[must_use]
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
-        let l = label.into();
-        self.label = Some(l.clone());
-        self.options.label = Some(l);
+        self.options.label = Some(label.into());
         self
     }
 
@@ -92,50 +86,26 @@ impl ActionButtonState {
 
     #[must_use]
     pub const fn with_quiet(mut self, quiet: bool) -> Self {
-        self.quiet = quiet;
         self.options.is_quiet = quiet;
         self
     }
 
     #[must_use]
     pub const fn with_emphasized(mut self, emphasized: bool) -> Self {
-        self.emphasized = emphasized;
         self.options.is_emphasized = emphasized;
         self
     }
 
     #[must_use]
     pub const fn with_selected(mut self, selected: bool) -> Self {
-        self.selected = selected;
         self.options.is_selected = selected;
         self
     }
 
     #[must_use]
     pub const fn with_disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
         self.options.is_disabled = disabled;
         self
-    }
-
-    #[must_use]
-    pub const fn is_quiet_effective(&self) -> bool {
-        self.quiet || self.options.is_quiet
-    }
-
-    #[must_use]
-    pub const fn is_emphasized_effective(&self) -> bool {
-        self.emphasized || self.options.is_emphasized
-    }
-
-    #[must_use]
-    pub const fn is_selected_effective(&self) -> bool {
-        self.selected || self.options.is_selected
-    }
-
-    #[must_use]
-    pub const fn is_disabled_effective(&self) -> bool {
-        self.disabled || self.options.is_disabled
     }
 
     #[must_use]
@@ -183,8 +153,8 @@ impl ActionButtonState {
 
     #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.is_disabled_effective() {
-            return if self.is_quiet_effective() {
+        if self.is_disabled {
+            return if self.is_quiet {
                 [0.0, 0.0, 0.0, 0.0]
             } else {
                 resolve_color_or(
@@ -196,8 +166,8 @@ impl ActionButtonState {
             };
         }
 
-        if self.is_selected_effective() {
-            if self.is_emphasized_effective() {
+        if self.is_selected {
+            if self.is_emphasized {
                 return resolve_color_or(
                     token_by_name("accent-background-color-default"),
                     theme,
@@ -213,7 +183,7 @@ impl ActionButtonState {
             );
         }
 
-        if self.is_quiet_effective() && !self.hovered && !self.active && !self.focused {
+        if self.is_quiet && !self.hovered && !self.active && !self.focused {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
@@ -235,7 +205,7 @@ impl ActionButtonState {
 
     #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.is_quiet_effective() || self.is_disabled_effective() {
+        if self.is_quiet || self.is_disabled {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
@@ -250,7 +220,7 @@ impl ActionButtonState {
 
     #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.is_disabled_effective() {
+        if self.is_disabled {
             return resolve_color_or(
                 token_by_name("disabled-content-color"),
                 theme,
@@ -259,7 +229,7 @@ impl ActionButtonState {
             );
         }
 
-        if self.is_selected_effective() && self.is_emphasized_effective() {
+        if self.is_selected && self.is_emphasized {
             return resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0]);
         }
 
@@ -294,7 +264,7 @@ impl Reducer for ActionButton {
     type Action = ActionButtonAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.is_disabled_effective() {
+        if state.is_disabled {
             return Effect::none();
         }
 
@@ -303,8 +273,7 @@ impl Reducer for ActionButton {
             ActionButtonAction::SetFocused(f) => state.focused = f,
             ActionButtonAction::SetActive(a) => state.active = a,
             ActionButtonAction::ToggleSelected => {
-                state.selected = !state.selected;
-                state.options.is_selected = state.selected;
+                state.options.is_selected = !state.options.is_selected;
             }
             ActionButtonAction::Click => {}
         }

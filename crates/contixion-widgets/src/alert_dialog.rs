@@ -39,12 +39,9 @@ const fn variant_confirm_button(variant: AlertDialogVariant) -> ButtonVariant {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AlertDialogState {
     pub options: AlertDialogOptions,
-    pub headline: String,
-    pub description: String,
-    pub variant: AlertDialogVariant,
-    pub confirm_label: String,
-    pub secondary_label: Option<String>,
-    pub cancel_label: Option<String>,
+    /// 取り消しボタンを出すか。SDD の `cancelActionLabel` は「未定義なら非表示」だが、生成型は
+    /// 既定値を持つ `String` で未定義を表せないため、表示の有無だけをここに持つ。
+    has_cancel: bool,
     open: bool,
 }
 
@@ -65,55 +62,40 @@ impl AlertDialogState {
     /// 開いた状態の確認ダイアログ。
     #[must_use]
     pub fn new(headline: impl Into<String>, description: impl Into<String>) -> Self {
-        let hl = headline.into();
-        let desc = description.into();
-        let opts = AlertDialogOptions {
-            title: Some(hl.clone()),
-            description: Some(desc.clone()),
-            primary_action_label: Some("Confirm".to_string()),
-            variant: AlertDialogVariant::Confirmation,
-            ..Default::default()
-        };
         Self {
-            options: opts,
-            headline: hl,
-            description: desc,
-            variant: AlertDialogVariant::Confirmation,
-            confirm_label: "Confirm".to_string(),
-            secondary_label: None,
-            cancel_label: None,
+            options: AlertDialogOptions {
+                title: Some(headline.into()),
+                description: Some(description.into()),
+                primary_action_label: Some("Confirm".to_owned()),
+                ..AlertDialogOptions::default()
+            },
+            has_cancel: false,
             open: true,
         }
     }
 
     #[must_use]
     pub const fn with_variant(mut self, variant: AlertDialogVariant) -> Self {
-        self.variant = variant;
         self.options.variant = variant;
         self
     }
 
     #[must_use]
     pub fn with_confirm(mut self, label: impl Into<String>) -> Self {
-        let lbl = label.into();
-        self.confirm_label.clone_from(&lbl);
-        self.options.primary_action_label = Some(lbl);
+        self.options.primary_action_label = Some(label.into());
         self
     }
 
     #[must_use]
     pub fn with_secondary(mut self, label: impl Into<String>) -> Self {
-        let lbl = label.into();
-        self.secondary_label = Some(lbl.clone());
-        self.options.secondary_action_label = Some(lbl);
+        self.options.secondary_action_label = Some(label.into());
         self
     }
 
     #[must_use]
     pub fn with_cancel(mut self, label: impl Into<String>) -> Self {
-        let lbl = label.into();
-        self.cancel_label = Some(lbl.clone());
-        self.options.cancel_action_label = lbl;
+        self.options.cancel_action_label = label.into();
+        self.has_cancel = true;
         self
     }
 
@@ -142,7 +124,6 @@ impl AlertDialogState {
         let mut button = ButtonState::new(label);
         button.options.variant = variant;
         button.options.style = treatment;
-        button.treatment = treatment;
         button
     }
 
@@ -161,11 +142,16 @@ impl AlertDialogState {
                 View::icon(name, title_size, color).target(AlertDialogPart::Icon as u32)
             }))
             .with(
-                View::text(self.headline.as_str(), title_size, 700.0, color)
-                    .target(AlertDialogPart::Title as u32),
+                View::text(
+                    self.title.as_deref().unwrap_or_default(),
+                    title_size,
+                    700.0,
+                    color,
+                )
+                .target(AlertDialogPart::Title as u32),
             );
         let confirm = Self::button(
-            &self.confirm_label,
+            self.primary_action_label.as_deref().unwrap_or_default(),
             variant_confirm_button(self.variant),
             ButtonTreatment::Fill,
         );
@@ -177,8 +163,11 @@ impl AlertDialogState {
             .target(AlertDialogPart::ButtonGroup as u32)
             .gap(8.0)
             .justify_end()
-            .with_all(self.cancel_label.as_ref().map(outline))
-            .with_all(self.secondary_label.as_ref().map(outline))
+            .with_all(
+                self.has_cancel
+                    .then(|| outline(&self.options.cancel_action_label)),
+            )
+            .with_all(self.secondary_action_label.as_ref().map(outline))
             .with(confirm.view(theme, scale));
         view::surface(theme, scale)
             .target(AlertDialogPart::Container as u32)
@@ -190,8 +179,13 @@ impl AlertDialogState {
             .radius(16.0)
             .with(head)
             .with(
-                View::text(self.description.as_str(), body_size, 400.0, color)
-                    .target(AlertDialogPart::Description as u32),
+                View::text(
+                    self.description.as_deref().unwrap_or_default(),
+                    body_size,
+                    400.0,
+                    color,
+                )
+                .target(AlertDialogPart::Description as u32),
             )
             .with(buttons)
     }
@@ -219,8 +213,10 @@ impl Reducer for AlertDialog {
         match action {
             AlertDialogAction::Open => state.open = true,
             AlertDialogAction::Confirm => state.open = false,
-            AlertDialogAction::Secondary if state.secondary_label.is_some() => state.open = false,
-            AlertDialogAction::Cancel if state.cancel_label.is_some() => state.open = false,
+            AlertDialogAction::Secondary if state.secondary_action_label.is_some() => {
+                state.open = false;
+            }
+            AlertDialogAction::Cancel if state.has_cancel => state.open = false,
             AlertDialogAction::Secondary | AlertDialogAction::Cancel => {}
         }
         Effect::none()

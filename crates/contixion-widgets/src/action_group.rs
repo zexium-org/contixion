@@ -15,7 +15,10 @@ use std::ops::{Deref, DerefMut};
 use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_design_data::components::{ActionGroupOptions, ActionGroupPart, ActionGroupSize};
+use contixion_design_data::components::{
+    ActionGroupDensity, ActionGroupOptions, ActionGroupOrientation, ActionGroupPart,
+    ActionGroupSize,
+};
 use contixion_input::{Key, Modifiers};
 
 use crate::action_button::{ActionButton, ActionButtonAction, ActionButtonState};
@@ -31,13 +34,6 @@ pub struct ActionGroupState {
     pub items: Vec<ActionButtonState>,
     pub selection: Selection<usize>,
     pub focused_index: Option<usize>,
-    pub size: Size,
-    pub compact: bool,
-    pub justified: bool,
-    pub vertical: bool,
-    pub quiet: bool,
-    pub emphasized: bool,
-    pub disabled: bool,
 }
 
 impl Deref for ActionGroupState {
@@ -66,13 +62,6 @@ impl ActionGroupState {
             items: Vec::new(),
             selection: Selection::new(selects),
             focused_index: None,
-            size: Size::M,
-            compact: false,
-            justified: false,
-            vertical: false,
-            quiet: false,
-            emphasized: false,
-            disabled: false,
         }
     }
 
@@ -100,44 +89,62 @@ impl ActionGroupState {
 
     #[must_use]
     pub const fn with_compact(mut self, compact: bool) -> Self {
-        self.compact = compact;
+        self.options.density = if compact {
+            ActionGroupDensity::Compact
+        } else {
+            ActionGroupDensity::Regular
+        };
         self
     }
 
     #[must_use]
     pub const fn with_justified(mut self, justified: bool) -> Self {
-        self.justified = justified;
+        self.options.is_justified = justified;
         self
     }
 
     #[must_use]
     pub const fn with_vertical(mut self, vertical: bool) -> Self {
-        self.vertical = vertical;
+        self.options.orientation = if vertical {
+            ActionGroupOrientation::Vertical
+        } else {
+            ActionGroupOrientation::Horizontal
+        };
         self
     }
 
     #[must_use]
     pub const fn with_quiet(mut self, quiet: bool) -> Self {
-        self.quiet = quiet;
+        self.options.is_quiet = quiet;
         self
     }
 
     #[must_use]
     pub const fn with_emphasized(mut self, emphasized: bool) -> Self {
-        self.emphasized = emphasized;
+        self.options.is_emphasized = emphasized;
         self
     }
 
     #[must_use]
-    pub const fn with_size(mut self, size: Size) -> Self {
-        self.size = size;
+    pub fn with_size(mut self, size: impl Into<ActionGroupSize>) -> Self {
+        self.options.size = size.into();
         self
     }
 
     #[must_use]
     pub const fn with_disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
+        self.options.is_disabled = disabled;
         self
+    }
+
+    #[must_use]
+    pub const fn is_compact(&self) -> bool {
+        matches!(self.options.density, ActionGroupDensity::Compact)
+    }
+
+    #[must_use]
+    pub const fn is_vertical(&self) -> bool {
+        matches!(self.options.orientation, ActionGroupOrientation::Vertical)
     }
 
     #[must_use]
@@ -148,12 +155,12 @@ impl ActionGroupState {
     /// 項目間の間隔。`compact` は 0。それ以外は `s` が `spacing-75`、他が `spacing-100`。
     #[must_use]
     pub fn gap(&self, scale: Scale) -> f32 {
-        if self.compact {
+        if self.is_compact() {
             return 0.0;
         }
-        let (name, fallback) = match self.size {
-            Size::S => ("spacing-75", 4.0),
-            Size::M | Size::L | Size::XL => ("spacing-100", 8.0),
+        let (name, fallback) = match self.options.size {
+            ActionGroupSize::S => ("spacing-75", 4.0),
+            ActionGroupSize::M | ActionGroupSize::L | ActionGroupSize::Xl => ("spacing-100", 8.0),
         };
         resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
     }
@@ -186,7 +193,7 @@ impl ActionGroupState {
     const fn joined_radii(&self, radius: f32, index: usize, last: usize) -> [f32; 4] {
         let lead = if index == 0 { radius } else { 0.0 };
         let trail = if index == last { radius } else { 0.0 };
-        if self.vertical {
+        if self.is_vertical() {
             [lead, lead, trail, trail]
         } else {
             [lead, trail, trail, lead]
@@ -194,7 +201,7 @@ impl ActionGroupState {
     }
 
     fn is_enabled(&self, index: usize) -> bool {
-        !self.disabled && self.items.get(index).is_some_and(|item| !item.disabled)
+        !self.is_disabled && self.items.get(index).is_some_and(|item| !item.is_disabled)
     }
 
     fn enabled_indexes(&self) -> Vec<usize> {
@@ -240,7 +247,7 @@ impl ActionGroupState {
     }
 
     fn handle_key(&mut self, key: Key) {
-        let (next, prev) = if self.vertical {
+        let (next, prev) = if self.is_vertical() {
             (Key::ArrowDown, Key::ArrowUp)
         } else {
             (Key::ArrowRight, Key::ArrowLeft)
@@ -320,7 +327,7 @@ impl Reducer for ActionGroup {
     type Action = ActionGroupAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled {
+        if state.is_disabled {
             return Effect::none();
         }
         match action {
@@ -346,30 +353,30 @@ impl ActionGroupState {
         let last = self.items.len().saturating_sub(1);
         let items = self.items.iter().enumerate().map(|(index, item)| {
             let mut button = item.clone();
-            button.size = self.size.into();
-            button.quiet = self.quiet;
-            button.emphasized = self.emphasized;
-            button.selected = self.selection.contains(&index);
+            button.options.size = Size::from(self.options.size).into();
+            button.options.is_quiet = self.is_quiet;
+            button.options.is_emphasized = self.is_emphasized;
+            button.options.is_selected = self.selection.contains(&index);
             button.focused = self.focused_index == Some(index);
-            button.disabled |= self.disabled;
+            button.options.is_disabled |= self.is_disabled;
             let radius = button.corner_radius(scale);
             let mut view = button.view(theme, scale);
-            if self.justified {
+            if self.is_justified {
                 view = view.grow(1.0);
             }
-            if self.compact && !self.quiet {
+            if self.is_compact() && !self.is_quiet {
                 view = view.radii(self.joined_radii(radius, index, last));
             }
             view
         });
-        let group = if self.vertical {
+        let group = if self.is_vertical() {
             View::column()
         } else {
             View::row()
         }
         .target(ActionGroupPart::Container as u32);
         let group = group.gap(self.gap(scale)).with_all(items);
-        if self.justified {
+        if self.is_justified {
             group.grow(1.0)
         } else {
             group

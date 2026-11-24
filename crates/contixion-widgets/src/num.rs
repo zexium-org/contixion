@@ -37,3 +37,13 @@ pub const fn f32_u32(value: f32) -> u32 {
 pub const fn f64_f32(value: f64) -> f32 {
     value as f32
 }
+
+/// `value` を `[min, max]` に対する `[0, 1]` の比率にする。範囲が空のときは 0。
+pub fn range_ratio(value: f64, min: f64, max: f64) -> f32 {
+    let span = max - min;
+    if span.abs() < f64::EPSILON {
+        0.0
+    } else {
+        f64_f32(((value - min) / span).clamp(0.0, 1.0))
+    }
+}

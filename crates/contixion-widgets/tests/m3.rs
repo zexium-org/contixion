@@ -54,10 +54,10 @@ fn arrow_wraps_around() {
 #[test]
 fn group_view_builds_for_every_layout() {
     for (vertical, compact, justified) in [(false, false, false), (true, true, true)] {
-        let mut state = group(SelectionMode::Multiple);
-        state.vertical = vertical;
-        state.compact = compact;
-        state.justified = justified;
+        let state = group(SelectionMode::Multiple)
+            .with_vertical(vertical)
+            .with_compact(compact)
+            .with_justified(justified);
         let _ = state.view(Theme::Light, Scale::Desktop);
     }
 }

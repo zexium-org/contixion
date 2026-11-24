@@ -80,12 +80,12 @@ fn action_button_reducer_and_selection() {
     let mut ab = ActionButton;
     let mut state = ActionButtonState::new().with_label("Edit");
 
-    assert!(!state.selected);
+    assert!(!state.is_selected);
     ab.reduce(&mut state, ActionButtonAction::ToggleSelected);
-    assert!(state.selected);
+    assert!(state.is_selected);
 
     ab.reduce(&mut state, ActionButtonAction::ToggleSelected);
-    assert!(!state.selected);
+    assert!(!state.is_selected);
 }
 
 #[test]

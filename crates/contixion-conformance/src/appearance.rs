@@ -536,33 +536,29 @@ fn group_items(group: ActionGroupState) -> ActionGroupState {
 }
 
 fn sample_action_group(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
-    let mut v = group_items(ActionGroupState::new(SelectionMode::Multiple));
-    v.size = size;
-    v.compact = app.name.contains("compact");
+    let mut v = group_items(ActionGroupState::new(SelectionMode::Multiple).with_size(size))
+        .with_compact(app.name.contains("compact"));
     v.selection
         .apply(contixion_widgets::SelectionAction::Toggle(1), &[0, 1, 2]);
     v.view(theme, scale)
 }
 
 fn sample_toggle_button_group(size: Size, theme: Theme, scale: Scale) -> View {
-    let mut v = group_items(ActionGroupState::toggle_button_group());
-    v.size = size;
+    let mut v = group_items(ActionGroupState::toggle_button_group().with_size(size));
     v.selection
         .apply(contixion_widgets::SelectionAction::Toggle(0), &[0, 1, 2]);
     v.view(theme, scale)
 }
 
 fn sample_action_button_group(size: Size, theme: Theme, scale: Scale) -> View {
-    let mut v = group_items(ActionGroupState::action_button_group());
-    v.size = size;
+    let v = group_items(ActionGroupState::action_button_group().with_size(size));
     v.view(theme, scale)
 }
 
 fn sample_button_group(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
-    let mut v = ButtonGroupState::new();
+    let mut v = ButtonGroupState::new().with_vertical(app.name.contains("vertical"));
     v.items = vec![ButtonState::new("One"), ButtonState::new("Two")];
-    v.size = size;
-    v.vertical = app.name.contains("vertical");
+    v.options.size = size.into();
     v.view(theme, scale)
 }
 
@@ -573,8 +569,7 @@ fn sample_close_button(size: Size, theme: Theme, scale: Scale) -> View {
 }
 
 fn sample_action_bar(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
-    let mut actions = ActionGroupState::new(SelectionMode::None);
-    actions.quiet = true;
+    let mut actions = ActionGroupState::new(SelectionMode::None).with_quiet(true);
     actions.items = ["Edit", "Delete"]
         .into_iter()
         .map(|name| ActionButtonState::new().with_label(name))
@@ -583,7 +578,7 @@ fn sample_action_bar(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
     v.open = true;
     v.count = 2;
     v.emphasized = app.name.contains("emphasized");
-    actions.emphasized = v.emphasized;
+    actions.options.is_emphasized = v.emphasized;
     v.view_with(theme, scale, actions.view(theme, scale))
 }
 

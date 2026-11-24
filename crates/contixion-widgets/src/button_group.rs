@@ -17,12 +17,10 @@ use crate::view::View;
 
 impl_size_conversions!(ButtonGroupSize);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ButtonGroupState {
     pub options: ButtonGroupOptions,
     pub items: Vec<ButtonState>,
-    pub size: Size,
-    pub vertical: bool,
 }
 
 impl Deref for ButtonGroupState {
@@ -35,17 +33,6 @@ impl Deref for ButtonGroupState {
 impl DerefMut for ButtonGroupState {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.options
-    }
-}
-
-impl Default for ButtonGroupState {
-    fn default() -> Self {
-        Self {
-            options: ButtonGroupOptions::default(),
-            items: Vec::new(),
-            size: Size::M,
-            vertical: false,
-        }
     }
 }
 
@@ -62,10 +49,20 @@ impl ButtonGroupState {
     }
 
     #[must_use]
+    pub const fn with_vertical(mut self, vertical: bool) -> Self {
+        self.options.orientation = if vertical {
+            ButtonGroupOrientation::Vertical
+        } else {
+            ButtonGroupOrientation::Horizontal
+        };
+        self
+    }
+
+    #[must_use]
     pub fn gap(&self, scale: Scale) -> f32 {
-        let (name, fallback) = match self.size {
-            Size::S => ("spacing-200", 12.0),
-            Size::M | Size::L | Size::XL => ("spacing-300", 16.0),
+        let (name, fallback) = match self.options.size {
+            ButtonGroupSize::S => ("spacing-200", 12.0),
+            ButtonGroupSize::M | ButtonGroupSize::L | ButtonGroupSize::Xl => ("spacing-300", 16.0),
         };
         resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
     }
@@ -82,10 +79,8 @@ impl ButtonGroupState {
 
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let is_vert =
-            self.vertical || matches!(self.options.orientation, ButtonGroupOrientation::Vertical);
         let gap = self.gap(scale);
-        let mut group = if is_vert {
+        let mut group = if matches!(self.options.orientation, ButtonGroupOrientation::Vertical) {
             View::column().gap(gap)
         } else {
             View::row().gap(gap)
@@ -93,7 +88,7 @@ impl ButtonGroupState {
         .target(ButtonGroupPart::Container as u32);
         for item in &self.items {
             let mut derived = item.clone();
-            derived.options.size = self.size.into();
+            derived.options.size = Size::from(self.options.size).into();
             group = group.with(derived.view(theme, scale));
         }
         group

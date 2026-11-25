@@ -18,6 +18,10 @@ pub struct CardState {
     pub selected: bool,
     pub horizontal: bool,
     pub disabled: bool,
+    pub loading: bool,
+    pub hovered: bool,
+    pub focused: bool,
+    pub active: bool,
 }
 
 impl Deref for CardState {
@@ -92,6 +96,10 @@ pub enum CardAction {
     ToggleSelected,
     SetSelected(bool),
     SetQuiet(bool),
+    SetLoading(bool),
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
 }
 
 pub struct Card;
@@ -112,6 +120,10 @@ impl Reducer for Card {
                     state.selected = s;
                 }
             }
+            CardAction::SetLoading(loading) => state.loading = loading,
+            CardAction::SetHovered(hovered) => state.hovered = hovered && !state.disabled,
+            CardAction::SetFocused(focused) => state.focused = focused && !state.disabled,
+            CardAction::SetActive(active) => state.active = active && !state.disabled,
             CardAction::SetQuiet(q) => {
                 state.options.variant = if q {
                     CardVariant::Quiet

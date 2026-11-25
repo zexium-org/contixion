@@ -98,6 +98,8 @@ fn gradient_track(is_vert: bool, thickness: f32) -> View {
 pub struct ColorSliderState {
     pub options: ColorSliderOptions,
     pub focused: bool,
+    pub hovered: bool,
+    pub active: bool,
 }
 
 impl Deref for ColorSliderState {
@@ -224,6 +226,8 @@ impl ColorSliderState {
 pub enum ColorSliderAction {
     SetValue(f32),
     SetFocused(bool),
+    SetHovered(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
@@ -243,8 +247,18 @@ impl Reducer for ColorSlider {
             ColorSliderAction::SetFocused(f) => {
                 state.focused = f;
             }
+            ColorSliderAction::SetHovered(h) => {
+                state.hovered = h && !state.options.is_disabled;
+            }
+            ColorSliderAction::SetActive(a) => {
+                state.active = a && !state.options.is_disabled;
+            }
             ColorSliderAction::SetDisabled(d) => {
                 state.options.is_disabled = d;
+                if d {
+                    state.hovered = false;
+                    state.active = false;
+                }
             }
         }
         Effect::none()

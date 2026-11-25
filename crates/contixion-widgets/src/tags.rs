@@ -56,6 +56,8 @@ pub struct TagsState {
     pub items: Vec<TagItem>,
     options: TagOptions,
     focused: Option<usize>,
+    hovered: Option<usize>,
+    active: Option<usize>,
 }
 
 impl Deref for TagsState {
@@ -93,12 +95,24 @@ impl TagsState {
         self.options.is_disabled = disabled;
         if disabled {
             self.focused = None;
+            self.hovered = None;
+            self.active = None;
         }
     }
 
     #[must_use]
     pub const fn focused(&self) -> Option<usize> {
         self.focused
+    }
+
+    #[must_use]
+    pub const fn hovered(&self) -> Option<usize> {
+        self.hovered
+    }
+
+    #[must_use]
+    pub const fn active(&self) -> Option<usize> {
+        self.active
     }
 
     #[must_use]
@@ -176,6 +190,10 @@ pub enum TagsAction {
     Add(String),
     /// 範囲外は `None` にする。
     SetFocused(Option<usize>),
+    /// 範囲外は `None` にする。
+    SetHovered(Option<usize>),
+    /// 範囲外は `None` にする。
+    SetActive(Option<usize>),
     FocusNext,
     FocusPrevious,
     /// 焦点のある項目を、削除できるときだけ取り除く。
@@ -203,6 +221,8 @@ impl Reducer for Tags {
             TagsAction::Remove(index) => state.remove(index),
             TagsAction::Add(label) => state.items.push(TagItem::new(label, true)),
             TagsAction::SetFocused(index) => state.focused = index.filter(|&i| i < len),
+            TagsAction::SetHovered(index) => state.hovered = index.filter(|&i| i < len),
+            TagsAction::SetActive(index) => state.active = index.filter(|&i| i < len),
             TagsAction::FocusNext => {
                 state.focused = len
                     .checked_sub(1)

@@ -14,7 +14,7 @@ stage = "W4"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/accordion.toml"
-api_diff = 3
+api_diff = 0
 
 [[components]]
 name = "ActionBar"
@@ -102,7 +102,7 @@ stage = "W4"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/breadcrumbs.toml"
-api_diff = 4
+api_diff = 0
 
 [[components]]
 name = "ButtonGroup"
@@ -129,7 +129,7 @@ stage = "W4"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/card.toml"
-api_diff = 4
+api_diff = 0
 
 [[components]]
 name = "Checkbox"
@@ -138,7 +138,7 @@ stage = "W2"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/checkbox.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "ClearButton"
@@ -173,7 +173,7 @@ stage = "W5"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/color-area.toml"
-api_diff = 2
+api_diff = 0
 
 [[components]]
 name = "ColorField"
@@ -190,7 +190,7 @@ stage = "Extended"
 source = "sdd"
 derived = []
 cases = "cases/color-handle.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "ColorLoupe"
@@ -208,7 +208,7 @@ stage = "W5"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/color-slider.toml"
-api_diff = 2
+api_diff = 0
 
 [[components]]
 name = "ColorWheel"
@@ -217,7 +217,7 @@ stage = "W5"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/color-wheel.toml"
-api_diff = 2
+api_diff = 0
 
 [[components]]
 name = "Combobox"
@@ -235,7 +235,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/contextual-help.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "Dialog"
@@ -262,7 +262,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/dropzone.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "FieldGroup"
@@ -364,7 +364,7 @@ stage = "W3"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/menu.toml"
-api_diff = 3
+api_diff = 0
 
 [[components]]
 name = "Meter"
@@ -451,7 +451,7 @@ stage = "W2"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/radio.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "Search"
@@ -460,7 +460,7 @@ stage = "W2"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/search.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "Sidenav"
@@ -469,7 +469,7 @@ stage = "W4"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/sidenav.toml"
-api_diff = 3
+api_diff = 0
 
 [[components]]
 name = "Slider"
@@ -478,7 +478,7 @@ stage = "W2"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/slider.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "SplitView"
@@ -504,7 +504,7 @@ stage = "W5"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/swatch.toml"
-api_diff = 3
+api_diff = 0
 
 [[components]]
 name = "Switch"
@@ -513,7 +513,7 @@ stage = "W2"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/switch.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "Table"
@@ -531,7 +531,7 @@ stage = "W4"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/tabs.toml"
-api_diff = 1
+api_diff = 0
 
 [[components]]
 name = "Tags"
@@ -540,7 +540,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/tags.toml"
-api_diff = 3
+api_diff = 0
 
 [[components]]
 name = "TextField"
@@ -676,7 +676,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/tree-view.toml"
-api_diff = 3
+api_diff = 0
 
 [[components]]
 name = "RangeSlider"

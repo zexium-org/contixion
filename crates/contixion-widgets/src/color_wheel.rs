@@ -17,6 +17,8 @@ use crate::view::{self, View};
 pub struct ColorWheelState {
     pub options: ColorWheelOptions,
     pub focused: bool,
+    pub hovered: bool,
+    pub active: bool,
 }
 
 impl Deref for ColorWheelState {
@@ -44,6 +46,8 @@ impl Default for ColorWheelState {
         Self {
             options: opts,
             focused: false,
+            hovered: false,
+            active: false,
         }
     }
 }
@@ -155,6 +159,8 @@ impl ColorWheelState {
 pub enum ColorWheelAction {
     SetHue(f32),
     SetFocused(bool),
+    SetHovered(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
@@ -174,8 +180,18 @@ impl Reducer for ColorWheel {
             ColorWheelAction::SetFocused(f) => {
                 state.focused = f;
             }
+            ColorWheelAction::SetHovered(h) => {
+                state.hovered = h && !state.options.is_disabled;
+            }
+            ColorWheelAction::SetActive(a) => {
+                state.active = a && !state.options.is_disabled;
+            }
             ColorWheelAction::SetDisabled(d) => {
                 state.options.is_disabled = d;
+                if d {
+                    state.hovered = false;
+                    state.active = false;
+                }
             }
         }
         Effect::none()

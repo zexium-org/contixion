@@ -33,6 +33,7 @@ pub struct TabsState {
     pub selected_index: usize,
     pub compact: bool,
     pub quiet: bool,
+    pub focused: Option<usize>,
 }
 
 impl Deref for TabsState {
@@ -104,6 +105,8 @@ impl TabsState {
 pub enum TabsAction {
     SelectTab(usize),
     SetCompact(bool),
+    /// 無効な項目と範囲外は `None` にする。
+    SetFocused(Option<usize>),
 }
 
 pub struct Tabs;
@@ -119,6 +122,10 @@ impl Reducer for Tabs {
             }
             TabsAction::SetCompact(c) => {
                 state.compact = c;
+            }
+            TabsAction::SetFocused(index) => {
+                state.focused =
+                    index.filter(|&i| state.items.get(i).is_some_and(|tab| !tab.disabled));
             }
         }
         Effect::none()

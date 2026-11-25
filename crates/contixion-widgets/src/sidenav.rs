@@ -32,6 +32,9 @@ pub struct SidenavState {
     pub items: Vec<SidenavItem>,
     pub selected_index: Option<usize>,
     pub disabled: bool,
+    pub hovered: Option<usize>,
+    pub focused: Option<usize>,
+    pub active: Option<usize>,
 }
 
 impl Deref for SidenavState {
@@ -88,6 +91,9 @@ impl SidenavState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SidenavAction {
     Select(usize),
+    SetHovered(Option<usize>),
+    SetFocused(Option<usize>),
+    SetActive(Option<usize>),
 }
 
 pub struct Sidenav;
@@ -105,6 +111,9 @@ impl Reducer for Sidenav {
                     state.selected_index = Some(idx);
                 }
             }
+            SidenavAction::SetHovered(index) => state.hovered = index.filter(|_| !state.disabled),
+            SidenavAction::SetFocused(index) => state.focused = index.filter(|_| !state.disabled),
+            SidenavAction::SetActive(index) => state.active = index.filter(|_| !state.disabled),
         }
         Effect::none()
     }

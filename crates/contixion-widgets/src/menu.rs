@@ -192,6 +192,12 @@ pub struct MenuState {
     pub selected_index: Option<usize>,
     /// 最も内側の開いた階層で、キーまたはポインタが指す項目。
     pub focused: Option<usize>,
+    /// ポインタが指す項目。
+    pub hovered: Option<usize>,
+    /// 押されている項目。
+    pub active: Option<usize>,
+    /// 真なら、すべての操作を止める (`SetDisabled` を除く)。
+    pub disabled: bool,
     /// 開いているサブメニューの項目の経路 (外側から)。空なら根の階層だけが開いている。
     pub open_submenu: Vec<usize>,
     /// 根の階層の最大の高さ。超える場合は `levels` が `ScrollView` で包む。
@@ -739,6 +745,9 @@ pub enum MenuAction {
         index: usize,
     },
     ClearTypeahead,
+    SetActive(Option<usize>),
+    ClearHover,
+    SetDisabled(bool),
     /// 根の階層のスクロール。
     Scroll(ScrollViewAction),
 }
@@ -751,11 +760,27 @@ impl Reducer for Menu {
     type Action = MenuAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        if state.disabled && !matches!(action, MenuAction::SetDisabled(_)) {
+            return Effect::none();
+        }
         match action {
+            MenuAction::SetActive(index) => state.active = index,
+            MenuAction::ClearHover => state.hovered = None,
+            MenuAction::SetDisabled(disabled) => {
+                state.disabled = disabled;
+                if disabled {
+                    state.hovered = None;
+                    state.active = None;
+                    state.focused = None;
+                }
+            }
             MenuAction::Select(index) => state.select(index),
             MenuAction::AddItem(label) => state.items.push(MenuItemData::new(label)),
             MenuAction::Key(key) => return state.handle_key(key),
-            MenuAction::Hover { level, index } => state.hover(level, index),
+            MenuAction::Hover { level, index } => {
+                state.hovered = Some(index);
+                state.hover(level, index);
+            }
             MenuAction::Activate { level, index } => {
                 state.open_submenu.truncate(level);
                 state.activate(index);

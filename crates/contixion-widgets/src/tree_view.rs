@@ -57,6 +57,8 @@ pub struct TreeViewState {
     pub expanded: BTreeSet<u64>,
     pub selection: Selection<u64>,
     pub focused: Option<u64>,
+    pub hovered: Option<u64>,
+    pub active: Option<u64>,
     pub rows: Vec<TreeRowMeta>,
     pub scroll: ScrollViewState,
 }
@@ -82,6 +84,8 @@ impl TreeViewState {
             expanded: BTreeSet::new(),
             selection: Selection::new(selects),
             focused: None,
+            hovered: None,
+            active: None,
             rows: Vec::new(),
             scroll: ScrollViewState::new(ScrollAxes::Vertical),
         }
@@ -337,6 +341,10 @@ pub enum TreeViewAction {
         modifiers: Modifiers,
     },
     Focus(FocusMove),
+    /// 可視行でなければ `None` にする。
+    SetHovered(Option<u64>),
+    /// 可視行でなければ `None` にする。
+    SetActive(Option<u64>),
     /// 展開中なら畳む。畳めなければ親へ移る。
     Left,
     /// 畳まれていれば展開する。展開済みなら先頭の子へ移る。
@@ -379,6 +387,12 @@ impl Reducer for TreeView {
                 let next = moved_focus(state.focused_index(), state.rows.len(), step);
                 state.focus_index(next);
             }
+            TreeViewAction::SetHovered(id) => {
+                state.hovered = id.filter(|&id| state.index_of(id).is_some());
+            }
+            TreeViewAction::SetActive(id) => {
+                state.active = id.filter(|&id| state.index_of(id).is_some());
+            }
             TreeViewAction::Left => state.left(),
             TreeViewAction::Right => state.right(),
             TreeViewAction::Activate => {
@@ -392,6 +406,8 @@ impl Reducer for TreeView {
                 if state.focused_index().is_none() {
                     state.focused = None;
                 }
+                state.hovered = state.hovered.filter(|&id| state.index_of(id).is_some());
+                state.active = state.active.filter(|&id| state.index_of(id).is_some());
             }
             TreeViewAction::Scroll(action) => {
                 let _ = ScrollView.reduce(&mut state.scroll, action);

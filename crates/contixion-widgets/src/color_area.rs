@@ -17,6 +17,8 @@ use crate::view::{self, View};
 pub struct ColorAreaState {
     pub options: ColorAreaOptions,
     pub focused: bool,
+    pub hovered: bool,
+    pub active: bool,
 }
 
 impl Deref for ColorAreaState {
@@ -162,6 +164,8 @@ impl ColorAreaState {
 pub enum ColorAreaAction {
     SetCoordinates(f32, f32),
     SetFocused(bool),
+    SetHovered(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
@@ -181,8 +185,18 @@ impl Reducer for ColorArea {
             ColorAreaAction::SetFocused(f) => {
                 state.focused = f;
             }
+            ColorAreaAction::SetHovered(h) => {
+                state.hovered = h && !state.options.is_disabled;
+            }
+            ColorAreaAction::SetActive(a) => {
+                state.active = a && !state.options.is_disabled;
+            }
             ColorAreaAction::SetDisabled(d) => {
                 state.options.is_disabled = d;
+                if d {
+                    state.hovered = false;
+                    state.active = false;
+                }
             }
         }
         Effect::none()

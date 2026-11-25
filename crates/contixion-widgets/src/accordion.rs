@@ -36,6 +36,9 @@ pub struct AccordionState {
     pub options: AccordionOptions,
     pub items: Vec<AccordionItem>,
     pub open_indexes: Vec<usize>,
+    pub hovered: Option<usize>,
+    pub focused: Option<usize>,
+    pub active: Option<usize>,
 }
 
 impl Deref for AccordionState {
@@ -110,6 +113,9 @@ impl AccordionState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AccordionAction {
     Toggle(usize),
+    SetHovered(Option<usize>),
+    SetFocused(Option<usize>),
+    SetActive(Option<usize>),
     SetDisabled(bool),
 }
 
@@ -131,8 +137,22 @@ impl Reducer for Accordion {
                     }
                 }
             }
+            AccordionAction::SetHovered(index) => {
+                state.hovered = index.filter(|_| !state.is_disabled);
+            }
+            AccordionAction::SetFocused(index) => {
+                state.focused = index.filter(|_| !state.is_disabled);
+            }
+            AccordionAction::SetActive(index) => {
+                state.active = index.filter(|_| !state.is_disabled);
+            }
             AccordionAction::SetDisabled(disabled) => {
                 state.options.is_disabled = disabled;
+                if disabled {
+                    state.hovered = None;
+                    state.focused = None;
+                    state.active = None;
+                }
             }
         }
         Effect::none()

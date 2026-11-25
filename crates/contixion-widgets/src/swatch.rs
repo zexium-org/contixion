@@ -26,6 +26,9 @@ impl From<Size> for SwatchSize {
 pub struct SwatchState {
     pub options: SwatchOptions,
     pub color: [f32; 4],
+    pub hovered: bool,
+    pub focused: bool,
+    pub active: bool,
 }
 
 impl Deref for SwatchState {
@@ -46,6 +49,9 @@ impl Default for SwatchState {
         Self {
             options: SwatchOptions::default(),
             color: [1.0, 1.0, 1.0, 1.0],
+            hovered: false,
+            focused: false,
+            active: false,
         }
     }
 }
@@ -122,6 +128,9 @@ impl SwatchState {
 pub enum SwatchAction {
     ToggleSelected,
     SetSelected(bool),
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
@@ -133,10 +142,20 @@ impl Reducer for Swatch {
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
-            SwatchAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
+            SwatchAction::SetDisabled(disabled) => {
+                state.options.is_disabled = disabled;
+                if disabled {
+                    state.hovered = false;
+                    state.focused = false;
+                    state.active = false;
+                }
+            }
             _ if state.is_disabled => {}
             SwatchAction::ToggleSelected => state.options.is_selected = !state.options.is_selected,
             SwatchAction::SetSelected(selected) => state.options.is_selected = selected,
+            SwatchAction::SetHovered(hovered) => state.hovered = hovered,
+            SwatchAction::SetFocused(focused) => state.focused = focused,
+            SwatchAction::SetActive(active) => state.active = active,
         }
         Effect::none()
     }

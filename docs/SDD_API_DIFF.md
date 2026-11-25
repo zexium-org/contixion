@@ -6,38 +6,38 @@
 
 | コンポーネント | SDD | 要対応 | 対象外 | 意図 | 内部状態 | 拡張 |
 |---|---|---|---|---|---|---|
-| Accordion | accordion | 3 | 1 | 0 | 1 | 0 |
+| Accordion | accordion | 0 | 1 | 0 | 1 | 0 |
 | ActionBar | action-bar | 0 | 0 | 0 | 2 | 1 |
 | ActionButton | action-button | 0 | 0 | 0 | 0 | 0 |
 | ActionGroup | action-group | 0 | 0 | 0 | 2 | 1 |
-| AlertBanner | alert-banner | 0 | 0 | 0 | 0 | 0 |
-| AlertDialog | alert-dialog | 0 | 0 | 0 | 0 | 0 |
+| AlertBanner | alert-banner | 0 | 0 | 0 | 1 | 0 |
+| AlertDialog | alert-dialog | 0 | 0 | 0 | 1 | 1 |
 | Avatar | avatar | 0 | 0 | 0 | 0 | 2 |
 | Badge | badge | 0 | 0 | 0 | 0 | 0 |
-| Breadcrumbs | breadcrumbs | 4 | 1 | 0 | 1 | 1 |
+| Breadcrumbs | breadcrumbs | 0 | 1 | 0 | 1 | 1 |
 | ButtonGroup | button-group | 0 | 0 | 0 | 0 | 1 |
 | Button | button | 0 | 0 | 0 | 0 | 0 |
-| Card | card | 4 | 0 | 0 | 0 | 2 |
-| Checkbox | checkbox | 1 | 0 | 0 | 0 | 0 |
+| Card | card | 0 | 0 | 0 | 0 | 2 |
+| Checkbox | checkbox | 0 | 0 | 0 | 0 | 0 |
 | ClearButton | clear-button | 解析不可: widgets にソースファイルがない | | | | |
 | CloseButton | close-button | 0 | 0 | 0 | 0 | 0 |
-| Coachmark | coach-mark | 0 | 1 | 0 | 0 | 0 |
-| ColorArea | color-area | 2 | 0 | 0 | 0 | 0 |
-| ColorHandle | color-handle | 1 | 0 | 0 | 0 | 0 |
-| ColorLoupe | color-loupe | 0 | 0 | 0 | 0 | 0 |
-| ColorSlider | color-slider | 2 | 0 | 0 | 0 | 0 |
-| ColorWheel | color-wheel | 2 | 0 | 0 | 0 | 0 |
+| Coachmark | coach-mark | 0 | 1 | 0 | 1 | 2 |
+| ColorArea | color-area | 0 | 0 | 0 | 0 | 0 |
+| ColorHandle | color-handle | 0 | 0 | 0 | 0 | 0 |
+| ColorLoupe | color-loupe | 0 | 0 | 0 | 1 | 0 |
+| ColorSlider | color-slider | 0 | 0 | 0 | 0 | 0 |
+| ColorWheel | color-wheel | 0 | 0 | 0 | 0 | 0 |
 | Combobox | combo-box | 0 | 0 | 0 | 2 | 0 |
-| ContextualHelp | contextual-help | 1 | 0 | 0 | 0 | 2 |
+| ContextualHelp | contextual-help | 0 | 0 | 0 | 0 | 2 |
 | Dialog | standard-dialog | 0 | 0 | 0 | 1 | 1 |
 | Divider | divider | 0 | 0 | 0 | 0 | 0 |
-| Dropzone | drop-zone | 1 | 1 | 0 | 1 | 0 |
+| Dropzone | drop-zone | 0 | 1 | 0 | 1 | 0 |
 | FieldLabel | field-label | 0 | 0 | 0 | 0 | 0 |
 | HelpText | help-text | 0 | 0 | 0 | 0 | 0 |
 | IllustratedMessage | illustrated-message | 0 | 0 | 0 | 0 | 0 |
 | InfieldButton | in-field-button | 0 | 0 | 0 | 3 | 2 |
 | Link | link | 0 | 0 | 0 | 0 | 1 |
-| Menu | menu | 3 | 1 | 0 | 3 | 1 |
+| Menu | menu | 0 | 1 | 0 | 3 | 3 |
 | Meter | meter | 0 | 0 | 0 | 0 | 1 |
 | NumberField | number-field | 0 | 0 | 0 | 1 | 2 |
 | PickerButton | in-field-button | 解析不可: widgets にソースファイルがない | | | | |
@@ -45,16 +45,16 @@
 | Popover | popover | 0 | 0 | 0 | 1 | 0 |
 | ProgressBar | progress-bar | 0 | 0 | 1 | 0 | 0 |
 | ProgressCircle | progress-circle | 0 | 0 | 1 | 0 | 1 |
-| Radio | radio-button | 1 | 0 | 0 | 0 | 0 |
-| Search | search-field | 1 | 0 | 0 | 1 | 0 |
-| Sidenav | side-navigation | 3 | 1 | 0 | 1 | 0 |
-| Slider | slider | 1 | 0 | 0 | 0 | 0 |
+| Radio | radio-button | 0 | 0 | 0 | 0 | 0 |
+| Search | search-field | 0 | 0 | 0 | 1 | 0 |
+| Sidenav | side-navigation | 0 | 1 | 0 | 1 | 0 |
+| Slider | slider | 0 | 0 | 0 | 0 | 0 |
 | StatusLight | status-light | 0 | 0 | 0 | 0 | 0 |
-| Swatch | swatch | 3 | 0 | 0 | 0 | 1 |
-| Switch | switch | 1 | 0 | 0 | 0 | 0 |
+| Swatch | swatch | 0 | 0 | 0 | 0 | 1 |
+| Switch | switch | 0 | 0 | 0 | 0 | 0 |
 | Table | table | 0 | 3 | 0 | 3 | 0 |
-| Tabs | tabs | 1 | 1 | 0 | 1 | 1 |
-| Tags | tag | 3 | 0 | 0 | 0 | 1 |
+| Tabs | tabs | 0 | 1 | 0 | 1 | 1 |
+| Tags | tag | 0 | 0 | 0 | 0 | 1 |
 | TextField | text-field | 0 | 0 | 0 | 1 | 3 |
 | Thumbnail | thumbnail | 0 | 0 | 0 | 0 | 2 |
 | Toast | toast | 0 | 0 | 0 | 1 | 1 |
@@ -64,18 +64,12 @@
 | ToggleButtonGroup | action-group | 解析不可: widgets にソースファイルがない | | | | |
 | ActionButtonGroup | action-group | 解析不可: widgets にソースファイルがない | | | | |
 | ListView | list-view | 0 | 1 | 0 | 3 | 0 |
-| TreeView | tree-view | 3 | 0 | 0 | 2 | 0 |
-| RangeSlider | slider | 0 | 0 | 0 | 0 | 0 |
+| TreeView | tree-view | 0 | 0 | 0 | 2 | 0 |
+| RangeSlider | slider | 0 | 0 | 0 | 0 | 3 |
 
-解析できた部品 56 件、要対応の合計 41 件、要対応なし 36 件。
+解析できた部品 56 件、要対応の合計 0 件、要対応なし 56 件。
 
 ## Accordion
-
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-- state `keyboard-focus` (interaction): 対応するフィールドがない
 
 ### 対象外 (D-S3)
 
@@ -107,6 +101,22 @@
 
 - フィールド `items`: SDD の option または state に対応しない
 
+## AlertBanner
+
+### 内部状態
+
+- フィールド `open`: SDD の option または state に対応しない
+
+## AlertDialog
+
+### 内部状態
+
+- フィールド `open`: SDD の option または state に対応しない
+
+### 拡張
+
+- フィールド `has_cancel`: SDD の option または state に対応しない
+
 ## Avatar
 
 ### 拡張
@@ -115,13 +125,6 @@
 - フィールド `alt_text`: SDD の option または state に対応しない
 
 ## Breadcrumbs
-
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-- state `keyboard-focus` (interaction): 対応するフィールドがない
-- state `drag-and-drop` (prop): 対応するフィールドがない
 
 ### 対象外 (D-S3)
 
@@ -143,23 +146,10 @@
 
 ## Card
 
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-- state `keyboard-focus` (interaction): 対応するフィールドがない
-- state `loading` (prop): 対応するフィールドがない
-
 ### 拡張
 
 - フィールド `subtitle`: SDD の option または state に対応しない
 - フィールド `horizontal`: SDD の option または state に対応しない
-
-## Checkbox
-
-### 要対応
-
-- state `down` (interaction): 対応するフィールドがない
 
 ## Coachmark
 
@@ -167,32 +157,20 @@
 
 - option `actions` (object): SDD の型は生成対象外
 
-## ColorArea
+### 内部状態
 
-### 要対応
+- フィールド `open`: SDD の option または state に対応しない
 
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
+### 拡張
 
-## ColorHandle
+- フィールド `step`: SDD の option または state に対応しない
+- フィールド `total`: SDD の option または state に対応しない
 
-### 要対応
+## ColorLoupe
 
-- state `keyboard-focus` (interaction): 対応するフィールドがない
+### 内部状態
 
-## ColorSlider
-
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-
-## ColorWheel
-
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
+- フィールド `open`: SDD の option または state に対応しない
 
 ## Combobox
 
@@ -202,10 +180,6 @@
 - フィールド `open`: SDD の option または state に対応しない
 
 ## ContextualHelp
-
-### 要対応
-
-- state `open` (prop): 対応するフィールドがない
 
 ### 拡張
 
@@ -223,10 +197,6 @@
 - フィールド `dismissable`: SDD の option または state に対応しない
 
 ## Dropzone
-
-### 要対応
-
-- state `drag-and-drop` (interaction): 対応するフィールドがない
 
 ### 対象外 (D-S3)
 
@@ -257,12 +227,6 @@
 
 ## Menu
 
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-- state `disabled` (prop): 対応するフィールドがない
-
 ### 対象外 (D-S3)
 
 - option `items` (array): SDD の型は生成対象外
@@ -276,6 +240,8 @@
 ### 拡張
 
 - フィールド `max_height`: SDD の option または state に対応しない
+- フィールド `typeahead`: SDD の option または state に対応しない
+- フィールド `activated`: SDD の option または state に対応しない
 
 ## Meter
 
@@ -322,29 +288,13 @@
 
 - フィールド `over_background`: SDD の option または state に対応しない
 
-## Radio
-
-### 要対応
-
-- state `down` (interaction): 対応するフィールドがない
-
 ## Search
-
-### 要対応
-
-- state `down` (interaction): 対応するフィールドがない
 
 ### 内部状態
 
 - フィールド `input`: SDD の option または state に対応しない
 
 ## Sidenav
-
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-- state `keyboard-focus` (interaction): 対応するフィールドがない
 
 ### 対象外 (D-S3)
 
@@ -354,29 +304,11 @@
 
 - フィールド `selected_index`: SDD の option または state に対応しない
 
-## Slider
-
-### 要対応
-
-- state `down` (interaction): 対応するフィールドがない
-
 ## Swatch
-
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-- state `keyboard-focus` (interaction): 対応するフィールドがない
 
 ### 拡張
 
 - フィールド `color`: SDD の option または state に対応しない
-
-## Switch
-
-### 要対応
-
-- state `down` (interaction): 対応するフィールドがない
 
 ## Table
 
@@ -394,10 +326,6 @@
 
 ## Tabs
 
-### 要対応
-
-- state `keyboard-focus` (interaction): 対応するフィールドがない
-
 ### 対象外 (D-S3)
 
 - option `items` (array): SDD の型は生成対象外
@@ -411,12 +339,6 @@
 - フィールド `compact`: SDD の option または state に対応しない
 
 ## Tags
-
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-- state `keyboard-focus` (interaction): 対応するフィールドがない
 
 ### 拡張
 
@@ -483,13 +405,15 @@
 
 ## TreeView
 
-### 要対応
-
-- state `hover` (interaction): 対応するフィールドがない
-- state `down` (interaction): 対応するフィールドがない
-- state `selected-hover` (interaction): 対応するフィールドがない
-
 ### 内部状態
 
 - フィールド `expanded`: SDD の option または state に対応しない
 - フィールド `scroll`: SDD の option または state に対応しない
+
+## RangeSlider
+
+### 拡張
+
+- フィールド `start`: SDD の option または state に対応しない
+- フィールド `end`: SDD の option または state に対応しない
+- フィールド `min_distance`: SDD の option または state に対応しない

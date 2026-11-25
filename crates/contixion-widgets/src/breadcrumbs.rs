@@ -34,6 +34,11 @@ pub struct BreadcrumbsState {
     pub selected_index: Option<usize>,
     pub compact: bool,
     pub disabled: bool,
+    pub hovered: Option<usize>,
+    pub focused: Option<usize>,
+    pub active: Option<usize>,
+    /// 項目の上に落とす中身が入っている。
+    pub drop_target: Option<usize>,
 }
 
 impl Deref for BreadcrumbsState {
@@ -96,6 +101,10 @@ impl BreadcrumbsState {
 pub enum BreadcrumbsAction {
     Select(usize),
     SetCompact(bool),
+    SetHovered(Option<usize>),
+    SetFocused(Option<usize>),
+    SetActive(Option<usize>),
+    SetDropTarget(Option<usize>),
 }
 
 pub struct Breadcrumbs;
@@ -113,6 +122,16 @@ impl Reducer for Breadcrumbs {
             }
             BreadcrumbsAction::SetCompact(compact) => {
                 state.compact = compact;
+            }
+            BreadcrumbsAction::SetHovered(index) => {
+                state.hovered = index.filter(|_| !state.disabled);
+            }
+            BreadcrumbsAction::SetFocused(index) => {
+                state.focused = index.filter(|_| !state.disabled);
+            }
+            BreadcrumbsAction::SetActive(index) => state.active = index.filter(|_| !state.disabled),
+            BreadcrumbsAction::SetDropTarget(index) => {
+                state.drop_target = index.filter(|_| !state.disabled);
             }
         }
         Effect::none()

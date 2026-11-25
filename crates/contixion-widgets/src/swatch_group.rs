@@ -131,6 +131,7 @@ impl SwatchGroupState {
                 SwatchState {
                     options: s_opts,
                     color: item.color,
+                    ..SwatchState::default()
                 }
                 .view(theme, scale)
             }))

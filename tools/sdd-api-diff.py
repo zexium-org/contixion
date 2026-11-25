@@ -60,6 +60,7 @@ STATE_FIELDS = {
     "hover": ["hovered", "hover"],
     "down": ["active", "pressed", "down"],
     "keyboard-focus": ["focused", "focus", "keyboard_focus"],
+    "drag-and-drop": ["drag_over", "dragging", "drop_target"],
     "focus": ["focused", "focus"],
     "disabled": ["disabled"],
     "selected": ["selected", "checked", "selection", "selected_index"],
@@ -87,7 +88,7 @@ def struct_fields(source: str, name: str) -> dict[str, str]:
         return {}
     return {
         field: kind.strip()
-        for field, kind in re.findall(r"pub (\w+):\s*([^,\n]+),", match.group(1))
+        for field, kind in re.findall(r"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?(\w+):\s*([^,\n]+),", match.group(1))
     }
 
 

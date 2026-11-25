@@ -24,24 +24,27 @@ check() {
 
 current() { toml_value release_tag; }
 
-latest() {
-  local repository slug
+slug() {
+  local repository
   repository=$(toml_value repository)
-  slug=${repository
-  gh api "repos/$slug/releases?per_page=100" \
-    --jq "[.[] | select(.prerelease | not) | select(.tag_name | startswith(\"$tag_prefix\"))][0].tag_name"
+  echo "${repository#https://github.com/}"
+}
+
+latest() {
+  git ls-remote --tags --refs "$(toml_value repository)" "refs/tags/${tag_prefix}*" |
+    sed -nE "s|^.*refs/tags/(${tag_prefix}[0-9]+\.[0-9]+\.[0-9]+)\$|\1|p" |
+    sort -V -t@ -k3 |
+    tail -n1
 }
 
 sync_manifest() {
-  local tag=$1 repository slug
-  repository=$(toml_value repository)
-  slug=${repository
+  local tag=$1
   sed -i -E \
     -e "s|^spec_version = .*|spec_version = \"$(jq -r .specVersion "$dataset")\"|" \
     -e "s|^dataset_ref = .*|dataset_ref = \"$tag\"|" \
     -e "s|^layout_revision = .*|layout_revision = $(jq -r .layoutRevision "$dataset")|" \
     -e "s|^requires_cli = .*|requires_cli = \"$(jq -r .requires.cli "$dataset")\"|" \
-    -e "s|^source_url = .*|source_url = \"https://github.com/$slug/tree/$tag\"|" \
+    -e "s|^source_url = .*|source_url = \"https://github.com/$(slug)/tree/$tag\"|" \
     "$manifest"
 }
 
@@ -52,13 +55,15 @@ file_diff() {
 }
 
 update() {
-  local tag=$1 cli_version=${2:-$(toml_value cli_version)} cli_sha256=${3:-$(toml_value cli_sha256)}
+  local tag=${1:-} cli_version=${2:-$(toml_value cli_version)} cli_sha256=${3:-$(toml_value cli_sha256)}
   local repository old_tag old_commit commit
+  [ -n "$tag" ] || tag=$(latest)
+  [ -n "$tag" ] || { echo "リリースタグを取得できない" >&2; exit 1; }
   repository=$(toml_value repository)
   old_tag=$(toml_value release_tag)
   old_commit=$(toml_value commit)
   git -C "$root" submodule update --init "$sub"
-  git -C "$root/$sub" fetch --tags origin
+  git -C "$root/$sub" fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
   git -C "$root/$sub" checkout --detach "refs/tags/$tag"
   commit=$(git -C "$root/$sub" rev-parse HEAD)
   cat > "$source_toml" <<TOML

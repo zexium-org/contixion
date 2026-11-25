@@ -9,10 +9,8 @@ pub use contixion_design_data::components::{
 };
 use contixion_icons::IconName;
 
-use crate::common::{impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::common::{resolve_color_or, resolve_length_or};
 use crate::view::View;
-
-impl_size_conversions!(BadgeSize);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BadgeState {

@@ -9,10 +9,8 @@ pub use contixion_design_data::components::{
     ProgressBarOptions, ProgressBarPart, ProgressBarSize, ProgressBarStaticColor,
 };
 
-use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::num::range_ratio;
-
-impl_size_conversions!(ProgressBarSize);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProgressBarState {

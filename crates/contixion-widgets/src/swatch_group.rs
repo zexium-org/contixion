@@ -10,20 +10,9 @@ use contixion_design_data::components::{
     SwatchGroupSize,
 };
 
-use crate::Size;
 use crate::common::resolve_color_or;
 use crate::swatch::{SwatchCornerRounding, SwatchOptions, SwatchSize, SwatchState};
 use crate::view::View;
-
-impl From<Size> for SwatchGroupSize {
-    fn from(s: Size) -> Self {
-        match s {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L | Size::XL => Self::L,
-        }
-    }
-}
 
 const fn swatch_size_of(size: SwatchGroupSize) -> SwatchSize {
     match size {

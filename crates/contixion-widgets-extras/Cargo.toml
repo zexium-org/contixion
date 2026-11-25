@@ -1,0 +1,18 @@
+[package]
+name = "contixion-widgets-extras"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "contixion ウィジェット (Spectrum Design Data 定義外の部品)"
+
+[dependencies]
+accesskit.workspace = true
+contixion-core.workspace = true
+contixion-icons.workspace = true
+contixion-input.workspace = true
+contixion-widgets.workspace = true
+contixion-widgets-core.workspace = true

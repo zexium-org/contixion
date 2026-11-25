@@ -14,9 +14,11 @@ accesskit.workspace = true
 contixion-core.workspace = true
 contixion-design-data.workspace = true
 contixion-icons.workspace = true
-contixion-layout.workspace = true
 contixion-input.workspace = true
+contixion-layout.workspace = true
+contixion-widgets-core.workspace = true
 
 [dev-dependencies]
+contixion-widgets-extras.workspace = true
 contixion-runtime.workspace = true
 proptest.workspace = true

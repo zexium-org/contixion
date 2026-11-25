@@ -1,0 +1,21 @@
+[package]
+name = "contixion-widgets-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "contixion ウィジェット共通基盤 (View, tokens, host, scroll, selection)"
+
+[dependencies]
+accesskit.workspace = true
+contixion-core.workspace = true
+contixion-design-data.workspace = true
+contixion-icons.workspace = true
+contixion-input.workspace = true
+contixion-layout.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

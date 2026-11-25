@@ -11,7 +11,7 @@
 //!    返す `PopoverPlacement` は主軸の結果だけを表す (`Top`, `Bottom`, `Left`, `Right`)。
 //! 3. 画面より大きい面は、主軸・交差軸とも 0 へ固定する。非数の入力は画面内への固定へ落ちる。
 
-use crate::popover::PopoverPlacement;
+use contixion_design_data::components::PopoverPlacement;
 
 /// 主軸の側。
 #[derive(Clone, Copy, PartialEq, Eq)]

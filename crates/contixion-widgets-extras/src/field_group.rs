@@ -6,8 +6,8 @@ use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 
-use crate::help_text::HelpTextState;
 use crate::view::View;
+use contixion_widgets::HelpTextState;
 
 const HORIZONTAL_GAP: f32 = 16.0;
 const VERTICAL_GAP: f32 = 4.0;

@@ -14,7 +14,7 @@ stage = "W4"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/accordion.toml"
-api_diff = 0
+api_diff = 1
 
 [[components]]
 name = "ActionBar"
@@ -415,7 +415,7 @@ stage = "W3"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/picker.toml"
-api_diff = 0
+api_diff = 1
 
 [[components]]
 name = "Popover"

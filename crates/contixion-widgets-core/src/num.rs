@@ -5,6 +5,7 @@
     clippy::cast_precision_loss,
     reason = "引数は 2^24 以下で f32 が厳密に表せる"
 )]
+#[must_use]
 pub const fn usize_f32(value: usize) -> f32 {
     value as f32
 }
@@ -15,6 +16,7 @@ pub const fn usize_f32(value: usize) -> f32 {
     clippy::cast_sign_loss,
     reason = "`as` の float から整数への変換は飽和し、負値と NaN は 0 になる"
 )]
+#[must_use]
 pub const fn f32_usize(value: f32) -> usize {
     value as usize
 }
@@ -25,6 +27,7 @@ pub const fn f32_usize(value: f32) -> usize {
     clippy::cast_sign_loss,
     reason = "`as` の float から整数への変換は飽和し、負値と NaN は 0 になる"
 )]
+#[must_use]
 pub const fn f32_u32(value: f32) -> u32 {
     value as u32
 }
@@ -34,11 +37,13 @@ pub const fn f32_u32(value: f32) -> u32 {
     clippy::cast_possible_truncation,
     reason = "引数は f32 の範囲内で、失われるのは精度だけである"
 )]
+#[must_use]
 pub const fn f64_f32(value: f64) -> f32 {
     value as f32
 }
 
 /// `value` を `[min, max]` に対する `[0, 1]` の比率にする。範囲が空のときは 0。
+#[must_use]
 pub fn range_ratio(value: f64, min: f64, max: f64) -> f32 {
     let span = max - min;
     if span.abs() < f64::EPSILON {

@@ -120,7 +120,7 @@ impl<K: Ord + Copy> Selection<K> {
     }
 
     /// `keep` が真のキーだけを残す。`anchor` は `keep` が偽なら `None`。行や項目の削除後に呼ぶ。
-    pub(crate) fn retain(&mut self, keep: impl Fn(&K) -> bool) {
+    pub fn retain(&mut self, keep: impl Fn(&K) -> bool) {
         self.selected.retain(&keep);
         self.anchor = self.anchor.filter(&keep);
     }

@@ -2,10 +2,8 @@
 
 use contixion_core::Reducer;
 use contixion_widgets::tokens::{Scale, Theme};
-use contixion_widgets::{
-    LevelMeter, LevelMeterAction, LevelMeterState, Meter, MeterAction, MeterState, MeterVariant,
-    ProgressBarState,
-};
+use contixion_widgets::{Meter, MeterAction, MeterState, MeterVariant, ProgressBarState};
+use contixion_widgets_extras::{LevelMeter, LevelMeterAction, LevelMeterState};
 
 macro_rules! assert_close {
     ($left:expr, $right:expr) => {{

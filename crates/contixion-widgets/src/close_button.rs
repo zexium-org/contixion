@@ -15,14 +15,12 @@ use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::CloseButtonStaticColor;
 use contixion_design_data::components::{
-    CloseButtonOptions, CloseButtonPart, CloseButtonSize, CloseButtonState as SddCloseButtonState,
+    CloseButtonOptions, CloseButtonPart, CloseButtonState as SddCloseButtonState,
 };
 use contixion_icons::IconName;
 
-use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::View;
-
-impl_size_conversions!(CloseButtonSize);
 
 /// `Close.svg` の十字の外接幅を `viewBox` の幅 (20) で割った値。
 const GLYPH_EXTENT: f32 = 12.54 / 20.0;

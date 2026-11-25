@@ -10,9 +10,9 @@ use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
 
 use crate::common::Size;
-use crate::meter::{rail_color, thickness, width};
 use crate::num::f64_f32;
 use crate::view::{self, View};
+use contixion_widgets::meter::{rail_color, thickness, width};
 
 const FLOOR_DB: f32 = -60.0;
 const CEIL_DB: f32 = 0.0;

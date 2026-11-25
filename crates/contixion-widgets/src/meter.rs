@@ -11,11 +11,9 @@ use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::MeterVariant;
 use contixion_design_data::components::{MeterOptions, MeterPart, MeterSize};
 
-use crate::common::{Size, impl_size_conversions, resolve_length_or};
+use crate::common::{Size, resolve_length_or};
 use crate::num::{f64_f32, range_ratio};
 use crate::view::{self, View};
-
-impl_size_conversions!(MeterSize);
 
 /// 見出しと棒の縦の間隔 (論理 px)。
 const HEAD_GAP: f32 = 4.0;

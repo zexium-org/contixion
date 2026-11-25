@@ -1,10 +1,10 @@
 # contixion 準拠レポート (CONFORMANCE.md)
 
-- **対象 SDD バージョン**: 1.0.0-draft (@adobe/spectrum-design-data@3.30.0)
+- **対象 SDD バージョン**: 1.0.0-draft (@adobe/spectrum-design-data@4.6.0)
 
 | コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |
 |---|---|---|---|---|---|---|---|---|---|
-| Accordion | W4 | accordion | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Accordion | W4 | accordion | 1 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ActionBar | Extended | action-bar | 0 | 1/1 合格 | 1/1 合格 | 6/6 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | ActionButton | W1 | action-button | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ActionGroup | Extended | action-group | 0 | 1/1 合格 | 1/1 合格 | 25/25 合格 | 2/2 合格 | 1/1 合格 | **合格** |
@@ -50,7 +50,7 @@
 | NumberField | W2 | number-field | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Overlay | W3 | — | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | PickerButton | Extended | in-field-button | — | 1/1 合格 | 1/1 合格 | 8/8 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| Picker | W3 | picker | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Picker | W3 | picker | 1 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Popover | W3 | popover | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ProgressBar | W1 | progress-bar | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ProgressCircle | W1 | progress-circle | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |

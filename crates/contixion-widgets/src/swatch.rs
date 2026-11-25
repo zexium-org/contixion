@@ -8,19 +8,8 @@ use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::{SwatchCornerRounding, SwatchOptions, SwatchSize};
 use contixion_design_data::components::{SwatchPart, SwatchState as SddSwatchState};
 
-use crate::Size;
 use crate::common::resolve_color_or;
 use crate::view::{self, View};
-
-impl From<Size> for SwatchSize {
-    fn from(s: Size) -> Self {
-        match s {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L | Size::XL => Self::L,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SwatchState {

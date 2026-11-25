@@ -739,6 +739,7 @@ dependencies = [
  "contixion-runtime",
  "contixion-text",
  "contixion-widgets",
+ "contixion-widgets-extras",
  "pollster",
  "unicode-segmentation",
 ]
@@ -752,6 +753,7 @@ dependencies = [
  "contixion-design-data",
  "contixion-layout",
  "contixion-widgets",
+ "contixion-widgets-extras",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -882,7 +884,34 @@ dependencies = [
  "contixion-input",
  "contixion-layout",
  "contixion-runtime",
+ "contixion-widgets-core",
+ "contixion-widgets-extras",
  "proptest",
+]
+
+[[package]]
+name = "contixion-widgets-core"
+version = "0.1.0"
+dependencies = [
+ "accesskit",
+ "contixion-core",
+ "contixion-design-data",
+ "contixion-icons",
+ "contixion-input",
+ "contixion-layout",
+ "proptest",
+]
+
+[[package]]
+name = "contixion-widgets-extras"
+version = "0.1.0"
+dependencies = [
+ "accesskit",
+ "contixion-core",
+ "contixion-icons",
+ "contixion-input",
+ "contixion-widgets",
+ "contixion-widgets-core",
 ]
 
 [[package]]

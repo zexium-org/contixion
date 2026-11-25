@@ -13,7 +13,9 @@ members = [
     "crates/contixion-text",
     "crates/contixion-platform",
     "crates/contixion-design-data",
+    "crates/contixion-widgets-core",
     "crates/contixion-widgets",
+    "crates/contixion-widgets-extras",
     "crates/contixion-conformance",
 ]
 
@@ -38,7 +40,9 @@ contixion-gpu = { path = "crates/contixion-gpu" }
 contixion-text = { path = "crates/contixion-text" }
 contixion-platform = { path = "crates/contixion-platform" }
 contixion-design-data = { path = "crates/contixion-design-data" }
+contixion-widgets-core = { path = "crates/contixion-widgets-core" }
 contixion-widgets = { path = "crates/contixion-widgets" }
+contixion-widgets-extras = { path = "crates/contixion-widgets-extras" }
 
 accesskit = "0.25"
 arboard = { version = "3", default-features = false, features = [

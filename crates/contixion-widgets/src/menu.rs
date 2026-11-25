@@ -22,12 +22,12 @@ use std::time::Duration;
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, EffectId, Reducer};
-use contixion_design_data::components::{MenuOptions, MenuSize};
+use contixion_design_data::components::MenuOptions;
 use contixion_icons::IconName;
 use contixion_input::Key;
 use contixion_layout::compute;
 
-use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::placement::place;
 use crate::popover::PopoverPlacement;
 use crate::scroll_view::{ScrollPart, ScrollView, ScrollViewAction, ScrollViewState};
@@ -181,8 +181,6 @@ fn divider_height(scale: Scale) -> f32 {
 fn border_width(scale: Scale) -> f32 {
     resolve_length_or(token_by_name("border-width-100"), Theme::Light, scale, 1.0)
 }
-
-impl_size_conversions!(MenuSize);
 
 /// SDD の `items` は生成されない。`items` が項目を保持する。
 #[derive(Debug, Clone, PartialEq, Default)]

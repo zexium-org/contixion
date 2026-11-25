@@ -4,13 +4,11 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-pub use contixion_design_data::components::{RadioButtonOptions, RadioButtonSize};
+pub use contixion_design_data::components::RadioButtonOptions;
 
-use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::tokens::{Scale, Theme, TokenName};
 use crate::view::{self, View};
-
-impl_size_conversions!(RadioButtonSize);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RadioState {

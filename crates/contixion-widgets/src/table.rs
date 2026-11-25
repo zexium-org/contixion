@@ -9,18 +9,15 @@ use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::TableDensity;
-use contixion_design_data::components::{TableOptions, TableSize};
+use contixion_design_data::components::TableOptions;
 use contixion_input::Modifiers;
 
 use crate::Size;
-use crate::common::impl_size_conversions;
 use crate::num::usize_f32;
 use crate::scroll_view::{ScrollAxes, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState};
 use crate::selection::{Selection, SelectionAction, SelectionMode};
 use crate::view::{self, View};
 use crate::virtual_list::{OVERSCAN, spacer_heights, visible_range};
-
-impl_size_conversions!(TableSize);
 
 /// 列幅。
 const COLUMN: f32 = 120.0;

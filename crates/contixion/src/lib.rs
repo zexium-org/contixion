@@ -10,8 +10,13 @@ pub use contixion_layout as layout;
 pub use contixion_macros::{Lens, Prism};
 pub use contixion_runtime as runtime;
 pub use contixion_text as text;
-pub use contixion_widgets as widgets;
 pub use contixion_widgets::tokens;
+
+/// SDD 定義の部品 (`contixion_widgets`) と SDD 定義外の部品 (`contixion_widgets_extras`) をまとめて公開する。
+pub mod widgets {
+    pub use contixion_widgets::*;
+    pub use contixion_widgets_extras::*;
+}
 
 #[cfg(feature = "gpu")]
 pub use contixion_gpu as gpu;

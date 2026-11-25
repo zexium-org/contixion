@@ -12,10 +12,8 @@ use contixion_design_data::components::{
 };
 
 use crate::button::{Button, ButtonAction, ButtonState};
-use crate::common::{Size, impl_size_conversions, resolve_length_or};
+use crate::common::{Size, resolve_length_or};
 use crate::view::View;
-
-impl_size_conversions!(ButtonGroupSize);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ButtonGroupState {

@@ -11,12 +11,10 @@ use std::ops::{Deref, DerefMut, Range};
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-pub use contixion_design_data::components::{TextFieldOptions, TextFieldSize};
+pub use contixion_design_data::components::TextFieldOptions;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 
-use crate::common::{Size, impl_size_conversions, resolve_length_or};
-
-impl_size_conversions!(TextFieldSize);
+use crate::common::{Size, resolve_length_or};
 
 /// `multiline` で `grows` でないときの表示行数。SWC 1.12.6 に行数の指定はなく、NeoUtl の既定値。
 pub const MULTILINE_ROWS: usize = 3;

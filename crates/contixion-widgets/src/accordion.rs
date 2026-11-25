@@ -4,16 +4,14 @@
 
 use std::ops::{Deref, DerefMut};
 
-use crate::common::{impl_size_conversions, resolve_color_or};
+use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_design_data::components::{AccordionOptions, AccordionSize};
+use contixion_design_data::components::AccordionOptions;
 use contixion_icons::IconName;
 
 use crate::Size;
-
-impl_size_conversions!(AccordionSize);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccordionItem {

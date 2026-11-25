@@ -7,12 +7,10 @@ use std::ops::{Deref, DerefMut};
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-pub use contixion_design_data::components::{NumberFieldOptions, NumberFieldSize};
+pub use contixion_design_data::components::NumberFieldOptions;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 
-use crate::common::{Size, impl_size_conversions, resolve_length_or};
-
-impl_size_conversions!(NumberFieldSize);
+use crate::common::{Size, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct NumberFieldState {

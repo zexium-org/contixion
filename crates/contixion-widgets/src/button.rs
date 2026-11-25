@@ -11,12 +11,10 @@ use contixion_design_data::components::{
 pub use contixion_design_data::components::{ButtonStaticColor, ButtonVariant};
 use contixion_icons::IconName;
 
-use crate::common::{impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::common::{resolve_color_or, resolve_length_or};
 use crate::view::{View, inverse_color};
 
 pub type ButtonTreatment = ButtonStyle;
-
-impl_size_conversions!(ButtonSize);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ButtonState {

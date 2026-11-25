@@ -8,10 +8,9 @@ use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 
-use crate::menu::{Menu, MenuAction, MenuPart, MenuSite, MenuState};
-use crate::popover::PopoverPlacement;
 use crate::view::{Measure, View};
 use contixion_input::Key;
+use contixion_widgets::{Menu, MenuAction, MenuPart, MenuSite, MenuState, PopoverPlacement};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ContextMenuState {

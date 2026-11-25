@@ -36,6 +36,7 @@ impl ScrollAxis {
 }
 
 /// `[x, y]` から `axis` の成分を取り出す。
+#[must_use]
 pub const fn pick(axis: ScrollAxis, [x, y]: [f32; 2]) -> f32 {
     match axis {
         ScrollAxis::Horizontal => x,
@@ -53,12 +54,14 @@ pub const fn put(values: &mut [f32; 2], axis: ScrollAxis, value: f32) {
 }
 
 /// 軸方向の最大オフセット。`content <= viewport` では 0。非数は 0 になる。
+#[must_use]
 pub const fn scroll_range(viewport: f32, content: f32) -> f32 {
     (content - viewport).max(0.0)
 }
 
 /// つまみの長さ = `clamp(track × viewport / content, THUMB_MIN, track)`。
 /// `content <= viewport` では `track` 全体。`track < THUMB_MIN` では `track`。
+#[must_use]
 pub const fn thumb_len(track: f32, viewport: f32, content: f32) -> f32 {
     let track = track.max(0.0);
     if content <= viewport || content <= 0.0 {
@@ -74,6 +77,7 @@ const fn thumb_travel(track: f32, viewport: f32, content: f32) -> f32 {
 }
 
 /// `offset` に対するつまみの開始位置 (トラック先頭から)。
+#[must_use]
 pub const fn thumb_start(track: f32, viewport: f32, content: f32, offset: f32) -> f32 {
     let range = scroll_range(viewport, content);
     if range > 0.0 {
@@ -84,6 +88,7 @@ pub const fn thumb_start(track: f32, viewport: f32, content: f32, offset: f32) -
 }
 
 /// つまみの開始位置 `start` に対するオフセット。`thumb_start` の逆写像。
+#[must_use]
 pub const fn offset_at(track: f32, viewport: f32, content: f32, start: f32) -> f32 {
     let travel = thumb_travel(track, viewport, content);
     if travel > 0.0 {

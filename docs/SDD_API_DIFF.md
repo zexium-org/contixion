@@ -6,7 +6,7 @@
 
 | コンポーネント | SDD | 要対応 | 対象外 | 意図 | 内部状態 | 拡張 |
 |---|---|---|---|---|---|---|
-| Accordion | accordion | 0 | 1 | 0 | 1 | 0 |
+| Accordion | accordion | 1 | 1 | 0 | 1 | 0 |
 | ActionBar | action-bar | 0 | 0 | 0 | 2 | 1 |
 | ActionButton | action-button | 0 | 0 | 0 | 0 | 0 |
 | ActionGroup | action-group | 0 | 0 | 0 | 2 | 1 |
@@ -35,13 +35,13 @@
 | FieldLabel | field-label | 0 | 0 | 0 | 0 | 0 |
 | HelpText | help-text | 0 | 0 | 0 | 0 | 0 |
 | IllustratedMessage | illustrated-message | 0 | 0 | 0 | 0 | 0 |
-| InfieldButton | in-field-button | 0 | 0 | 0 | 3 | 2 |
+| InfieldButton | in-field-button | 0 | 0 | 0 | 2 | 1 |
 | Link | link | 0 | 0 | 0 | 0 | 1 |
 | Menu | menu | 0 | 1 | 0 | 3 | 3 |
 | Meter | meter | 0 | 0 | 0 | 0 | 1 |
 | NumberField | number-field | 0 | 0 | 0 | 1 | 2 |
 | PickerButton | in-field-button | 解析不可: widgets にソースファイルがない | | | | |
-| Picker | picker | 0 | 0 | 0 | 1 | 0 |
+| Picker | picker | 1 | 0 | 0 | 1 | 0 |
 | Popover | popover | 0 | 0 | 0 | 1 | 0 |
 | ProgressBar | progress-bar | 0 | 0 | 1 | 0 | 0 |
 | ProgressCircle | progress-circle | 0 | 0 | 1 | 0 | 1 |
@@ -67,9 +67,13 @@
 | TreeView | tree-view | 0 | 0 | 0 | 2 | 0 |
 | RangeSlider | slider | 0 | 0 | 0 | 0 | 3 |
 
-解析できた部品 56 件、要対応の合計 0 件、要対応なし 56 件。
+解析できた部品 56 件、要対応の合計 2 件、要対応なし 54 件。
 
 ## Accordion
+
+### 要対応
+
+- option `headingLevel`: 対応するフィールドがない
 
 ### 対象外 (D-S3)
 
@@ -210,14 +214,12 @@
 
 ### 内部状態
 
-- フィールド `hovered`: SDD の option または state に対応しない
 - フィールド `focused`: SDD の option または state に対応しない
 - フィールド `active`: SDD の option または state に対応しない
 
 ### 拡張
 
 - フィールド `kind`: SDD の option または state に対応しない
-- フィールド `size`: SDD の option または state に対応しない
 
 ## Link
 
@@ -261,6 +263,10 @@
 - フィールド `readonly`: SDD の option または state に対応しない
 
 ## Picker
+
+### 要対応
+
+- state `down` (interaction): 対応するフィールドがない
 
 ### 内部状態
 

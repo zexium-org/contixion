@@ -22,11 +22,9 @@ use contixion_design_data::components::{
 use contixion_input::{Key, Modifiers};
 
 use crate::action_button::{ActionButton, ActionButtonAction, ActionButtonState};
-use crate::common::{Size, impl_size_conversions, resolve_length_or};
+use crate::common::{Size, resolve_length_or};
 use crate::selection::{Selection, SelectionAction, SelectionMode};
 use crate::view::View;
-
-impl_size_conversions!(ActionGroupSize);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionGroupState {

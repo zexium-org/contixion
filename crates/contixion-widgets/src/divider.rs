@@ -8,18 +8,8 @@ pub use contixion_design_data::components::{
     DividerOptions, DividerOrientation, DividerPart, DividerSize, DividerStaticColor,
 };
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{resolve_color_or, resolve_length_or};
 use crate::view::View;
-
-impl From<Size> for DividerSize {
-    fn from(size: Size) -> Self {
-        match size {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L | Size::XL => Self::L,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DividerState {

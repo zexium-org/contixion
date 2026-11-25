@@ -13,6 +13,7 @@ publish = false
 accesskit.workspace = true
 contixion-core.workspace = true
 contixion-design-data.workspace = true
+contixion-widgets-extras.workspace = true
 contixion-layout.workspace = true
 contixion-widgets.workspace = true
 serde.workspace = true

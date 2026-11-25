@@ -15,26 +15,6 @@ use contixion_icons::IconName;
 use crate::common::{Size, token_length};
 use crate::view::{self, View};
 
-impl From<Size> for TagSize {
-    fn from(size: Size) -> Self {
-        match size {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L | Size::XL => Self::L,
-        }
-    }
-}
-
-impl From<TagSize> for Size {
-    fn from(size: TagSize) -> Self {
-        match size {
-            TagSize::S => Self::S,
-            TagSize::M => Self::M,
-            TagSize::L => Self::L,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TagItem {
     pub label: String,

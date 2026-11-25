@@ -8,10 +8,8 @@ pub use contixion_design_data::components::{
     StatusLightOptions, StatusLightPart, StatusLightSize, StatusLightVariant,
 };
 
-use crate::common::{Size, impl_size_conversions, resolve_color_or, resolve_length_or};
+use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::{self, View};
-
-impl_size_conversions!(StatusLightSize);
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct StatusLightState {

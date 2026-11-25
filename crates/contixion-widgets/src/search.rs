@@ -8,13 +8,11 @@ use std::ops::{Deref, DerefMut};
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-pub use contixion_design_data::components::{SearchFieldOptions, SearchFieldSize};
+pub use contixion_design_data::components::SearchFieldOptions;
 use contixion_icons::IconName;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 
-use crate::common::{Size, impl_size_conversions, resolve_length_or};
-
-impl_size_conversions!(SearchFieldSize);
+use crate::common::{Size, resolve_length_or};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SearchState {

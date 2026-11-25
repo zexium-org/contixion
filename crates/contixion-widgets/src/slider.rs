@@ -13,29 +13,6 @@ use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::num::f64_f32;
 use crate::view::{self, SliderTrack, View};
 
-impl From<Size> for SliderSize {
-    fn from(size: Size) -> Self {
-        match size {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-/// SDD の deprecated 値 (`Small` など) は、置換先の値 (`S` など) と同じ段階へ写す。
-impl From<SliderSize> for Size {
-    fn from(size: SliderSize) -> Self {
-        match size {
-            SliderSize::S | SliderSize::Small => Self::S,
-            SliderSize::M | SliderSize::Medium => Self::M,
-            SliderSize::L | SliderSize::Large => Self::L,
-            SliderSize::Xl | SliderSize::ExtraLarge => Self::XL,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SliderState {
     pub options: SliderOptions,

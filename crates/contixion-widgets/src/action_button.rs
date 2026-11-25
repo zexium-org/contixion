@@ -14,28 +14,6 @@ use contixion_icons::IconName;
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::{self, View};
 
-impl From<Size> for ActionButtonSize {
-    fn from(size: Size) -> Self {
-        match size {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L => Self::L,
-            Size::XL => Self::Xl,
-        }
-    }
-}
-
-impl From<ActionButtonSize> for Size {
-    fn from(size: ActionButtonSize) -> Self {
-        match size {
-            ActionButtonSize::Xs | ActionButtonSize::S => Self::S,
-            ActionButtonSize::M => Self::M,
-            ActionButtonSize::L => Self::L,
-            ActionButtonSize::Xl => Self::XL,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ActionButtonState {
     pub options: ActionButtonOptions,

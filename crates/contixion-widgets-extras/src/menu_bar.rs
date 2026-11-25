@@ -14,9 +14,8 @@ use contixion_core::{Effect, Reducer};
 use contixion_input::Key;
 
 use crate::common::Size;
-use crate::menu::{Menu, MenuAction, MenuPart, MenuSite, MenuState};
-use crate::popover::PopoverPlacement;
 use crate::view::{self, Measure, View};
+use contixion_widgets::{Menu, MenuAction, MenuPart, MenuSite, MenuState, PopoverPlacement};
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MenuBarState {

@@ -19,7 +19,7 @@ use crate::host::Target;
 pub const CLEAR: [f32; 4] = [0.0; 4];
 
 /// オーバーレイ系ウィジェットのプレビュー寸法 (論理 px)。
-pub(crate) const PREVIEW: [f32; 2] = [240.0, 140.0];
+pub const PREVIEW: [f32; 2] = [240.0, 140.0];
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextRun {
@@ -182,7 +182,7 @@ impl View {
     }
 
     #[must_use]
-    pub(crate) const fn min_size(self, w: f32, h: f32) -> Self {
+    pub const fn min_size(self, w: f32, h: f32) -> Self {
         self.min_width(w).min_height(h)
     }
 
@@ -292,7 +292,7 @@ impl View {
 
     /// [左上, 右上, 右下, 左下]。
     #[must_use]
-    pub(crate) const fn radii(mut self, r: [f32; 4]) -> Self {
+    pub const fn radii(mut self, r: [f32; 4]) -> Self {
         self.paint.corner_radius = r;
         self
     }
@@ -331,13 +331,13 @@ impl View {
     }
 
     #[must_use]
-    pub(crate) const fn justify_end(mut self) -> Self {
+    pub const fn justify_end(mut self) -> Self {
         self.layout.justify = Justify::End as u32;
         self
     }
 
     #[must_use]
-    pub(crate) const fn between(mut self) -> Self {
+    pub const fn between(mut self) -> Self {
         self.layout.justify = Justify::SpaceBetween as u32;
         self
     }
@@ -489,7 +489,7 @@ impl View {
 
 /// 入力欄の 1 行の高さ。フォントサイズの 1.4 倍。
 #[must_use]
-pub(crate) fn line_height(size: Size, scale: Scale) -> f32 {
+pub fn line_height(size: Size, scale: Scale) -> f32 {
     font(size, scale) * 1.4
 }
 
@@ -525,7 +525,7 @@ pub fn content_color(theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
 }
 
 #[must_use]
-pub(crate) fn subdued_color(theme: Theme, scale: Scale) -> [f32; 4] {
+pub fn subdued_color(theme: Theme, scale: Scale) -> [f32; 4] {
     resolve_color_or(
         token_by_name("neutral-subdued-content-color-default"),
         theme,
@@ -535,7 +535,7 @@ pub(crate) fn subdued_color(theme: Theme, scale: Scale) -> [f32; 4] {
 }
 
 #[must_use]
-pub(crate) fn accent_color(theme: Theme, scale: Scale) -> [f32; 4] {
+pub fn accent_color(theme: Theme, scale: Scale) -> [f32; 4] {
     resolve_color_or(
         token_by_name("accent-color-900"),
         theme,
@@ -557,29 +557,30 @@ pub fn gray(step: u32, theme: Theme, scale: Scale) -> [f32; 4] {
 
 /// 中立色の選択面 (`neutral-background-color-selected-default`) に重ねる記号の色。
 #[must_use]
-pub(crate) fn inverse_color(theme: Theme, scale: Scale) -> [f32; 4] {
+pub fn inverse_color(theme: Theme, scale: Scale) -> [f32; 4] {
     token_color("icon-color-inverse", theme, scale)
 }
 
 #[must_use]
-pub(crate) fn white(theme: Theme, scale: Scale) -> [f32; 4] {
+pub fn white(theme: Theme, scale: Scale) -> [f32; 4] {
     resolve_color_or(token_by_name("white"), theme, scale, [1.0; 4])
 }
 
 /// 枠線で描くフォーカスリングの幅。
-pub(crate) const RING_WIDTH: f32 = 2.0;
+pub const RING_WIDTH: f32 = 2.0;
 
 /// 1 項目の操作状態。優先順は押下、キーボードフォーカス、ホバー。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct Interaction {
-    pub(crate) hovered: bool,
-    pub(crate) focused: bool,
-    pub(crate) active: bool,
+pub struct Interaction {
+    pub hovered: bool,
+    pub focused: bool,
+    pub active: bool,
 }
 
 impl Interaction {
     /// 添字 `index` の項目に当てはまる状態。引数は (ホバー, フォーカス, 押下) が指す項目。
-    pub(crate) fn at(
+    #[must_use]
+    pub fn at(
         index: usize,
         (hovered, focused, active): (Option<usize>, Option<usize>, Option<usize>),
     ) -> Self {
@@ -592,7 +593,8 @@ impl Interaction {
     }
 
     /// `enabled` でなければ操作なしにする。
-    pub(crate) const fn when(self, enabled: bool) -> Self {
+    #[must_use]
+    pub const fn when(self, enabled: bool) -> Self {
         if enabled {
             self
         } else {
@@ -605,7 +607,8 @@ impl Interaction {
     }
 
     /// 文字と記号の色。
-    pub(crate) fn content_color(self, theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
+    #[must_use]
+    pub fn content_color(self, theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
         let name = if disabled {
             "disabled-content-color"
         } else if self.active {
@@ -621,7 +624,8 @@ impl Interaction {
     }
 
     /// キーボードフォーカスのときだけ `focus-indicator-color`。それ以外は透明。
-    pub(crate) fn ring_color(self, theme: Theme, scale: Scale) -> [f32; 4] {
+    #[must_use]
+    pub fn ring_color(self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.focused {
             token_color("focus-indicator-color", theme, scale)
         } else {
@@ -630,7 +634,8 @@ impl Interaction {
     }
 
     /// 行の背景。押下は `gray-300`、選択中のホバーも `gray-300`、選択は `gray-200`、ホバーは `gray-100`。
-    pub(crate) fn row_fill(self, selected: bool, theme: Theme, scale: Scale) -> [f32; 4] {
+    #[must_use]
+    pub fn row_fill(self, selected: bool, theme: Theme, scale: Scale) -> [f32; 4] {
         match (self.active, selected, self.hovered) {
             (true, _, _) | (_, true, true) => gray(300, theme, scale),
             (_, true, false) => gray(200, theme, scale),
@@ -647,7 +652,7 @@ pub fn disc(d: f32, color: [f32; 4]) -> View {
 
 /// 溝 (太さ `thickness`) の左端から `length` だけ塗った棒。溝の幅は親が決める。両端は丸める。
 #[must_use]
-pub(crate) fn bar(length: f32, thickness: f32, rail: [f32; 4], fill: [f32; 4]) -> View {
+pub fn bar(length: f32, thickness: f32, rail: [f32; 4], fill: [f32; 4]) -> View {
     let radius = thickness / 2.0;
     View::boxed()
         .height(thickness)
@@ -663,34 +668,36 @@ pub(crate) fn bar(length: f32, thickness: f32, rail: [f32; 4], fill: [f32; 4]) -
 
 /// スライダー系の軌道。幅 `width`、高さ `height` の中に、太さ `thickness` の溝と直径 `handle` のつまみを置く。
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct SliderTrack {
-    pub(crate) width: f32,
-    pub(crate) height: f32,
-    pub(crate) handle: f32,
-    pub(crate) thickness: f32,
-    pub(crate) rail: [f32; 4],
-    pub(crate) accent: [f32; 4],
-    pub(crate) knob: [f32; 4],
+pub struct SliderTrack {
+    pub width: f32,
+    pub height: f32,
+    pub handle: f32,
+    pub thickness: f32,
+    pub rail: [f32; 4],
+    pub accent: [f32; 4],
+    pub knob: [f32; 4],
     /// ホバー中のつまみの枠色。
-    pub(crate) hover: [f32; 4],
+    pub hover: [f32; 4],
     /// 押下中のつまみの枠色。
-    pub(crate) down: [f32; 4],
+    pub down: [f32; 4],
     /// フォーカスリングの色。
-    pub(crate) focus: [f32; 4],
+    pub focus: [f32; 4],
     /// 押下中のつまみの枠幅。
-    pub(crate) down_width: f32,
+    pub down_width: f32,
     /// つまみとフォーカスリングの間隔。
-    pub(crate) gap: f32,
+    pub gap: f32,
 }
 
 impl SliderTrack {
     /// 比率 `ratio` (0.0..=1.0) のつまみの左端 x。
-    pub(crate) const fn handle_x(&self, ratio: f32) -> f32 {
+    #[must_use]
+    pub const fn handle_x(&self, ratio: f32) -> f32 {
         ratio * (self.width - self.handle)
     }
 
     /// 比率 `ratio` (0.0..=1.0) のつまみの中心 x。
-    pub(crate) const fn center_x(&self, ratio: f32) -> f32 {
+    #[must_use]
+    pub const fn center_x(&self, ratio: f32) -> f32 {
         self.handle_x(ratio) + self.handle / 2.0
     }
 }
@@ -698,11 +705,7 @@ impl SliderTrack {
 /// 溝、塗り、つまみの順に子を持つ軌道。塗りは x が `fill[0]..fill[1]`、つまみは `handles` の (比率, 操作状態) ごとに 1 つ。
 /// フォーカス中のつまみには、その直後にフォーカスリングを置く。
 #[must_use]
-pub(crate) fn slider_track(
-    track: &SliderTrack,
-    fill: [f32; 2],
-    handles: &[(f32, Interaction)],
-) -> View {
+pub fn slider_track(track: &SliderTrack, fill: [f32; 2], handles: &[(f32, Interaction)]) -> View {
     let SliderTrack {
         width,
         height,
@@ -750,7 +753,7 @@ pub(crate) fn slider_track(
 }
 
 #[must_use]
-pub(crate) fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
+pub fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
     View::boxed()
         .size(d, d)
         .radius(d / 2.0)
@@ -760,7 +763,7 @@ pub(crate) fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
 /// 一辺 `box_d` の正方形内で、中心から `radius` の円周上、上から時計回りに `turn` 周の位置へ
 /// 直径 `dot` の `v` を置く。
 #[must_use]
-pub(crate) fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View {
+pub fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View {
     let theta = turn * std::f32::consts::TAU;
     v.at(
         (radius.mul_add(theta.sin(), box_d / 2.0) - dot / 2.0).max(0.0),
@@ -769,7 +772,8 @@ pub(crate) fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -
 }
 
 /// 円周上の `from` 周から `from + sweep` 周まで、直径 `dot` の点を `count + 1` 個置く。
-pub(crate) fn arc_dots(
+#[must_use]
+pub fn arc_dots(
     box_d: f32,
     radius: f32,
     dot: f32,
@@ -877,7 +881,7 @@ pub fn field(theme: Theme, scale: Scale, s: &FieldStyle) -> View {
 
 /// 入力欄の文字。空なら `placeholder` を薄い色で返す。
 #[must_use]
-pub(crate) fn field_text(
+pub fn field_text(
     value: &str,
     placeholder: &str,
     size: Size,
@@ -895,7 +899,7 @@ pub(crate) fn field_text(
 
 /// 親の寸法 `w` × `h` に重ねる枠線。親の配置と子の位置を変えない。最後の子として追加する。
 #[must_use]
-pub(crate) fn focus_ring(w: f32, h: f32, radius: f32, color: [f32; 4]) -> View {
+pub fn focus_ring(w: f32, h: f32, radius: f32, color: [f32; 4]) -> View {
     View::boxed()
         .size(w, h)
         .at(0.0, 0.0)
@@ -975,7 +979,7 @@ fn span_view(text: &str, span: Span, fs: f32, content: [f32; 4], selection: [f32
 /// キャレット層 = 2 + `span_count`、その先頭の透明な文字 = 3 + `span_count`、
 /// キャレット = 4 + `span_count`。キャレット層は `focused` かつ非 disabled のときだけ存在する。
 #[must_use]
-pub(crate) fn text_edit(
+pub fn text_edit(
     input: &TextInputState,
     placeholder: &str,
     size: Size,
@@ -1029,7 +1033,7 @@ pub(crate) fn text_edit(
 
 /// `text_edit` の根からキャレットまでの前順距離。カーソルが無ければ `None`。
 #[must_use]
-pub(crate) fn caret_offset(input: &TextInputState) -> Option<usize> {
+pub fn caret_offset(input: &TextInputState) -> Option<usize> {
     let composition = input.composition();
     composition.caret?;
     let span_count = if composition.text.is_empty() {
@@ -1103,7 +1107,7 @@ fn caret_line(lines: &[Range<usize>], caret: usize) -> usize {
 /// `K = 2 + Σ_all (1 + c_j)` として、キャレット層 = `K`、その先頭の透明な文字 = `K + 1`、キャレット = `K + 2`。
 /// キャレット層は `focused` かつ非 disabled かつカーソルがあるときだけ存在する。
 #[must_use]
-pub(crate) fn text_area(
+pub fn text_area(
     input: &TextInputState,
     lines: &[Range<usize>],
     placeholder: &str,
@@ -1161,7 +1165,7 @@ pub(crate) fn text_area(
 
 /// `text_area` の根から各行の row までの前順距離。
 #[must_use]
-pub(crate) fn area_row_offsets(input: &TextInputState, lines: &[Range<usize>]) -> Vec<usize> {
+pub fn area_row_offsets(input: &TextInputState, lines: &[Range<usize>]) -> Vec<usize> {
     let mut next = 2;
     area_rows(input, &input.composition(), lines)
         .iter()
@@ -1175,7 +1179,7 @@ pub(crate) fn area_row_offsets(input: &TextInputState, lines: &[Range<usize>]) -
 
 /// `text_area` の根からキャレットまでの前順距離。カーソルが無ければ `None`。
 #[must_use]
-pub(crate) fn area_caret_offset(input: &TextInputState, lines: &[Range<usize>]) -> Option<usize> {
+pub fn area_caret_offset(input: &TextInputState, lines: &[Range<usize>]) -> Option<usize> {
     let composition = input.composition();
     composition.caret?;
     let nodes: usize = area_rows(input, &composition, lines)

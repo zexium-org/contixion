@@ -59,9 +59,9 @@ impl DerefMut for InfieldButtonState {
 
 impl InfieldButtonState {
     #[must_use]
-    pub const fn new(kind: InfieldButtonKind) -> Self {
+    pub fn new(kind: InfieldButtonKind) -> Self {
         Self {
-            options: InFieldButtonOptions,
+            options: InFieldButtonOptions::default(),
             kind,
             size: Size::M,
             quiet: false,
@@ -73,22 +73,22 @@ impl InfieldButtonState {
     }
 
     #[must_use]
-    pub const fn clear() -> Self {
+    pub fn clear() -> Self {
         Self::new(InfieldButtonKind::Clear)
     }
 
     #[must_use]
-    pub const fn picker() -> Self {
+    pub fn picker() -> Self {
         Self::new(InfieldButtonKind::Picker)
     }
 
     #[must_use]
-    pub const fn step_up() -> Self {
+    pub fn step_up() -> Self {
         Self::new(InfieldButtonKind::StepUp)
     }
 
     #[must_use]
-    pub const fn step_down() -> Self {
+    pub fn step_down() -> Self {
         Self::new(InfieldButtonKind::StepDown)
     }
 

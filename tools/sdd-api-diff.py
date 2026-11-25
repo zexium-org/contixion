@@ -20,7 +20,11 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
 DATA = ROOT / "third_party/spectrum-design-data/packages/design-data/components"
-WIDGETS = ROOT / "crates/contixion-widgets/src"
+WIDGET_DIRS = [
+    ROOT / "crates" / crate / "src"
+    for crate in ("contixion-widgets", "contixion-widgets-core", "contixion-widgets-extras")
+]
+COMMON = ROOT / "crates/contixion-widgets-core/src/common.rs"
 
 GAP = "要対応"
 UNSUPPORTED = "対象外 (D-S3)"
@@ -171,11 +175,11 @@ def find_generated_components() -> str:
 
 
 def diff_component(name: str, sdd: list[str], generated_code: str = ""):
-    path = WIDGETS / (snake(name) + ".rs")
-    if not path.exists():
+    path = next((p for p in (w / (snake(name) + ".rs") for w in WIDGET_DIRS) if p.exists()), None)
+    if path is None:
         return None, [(GAP, "widgets にソースファイルがない")]
     source = path.read_text(encoding="utf-8")
-    common = (WIDGETS / "common.rs").read_text(encoding="utf-8")
+    common = COMMON.read_text(encoding="utf-8")
     state_name = f"{name}State"
     fields = struct_fields(source, state_name)
     if not fields:

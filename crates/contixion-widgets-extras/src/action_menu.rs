@@ -11,10 +11,11 @@ use contixion_core::{Effect, Lens, Prism, Reducer, Scope};
 use contixion_icons::IconName;
 use contixion_input::Key;
 
-use crate::action_button::{ActionButton, ActionButtonAction, ActionButtonState};
-use crate::menu::{Menu, MenuAction, MenuPart, MenuSite, MenuState};
-use crate::popover::{Popover, PopoverAction, PopoverState};
 use crate::view::{Measure, View};
+use contixion_widgets::{
+    ActionButton, ActionButtonAction, ActionButtonState, Menu, MenuAction, MenuPart, MenuSite,
+    MenuState, Popover, PopoverAction, PopoverState,
+};
 
 /// 面とボタンの間隔。
 const GAP: f32 = 4.0;

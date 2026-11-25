@@ -9,28 +9,8 @@ pub use contixion_design_data::components::{
     ProgressCircleOptions, ProgressCirclePart, ProgressCircleSize, ProgressCircleStaticColor,
 };
 
-use crate::common::{Size, resolve_color_or, resolve_length_or};
+use crate::common::{resolve_color_or, resolve_length_or};
 use crate::num::{f32_usize, range_ratio};
-
-impl From<Size> for ProgressCircleSize {
-    fn from(size: Size) -> Self {
-        match size {
-            Size::S => Self::S,
-            Size::M => Self::M,
-            Size::L | Size::XL => Self::L,
-        }
-    }
-}
-
-impl From<ProgressCircleSize> for Size {
-    fn from(size: ProgressCircleSize) -> Self {
-        match size {
-            ProgressCircleSize::S => Self::S,
-            ProgressCircleSize::M => Self::M,
-            ProgressCircleSize::L => Self::L,
-        }
-    }
-}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProgressCircleState {

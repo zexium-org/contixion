@@ -21,6 +21,10 @@ use contixion_widgets::{
     AlertBannerState, AlertDialogState, ContextualHelpState, InfieldButtonKind, InfieldButtonState,
     TagsState,
 };
+use contixion_widgets::{
+    CheckboxGroupState, DateFieldState, DatePickerState, RadioGroupState, RatingState,
+    SegmentedControlState, SelectBoxState, TagFieldState, TextAreaState, TimeFieldState,
+};
 use contixion_widgets_extras::{FieldGroupState, ModalState, UnderlayState};
 
 use crate::schema::{AccessibilityFailure, Spec};
@@ -98,6 +102,16 @@ pub fn widget_actual_role(component: &str) -> Role {
         "Tags" => TagsState::new().role(),
         "ClearButton" => InfieldButtonState::clear().role(),
         "PickerButton" => InfieldButtonState::picker().role(),
+        "CheckboxGroup" => CheckboxGroupState::new().role(),
+        "DateField" => DateFieldState::new().role(),
+        "DatePicker" => DatePickerState::new().role(),
+        "RadioGroup" => RadioGroupState::new().role(),
+        "Rating" => RatingState::default().role(),
+        "SegmentedControl" => SegmentedControlState::new().role(),
+        "SelectBox" => SelectBoxState::new("Test").role(),
+        "TagField" => TagFieldState::new().role(),
+        "TextArea" => TextAreaState::default().role(),
+        "TimeField" => TimeFieldState::new().role(),
         "InfieldButton" => InfieldButtonState::new(InfieldButtonKind::Icon(IconName::Add)).role(),
         _ => Role::Unknown,
     }

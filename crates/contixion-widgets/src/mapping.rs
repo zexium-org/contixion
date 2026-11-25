@@ -73,6 +73,7 @@ pub fn sdd_role_to_accesskit(role: &str) -> Option<Role> {
         "status" => Some(Role::Status),
         "alert" => Some(Role::Alert),
 
+        "radiogroup" => Some(Role::RadioGroup),
         "scroll-view" => Some(Role::ScrollView),
         "scroll-bar" => Some(Role::ScrollBar),
         "disclosure-triangle" => Some(Role::DisclosureTriangle),
@@ -91,7 +92,10 @@ pub fn sdd_role_to_accesskit(role: &str) -> Option<Role> {
 pub fn sdd_role_matches_accesskit(role: &str, actual: Role) -> bool {
     match role {
         "dialog" => actual == Role::Dialog || actual == Role::AlertDialog,
-        "textbox" => actual == Role::TextInput || actual == Role::Search,
+        "textbox" => matches!(
+            actual,
+            Role::TextInput | Role::MultilineTextInput | Role::Search
+        ),
         "grid" => actual == Role::Grid || actual == Role::Table,
         "slider" => actual == Role::Slider || actual == Role::Group,
         _ => sdd_role_to_accesskit(role) == Some(actual),

@@ -69,6 +69,21 @@ mod contextual_help;
 mod infield_button;
 mod tags;
 
+mod date_time;
+mod labelled;
+mod segmented_field;
+
+mod checkbox_group;
+mod date_field;
+mod date_picker;
+mod radio_group;
+mod rating;
+mod segmented_control;
+mod select_box;
+mod tag_field;
+mod text_area;
+mod time_field;
+
 mod coachmark;
 mod color_area;
 mod color_handle;
@@ -147,6 +162,21 @@ pub use infield_button::{
 };
 pub use meter::{Meter, MeterAction, MeterState, MeterVariant};
 pub use tags::{TagItem, Tags, TagsAction, TagsState};
+
+pub use checkbox_group::{CheckboxGroup, CheckboxGroupAction, CheckboxGroupState};
+pub use date_field::{DateField, DateFieldAction, DateFieldState};
+pub use date_picker::{DatePicker, DatePickerAction, DatePickerState};
+pub use date_time::{CalendarDate, HourCycle, TimeOfDay};
+pub use radio_group::{RadioGroup, RadioGroupAction, RadioGroupState, TextDirection};
+pub use rating::{MAX as RATING_MAX, Rating, RatingAction, RatingState};
+pub use segmented_control::{
+    SegmentItem, SegmentedControl, SegmentedControlAction, SegmentedControlState,
+};
+pub use segmented_field::{Precision, Segment, SegmentAction, SegmentedField};
+pub use select_box::{SelectBox, SelectBoxAction, SelectBoxState};
+pub use tag_field::{TagField, TagFieldAction, TagFieldState};
+pub use text_area::{TextArea, TextAreaAction, TextAreaState};
+pub use time_field::{TimeField, TimeFieldAction, TimeFieldState};
 
 pub use coachmark::{Coachmark, CoachmarkAction, CoachmarkState};
 pub use color_area::{ColorArea, ColorAreaAction, ColorAreaState};

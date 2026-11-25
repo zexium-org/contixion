@@ -4,10 +4,11 @@
 
 use contixion_design_data::components::{
     AccordionSize, ActionButtonSize, ActionGroupSize, BadgeSize, ButtonGroupSize, ButtonSize,
-    CheckboxSize, CloseButtonSize, ComboBoxSize, DividerSize, FieldLabelSize, HelpTextSize,
-    MenuSize, MeterSize, NumberFieldSize, PickerSize, ProgressBarSize, ProgressCircleSize,
-    RadioButtonSize, SearchFieldSize, SliderSize, StatusLightSize, SwatchGroupSize, SwatchSize,
-    SwitchSize, TableSize, TagSize, TextFieldSize,
+    CheckboxSize, CloseButtonSize, ComboBoxSize, DatePickerSize, DividerSize, FieldLabelSize,
+    HelpTextSize, MenuSize, MeterSize, NumberFieldSize, PickerSize, ProgressBarSize,
+    ProgressCircleSize, RadioButtonSize, RadioGroupSize, RatingSize, SearchFieldSize,
+    SegmentedControlSize, SliderSize, StatusLightSize, SwatchGroupSize, SwatchSize, SwitchSize,
+    TableSize, TagFieldSize, TagSize, TextAreaSize, TextFieldSize,
 };
 
 use crate::common::Size;
@@ -45,6 +46,10 @@ impl_size_conversions!(BadgeSize);
 impl_size_conversions!(ButtonGroupSize);
 impl_size_conversions!(ButtonSize);
 impl_size_conversions!(CheckboxSize);
+impl_size_conversions!(DatePickerSize);
+impl_size_conversions!(RadioGroupSize);
+impl_size_conversions!(SegmentedControlSize);
+impl_size_conversions!(TextAreaSize);
 impl_size_conversions!(CloseButtonSize);
 impl_size_conversions!(ComboBoxSize);
 impl_size_conversions!(FieldLabelSize);
@@ -172,6 +177,44 @@ impl From<TagSize> for Size {
             TagSize::S => Self::S,
             TagSize::M => Self::M,
             TagSize::L => Self::L,
+        }
+    }
+}
+
+impl From<Size> for TagFieldSize {
+    fn from(size: Size) -> Self {
+        match size {
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L | Size::XL => Self::L,
+        }
+    }
+}
+
+impl From<TagFieldSize> for Size {
+    fn from(size: TagFieldSize) -> Self {
+        match size {
+            TagFieldSize::S => Self::S,
+            TagFieldSize::M => Self::M,
+            TagFieldSize::L => Self::L,
+        }
+    }
+}
+
+impl From<Size> for RatingSize {
+    fn from(size: Size) -> Self {
+        match size {
+            Size::S => Self::S,
+            Size::M | Size::L | Size::XL => Self::M,
+        }
+    }
+}
+
+impl From<RatingSize> for Size {
+    fn from(size: RatingSize) -> Self {
+        match size {
+            RatingSize::S => Self::S,
+            RatingSize::M => Self::M,
         }
     }
 }

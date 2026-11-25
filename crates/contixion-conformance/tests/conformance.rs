@@ -276,6 +276,23 @@ fn extended_components_conformance() -> TestResult {
     ])
 }
 
+/// SDD 4.6 の部品のうち、`lib.rs` へ配線した 10 部品の準拠テスト。
+#[test]
+fn sdd_4_6_components_conformance() -> TestResult {
+    assert_cases_conformance(&[
+        "checkbox-group.toml",
+        "date-field.toml",
+        "date-picker.toml",
+        "radio-group.toml",
+        "rating.toml",
+        "segmented-control.toml",
+        "select-box.toml",
+        "tag-field.toml",
+        "text-area.toml",
+        "time-field.toml",
+    ])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

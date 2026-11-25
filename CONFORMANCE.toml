@@ -141,6 +141,14 @@ cases = "cases/checkbox.toml"
 api_diff = 0
 
 [[components]]
+name = "CheckboxGroup"
+sdd = "checkbox-group"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/checkbox-group.toml"
+
+[[components]]
 name = "ClearButton"
 sdd = "clear-button"
 stage = "Extended"
@@ -236,6 +244,22 @@ source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/contextual-help.toml"
 api_diff = 0
+
+[[components]]
+name = "DateField"
+sdd = "date-field"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/date-field.toml"
+
+[[components]]
+name = "DatePicker"
+sdd = "date-picker"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/date-picker.toml"
 
 [[components]]
 name = "Dialog"
@@ -454,6 +478,22 @@ cases = "cases/radio.toml"
 api_diff = 0
 
 [[components]]
+name = "RadioGroup"
+sdd = "radio-group"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/radio-group.toml"
+
+[[components]]
+name = "Rating"
+sdd = "rating"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/rating.toml"
+
+[[components]]
 name = "Search"
 sdd = "search-field"
 stage = "W2"
@@ -461,6 +501,22 @@ source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/search.toml"
 api_diff = 0
+
+[[components]]
+name = "SegmentedControl"
+sdd = "segmented-control"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/segmented-control.toml"
+
+[[components]]
+name = "SelectBox"
+sdd = "select-box"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/select-box.toml"
 
 [[components]]
 name = "Sidenav"
@@ -534,6 +590,14 @@ cases = "cases/tabs.toml"
 api_diff = 0
 
 [[components]]
+name = "TagField"
+sdd = "tag-field"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/tag-field.toml"
+
+[[components]]
 name = "Tags"
 sdd = "tag"
 stage = "Extended"
@@ -541,6 +605,14 @@ source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/tags.toml"
 api_diff = 0
+
+[[components]]
+name = "TextArea"
+sdd = "text-area"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/text-area.toml"
 
 [[components]]
 name = "TextField"
@@ -559,6 +631,14 @@ source = "sdd"
 derived = []
 cases = "cases/thumbnail.toml"
 api_diff = 0
+
+[[components]]
+name = "TimeField"
+sdd = "time-field"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/time-field.toml"
 
 [[components]]
 name = "Toast"

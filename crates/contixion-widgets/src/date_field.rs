@@ -1,0 +1,262 @@
+//! `DateField` ウィジェット (SDD `date-field` 準拠)。月・日・年 (と `granularity` までの時刻) を区間ごとに入力する欄。
+//!
+//! `granularity` と `hourCycle` は区間の並びを決めるため、`with_granularity`・`with_hour_cycle` でだけ変える。
+//! 時間帯 (`time_zone`) は時刻の区間を持ち、`hide_time_zone` でないときだけ末尾に描く。
+
+use std::ops::Deref;
+
+use accesskit::Role;
+use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::{DateFieldGranularity, DateFieldOptions};
+use contixion_icons::IconName;
+
+use crate::common::{Size, token_length};
+use crate::date_time::{CalendarDate, HourCycle, TimeOfDay};
+use crate::segmented_field::{Precision, SegmentAction, SegmentedField};
+use crate::tokens::{Scale, Theme};
+use crate::view::{self, FieldStyle, View};
+
+const fn precision(granularity: DateFieldGranularity) -> Precision {
+    match granularity {
+        DateFieldGranularity::Day => Precision::Day,
+        DateFieldGranularity::Hour => Precision::Hour,
+        DateFieldGranularity::Minute => Precision::Minute,
+        DateFieldGranularity::Second => Precision::Second,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DateFieldState {
+    options: DateFieldOptions,
+    field: SegmentedField,
+    pub time_zone: Option<String>,
+    pub hovered: bool,
+}
+
+impl Default for DateFieldState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Deref for DateFieldState {
+    type Target = DateFieldOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DateFieldState {
+    #[must_use]
+    pub fn new() -> Self {
+        let options = DateFieldOptions::default();
+        Self {
+            field: SegmentedField::date(precision(options.granularity), HourCycle::default()),
+            options,
+            time_zone: None,
+            hovered: false,
+        }
+    }
+
+    #[must_use]
+    pub fn with_granularity(mut self, granularity: DateFieldGranularity) -> Self {
+        self.options.granularity = granularity;
+        self.field.relayout(SegmentedField::date(
+            precision(granularity),
+            self.field.cycle(),
+        ));
+        self
+    }
+
+    #[must_use]
+    pub fn with_hour_cycle(mut self, cycle: HourCycle) -> Self {
+        self.field.relayout(SegmentedField::date(
+            precision(self.options.granularity),
+            cycle,
+        ));
+        self
+    }
+
+    #[must_use]
+    pub fn with_time_zone(mut self, time_zone: impl Into<String>) -> Self {
+        self.time_zone = Some(time_zone.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_date(mut self, date: CalendarDate) -> Self {
+        self.field.set_date(Some(date));
+        self
+    }
+
+    #[must_use]
+    pub const fn segments(&self) -> &SegmentedField {
+        &self.field
+    }
+
+    #[must_use]
+    pub fn date(&self) -> Option<CalendarDate> {
+        self.field.date_value()
+    }
+
+    #[must_use]
+    pub fn time(&self) -> Option<TimeOfDay> {
+        self.field.time_value()
+    }
+
+    #[must_use]
+    pub const fn focused(&self) -> bool {
+        self.field.focused().is_some()
+    }
+
+    #[must_use]
+    pub const fn role(&self) -> Role {
+        Role::Group
+    }
+
+    #[must_use]
+    pub fn height(&self, scale: Scale) -> f32 {
+        token_length("component-height-100", scale, 32.0)
+    }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let style = FieldStyle {
+            size: Size::M,
+            height: self.height(scale),
+            disabled: self.options.is_disabled,
+            invalid: self.options.is_error,
+            quiet: false,
+            hovered: self.hovered,
+            focused: self.focused(),
+            pill: false,
+        };
+        let font = view::font(Size::M, scale);
+        let has_time = !matches!(self.options.granularity, DateFieldGranularity::Day);
+        let zone = self
+            .time_zone
+            .as_deref()
+            .filter(|_| has_time && !self.options.hide_time_zone)
+            .map(|zone| View::text(zone, font, 400.0, view::subdued_color(theme, scale)));
+        let alert = self.options.is_error.then(|| {
+            View::icon(
+                IconName::AlertTriangle,
+                font * 1.2,
+                view::token_color("negative-color-900", theme, scale),
+            )
+        });
+        view::field(theme, scale, &style)
+            .min_width(token_length("date-field-minimum-width", scale, 128.0))
+            .with(
+                self.field
+                    .view(Size::M, self.options.is_disabled, theme, scale),
+            )
+            .with_all(zone)
+            .with_all(alert)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DateFieldAction {
+    Segment(SegmentAction),
+    SetDate(Option<CalendarDate>),
+    SetTime(Option<TimeOfDay>),
+    SetTimeZone(Option<String>),
+    SetError(bool),
+    SetDisabled(bool),
+    Hover(bool),
+    /// `true` は先頭の区間へ、`false` は焦点を外す。
+    Focus(bool),
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct DateField;
+
+impl Reducer for DateField {
+    type State = DateFieldState;
+    type Action = DateFieldAction;
+
+    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
+    fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        match action {
+            DateFieldAction::SetDisabled(disabled) => {
+                state.options.is_disabled = disabled;
+                if disabled {
+                    state.field.reduce(SegmentAction::Focus(None));
+                }
+            }
+            _ if state.options.is_disabled => {}
+            DateFieldAction::Segment(action) => state.field.reduce(action),
+            DateFieldAction::SetDate(date) => state.field.set_date(date),
+            DateFieldAction::SetTime(time) => state.field.set_time(time),
+            DateFieldAction::SetTimeZone(zone) => state.time_zone = zone,
+            DateFieldAction::SetError(error) => state.options.is_error = error,
+            DateFieldAction::Hover(hovered) => state.hovered = hovered,
+            DateFieldAction::Focus(true) => {
+                if state.field.focused().is_none() {
+                    state.field.reduce(SegmentAction::Focus(Some(0)));
+                }
+            }
+            DateFieldAction::Focus(false) => state.field.reduce(SegmentAction::Focus(None)),
+        }
+        Effect::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state() -> DateFieldState {
+        DateFieldState::new()
+    }
+
+    #[test]
+    fn default_has_month_day_year() {
+        assert_eq!(state().segments().segments().len(), 3);
+    }
+
+    #[test]
+    fn granularity_adds_time_segments() {
+        let state = state()
+            .with_granularity(DateFieldGranularity::Minute)
+            .with_hour_cycle(HourCycle::H24);
+        assert_eq!(state.segments().segments().len(), 5);
+    }
+
+    #[test]
+    fn focus_starts_at_first_segment_and_blur_clears() {
+        let mut state = state();
+        DateField.reduce(&mut state, DateFieldAction::Focus(true));
+        assert_eq!(state.segments().focused(), Some(0));
+        DateField.reduce(&mut state, DateFieldAction::Focus(false));
+        assert!(!state.focused());
+    }
+
+    #[test]
+    fn disabled_ignores_input_and_blurs() {
+        let mut state = state();
+        DateField.reduce(&mut state, DateFieldAction::Focus(true));
+        DateField.reduce(&mut state, DateFieldAction::SetDisabled(true));
+        assert!(!state.focused());
+        DateField.reduce(
+            &mut state,
+            DateFieldAction::SetDate(CalendarDate::new(2026, 11, 25)),
+        );
+        assert_eq!(state.date(), None);
+    }
+
+    #[test]
+    fn typing_sets_date() {
+        let mut state = state();
+        DateField.reduce(&mut state, DateFieldAction::Focus(true));
+        for digit in [1, 1, 2, 5, 2, 0, 2, 6] {
+            DateField.reduce(
+                &mut state,
+                DateFieldAction::Segment(SegmentAction::Digit(digit)),
+            );
+        }
+        assert_eq!(state.date(), CalendarDate::new(2026, 11, 25));
+    }
+}

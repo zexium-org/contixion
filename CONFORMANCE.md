@@ -19,6 +19,7 @@
 | Button | W1 | button | 0 | 1/1 合格 | 1/1 合格 | 2/2 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Card | W4 | card | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Checkbox | W2 | checkbox | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| CheckboxGroup | Extended | checkbox-group | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | ClearButton | Extended | clear-button | — | 1/1 合格 | 1/1 合格 | 8/8 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | CloseButton | Extended | close-button | 0 | 1/1 合格 | 1/1 合格 | 4/4 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Coachmark | Extended | coach-mark | 0 | 0/0 合格 | 0/0 合格 | 8/8 合格 | 1/1 合格 | 0/0 合格 | **合格** |
@@ -30,6 +31,8 @@
 | ColorWheel | W5 | color-wheel | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Combobox | W3 | combo-box | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ContextualHelp | Extended | contextual-help | 0 | 1/1 合格 | 1/1 合格 | 7/7 合格 | 3/3 合格 | 1/1 合格 | **合格** |
+| DateField | Extended | date-field | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
+| DatePicker | Extended | date-picker | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Dialog | W3 | standard-dialog | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Divider | W1 | divider | 0 | 1/1 合格 | 1/1 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Dropzone | Extended | drop-zone | 0 | 1/1 合格 | 1/1 合格 | 9/9 合格 | 2/2 合格 | 1/1 合格 | **合格** |
@@ -55,7 +58,11 @@
 | ProgressBar | W1 | progress-bar | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ProgressCircle | W1 | progress-circle | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Radio | W2 | radio-button | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| RadioGroup | Extended | radio-group | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
+| Rating | Extended | rating | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Search | W2 | search-field | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| SegmentedControl | Extended | segmented-control | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
+| SelectBox | Extended | select-box | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Sidenav | W4 | side-navigation | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Slider | W2 | slider | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | SplitView | W4 | — | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -64,9 +71,12 @@
 | Switch | W2 | switch | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Table | W4 | table | 0 | 1/1 合格 | 1/1 合格 | 3/3 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Tabs | W4 | tabs | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| TagField | Extended | tag-field | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Tags | Extended | tag | 0 | 1/1 合格 | 1/1 合格 | 16/16 合格 | 3/3 合格 | 1/1 合格 | **合格** |
+| TextArea | Extended | text-area | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | TextField | W2 | text-field | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Thumbnail | Extended | thumbnail | 0 | 0/0 合格 | 0/0 合格 | 3/3 合格 | 2/2 合格 | 0/0 合格 | **合格** |
+| TimeField | Extended | time-field | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Toast | W3 | toast | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Tooltip | W3 | tooltip | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | TopNav | W4 | — | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |

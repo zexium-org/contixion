@@ -12,7 +12,7 @@ pub use contixion_design_data::components::{ButtonStaticColor, ButtonVariant};
 use contixion_icons::IconName;
 
 use crate::common::{impl_size_conversions, resolve_color_or, resolve_length_or};
-use crate::view::View;
+use crate::view::{View, inverse_color};
 
 pub type ButtonTreatment = ButtonStyle;
 
@@ -264,7 +264,12 @@ impl ButtonState {
             return resolve_color_or(token_by_name(token_str), theme, scale, [0.1, 0.1, 0.1, 1.0]);
         }
 
-        resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0])
+        match self.options.variant {
+            ButtonVariant::Accent | ButtonVariant::Negative => {
+                resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0])
+            }
+            ButtonVariant::Primary | ButtonVariant::Secondary => inverse_color(theme, scale),
+        }
     }
 
     #[must_use]

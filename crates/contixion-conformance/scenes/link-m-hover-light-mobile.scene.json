@@ -1,0 +1,175 @@
+{
+  "component": "link",
+  "width": 55.723333333333336,
+  "height": 38.1,
+  "press": null,
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 39.723333333333336,
+      "h": 22.1,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 4.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-100",
+          "value": "4px",
+          "chain": [],
+          "relationship": {
+            "uuid": "8b0d01ea-a442-5ed0-9c9c-e01fc19e498d",
+            "context": "Focus ring",
+            "property": "corner-radius"
+          }
+        }
+      ]
+    },
+    {
+      "part": "text",
+      "kind": "text",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 39.723333333333336,
+      "h": 22.1,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 17.0,
+      "font_weight": "medium",
+      "font_family": "Adobe Clean Spectrum VF",
+      "color": "rgb(39, 77, 234)",
+      "underline": {
+        "thickness": 1.0,
+        "offset": 1.0
+      },
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "accent-content-color-hover",
+          "value": "rgb(39, 77, 234)",
+          "chain": [
+            "color-1000-accent",
+            "color-blue-1000-light"
+          ],
+          "relationship": {
+            "uuid": "23a4b93f-3011-55c0-9c6d-d2ccb65d6450",
+            "context": "Text",
+            "property": "content-color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-100",
+          "value": "17px",
+          "chain": [],
+          "relationship": {
+            "uuid": "d40866ca-1b6b-52e6-97c9-82ce662993a5",
+            "context": "Text",
+            "property": "font-size"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "medium-font-weight",
+          "value": "medium",
+          "chain": [],
+          "relationship": {
+            "uuid": "55002166-0ced-5265-aedd-0a83f00b7390",
+            "context": "Text",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "fontFamily",
+          "token": "default-font-family",
+          "value": "Adobe Clean Spectrum VF",
+          "chain": [
+            "font-family-sans-serif"
+          ],
+          "relationship": {
+            "uuid": "a2d12a2d-b9b5-58a2-abc3-e612fa7e64ff",
+            "context": "Text",
+            "property": "font-family"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-100",
+          "value": "1.3",
+          "chain": [],
+          "relationship": {
+            "uuid": "3fcab670-7365-5d81-bf59-41807da32fd4",
+            "context": "Text",
+            "property": "line-height"
+          }
+        },
+        {
+          "prop": "underlineThickness",
+          "token": "text-underline-thickness",
+          "value": "1px",
+          "chain": [],
+          "relationship": {
+            "uuid": "e70bd5ec-28ff-5f5b-9caf-d4849ecf468b",
+            "context": "Text",
+            "property": "underline-thickness"
+          }
+        },
+        {
+          "prop": "underlineOffset",
+          "token": "text-gap-medium",
+          "value": "1px",
+          "chain": [],
+          "relationship": {
+            "uuid": "f79caeb9-e395-5971-a984-858c027ec54c",
+            "context": "Text",
+            "property": "gap"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "padding": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "radius",
+      "part": "container",
+      "prop": "cornerRadius",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 4.0,
+      "h": 4.0,
+      "token": {
+        "prop": "cornerRadius",
+        "token": "corner-radius-100",
+        "value": "4px",
+        "chain": [],
+        "relationship": {
+          "uuid": "8b0d01ea-a442-5ed0-9c9c-e01fc19e498d",
+          "context": "Focus ring",
+          "property": "corner-radius"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

@@ -226,18 +226,46 @@ impl Reducer for Switch {
     type State = SwitchState;
     type Action = SwitchAction;
 
-    /// `is_disabled` はすべての操作を止める。`is_read_only` は選択と hover を止め、focus は通す (SDD)。
+    /// `is_disabled` はすべての操作を止める。`is_read_only` は `Toggle` (activate) だけを止め、
+    /// focus・hover・press の表示は通す (SDD 4.6 toggle 契約)。
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             SwitchAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
             _ if state.options.is_disabled => {}
             SwitchAction::Focus(focused) => state.focused = focused,
-            _ if state.options.is_read_only => {}
+            SwitchAction::Toggle if state.options.is_read_only => {}
             SwitchAction::Toggle => state.options.is_selected = !state.options.is_selected,
             SwitchAction::SetSelected(selected) => state.options.is_selected = selected,
             SwitchAction::Hover(hovered) => state.hovered = hovered,
             SwitchAction::Press(active) => state.active = active,
         }
         Effect::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read_only_state() -> SwitchState {
+        let mut state = SwitchState::new("Wi-Fi");
+        state.options.is_read_only = true;
+        state
+    }
+
+    #[test]
+    fn read_only_ignores_toggle() {
+        let mut state = read_only_state();
+        Switch.reduce(&mut state, SwitchAction::Toggle);
+        assert!(!state.options.is_selected);
+    }
+
+    #[test]
+    fn read_only_keeps_focus_hover_press() {
+        let mut state = read_only_state();
+        Switch.reduce(&mut state, SwitchAction::Focus(true));
+        Switch.reduce(&mut state, SwitchAction::Hover(true));
+        Switch.reduce(&mut state, SwitchAction::Press(true));
+        assert!(state.focused && state.hovered && state.active);
     }
 }

@@ -3928,11 +3928,11 @@ impl GalleryApp {
             return;
         }
         match hit.slot {
-            Slot::Button => {
+            Slot::Button if self.basics.button.accepts_activation() => {
                 send!(Button, self.basics.button, ButtonAction::Click);
                 self.clicks.button += 1;
             }
-            Slot::ActionButton => {
+            Slot::ActionButton if self.basics.action_button.accepts_activation() => {
                 send!(
                     ActionButton,
                     self.basics.action_button,

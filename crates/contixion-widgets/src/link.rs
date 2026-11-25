@@ -9,7 +9,7 @@ pub use contixion_design_data::components::{
     LinkOptions, LinkPart, LinkState as SddLinkState, LinkStaticColor, LinkVariant,
 };
 
-use crate::common::resolve_color_or;
+use crate::common::{resolve_color_or, token_length};
 use crate::view::{self, View};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -150,6 +150,7 @@ impl LinkState {
         };
         View::column()
             .target(LinkPart::Text as u32)
+            .radius(token_length("corner-radius-100", scale, 4.0))
             .stretch()
             .with(View::text(
                 self.text.clone(),

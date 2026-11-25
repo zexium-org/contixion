@@ -29,7 +29,7 @@
           "relationship": {
             "uuid": "a86fecbe-84a7-5b98-a61c-4aae2f90dc09",
             "context": "Button size",
-            "property": "component-height-75"
+            "property": "height"
           }
         },
         {
@@ -40,7 +40,7 @@
           "relationship": {
             "uuid": "a86fecbe-84a7-5b98-a61c-4aae2f90dc09",
             "context": "Button size",
-            "property": "component-height-75"
+            "property": "height"
           }
         },
         {
@@ -148,7 +148,7 @@
         "relationship": {
           "uuid": "a86fecbe-84a7-5b98-a61c-4aae2f90dc09",
           "context": "Button size",
-          "property": "component-height-75"
+          "property": "height"
         }
       }
     },
@@ -168,7 +168,7 @@
         "relationship": {
           "uuid": "a86fecbe-84a7-5b98-a61c-4aae2f90dc09",
           "context": "Button size",
-          "property": "component-height-75"
+          "property": "height"
         }
       }
     },

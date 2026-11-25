@@ -189,7 +189,7 @@ fn checkbox_reducer_and_properties() {
     assert!(state.is_indeterminate);
     cb.reduce(&mut state, CheckboxAction::Toggle);
     assert!(!state.is_indeterminate);
-    assert!(state.is_selected);
+    assert!(!state.is_selected);
 }
 
 #[test]

@@ -1,0 +1,405 @@
+{
+  "component": "meter",
+  "width": 89.455,
+  "height": 52.1,
+  "press": null,
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 73.455,
+      "h": 36.1,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "minWidth",
+          "token": "bar-minimum-width-extra-large",
+          "value": "48px",
+          "chain": [],
+          "relationship": {
+            "uuid": "d24f32e2-edc1-5317-a4c5-1877bfbdfe7c",
+            "context": "Minimum width",
+            "property": "minimum-width"
+          }
+        },
+        {
+          "prop": "gap",
+          "token": "base-gap-medium",
+          "value": "6px",
+          "chain": [],
+          "relationship": {
+            "uuid": "57c4c469-e77a-518c-ae95-35501fd58132",
+            "context": "Spacing (field label to progress bar)",
+            "property": "gap"
+          }
+        }
+      ]
+    },
+    {
+      "part": "header",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 73.455,
+      "h": 22.1,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "gap",
+          "token": "spacing-200",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "f0aa1289-ea53-550e-acc7-12ed953307bb",
+            "context": "Minimum spacing (field label to text)",
+            "property": "spacing"
+          }
+        }
+      ]
+    },
+    {
+      "part": "label",
+      "kind": "text",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 38.998,
+      "h": 22.1,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 17.0,
+      "font_weight": "regular",
+      "color": "rgb(175, 175, 175)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-subdued-content-color-default",
+          "value": "rgb(175, 175, 175)",
+          "chain": [
+            "color-gray-700-dark"
+          ],
+          "relationship": {
+            "uuid": "b37934e6-179e-5c30-a702-35570599ca6a",
+            "context": "Text",
+            "property": "content-color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-100",
+          "value": "17px",
+          "chain": [],
+          "relationship": {
+            "uuid": "1842959c-5dd6-5f7e-b211-f8ba2466d6b4",
+            "context": "Text",
+            "property": "font-size-100"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "regular-font-weight",
+          "value": "regular",
+          "chain": [],
+          "relationship": {
+            "uuid": "6ddaad3d-e8ca-5460-8fd3-8d21c76f7c6f",
+            "context": "Text",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-100",
+          "value": "1.3",
+          "chain": [],
+          "relationship": {
+            "uuid": "9d02dc39-ff5d-573d-9dd8-92b8181044a2",
+            "context": "Text",
+            "property": "line-height-100"
+          }
+        }
+      ]
+    },
+    {
+      "part": "value",
+      "kind": "text",
+      "x": 58.998,
+      "y": 8.0,
+      "w": 22.457,
+      "h": 22.1,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "0%",
+      "font_size": 17.0,
+      "font_weight": "regular",
+      "color": "rgb(175, 175, 175)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-subdued-content-color-default",
+          "value": "rgb(175, 175, 175)",
+          "chain": [
+            "color-gray-700-dark"
+          ],
+          "relationship": {
+            "uuid": "b37934e6-179e-5c30-a702-35570599ca6a",
+            "context": "Text",
+            "property": "content-color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-100",
+          "value": "17px",
+          "chain": [],
+          "relationship": {
+            "uuid": "1842959c-5dd6-5f7e-b211-f8ba2466d6b4",
+            "context": "Text",
+            "property": "font-size-100"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "regular-font-weight",
+          "value": "regular",
+          "chain": [],
+          "relationship": {
+            "uuid": "6ddaad3d-e8ca-5460-8fd3-8d21c76f7c6f",
+            "context": "Text",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-100",
+          "value": "1.3",
+          "chain": [],
+          "relationship": {
+            "uuid": "9d02dc39-ff5d-573d-9dd8-92b8181044a2",
+            "context": "Text",
+            "property": "line-height-100"
+          }
+        }
+      ]
+    },
+    {
+      "part": "track",
+      "kind": "box",
+      "x": 8.0,
+      "y": 36.1,
+      "w": 73.455,
+      "h": 8.0,
+      "fill": "rgb(57, 57, 57)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 4.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "height",
+          "token": "bar-thickness-medium",
+          "value": "8px",
+          "chain": [],
+          "relationship": {
+            "uuid": "6305e900-9698-5668-a9b9-3e53326655dd",
+            "context": "Meter (thickness)",
+            "property": "thickness"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-full",
+          "value": "0.5",
+          "chain": [
+            "corner-radius-1000"
+          ],
+          "relationship": {
+            "uuid": "ec08787a-bc03-57a0-ae0a-5ee49e325b9b",
+            "context": "Meter (rounding)",
+            "property": "corner-radius"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "track-color",
+          "value": "rgb(57, 57, 57)",
+          "chain": [
+            "color-gray-300-dark"
+          ],
+          "relationship": {
+            "uuid": "2d121db4-d54c-5450-b868-f12ec86d308b",
+            "context": "Track and indicator",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "fill",
+      "kind": "box",
+      "x": 8.0,
+      "y": 36.1,
+      "w": 0.0,
+      "h": 8.0,
+      "fill": "rgb(86, 129, 255)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "fill",
+          "token": "informative-visual-color",
+          "value": "rgb(86, 129, 255)",
+          "chain": [
+            "color-900-informative",
+            "color-blue-900-dark"
+          ],
+          "relationship": {
+            "uuid": "d6f11ab7-5984-5314-98d4-1696cc6dbbda",
+            "context": "Control",
+            "property": "content-color"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-full",
+          "value": "0.5",
+          "chain": [
+            "corner-radius-1000"
+          ],
+          "relationship": {
+            "uuid": "ec08787a-bc03-57a0-ae0a-5ee49e325b9b",
+            "context": "Meter (rounding)",
+            "property": "corner-radius"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "gap": 6.0,
+    "padding": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "width",
+      "part": "container",
+      "prop": "minWidth",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 73.455,
+      "h": 36.1,
+      "token": {
+        "prop": "minWidth",
+        "token": "bar-minimum-width-extra-large",
+        "value": "48px",
+        "chain": [],
+        "relationship": {
+          "uuid": "d24f32e2-edc1-5317-a4c5-1877bfbdfe7c",
+          "context": "Minimum width",
+          "property": "minimum-width"
+        }
+      }
+    },
+    {
+      "kind": "gap",
+      "part": "track",
+      "prop": "gap",
+      "x": 8.0,
+      "y": 30.1,
+      "w": 73.455,
+      "h": 6.0,
+      "token": {
+        "prop": "gap",
+        "token": "base-gap-medium",
+        "value": "6px",
+        "chain": [],
+        "relationship": {
+          "uuid": "57c4c469-e77a-518c-ae95-35501fd58132",
+          "context": "Spacing (field label to progress bar)",
+          "property": "gap"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "track",
+      "prop": "height",
+      "x": 8.0,
+      "y": 36.1,
+      "w": 73.455,
+      "h": 8.0,
+      "token": {
+        "prop": "height",
+        "token": "bar-thickness-medium",
+        "value": "8px",
+        "chain": [],
+        "relationship": {
+          "uuid": "6305e900-9698-5668-a9b9-3e53326655dd",
+          "context": "Meter (thickness)",
+          "property": "thickness"
+        }
+      }
+    },
+    {
+      "kind": "radius",
+      "part": "track",
+      "prop": "cornerRadius",
+      "x": 8.0,
+      "y": 36.1,
+      "w": 4.0,
+      "h": 4.0,
+      "token": {
+        "prop": "cornerRadius",
+        "token": "corner-radius-full",
+        "value": "0.5",
+        "chain": [
+          "corner-radius-1000"
+        ],
+        "relationship": {
+          "uuid": "ec08787a-bc03-57a0-ae0a-5ee49e325b9b",
+          "context": "Meter (rounding)",
+          "property": "corner-radius"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

@@ -15,8 +15,6 @@ use crate::common::{Size, resolve_length_or};
 use crate::num::{f64_f32, range_ratio};
 use crate::view::{self, View};
 
-/// 見出しと棒の縦の間隔 (論理 px)。
-const HEAD_GAP: f32 = 4.0;
 /// 横置きの見出し・棒・値の間隔 (論理 px)。
 const SIDE_GAP: f32 = 8.0;
 
@@ -174,7 +172,7 @@ impl MeterState {
         let length = width(scale);
         let size = Size::from(self.options.size);
         let fs = view::font(size, scale);
-        let fg = view::content_color(theme, scale, false);
+        let fg = view::subdued_content_color(theme, scale);
         let text = |content: &str| View::text(content, fs, 400.0, fg);
         let label = self
             .label
@@ -206,7 +204,7 @@ impl MeterState {
             View::column()
                 .target(MeterPart::Container as u32)
                 .width(length)
-                .gap(HEAD_GAP)
+                .gap(view::bar_gap(size))
                 .stretch()
                 .with(head)
                 .with(bar)

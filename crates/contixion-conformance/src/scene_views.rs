@@ -4,24 +4,33 @@
 
 use contixion_design_data::components::{
     ActionButtonPart, ActionButtonSize, BadgePart, ButtonPart, CloseButtonPart, DividerPart,
+    InFieldButtonPart, LinkPart, MeterPart, ProgressBarPart, ProgressCirclePart, StatusLightPart,
     SwatchPart,
 };
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     ActionButtonState, BadgeState, ButtonState, ButtonVariant, CloseButtonState, DividerState,
-    Size, SwatchState, View,
+    InfieldButtonState, LinkState, MeterState, ProgressBarState, ProgressCircleState, Size,
+    StatusLightState, SwatchState, View,
 };
 
 const LABEL: &str = "Label";
+const HREF: &str = "#";
 const SWATCH_COLOR: [f32; 4] = [0.2, 0.4, 1.0, 1.0];
 
 /// 比較対象の部品名 (SDD の宣言名)。
-pub const COMPARED: [&str; 6] = [
+pub const COMPARED: [&str; 12] = [
     "action-button",
     "badge",
     "button",
     "close-button",
     "divider",
+    "in-field-button",
+    "link",
+    "meter",
+    "progress-bar",
+    "progress-circle",
+    "status-light",
     "swatch",
 ];
 
@@ -117,6 +126,37 @@ pub fn component_view(
             state.options.is_disabled = flags.disabled;
             Ok(state.view(theme, scale))
         }
+        "in-field-button" => {
+            let mut state = InfieldButtonState::picker()
+                .with_size(size_of(size)?)
+                .with_disabled(flags.disabled);
+            state.hovered = flags.hovered;
+            state.focused = flags.focused;
+            state.active = flags.active;
+            Ok(state.field_view(theme, scale))
+        }
+        "link" => {
+            let mut state = LinkState::new(LABEL, HREF).with_disabled(flags.disabled);
+            state.hovered = flags.hovered;
+            state.focused = flags.focused;
+            state.active = flags.active;
+            Ok(state.view(theme, scale))
+        }
+        "meter" => Ok(MeterState::new()
+            .with_label(LABEL)
+            .with_size(size_of(size)?)
+            .view(theme, scale)),
+        "progress-bar" => Ok(ProgressBarState::new()
+            .with_label(LABEL)
+            .with_size(size_of(size)?)
+            .view(theme, scale)),
+        "progress-circle" => Ok(ProgressCircleState::new()
+            .with_size(size_of(size)?)
+            .view(theme, scale)),
+        "status-light" => Ok(StatusLightState::new(LABEL)
+            .with_size(size_of(size)?)
+            .with_disabled(flags.disabled)
+            .view(theme, scale)),
         other => Err(format!("比較対象外の部品: {other}")),
     }
 }
@@ -134,6 +174,21 @@ pub fn part_tag(component: &str, part: &str) -> Option<u32> {
         ("close-button", "container") => CloseButtonPart::Container as u32,
         ("close-button", "icon") => CloseButtonPart::Icon as u32,
         ("divider", "line") => DividerPart::Line as u32,
+        ("in-field-button", "container") => InFieldButtonPart::Container as u32,
+        ("in-field-button", "icon") => InFieldButtonPart::Icon as u32,
+        ("link", "text") => LinkPart::Text as u32,
+        ("meter", "container") => MeterPart::Container as u32,
+        ("meter", "header") => MeterPart::Header as u32,
+        ("meter", "label") => MeterPart::Label as u32,
+        ("meter", "value") => MeterPart::Value as u32,
+        ("meter", "track") => MeterPart::Track as u32,
+        ("progress-bar", "label") => ProgressBarPart::Label as u32,
+        ("progress-bar", "value") => ProgressBarPart::Value as u32,
+        ("progress-bar", "track") => ProgressBarPart::Track as u32,
+        ("progress-circle", "track") => ProgressCirclePart::Track as u32,
+        ("status-light", "container") => StatusLightPart::Container as u32,
+        ("status-light", "dot") => StatusLightPart::Dot as u32,
+        ("status-light", "label") => StatusLightPart::Label as u32,
         ("swatch", "container") => SwatchPart::Container as u32,
         _ => return None,
     })
@@ -162,7 +217,17 @@ mod tests {
 
     #[test]
     fn tags_are_unique_within_a_component() {
-        let parts = ["container", "icon", "label", "line"];
+        let parts = [
+            "container",
+            "dot",
+            "header",
+            "icon",
+            "label",
+            "line",
+            "text",
+            "track",
+            "value",
+        ];
         for component in COMPARED {
             let tags: Vec<u32> = parts
                 .iter()

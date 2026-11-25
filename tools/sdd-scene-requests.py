@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SD4: `design-data render --batch` の入力 (部品 × size × state × colorScheme × scale) を生成する。
 
-対象: `crates/contixion-conformance/src/scene_views.rs` の `COMPARED` と同じ 6 部品。
+対象: `crates/contixion-conformance/src/scene_views.rs` の `COMPARED` と同じ部品。
 状態: 無し + recipe が参照する状態を 1 つずつ。options は既定値。出力は決定的 (ソート済み)。
 
 使い方:
@@ -16,7 +16,20 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
 DATA = ROOT / "third_party/spectrum-design-data/packages/design-data"
-COMPARED = ("action-button", "badge", "button", "close-button", "divider", "swatch")
+COMPARED = (
+    "action-button",
+    "badge",
+    "button",
+    "close-button",
+    "divider",
+    "in-field-button",
+    "link",
+    "meter",
+    "progress-bar",
+    "progress-circle",
+    "status-light",
+    "swatch",
+)
 SCHEMES = ("light", "dark")
 SCALES = ("desktop", "mobile")
 

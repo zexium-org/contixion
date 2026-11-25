@@ -206,6 +206,7 @@ impl ProgressCircleState {
         View::boxed()
             .target(ProgressCirclePart::Track as u32)
             .size(d, d)
+            .radius(d / 2.0)
             .with(view::ring(d, t, self.track_color(theme, scale)))
             .with_all(view::arc_dots(d, r, t, 0.0, sweep, count, |_| fill))
     }

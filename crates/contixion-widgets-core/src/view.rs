@@ -561,6 +561,21 @@ pub fn inverse_color(theme: Theme, scale: Scale) -> [f32; 4] {
     token_color("icon-color-inverse", theme, scale)
 }
 
+/// ラベルと値の淡色 (`neutral-subdued-content-color-default`)。SDD の meter / progress-bar の `content-color`。
+#[must_use]
+pub fn subdued_content_color(theme: Theme, scale: Scale) -> [f32; 4] {
+    token_color("neutral-subdued-content-color-default", theme, scale)
+}
+
+/// 見出し行と棒の間隔 (論理 px)。SDD recipe の `gap` に合わせ、s は 4、m 以上は 6。
+#[must_use]
+pub const fn bar_gap(size: Size) -> f32 {
+    match size {
+        Size::S => 4.0,
+        Size::M | Size::L | Size::XL => 6.0,
+    }
+}
+
 #[must_use]
 pub fn white(theme: Theme, scale: Scale) -> [f32; 4] {
     resolve_color_or(token_by_name("white"), theme, scale, [1.0; 4])

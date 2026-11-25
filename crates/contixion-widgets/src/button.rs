@@ -41,6 +41,13 @@ impl DerefMut for ButtonState {
 }
 
 impl ButtonState {
+    /// activate を受け付けるか。無効と pending は受け付けない (SDD 4.6 button 契約)。
+    /// hover・focus・press の表示は pending 中も変わる。
+    #[must_use]
+    pub const fn accepts_activation(&self) -> bool {
+        !self.options.is_disabled && !self.options.is_pending
+    }
+
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
@@ -328,5 +335,27 @@ impl ButtonState {
             v = v.with(View::icon(name, fs * 1.15, fg).target(ButtonPart::Icon as u32));
         }
         v.with(View::text(self.label.clone(), fs, 700.0, fg).target(ButtonPart::Label as u32))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pending_rejects_activation_keeps_feedback() {
+        let mut state = ButtonState::new("Save");
+        assert!(state.accepts_activation());
+        state.options.is_pending = true;
+        assert!(!state.accepts_activation());
+        Button.reduce(&mut state, ButtonAction::SetHovered(true));
+        assert!(state.hovered);
+    }
+
+    #[test]
+    fn disabled_rejects_activation() {
+        let mut state = ButtonState::new("Save");
+        state.options.is_disabled = true;
+        assert!(!state.accepts_activation());
     }
 }

@@ -231,13 +231,16 @@ impl Reducer for Checkbox {
     type Action = CheckboxAction;
 
     /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
+    /// `is_read_only` は `Toggle` (activate) だけを止め、focus・hover・press の表示は通す (SDD 4.6 toggle 契約)。
+    /// `Toggle` は `is_selected` を反転し `is_indeterminate` を解く (選択かつ不確定は解除される)。
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         let options = &mut state.options;
         match action {
             CheckboxAction::SetDisabled(disabled) => options.is_disabled = disabled,
             _ if options.is_disabled => {}
+            CheckboxAction::Toggle if options.is_read_only => {}
             CheckboxAction::Toggle => {
-                options.is_selected = options.is_indeterminate || !options.is_selected;
+                options.is_selected = !options.is_selected;
                 options.is_indeterminate = false;
             }
             CheckboxAction::SetSelected(selected) => {
@@ -252,5 +255,48 @@ impl Reducer for Checkbox {
             CheckboxAction::Press(active) => state.active = active,
         }
         Effect::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state(selected: bool, indeterminate: bool, read_only: bool) -> CheckboxState {
+        let mut state = CheckboxState::new("Accept");
+        state.options.is_selected = selected;
+        state.options.is_indeterminate = indeterminate;
+        state.options.is_read_only = read_only;
+        state
+    }
+
+    #[test]
+    fn read_only_ignores_toggle() {
+        let mut state = state(false, false, true);
+        Checkbox.reduce(&mut state, CheckboxAction::Toggle);
+        assert!(!state.is_selected);
+    }
+
+    #[test]
+    fn read_only_keeps_focus_hover_press() {
+        let mut state = state(false, false, true);
+        Checkbox.reduce(&mut state, CheckboxAction::Focus(true));
+        Checkbox.reduce(&mut state, CheckboxAction::Hover(true));
+        Checkbox.reduce(&mut state, CheckboxAction::Press(true));
+        assert!(state.focused && state.hovered && state.active);
+    }
+
+    #[test]
+    fn toggle_unchecks_selected_and_indeterminate() {
+        let mut state = state(true, true, false);
+        Checkbox.reduce(&mut state, CheckboxAction::Toggle);
+        assert!(!state.is_selected && !state.is_indeterminate);
+    }
+
+    #[test]
+    fn toggle_checks_unselected_indeterminate() {
+        let mut state = state(false, true, false);
+        Checkbox.reduce(&mut state, CheckboxAction::Toggle);
+        assert!(state.is_selected && !state.is_indeterminate);
     }
 }

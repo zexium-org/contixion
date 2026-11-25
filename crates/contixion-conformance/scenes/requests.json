@@ -113,46 +113,6 @@
       "scale": "mobile"
     },
     {
-      "id": "action-button-xs-keyboard-focus-light-desktop",
-      "component": "action-button",
-      "size": "xs",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-xs-keyboard-focus-light-mobile",
-      "component": "action-button",
-      "size": "xs",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "action-button-xs-keyboard-focus-dark-desktop",
-      "component": "action-button",
-      "size": "xs",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-xs-keyboard-focus-dark-mobile",
-      "component": "action-button",
-      "size": "xs",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
       "id": "action-button-s-light-desktop",
       "component": "action-button",
       "size": "s",
@@ -260,46 +220,6 @@
       "size": "s",
       "states": [
         "hover"
-      ],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
-      "id": "action-button-s-keyboard-focus-light-desktop",
-      "component": "action-button",
-      "size": "s",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-s-keyboard-focus-light-mobile",
-      "component": "action-button",
-      "size": "s",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "action-button-s-keyboard-focus-dark-desktop",
-      "component": "action-button",
-      "size": "s",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-s-keyboard-focus-dark-mobile",
-      "component": "action-button",
-      "size": "s",
-      "states": [
-        "keyboard-focus"
       ],
       "colorScheme": "dark",
       "scale": "mobile"
@@ -417,46 +337,6 @@
       "scale": "mobile"
     },
     {
-      "id": "action-button-m-keyboard-focus-light-desktop",
-      "component": "action-button",
-      "size": "m",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-m-keyboard-focus-light-mobile",
-      "component": "action-button",
-      "size": "m",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "action-button-m-keyboard-focus-dark-desktop",
-      "component": "action-button",
-      "size": "m",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-m-keyboard-focus-dark-mobile",
-      "component": "action-button",
-      "size": "m",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
       "id": "action-button-l-light-desktop",
       "component": "action-button",
       "size": "l",
@@ -569,46 +449,6 @@
       "scale": "mobile"
     },
     {
-      "id": "action-button-l-keyboard-focus-light-desktop",
-      "component": "action-button",
-      "size": "l",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-l-keyboard-focus-light-mobile",
-      "component": "action-button",
-      "size": "l",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "action-button-l-keyboard-focus-dark-desktop",
-      "component": "action-button",
-      "size": "l",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-l-keyboard-focus-dark-mobile",
-      "component": "action-button",
-      "size": "l",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
       "id": "action-button-xl-light-desktop",
       "component": "action-button",
       "size": "xl",
@@ -716,46 +556,6 @@
       "size": "xl",
       "states": [
         "hover"
-      ],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
-      "id": "action-button-xl-keyboard-focus-light-desktop",
-      "component": "action-button",
-      "size": "xl",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-xl-keyboard-focus-light-mobile",
-      "component": "action-button",
-      "size": "xl",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "action-button-xl-keyboard-focus-dark-desktop",
-      "component": "action-button",
-      "size": "xl",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "action-button-xl-keyboard-focus-dark-mobile",
-      "component": "action-button",
-      "size": "xl",
-      "states": [
-        "keyboard-focus"
       ],
       "colorScheme": "dark",
       "scale": "mobile"
@@ -2201,6 +2001,886 @@
       "scale": "mobile"
     },
     {
+      "id": "in-field-button-s-light-desktop",
+      "component": "in-field-button",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-s-light-mobile",
+      "component": "in-field-button",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-s-dark-desktop",
+      "component": "in-field-button",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-s-dark-mobile",
+      "component": "in-field-button",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-s-hover-light-desktop",
+      "component": "in-field-button",
+      "size": "s",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-s-hover-light-mobile",
+      "component": "in-field-button",
+      "size": "s",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-s-hover-dark-desktop",
+      "component": "in-field-button",
+      "size": "s",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-s-hover-dark-mobile",
+      "component": "in-field-button",
+      "size": "s",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-m-light-desktop",
+      "component": "in-field-button",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-m-light-mobile",
+      "component": "in-field-button",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-m-dark-desktop",
+      "component": "in-field-button",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-m-dark-mobile",
+      "component": "in-field-button",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-m-hover-light-desktop",
+      "component": "in-field-button",
+      "size": "m",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-m-hover-light-mobile",
+      "component": "in-field-button",
+      "size": "m",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-m-hover-dark-desktop",
+      "component": "in-field-button",
+      "size": "m",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-m-hover-dark-mobile",
+      "component": "in-field-button",
+      "size": "m",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-l-light-desktop",
+      "component": "in-field-button",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-l-light-mobile",
+      "component": "in-field-button",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-l-dark-desktop",
+      "component": "in-field-button",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-l-dark-mobile",
+      "component": "in-field-button",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-l-hover-light-desktop",
+      "component": "in-field-button",
+      "size": "l",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-l-hover-light-mobile",
+      "component": "in-field-button",
+      "size": "l",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-l-hover-dark-desktop",
+      "component": "in-field-button",
+      "size": "l",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-l-hover-dark-mobile",
+      "component": "in-field-button",
+      "size": "l",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-xl-light-desktop",
+      "component": "in-field-button",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-xl-light-mobile",
+      "component": "in-field-button",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-xl-dark-desktop",
+      "component": "in-field-button",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-xl-dark-mobile",
+      "component": "in-field-button",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-xl-hover-light-desktop",
+      "component": "in-field-button",
+      "size": "xl",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-xl-hover-light-mobile",
+      "component": "in-field-button",
+      "size": "xl",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "in-field-button-xl-hover-dark-desktop",
+      "component": "in-field-button",
+      "size": "xl",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "in-field-button-xl-hover-dark-mobile",
+      "component": "in-field-button",
+      "size": "xl",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "link-m-light-desktop",
+      "component": "link",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "link-m-light-mobile",
+      "component": "link",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "link-m-dark-desktop",
+      "component": "link",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "link-m-dark-mobile",
+      "component": "link",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "link-m-hover-light-desktop",
+      "component": "link",
+      "size": "m",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "link-m-hover-light-mobile",
+      "component": "link",
+      "size": "m",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "link-m-hover-dark-desktop",
+      "component": "link",
+      "size": "m",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "link-m-hover-dark-mobile",
+      "component": "link",
+      "size": "m",
+      "states": [
+        "hover"
+      ],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "link-m-keyboard-focus-light-desktop",
+      "component": "link",
+      "size": "m",
+      "states": [
+        "keyboard-focus"
+      ],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "link-m-keyboard-focus-light-mobile",
+      "component": "link",
+      "size": "m",
+      "states": [
+        "keyboard-focus"
+      ],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "link-m-keyboard-focus-dark-desktop",
+      "component": "link",
+      "size": "m",
+      "states": [
+        "keyboard-focus"
+      ],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "link-m-keyboard-focus-dark-mobile",
+      "component": "link",
+      "size": "m",
+      "states": [
+        "keyboard-focus"
+      ],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "meter-s-light-desktop",
+      "component": "meter",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "meter-s-light-mobile",
+      "component": "meter",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "meter-s-dark-desktop",
+      "component": "meter",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "meter-s-dark-mobile",
+      "component": "meter",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "meter-m-light-desktop",
+      "component": "meter",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "meter-m-light-mobile",
+      "component": "meter",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "meter-m-dark-desktop",
+      "component": "meter",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "meter-m-dark-mobile",
+      "component": "meter",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "meter-l-light-desktop",
+      "component": "meter",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "meter-l-light-mobile",
+      "component": "meter",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "meter-l-dark-desktop",
+      "component": "meter",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "meter-l-dark-mobile",
+      "component": "meter",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "meter-xl-light-desktop",
+      "component": "meter",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "meter-xl-light-mobile",
+      "component": "meter",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "meter-xl-dark-desktop",
+      "component": "meter",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "meter-xl-dark-mobile",
+      "component": "meter",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-bar-s-light-desktop",
+      "component": "progress-bar",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-bar-s-light-mobile",
+      "component": "progress-bar",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-bar-s-dark-desktop",
+      "component": "progress-bar",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-bar-s-dark-mobile",
+      "component": "progress-bar",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-bar-m-light-desktop",
+      "component": "progress-bar",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-bar-m-light-mobile",
+      "component": "progress-bar",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-bar-m-dark-desktop",
+      "component": "progress-bar",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-bar-m-dark-mobile",
+      "component": "progress-bar",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-bar-l-light-desktop",
+      "component": "progress-bar",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-bar-l-light-mobile",
+      "component": "progress-bar",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-bar-l-dark-desktop",
+      "component": "progress-bar",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-bar-l-dark-mobile",
+      "component": "progress-bar",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-bar-xl-light-desktop",
+      "component": "progress-bar",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-bar-xl-light-mobile",
+      "component": "progress-bar",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-bar-xl-dark-desktop",
+      "component": "progress-bar",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-bar-xl-dark-mobile",
+      "component": "progress-bar",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-circle-s-light-desktop",
+      "component": "progress-circle",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-circle-s-light-mobile",
+      "component": "progress-circle",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-circle-s-dark-desktop",
+      "component": "progress-circle",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-circle-s-dark-mobile",
+      "component": "progress-circle",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-circle-m-light-desktop",
+      "component": "progress-circle",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-circle-m-light-mobile",
+      "component": "progress-circle",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-circle-m-dark-desktop",
+      "component": "progress-circle",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-circle-m-dark-mobile",
+      "component": "progress-circle",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-circle-l-light-desktop",
+      "component": "progress-circle",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-circle-l-light-mobile",
+      "component": "progress-circle",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "progress-circle-l-dark-desktop",
+      "component": "progress-circle",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "progress-circle-l-dark-mobile",
+      "component": "progress-circle",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "status-light-s-light-desktop",
+      "component": "status-light",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "status-light-s-light-mobile",
+      "component": "status-light",
+      "size": "s",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "status-light-s-dark-desktop",
+      "component": "status-light",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "status-light-s-dark-mobile",
+      "component": "status-light",
+      "size": "s",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "status-light-m-light-desktop",
+      "component": "status-light",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "status-light-m-light-mobile",
+      "component": "status-light",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "status-light-m-dark-desktop",
+      "component": "status-light",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "status-light-m-dark-mobile",
+      "component": "status-light",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "status-light-l-light-desktop",
+      "component": "status-light",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "status-light-l-light-mobile",
+      "component": "status-light",
+      "size": "l",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "status-light-l-dark-desktop",
+      "component": "status-light",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "status-light-l-dark-mobile",
+      "component": "status-light",
+      "size": "l",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
+      "id": "status-light-xl-light-desktop",
+      "component": "status-light",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop"
+    },
+    {
+      "id": "status-light-xl-light-mobile",
+      "component": "status-light",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile"
+    },
+    {
+      "id": "status-light-xl-dark-desktop",
+      "component": "status-light",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop"
+    },
+    {
+      "id": "status-light-xl-dark-mobile",
+      "component": "status-light",
+      "size": "xl",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile"
+    },
+    {
       "id": "swatch-xs-light-desktop",
       "component": "swatch",
       "size": "xs",
@@ -2229,46 +2909,6 @@
       "component": "swatch",
       "size": "xs",
       "states": [],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
-      "id": "swatch-xs-keyboard-focus-light-desktop",
-      "component": "swatch",
-      "size": "xs",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "swatch-xs-keyboard-focus-light-mobile",
-      "component": "swatch",
-      "size": "xs",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "swatch-xs-keyboard-focus-dark-desktop",
-      "component": "swatch",
-      "size": "xs",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "swatch-xs-keyboard-focus-dark-mobile",
-      "component": "swatch",
-      "size": "xs",
-      "states": [
-        "keyboard-focus"
-      ],
       "colorScheme": "dark",
       "scale": "mobile"
     },
@@ -2305,46 +2945,6 @@
       "scale": "mobile"
     },
     {
-      "id": "swatch-s-keyboard-focus-light-desktop",
-      "component": "swatch",
-      "size": "s",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "swatch-s-keyboard-focus-light-mobile",
-      "component": "swatch",
-      "size": "s",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "swatch-s-keyboard-focus-dark-desktop",
-      "component": "swatch",
-      "size": "s",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "swatch-s-keyboard-focus-dark-mobile",
-      "component": "swatch",
-      "size": "s",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
       "id": "swatch-m-light-desktop",
       "component": "swatch",
       "size": "m",
@@ -2377,46 +2977,6 @@
       "scale": "mobile"
     },
     {
-      "id": "swatch-m-keyboard-focus-light-desktop",
-      "component": "swatch",
-      "size": "m",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "swatch-m-keyboard-focus-light-mobile",
-      "component": "swatch",
-      "size": "m",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "swatch-m-keyboard-focus-dark-desktop",
-      "component": "swatch",
-      "size": "m",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "swatch-m-keyboard-focus-dark-mobile",
-      "component": "swatch",
-      "size": "m",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
       "id": "swatch-l-light-desktop",
       "component": "swatch",
       "size": "l",
@@ -2445,46 +3005,6 @@
       "component": "swatch",
       "size": "l",
       "states": [],
-      "colorScheme": "dark",
-      "scale": "mobile"
-    },
-    {
-      "id": "swatch-l-keyboard-focus-light-desktop",
-      "component": "swatch",
-      "size": "l",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "desktop"
-    },
-    {
-      "id": "swatch-l-keyboard-focus-light-mobile",
-      "component": "swatch",
-      "size": "l",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "light",
-      "scale": "mobile"
-    },
-    {
-      "id": "swatch-l-keyboard-focus-dark-desktop",
-      "component": "swatch",
-      "size": "l",
-      "states": [
-        "keyboard-focus"
-      ],
-      "colorScheme": "dark",
-      "scale": "desktop"
-    },
-    {
-      "id": "swatch-l-keyboard-focus-dark-mobile",
-      "component": "swatch",
-      "size": "l",
-      "states": [
-        "keyboard-focus"
-      ],
       "colorScheme": "dark",
       "scale": "mobile"
     }

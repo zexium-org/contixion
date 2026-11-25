@@ -193,13 +193,10 @@ impl ProgressBarState {
         } else {
             self.progress_ratio()
         };
-        let fs = view::font(Size::from(self.options.size), scale);
-        let fg = view::content_color(theme, scale, false);
-        let mut v = View::column()
-            .target(ProgressBarPart::Track as u32)
-            .width(w)
-            .gap(4.0)
-            .stretch();
+        let size = Size::from(self.options.size);
+        let fs = view::font(size, scale);
+        let fg = view::subdued_content_color(theme, scale);
+        let mut v = View::column().width(w).gap(view::bar_gap(size)).stretch();
         if self.options.label.is_some() || self.show_value_label {
             let mut head = View::row().between().align_center();
             if let Some(label) = &self.options.label {
@@ -215,11 +212,14 @@ impl ProgressBarState {
             }
             v = v.with(head);
         }
-        v.with(view::bar(
-            w * ratio,
-            t,
-            Self::track_color(theme, scale),
-            Self::fill_color(theme, scale),
-        ))
+        v.with(
+            view::bar(
+                w * ratio,
+                t,
+                Self::track_color(theme, scale),
+                Self::fill_color(theme, scale),
+            )
+            .target(ProgressBarPart::Track as u32),
+        )
     }
 }

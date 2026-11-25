@@ -2,7 +2,7 @@
 //!
 //! 寸法は `coach-mark-*` (幅、内容までの余白、見出しと本文の文字、ページ表示)。対象を囲む輪は
 //! `coach-indicator-*` (外へ広げる量 = 隙間 + 太さ、色、不透明度)。面の位置決めは `place` に任せる。
-//! 画像を置く領域 (`coach-mark-media-*`) は持たないため、`hide_image` は未対応。`actions` は生成されない。
+//! 画像を置く領域 (`coach-mark-media-*`) は持たないため、`show_image` (SDD 4.5 で `hideImage` から改名) は未対応。`actions` は生成されない。
 
 use std::ops::{Deref, DerefMut};
 

@@ -1,0 +1,322 @@
+{
+  "component": "progress-circle",
+  "width": 32.0,
+  "height": 32.0,
+  "press": null,
+  "nodes": [
+    {
+      "part": "track",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "fill": null,
+      "stroke": "rgb(57, 57, 57)",
+      "stroke_width": 2.0,
+      "radius": 8.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "stroke",
+          "token": "track-color",
+          "value": "rgb(57, 57, 57)",
+          "chain": [
+            "color-gray-300-dark"
+          ],
+          "relationship": {
+            "uuid": "95ead168-7f5f-574a-88d0-0a469cc6244e",
+            "context": "Track and fill",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "strokeWidth",
+          "token": "progress-circle-thickness-small",
+          "value": "2px",
+          "chain": [],
+          "relationship": {
+            "uuid": "512e82a7-fc40-5ecb-b57f-834dc0f66d9f",
+            "context": "Thickness",
+            "property": "thickness"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "visual-size-50",
+          "value": "16px",
+          "chain": [
+            "size-300"
+          ],
+          "relationship": {
+            "uuid": "94ee9b15-821f-528e-833f-9532afc28a73",
+            "context": "Size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "visual-size-50",
+          "value": "16px",
+          "chain": [
+            "size-300"
+          ],
+          "relationship": {
+            "uuid": "94ee9b15-821f-528e-833f-9532afc28a73",
+            "context": "Size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-full",
+          "value": "0.5",
+          "chain": [
+            "corner-radius-1000"
+          ],
+          "relationship": {
+            "uuid": "e6bb1337-15fd-5fbc-baed-145c8949ed04",
+            "context": "Rounding (fill)",
+            "property": "corner-radius"
+          }
+        }
+      ]
+    },
+    {
+      "part": "fill",
+      "kind": "progress",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 2.0,
+      "sweep": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(86, 129, 255)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "accent-content-color-default",
+          "value": "rgb(86, 129, 255)",
+          "chain": [
+            "color-900-accent",
+            "color-blue-900-dark"
+          ],
+          "relationship": {
+            "uuid": "74b68a93-8600-51cf-89d7-b5fab8fbeb6e",
+            "context": "Track and fill",
+            "property": "content-color"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "visual-size-50",
+          "value": "16px",
+          "chain": [
+            "size-300"
+          ],
+          "relationship": {
+            "uuid": "94ee9b15-821f-528e-833f-9532afc28a73",
+            "context": "Size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "visual-size-50",
+          "value": "16px",
+          "chain": [
+            "size-300"
+          ],
+          "relationship": {
+            "uuid": "94ee9b15-821f-528e-833f-9532afc28a73",
+            "context": "Size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "strokeWidth",
+          "token": "progress-circle-thickness-small",
+          "value": "2px",
+          "chain": [],
+          "relationship": {
+            "uuid": "512e82a7-fc40-5ecb-b57f-834dc0f66d9f",
+            "context": "Thickness",
+            "property": "thickness"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "padding": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "width",
+      "part": "track",
+      "prop": "width",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "token": {
+        "prop": "width",
+        "token": "visual-size-50",
+        "value": "16px",
+        "chain": [
+          "size-300"
+        ],
+        "relationship": {
+          "uuid": "94ee9b15-821f-528e-833f-9532afc28a73",
+          "context": "Size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "track",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "token": {
+        "prop": "height",
+        "token": "visual-size-50",
+        "value": "16px",
+        "chain": [
+          "size-300"
+        ],
+        "relationship": {
+          "uuid": "94ee9b15-821f-528e-833f-9532afc28a73",
+          "context": "Size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "radius",
+      "part": "track",
+      "prop": "cornerRadius",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 8.0,
+      "h": 8.0,
+      "token": {
+        "prop": "cornerRadius",
+        "token": "corner-radius-full",
+        "value": "0.5",
+        "chain": [
+          "corner-radius-1000"
+        ],
+        "relationship": {
+          "uuid": "e6bb1337-15fd-5fbc-baed-145c8949ed04",
+          "context": "Rounding (fill)",
+          "property": "corner-radius"
+        }
+      }
+    },
+    {
+      "kind": "border",
+      "part": "track",
+      "prop": "strokeWidth",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 2.0,
+      "token": {
+        "prop": "strokeWidth",
+        "token": "progress-circle-thickness-small",
+        "value": "2px",
+        "chain": [],
+        "relationship": {
+          "uuid": "512e82a7-fc40-5ecb-b57f-834dc0f66d9f",
+          "context": "Thickness",
+          "property": "thickness"
+        }
+      }
+    },
+    {
+      "kind": "width",
+      "part": "fill",
+      "prop": "width",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "token": {
+        "prop": "width",
+        "token": "visual-size-50",
+        "value": "16px",
+        "chain": [
+          "size-300"
+        ],
+        "relationship": {
+          "uuid": "94ee9b15-821f-528e-833f-9532afc28a73",
+          "context": "Size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "fill",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "token": {
+        "prop": "height",
+        "token": "visual-size-50",
+        "value": "16px",
+        "chain": [
+          "size-300"
+        ],
+        "relationship": {
+          "uuid": "94ee9b15-821f-528e-833f-9532afc28a73",
+          "context": "Size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "border",
+      "part": "fill",
+      "prop": "strokeWidth",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 2.0,
+      "token": {
+        "prop": "strokeWidth",
+        "token": "progress-circle-thickness-small",
+        "value": "2px",
+        "chain": [],
+        "relationship": {
+          "uuid": "512e82a7-fc40-5ecb-b57f-834dc0f66d9f",
+          "context": "Thickness",
+          "property": "thickness"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

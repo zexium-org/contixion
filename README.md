@@ -7,14 +7,14 @@
 <p align="center">
     <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.80%2B-black.svg?style=for-the-badge" alt="Rust"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-LGPL--3.0--or--later-black.svg?style=for-the-badge" alt="License: LGPL-3.0-or-later"></a>
-    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum%20Design%20Data%203.30.0-Conformance-black.svg?style=for-the-badge" alt="Spectrum Design Data Conformance"></a>
+    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum%20Design%20Data%204.6.0-Conformance-black.svg?style=for-the-badge" alt="Spectrum Design Data Conformance"></a>
 </p>
 
 **contixion** は、予測可能性・高速描画・高アクセシビリティを追求した、Rust 製の宣言的 GUI フレームワークです。
 
 DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックを完全に排除** し、The Composable Architecture (TCA)、GPU Compute Shader レイアウト、システムフォント シェーピング、ネイティブ IME、そして AccessKit を統合したピュア Rust アーキテクチャを採用しています。
 
-デフォルトの UI デザインシステムには **Adobe Spectrum Design Data (SDD) 3.30.0** を採用し、コンポーネントの API・トークン・寸法・状態・アクセシビリティを SDD の宣言から生成・導出します。適合状況は [CONFORMANCE.md](CONFORMANCE.md) に記録しています。
+デフォルトの UI デザインシステムには **Adobe Spectrum Design Data (SDD) 4.6.0** を採用し、コンポーネントの API・トークン・寸法・状態・アクセシビリティを SDD の宣言から生成・導出します。適合状況は [CONFORMANCE.md](CONFORMANCE.md) に記録しています。
 
 ## 主な特徴
 
@@ -66,7 +66,7 @@ contixion はモジュール化されたクレート群で構成されていま�
 | [`contixion-gpu`](crates/contixion-gpu) | `wgpu` レンダラー、Present パイプライン、シェーダー管理 |
 | [`contixion-text`](crates/contixion-text) | システムフォント解決、HarfBuzz シェーピング、グリフアトラス |
 | [`contixion-platform`](crates/contixion-platform) | `winit` イベントループ、ネイティブ IME、AccessKit、クリップボード |
-| [`contixion-design-data`](crates/contixion-design-data) | Spectrum Design Data 3.30.0 のトークン (cascade 解決済みの静的配列) と部品宣言の生成型 |
+| [`contixion-design-data`](crates/contixion-design-data) | Spectrum Design Data 4.6.0 のトークン (cascade 解決済みの静的配列) と部品宣言の生成型 |
 | [`contixion-widgets`](crates/contixion-widgets) | Spectrum 準拠のウィジェット Reducer & 状態定義、トークン束縛 (`tokens`) |
 | [`contixion-macros`](crates/contixion-macros) | TCA / 宣言的 UI サポート用マクロ |
 | [`contixion-conformance`](crates/contixion-conformance) | SDD 適合性テストスイート (導出テスト, scene 比較) |
@@ -175,7 +175,7 @@ cargo fmt --all -- --check
 
 contixion が参照・準拠している Adobe のデザインデータおよび関連資産のライセンスは以下の通りです。
 
-- **Adobe Spectrum Design Data** ([adobe/spectrum-design-data](https://github.com/adobe/spectrum-design-data), `@adobe/spectrum-design-data@3.30.0`。トークン、部品宣言、UI アイコン)
+- **Adobe Spectrum Design Data** ([adobe/spectrum-design-data](https://github.com/adobe/spectrum-design-data), `@adobe/spectrum-design-data@4.6.0`。トークン、部品宣言、UI アイコン)
   - ライセンス: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)**
   - 著作権表示: Copyright Adobe. All rights reserved.
 - **Spectrum 2 ワークフローアイコン** (SDD に無い 385 件。SWC icons-workflow 1.12.6 から取り込み、凍結。`crates/contixion-icons/data/workflow/`)

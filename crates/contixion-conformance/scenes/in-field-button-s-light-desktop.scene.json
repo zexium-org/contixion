@@ -1,0 +1,193 @@
+{
+  "component": "in-field-button",
+  "width": 32.0,
+  "height": 32.0,
+  "press": null,
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "fill": "rgb(233, 233, 233)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 3.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "width",
+          "token": "size-300",
+          "value": "16px",
+          "chain": []
+        },
+        {
+          "prop": "height",
+          "token": "size-300",
+          "value": "16px",
+          "chain": []
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-small-size-small",
+          "value": "3px",
+          "chain": [
+            "corner-radius-75"
+          ]
+        },
+        {
+          "prop": "fill",
+          "token": "color-gray-100-light",
+          "value": "rgb(233, 233, 233)",
+          "chain": []
+        }
+      ]
+    },
+    {
+      "part": "icon",
+      "kind": "icon",
+      "x": 11.0,
+      "y": 11.0,
+      "w": 10.0,
+      "h": 10.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(41, 41, 41)",
+      "icon": {
+        "set": "ui",
+        "name": "chevron",
+        "drawing": {
+          "viewBox": "0 0 10 10",
+          "paths": [
+            {
+              "d": "m7.4826,4.40625L3.85955.7832c-.32812-.32812-.85938-.32812-1.1875,0s-.32812.85938,0,1.1875l3.0293,3.0293-3.0293,3.0293c-.32812.32812-.32812.85938,0,1.1875.16406.16406.37891.24609.59375.24609s.42969-.08203.59375-.24609l3.62305-3.62305c.32812-.32812.32812-.85938,0-1.1875Z"
+            }
+          ]
+        }
+      },
+      "rotation": 90.0,
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(41, 41, 41)",
+          "chain": [
+            "color-gray-800-light"
+          ]
+        },
+        {
+          "prop": "width",
+          "token": "ui-icon-small",
+          "value": "10px",
+          "chain": []
+        },
+        {
+          "prop": "height",
+          "token": "ui-icon-small",
+          "value": "10px",
+          "chain": []
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "padding": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "width",
+      "part": "container",
+      "prop": "width",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "token": {
+        "prop": "width",
+        "token": "size-300",
+        "value": "16px",
+        "chain": []
+      }
+    },
+    {
+      "kind": "height",
+      "part": "container",
+      "prop": "height",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 16.0,
+      "h": 16.0,
+      "token": {
+        "prop": "height",
+        "token": "size-300",
+        "value": "16px",
+        "chain": []
+      }
+    },
+    {
+      "kind": "radius",
+      "part": "container",
+      "prop": "cornerRadius",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 3.0,
+      "h": 3.0,
+      "token": {
+        "prop": "cornerRadius",
+        "token": "corner-radius-small-size-small",
+        "value": "3px",
+        "chain": [
+          "corner-radius-75"
+        ]
+      }
+    },
+    {
+      "kind": "width",
+      "part": "icon",
+      "prop": "width",
+      "x": 11.0,
+      "y": 11.0,
+      "w": 10.0,
+      "h": 10.0,
+      "token": {
+        "prop": "width",
+        "token": "ui-icon-small",
+        "value": "10px",
+        "chain": []
+      }
+    },
+    {
+      "kind": "height",
+      "part": "icon",
+      "prop": "height",
+      "x": 11.0,
+      "y": 11.0,
+      "w": 10.0,
+      "h": 10.0,
+      "token": {
+        "prop": "height",
+        "token": "ui-icon-small",
+        "value": "10px",
+        "chain": []
+      }
+    }
+  ],
+  "diagnostics": []
+}

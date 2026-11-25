@@ -29,7 +29,7 @@
           "relationship": {
             "uuid": "5f735347-8c40-59d7-a403-d3af41bfe9ce",
             "context": "Horizontal",
-            "property": "horizontal-minimum-width"
+            "property": "minimum-width"
           }
         },
         {
@@ -82,7 +82,7 @@
         "relationship": {
           "uuid": "5f735347-8c40-59d7-a403-d3af41bfe9ce",
           "context": "Horizontal",
-          "property": "horizontal-minimum-width"
+          "property": "minimum-width"
         }
       }
     },

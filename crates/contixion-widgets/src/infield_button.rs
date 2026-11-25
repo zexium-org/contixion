@@ -146,6 +146,17 @@ impl InfieldButtonState {
             .max(0.0)
     }
 
+    /// 角丸。SDD の `corner-radius-small-size-*` (s=3, m=4, l=5, xl=6)。
+    fn corner_radius(&self, scale: Scale) -> f32 {
+        let (name, fallback) = match self.size {
+            Size::S => ("corner-radius-small-size-small", 3.0),
+            Size::M => ("corner-radius-small-size-medium", 4.0),
+            Size::L => ("corner-radius-small-size-large", 5.0),
+            Size::XL => ("corner-radius-small-size-extra-large", 6.0),
+        };
+        token_length(name, scale, fallback)
+    }
+
     #[must_use]
     pub fn icon_size(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.size {
@@ -222,7 +233,7 @@ impl InfieldButtonState {
         View::row()
             .target(InFieldButtonPart::Container as u32)
             .size(width, height)
-            .radius(token_length("corner-radius-100", scale, 4.0))
+            .radius(self.corner_radius(scale))
             .align_center()
             .justify_center()
             .fill(self.background(theme, scale))

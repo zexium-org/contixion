@@ -110,7 +110,7 @@
           "relationship": {
             "uuid": "e6178f1e-e118-53cd-8f98-dc3430e15ead",
             "context": "Square",
-            "property": "square-light"
+            "property": "color"
           }
         },
         {
@@ -123,7 +123,7 @@
           "relationship": {
             "uuid": "2803f571-c915-5399-8846-c81b606eb335",
             "context": "Square",
-            "property": "square-dark"
+            "property": "color"
           }
         },
         {

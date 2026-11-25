@@ -1,0 +1,248 @@
+{
+  "component": "status-light",
+  "width": 72.99799999999999,
+  "height": 38.0,
+  "press": null,
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 8.0,
+      "y": 8.0,
+      "w": 56.998,
+      "h": 22.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "gap",
+          "token": "base-gap-medium",
+          "value": "6px",
+          "chain": [],
+          "relationship": {
+            "uuid": "253a68cf-a245-5d48-8e3b-52b5bc9a1441",
+            "context": "Spacing (dot to label)",
+            "property": "space-between"
+          }
+        }
+      ]
+    },
+    {
+      "part": "dot",
+      "kind": "box",
+      "x": 8.0,
+      "y": 13.0,
+      "w": 12.0,
+      "h": 12.0,
+      "fill": "rgb(86, 129, 255)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 6.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "width",
+          "token": "ui-icon-medium",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "24bbd4dc-0a12-538e-b63b-915acb3f006a",
+            "context": "Dot size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "ui-icon-medium",
+          "value": "12px",
+          "chain": [],
+          "relationship": {
+            "uuid": "24bbd4dc-0a12-538e-b63b-915acb3f006a",
+            "context": "Dot size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "informative-visual-color",
+          "value": "rgb(86, 129, 255)",
+          "chain": [
+            "color-900-informative",
+            "color-blue-900-dark"
+          ],
+          "relationship": {
+            "uuid": "2b02b4c5-a228-5c50-bc3d-695612bd8977",
+            "context": "Background (Dot)",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "label",
+      "kind": "text",
+      "x": 26.0,
+      "y": 8.0,
+      "w": 38.998,
+      "h": 22.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 17.0,
+      "font_weight": "regular",
+      "font_family": "Adobe Clean Spectrum VF",
+      "color": "rgb(219, 219, 219)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "color-gray-800-dark"
+          ],
+          "relationship": {
+            "uuid": "4f416ded-8335-59dd-bb30-029784a1b352",
+            "context": "Label",
+            "property": "content-color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "component-m-regular",
+          "value": "17px",
+          "chain": [
+            "font-size-100"
+          ],
+          "relationship": {
+            "uuid": "8f01f964-09ce-575a-9190-b05bcba05c02",
+            "context": "Label",
+            "property": "type-style"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "component-m-regular",
+          "value": "regular",
+          "chain": [
+            "regular-font-weight"
+          ],
+          "relationship": {
+            "uuid": "8f01f964-09ce-575a-9190-b05bcba05c02",
+            "context": "Label",
+            "property": "type-style"
+          }
+        },
+        {
+          "prop": "fontFamily",
+          "token": "component-m-regular",
+          "value": "Adobe Clean Spectrum VF",
+          "chain": [
+            "sans-serif-font-family"
+          ],
+          "relationship": {
+            "uuid": "8f01f964-09ce-575a-9190-b05bcba05c02",
+            "context": "Label",
+            "property": "type-style"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-font-size-100",
+          "value": "22px",
+          "chain": [],
+          "relationship": {
+            "uuid": "665f2b4c-b0f1-551c-ac00-7461c1c0f7f7",
+            "context": "Label",
+            "property": "line-height"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "gap": 6.0,
+    "padding": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "gap",
+      "part": "label",
+      "prop": "gap",
+      "x": 20.0,
+      "y": 8.0,
+      "w": 6.0,
+      "h": 22.0,
+      "token": {
+        "prop": "gap",
+        "token": "base-gap-medium",
+        "value": "6px",
+        "chain": [],
+        "relationship": {
+          "uuid": "253a68cf-a245-5d48-8e3b-52b5bc9a1441",
+          "context": "Spacing (dot to label)",
+          "property": "space-between"
+        }
+      }
+    },
+    {
+      "kind": "width",
+      "part": "dot",
+      "prop": "width",
+      "x": 8.0,
+      "y": 13.0,
+      "w": 12.0,
+      "h": 12.0,
+      "token": {
+        "prop": "width",
+        "token": "ui-icon-medium",
+        "value": "12px",
+        "chain": [],
+        "relationship": {
+          "uuid": "24bbd4dc-0a12-538e-b63b-915acb3f006a",
+          "context": "Dot size",
+          "property": "size"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "dot",
+      "prop": "height",
+      "x": 8.0,
+      "y": 13.0,
+      "w": 12.0,
+      "h": 12.0,
+      "token": {
+        "prop": "height",
+        "token": "ui-icon-medium",
+        "value": "12px",
+        "chain": [],
+        "relationship": {
+          "uuid": "24bbd4dc-0a12-538e-b63b-915acb3f006a",
+          "context": "Dot size",
+          "property": "size"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

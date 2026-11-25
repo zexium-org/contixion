@@ -39,6 +39,13 @@ impl DerefMut for ActionButtonState {
 }
 
 impl ActionButtonState {
+    /// activate を受け付けるか。無効と pending は受け付けない (SDD 4.6 action-button 契約)。
+    /// hover・focus・press の表示は pending 中も変わる。
+    #[must_use]
+    pub const fn accepts_activation(&self) -> bool {
+        !self.options.is_disabled && !self.options.is_pending
+    }
+
     #[must_use]
     pub fn new() -> Self {
         Self::default()
@@ -250,6 +257,7 @@ impl Reducer for ActionButton {
             ActionButtonAction::SetHovered(h) => state.hovered = h,
             ActionButtonAction::SetFocused(f) => state.focused = f,
             ActionButtonAction::SetActive(a) => state.active = a,
+            ActionButtonAction::ToggleSelected if !state.accepts_activation() => {}
             ActionButtonAction::ToggleSelected => {
                 state.options.is_selected = !state.options.is_selected;
             }
@@ -289,5 +297,29 @@ impl ActionButtonState {
             );
         }
         v
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn activation_toggles_selected() {
+        let mut state = ActionButtonState::new();
+        ActionButton.reduce(&mut state, ActionButtonAction::ToggleSelected);
+        assert!(state.options.is_selected);
+        ActionButton.reduce(&mut state, ActionButtonAction::ToggleSelected);
+        assert!(!state.options.is_selected);
+    }
+
+    #[test]
+    fn pending_ignores_activation_keeps_feedback() {
+        let mut state = ActionButtonState::new();
+        state.options.is_pending = true;
+        ActionButton.reduce(&mut state, ActionButtonAction::ToggleSelected);
+        assert!(!state.options.is_selected);
+        ActionButton.reduce(&mut state, ActionButtonAction::SetHovered(true));
+        assert!(state.hovered);
     }
 }

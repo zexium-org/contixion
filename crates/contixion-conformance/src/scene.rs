@@ -2,9 +2,8 @@
 //!
 //! 比較する値: 高さ、角丸、アイコン寸法、文字サイズ、色。テキスト幅に依存する幅と位置は比較しない。
 //! scene は `scenes/<id>.scene.json` に置く。入力は `scenes/requests.json`。
-//! 許容する差分は `scenes/expected_diffs.toml` に理由付きで記録する。
+//! 差分の許容は認めない。1 件でもあれば失敗する。
 
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
@@ -17,7 +16,6 @@ use serde_json::Value;
 
 use crate::appearance::measure;
 use crate::error::ConformanceError;
-use crate::load::read_toml;
 use crate::scene_views::{COMPARED, component_view, part_tag};
 
 const SCENES_DIR: &str = "crates/contixion-conformance/scenes";
@@ -45,21 +43,6 @@ struct Request {
     scale: String,
 }
 
-#[derive(Debug, Deserialize)]
-struct ExpectedFile {
-    #[serde(default)]
-    diffs: Vec<ExpectedDiff>,
-}
-
-#[derive(Debug, Deserialize)]
-struct ExpectedDiff {
-    id: String,
-    part: String,
-    property: String,
-    #[serde(rename = "reason")]
-    _reason: String,
-}
-
 /// scene 比較の結果。
 #[derive(Debug, Default)]
 pub struct SceneReport {
@@ -69,7 +52,7 @@ pub struct SceneReport {
     pub missing: Vec<String>,
     /// 比較できなかった行と理由。
     pub unsupported: Vec<String>,
-    /// 許容差を超え、`expected_diffs.toml` にもない差分。
+    /// 許容差を超えた差分。
     pub differences: Vec<String>,
     /// 比較対象外の recipe 部品。
     pub uncompared: Vec<String>,
@@ -107,16 +90,10 @@ fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, ConformanceError> {
 ///
 /// # Errors
 ///
-/// 要求ファイル、期待差分表、scene を読み込めない、またはパースできない場合 `ConformanceError` を返す。
+/// 要求ファイル、scene を読み込めない、またはパースできない場合 `ConformanceError` を返す。
 pub fn run_scene_comparison(root: &Path) -> Result<SceneReport, ConformanceError> {
     let dir = root.join(SCENES_DIR);
     let requests: RequestFile = read_json(&dir.join("requests.json"))?;
-    let expected: ExpectedFile = read_toml(&dir.join("expected_diffs.toml"))?;
-    let allowed: BTreeSet<(&str, &str, &str)> = expected
-        .diffs
-        .iter()
-        .map(|diff| (diff.id.as_str(), diff.part.as_str(), diff.property.as_str()))
-        .collect();
 
     let mut report = SceneReport::default();
     for request in &requests.states {
@@ -130,23 +107,12 @@ pub fn run_scene_comparison(root: &Path) -> Result<SceneReport, ConformanceError
             Err(reason) => report.unsupported.push(format!("{}: {reason}", request.id)),
             Ok(diffs) => {
                 report.compared += 1;
-                report.differences.extend(
-                    diffs
-                        .into_iter()
-                        .filter(|diff| {
-                            !allowed.contains(&(
-                                request.id.as_str(),
-                                diff.part.as_str(),
-                                diff.property,
-                            ))
-                        })
-                        .map(|diff| {
-                            format!(
-                                "{} {}.{}: SDD {} / contixion {}",
-                                request.id, diff.part, diff.property, diff.expected, diff.actual
-                            )
-                        }),
-                );
+                report.differences.extend(diffs.into_iter().map(|diff| {
+                    format!(
+                        "{} {}.{}: SDD {} / contixion {}",
+                        request.id, diff.part, diff.property, diff.expected, diff.actual
+                    )
+                }));
             }
         }
     }

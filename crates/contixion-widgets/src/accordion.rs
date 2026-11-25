@@ -76,7 +76,7 @@ impl AccordionState {
 
     #[must_use]
     pub fn divider_thickness(&self, scale: Scale) -> f32 {
-        match resolve(TokenName::DividerThicknessSmall, Theme::Light, scale) {
+        match resolve(TokenName::BarThickness2xSmall, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,
             _ => 1.0,
         }

@@ -1,21 +1,22 @@
 //! 入力欄の中のボタン (SDD 準拠)。`InfieldButton` (任意のアイコン)、`ClearButton` (消去)、`PickerButton` (展開) を
 //! `InfieldButtonKind` で表す。
 //!
-//! 寸法: 一辺は `component-height-{75,100,200,300}`、欄の縁からの余白は `in-field-button-edge-to-fill-*`、
-//! アイコンは `workflow-icon-size-*`。色は `CloseButton` と同じ `neutral-content-color-*` の状態表を使う。
+//! 寸法: 一辺は `component-height-{75,100,200,300}`、塗りの一辺は SDD の `size-{300,350,400,500}` (スケール不変)、
+//! 欄の縁からの余白は `(side - fill) / 2`。アイコンは展開が `ui-icon-*`、他が `workflow-icon-size-*`。
+//! 色は `CloseButton` と同じ `neutral-content-color-*` の状態表を使う。
 //!
-//! 欄の中では `field_view` を使う。塗りの一辺は `side - 2 * inset`。`Search` (消去)、`NumberField` (増減)、
+//! 欄の中では `field_view` を使う。塗りの一辺は `fill_side`。`Search` (消去)、`NumberField` (増減)、
 //! `Picker`, `Combobox` (展開) の内部描画はこの関数で組む。増減は塗りの半分の高さで、アイコンも半分の大きさ。
 
 use std::ops::{Deref, DerefMut};
 
-use crate::tokens::{Scale, Theme};
+use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{InFieldButtonOptions, InFieldButtonPart};
 use contixion_icons::IconName;
 
-use crate::common::{Size, token_length};
+use crate::common::{Size, resolve_length_or, token_length};
 use crate::view::{self, View};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,24 +127,22 @@ impl InfieldButtonState {
         token_length(name, scale, fallback)
     }
 
-    /// 欄の縁からボタンまでの余白。
+    /// 欄の縁からボタンまでの余白。一辺と塗りの差の半分。
     #[must_use]
     pub fn inset(&self, scale: Scale) -> f32 {
-        let (name, fallback) = match self.size {
-            Size::S => ("in-field-button-edge-to-fill-small", 4.0),
-            Size::M => ("in-field-button-edge-to-fill-medium", 6.0),
-            Size::L => ("in-field-button-edge-to-fill-large", 8.0),
-            Size::XL => ("in-field-button-edge-to-fill-extra-large", 8.0),
-        };
-        token_length(name, scale, fallback)
+        (self.side(scale) - self.fill_side(scale)) / 2.0
     }
 
-    /// 欄の中での塗りの一辺。
+    /// 欄の中での塗りの一辺。SDD の `size-*` はスケールによらず一定。
     #[must_use]
     pub fn fill_side(&self, scale: Scale) -> f32 {
-        2.0f32
-            .mul_add(-self.inset(scale), self.side(scale))
-            .max(0.0)
+        let (name, fallback) = match self.size {
+            Size::S => ("size-300", 16.0),
+            Size::M => ("size-350", 20.0),
+            Size::L => ("size-400", 24.0),
+            Size::XL => ("size-500", 32.0),
+        };
+        token_length(name, scale, fallback)
     }
 
     /// 角丸。SDD の `corner-radius-small-size-*` (s=3, m=4, l=5, xl=6)。
@@ -159,6 +158,15 @@ impl InfieldButtonState {
 
     #[must_use]
     pub fn icon_size(&self, scale: Scale) -> f32 {
+        if matches!(self.kind, InfieldButtonKind::Picker) {
+            let token = match self.size {
+                Size::S => TokenName::UiIconSmall,
+                Size::M => TokenName::UiIconMedium,
+                Size::L => TokenName::UiIconLarge,
+                Size::XL => TokenName::UiIconExtraLarge,
+            };
+            return resolve_length_or(Some(token), Theme::Light, scale, 10.0);
+        }
         let (name, fallback) = match self.size {
             Size::S => ("workflow-icon-size-75", 16.0),
             Size::M => ("workflow-icon-size-100", 20.0),
@@ -184,17 +192,17 @@ impl InfieldButtonState {
         view::token_color(name, theme, scale)
     }
 
-    /// 背景。静かな型と、無効、操作のないときは透明。押下は `gray-300`、ホバーは `gray-200`。
+    /// 背景 (SDD recipe)。静かな型は透明、無効は `disabled-background-color`、操作中 (hover・押下) は `gray-200`、それ以外は `gray-100`。
     #[must_use]
     pub fn background(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.disabled || self.quiet {
+        if self.quiet {
             view::CLEAR
-        } else if self.active {
-            view::gray(300, theme, scale)
-        } else if self.hovered {
+        } else if self.disabled {
+            view::token_color("disabled-background-color", theme, scale)
+        } else if self.active || self.hovered {
             view::gray(200, theme, scale)
         } else {
-            view::CLEAR
+            view::gray(100, theme, scale)
         }
     }
 

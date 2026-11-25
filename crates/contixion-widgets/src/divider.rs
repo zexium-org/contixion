@@ -61,9 +61,9 @@ impl DividerState {
     #[must_use]
     pub fn thickness(&self, scale: Scale) -> f32 {
         let token = match self.options.size {
-            DividerSize::S => TokenName::DividerThicknessSmall,
-            DividerSize::M => TokenName::DividerThicknessMedium,
-            DividerSize::L => TokenName::DividerThicknessLarge,
+            DividerSize::S => TokenName::BarThickness2xSmall,
+            DividerSize::M => TokenName::BarThicknessExtraSmall,
+            DividerSize::L => TokenName::BarThicknessSmall,
         };
         resolve_length_or(Some(token), Theme::Light, scale, 2.0)
     }
@@ -78,7 +78,7 @@ impl DividerState {
         }
         let token_str = match self.options.size {
             DividerSize::L => "gray-800",
-            _ => "gray-300",
+            _ => "gray-200",
         };
         resolve_color_or(token_by_name(token_str), theme, scale, [0.8, 0.8, 0.8, 1.0])
     }
@@ -93,6 +93,7 @@ impl DividerState {
         let t = self.thickness(scale);
         let line = View::boxed()
             .target(DividerPart::Line as u32)
+            .radius(t / 2.0)
             .fill(self.color(theme, scale));
         match self.options.orientation {
             DividerOrientation::Horizontal => line.height(t).min_width(48.0),

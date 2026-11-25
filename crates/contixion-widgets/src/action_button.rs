@@ -111,7 +111,8 @@ impl ActionButtonState {
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let token = match self.options.size {
-            ActionButtonSize::Xs | ActionButtonSize::S => TokenName::ComponentHeight75,
+            ActionButtonSize::Xs => TokenName::BaseHeightExtraSmall,
+            ActionButtonSize::S => TokenName::ComponentHeight75,
             ActionButtonSize::M => TokenName::ComponentHeight100,
             ActionButtonSize::L => TokenName::ComponentHeight200,
             ActionButtonSize::Xl => TokenName::ComponentHeight300,
@@ -122,12 +123,23 @@ impl ActionButtonState {
     #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
         let token = match self.options.size {
-            ActionButtonSize::Xs | ActionButtonSize::S => token_by_name("corner-radius-75"),
-            ActionButtonSize::M => token_by_name("corner-radius-100"),
-            ActionButtonSize::L => token_by_name("corner-radius-200"),
-            ActionButtonSize::Xl => token_by_name("corner-radius-300"),
+            ActionButtonSize::Xs => TokenName::CornerRadiusMediumSizeExtraSmall,
+            ActionButtonSize::S => TokenName::CornerRadiusMediumSizeSmall,
+            ActionButtonSize::M => TokenName::CornerRadiusMediumSizeMedium,
+            ActionButtonSize::L => TokenName::CornerRadiusMediumSizeLarge,
+            ActionButtonSize::Xl => TokenName::CornerRadiusMediumSizeExtraLarge,
         };
-        resolve_length_or(token, Theme::Light, scale, 4.0)
+        resolve_length_or(Some(token), Theme::Light, scale, 4.0)
+    }
+
+    #[must_use]
+    pub fn font_size(&self, scale: Scale) -> f32 {
+        match self.options.size {
+            ActionButtonSize::Xs => {
+                resolve_length_or(Some(TokenName::FontSize50), Theme::Light, scale, 11.0)
+            }
+            size => view::font(Size::from(size), scale),
+        }
     }
 
     #[must_use]
@@ -172,9 +184,7 @@ impl ActionButtonState {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
-        let token_str = if self.active {
-            "gray-300"
-        } else if self.hovered || self.focused {
+        let token_str = if self.active || self.hovered {
             "gray-200"
         } else {
             "gray-100"
@@ -218,8 +228,13 @@ impl ActionButtonState {
             return resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0]);
         }
 
+        let token_str = if self.active || self.hovered {
+            "neutral-content-color-hover"
+        } else {
+            "neutral-content-color-default"
+        };
         resolve_color_or(
-            token_by_name("neutral-content-color-default"),
+            token_by_name(token_str),
             theme,
             scale,
             [0.15, 0.15, 0.15, 1.0],
@@ -272,7 +287,7 @@ impl ActionButtonState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let h = self.height(scale);
-        let fs = view::font(Size::from(self.options.size), scale);
+        let fs = self.font_size(scale);
         let fg = self.content_color(theme, scale);
         let border = self.border_color(theme, scale);
         let pad = if self.label.is_some() { 12.0 } else { 0.0 };

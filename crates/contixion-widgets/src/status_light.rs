@@ -66,26 +66,27 @@ impl StatusLightState {
         self
     }
 
+    /// ラベルの行高 (SDD の `line-height-font-size-*`)。container は最小高を持たず、これに従う。
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let token = match self.options.size {
-            StatusLightSize::S => TokenName::ComponentHeight75,
-            StatusLightSize::M => TokenName::ComponentHeight100,
-            StatusLightSize::L => TokenName::ComponentHeight200,
-            StatusLightSize::Xl => TokenName::ComponentHeight300,
+            StatusLightSize::S => TokenName::LineHeightFontSize75,
+            StatusLightSize::M => TokenName::LineHeightFontSize100,
+            StatusLightSize::L => TokenName::LineHeightFontSize200,
+            StatusLightSize::Xl => TokenName::LineHeightFontSize300,
         };
-        resolve_length_or(Some(token), Theme::Light, scale, 32.0)
+        resolve_length_or(Some(token), Theme::Light, scale, 18.0)
     }
 
     #[must_use]
     pub(crate) fn dot_size(&self, scale: Scale) -> f32 {
         let token = match self.options.size {
-            StatusLightSize::S => token_by_name("status-light-dot-size-small"),
-            StatusLightSize::M => token_by_name("status-light-dot-size-medium"),
-            StatusLightSize::L => token_by_name("status-light-dot-size-large"),
-            StatusLightSize::Xl => token_by_name("status-light-dot-size-extra-large"),
+            StatusLightSize::S => TokenName::UiIconExtraSmall,
+            StatusLightSize::M => TokenName::UiIconMedium,
+            StatusLightSize::L => TokenName::UiIconLarge,
+            StatusLightSize::Xl => TokenName::UiIcon2xLarge,
         };
-        resolve_length_or(token, Theme::Light, scale, 8.0)
+        resolve_length_or(Some(token), Theme::Light, scale, 8.0)
     }
 
     #[must_use]
@@ -147,7 +148,6 @@ impl StatusLightState {
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         View::row()
             .target(StatusLightPart::Container as u32)
-            .min_height(self.height(scale))
             .gap(self.gap(scale))
             .align_center()
             .with(
@@ -161,6 +161,7 @@ impl StatusLightState {
                     400.0,
                     view::content_color(theme, scale, self.disabled),
                 )
+                .height(self.height(scale))
                 .target(StatusLightPart::Label as u32),
             )
     }

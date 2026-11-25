@@ -1,12 +1,9 @@
 //! `CloseButton` ウィジェット (SDD 準拠)。円形の閉じるボタン。
 //!
 //! 寸法: 直径と角丸は `component-height-{75,100,200,300}`、
-//! 十字の大きさは `cross-icon-size-{75,100,200,300}`。背景は常に透明で、アイコン色だけが状態で変わる。
+//! 十字の箱は `cross-icon-size-{200,300,400,500}` (SDD recipe の close-button.icon.size)。
+//! 背景は操作がないとき透明で、hover・down・keyboard-focus は `gray-200`。
 //! `close-button-*` 名のトークンは SDD に存在しない (F11)。
-//!
-//! アイコンは `IconsWorkflow` の `Close`。UI アイコンの十字は図形が箱いっぱいに広がるが、`Close` は
-//! 20 px の箱の中央 `GLYPH_EXTENT` (path の外接幅 12.54 / 20) にだけ描かれる。そのため、十字の大きさを
-//! `GLYPH_EXTENT` で割った箱でアイコンを描き、見える十字の大きさをトークンに一致させる。
 
 use std::ops::{Deref, DerefMut};
 
@@ -21,9 +18,6 @@ use contixion_icons::IconName;
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::View;
-
-/// `Close.svg` の十字の外接幅を `viewBox` の幅 (20) で割った値。
-const GLYPH_EXTENT: f32 = 12.54 / 20.0;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CloseButtonState {
@@ -82,13 +76,22 @@ impl CloseButtonState {
     /// 見える十字の大きさ。
     #[must_use]
     pub fn icon_size(&self, scale: Scale) -> f32 {
-        let (name, fallback) = Size::from(self.size).pick([
-            ("cross-icon-size-75", 8.0),
-            ("cross-icon-size-100", 8.0),
-            ("cross-icon-size-200", 10.0),
-            ("cross-icon-size-300", 12.0),
+        let token = Size::from(self.size).pick([
+            TokenName::CrossIconSize200,
+            TokenName::CrossIconSize300,
+            TokenName::CrossIconSize400,
+            TokenName::CrossIconSize500,
         ]);
-        resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
+        resolve_length_or(Some(token), Theme::Light, scale, 12.0)
+    }
+
+    /// 背景。操作がないときと無効は透明。
+    #[must_use]
+    pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        if self.is_disabled || !(self.active || self.focused || self.hovered) {
+            return [0.0; 4];
+        }
+        resolve_color_or(token_by_name("gray-200"), theme, scale, [0.0; 4])
     }
 
     #[must_use]
@@ -155,12 +158,13 @@ impl CloseButtonState {
             .target(CloseButtonPart::Container as u32)
             .size(diameter, diameter)
             .radius(diameter)
+            .fill(self.background_color(theme, scale))
             .align_center()
             .justify_center()
             .with(
                 View::icon(
                     IconName::Close,
-                    self.icon_size(scale) / GLYPH_EXTENT,
+                    self.icon_size(scale),
                     self.icon_color(theme, scale),
                 )
                 .target(CloseButtonPart::Icon as u32),

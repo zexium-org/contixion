@@ -97,7 +97,13 @@ impl BadgeState {
 
     #[must_use]
     pub fn corner_radius(&self, scale: Scale) -> f32 {
-        resolve_length_or(token_by_name("corner-radius-100"), Theme::Light, scale, 4.0)
+        let token = match self.options.size {
+            BadgeSize::S => TokenName::CornerRadiusMediumSizeSmall,
+            BadgeSize::M => TokenName::CornerRadiusMediumSizeMedium,
+            BadgeSize::L => TokenName::CornerRadiusMediumSizeLarge,
+            BadgeSize::Xl => TokenName::CornerRadiusMediumSizeExtraLarge,
+        };
+        resolve_length_or(Some(token), Theme::Light, scale, 4.0)
     }
 
     #[must_use]

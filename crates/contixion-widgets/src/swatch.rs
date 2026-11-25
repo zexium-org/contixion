@@ -104,12 +104,18 @@ impl SwatchState {
             SwatchCornerRounding::Full => d / 2.0,
             SwatchCornerRounding::Partial => (d / 4.0).min(8.0),
         };
+        let inner = 2.0f32.mul_add(-width, d).max(0.0);
         View::boxed()
             .target(SwatchPart::Container as u32)
             .size(d, d)
             .radius(rad)
-            .fill(self.color)
             .border(width, color)
+            .with(
+                View::boxed()
+                    .size(inner, inner)
+                    .radius((rad - width).max(0.0))
+                    .fill(self.color),
+            )
     }
 }
 

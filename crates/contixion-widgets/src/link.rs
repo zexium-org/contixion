@@ -148,16 +148,15 @@ impl LinkState {
         } else {
             color
         };
+        let font = view::font(crate::common::Size::M, scale);
+        // SDD は下線を text-decoration として描き、高さに含めない。container を行高に固定し、下線は下へはみ出させる。
+        let line = font * token_length("line-height-100", scale, 1.3);
         View::column()
             .target(LinkPart::Text as u32)
+            .height(line)
             .radius(token_length("corner-radius-100", scale, 4.0))
             .stretch()
-            .with(View::text(
-                self.text.clone(),
-                view::font(crate::common::Size::M, scale),
-                400.0,
-                color,
-            ))
+            .with(View::text(self.text.clone(), font, 400.0, color).height(line))
             .with(View::boxed().height(1.0).fill(underline))
     }
 }

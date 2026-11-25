@@ -32,9 +32,10 @@ use contixion_widgets::{
 };
 
 use contixion_widgets::{
-    AlertBannerState, AlertBannerVariant, AlertDialogState, AlertDialogVariant,
-    ContextualHelpState, ContextualHelpVariant, FieldGroupLayout, FieldGroupState,
-    InfieldButtonKind, InfieldButtonState, ModalKind, ModalState, TagsState, UnderlayState,
+    AlertBannerState, AlertBannerVariant, AlertDialogState, AlertDialogVariant, CoachmarkState,
+    ColorHandleState, ColorLoupeState, ContextualHelpState, ContextualHelpVariant,
+    FieldGroupLayout, FieldGroupState, IllustratedMessageState, InfieldButtonKind,
+    InfieldButtonState, ModalKind, ModalState, TagsState, ThumbnailState, UnderlayState,
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
@@ -115,8 +116,10 @@ fn sample_breadcrumbs(theme: Theme, scale: Scale) -> View {
 fn sample_button(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = ButtonState::new("Button");
     v.size = size.into();
-    if app.variant == "secondary" {
-        v.variant = ButtonVariant::Secondary;
+    match app.variant.as_str() {
+        "accent" => v.variant = ButtonVariant::Accent,
+        "secondary" => v.variant = ButtonVariant::Secondary,
+        _ => {}
     }
     if app.treatment == "outline" {
         v.style = ButtonTreatment::Outline;
@@ -674,6 +677,34 @@ fn sample_infield_button(kind: InfieldButtonKind, size: Size, theme: Theme, scal
     v.view(theme, scale)
 }
 
+fn sample_coachmark(theme: Theme, scale: Scale) -> View {
+    CoachmarkState::new("Title", "Description", 3).view(theme, scale)
+}
+
+fn sample_color_handle(theme: Theme, scale: Scale) -> View {
+    ColorHandleState::new([0.2, 0.4, 1.0, 1.0]).view(theme, scale)
+}
+
+fn sample_color_loupe(theme: Theme, scale: Scale) -> View {
+    ColorLoupeState::new([0.2, 0.4, 1.0, 1.0])
+        .with_open(true)
+        .view(theme, scale)
+}
+
+fn sample_illustrated_message(theme: Theme, scale: Scale) -> View {
+    IllustratedMessageState::new("No results", "Try another search.").view_with(
+        theme,
+        scale,
+        View::boxed().size(96.0, 96.0),
+    )
+}
+
+fn sample_thumbnail(size: Size, theme: Theme, scale: Scale) -> View {
+    ThumbnailState::new("Cover", [0.2, 0.4, 1.0, 1.0])
+        .with_size(size)
+        .view(theme, scale)
+}
+
 /// 仕様表の外観行に対応する標準内容。未登録のコンポーネントは `None`。
 fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
     let size = parse_size(&app.size);
@@ -744,6 +775,11 @@ fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
         "ContextualHelp" => sample_contextual_help(app, theme, Scale::Desktop),
         "FieldGroup" => sample_field_group(app, theme, Scale::Desktop),
         "Tags" => sample_tags(size, theme, Scale::Desktop),
+        "Coachmark" => sample_coachmark(theme, Scale::Desktop),
+        "ColorHandle" => sample_color_handle(theme, Scale::Desktop),
+        "ColorLoupe" => sample_color_loupe(theme, Scale::Desktop),
+        "IllustratedMessage" => sample_illustrated_message(theme, Scale::Desktop),
+        "Thumbnail" => sample_thumbnail(size, theme, Scale::Desktop),
         "ClearButton" => {
             sample_infield_button(InfieldButtonKind::Clear, size, theme, Scale::Desktop)
         }

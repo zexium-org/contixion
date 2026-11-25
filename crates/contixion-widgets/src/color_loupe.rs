@@ -1,26 +1,33 @@
-//! `ColorLoupe` ウィジェット (SWC)。つまみの上に出して、いまの色を大きく見せる吹き出し。
+//! `ColorLoupe` ウィジェット (SDD `color-loupe` 準拠)。つまみの上に出して、いまの色を大きく見せる吹き出し。
 //!
 //! 幅 `color-loupe-width`、高さ `color-loupe-height`、外縁 `color-loupe-outer-border(-width)`、
 //! 内縁 `color-loupe-inner-border(-width)`、影 `color-loupe-drop-shadow-*`。つまみとの間隔は
 //! `color-loupe-bottom-to-color-handle`。形は角丸の長方形で、先の尖った吹き出しの輪郭は描かない。
+//! 色は `color` (RGBA) が保持し、SDD の `color` (トークン参照) は使わない。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use crate::tokens::{Scale, Theme};
+use contixion_design_data::components::ColorLoupeOptions;
 
 use crate::common::token_length;
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ColorLoupeState {
     pub color: [f32; 4],
+    pub options: ColorLoupeOptions,
     open: bool,
 }
 
 impl ColorLoupeState {
     #[must_use]
-    pub const fn new(color: [f32; 4]) -> Self {
-        Self { color, open: false }
+    pub fn new(color: [f32; 4]) -> Self {
+        Self {
+            color,
+            options: ColorLoupeOptions::default(),
+            open: false,
+        }
     }
 
     #[must_use]
@@ -70,7 +77,11 @@ impl ColorLoupeState {
                     .size(inside, 2.0f32.mul_add(-outer, height))
                     .at(outer, outer)
                     .radius(inside / 2.0)
-                    .fill(self.color)
+                    .fill(if self.options.has_fill {
+                        self.color
+                    } else {
+                        view::CLEAR
+                    })
                     .border(
                         inner,
                         view::token_color("color-loupe-inner-border", theme, scale),

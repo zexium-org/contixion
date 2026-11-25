@@ -18,7 +18,7 @@ pub type ButtonTreatment = ButtonStyle;
 
 impl_size_conversions!(ButtonSize);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ButtonState {
     pub label: String,
     pub options: ButtonOptions,
@@ -26,28 +26,6 @@ pub struct ButtonState {
     pub focused: bool,
     pub active: bool,
     pub icon: Option<IconName>,
-}
-
-impl Default for ButtonState {
-    fn default() -> Self {
-        Self {
-            label: String::new(),
-            options: ButtonOptions {
-                variant: ButtonVariant::Accent,
-                style: ButtonStyle::Fill,
-                size: ButtonSize::M,
-                static_color: None,
-                is_disabled: false,
-                is_pending: false,
-                is_label_hidden: false,
-                icon: None,
-            },
-            hovered: false,
-            focused: false,
-            active: false,
-            icon: None,
-        }
-    }
 }
 
 impl Deref for ButtonState {

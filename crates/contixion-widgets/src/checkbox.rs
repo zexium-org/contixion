@@ -18,6 +18,7 @@ pub struct CheckboxState {
     pub options: CheckboxOptions,
     pub hovered: bool,
     pub focused: bool,
+    pub active: bool,
 }
 
 impl Deref for CheckboxState {
@@ -220,6 +221,7 @@ pub enum CheckboxAction {
     SetIndeterminate(bool),
     Hover(bool),
     Focus(bool),
+    Press(bool),
     SetDisabled(bool),
 }
 
@@ -249,6 +251,7 @@ impl Reducer for Checkbox {
             }
             CheckboxAction::Hover(hovered) => state.hovered = hovered,
             CheckboxAction::Focus(focused) => state.focused = focused,
+            CheckboxAction::Press(active) => state.active = active,
         }
         Effect::none()
     }

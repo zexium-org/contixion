@@ -1,0 +1,8 @@
+[meta]
+component = "IllustratedMessage"
+
+[[appearance]]
+name = "illustrated_message_default"
+size = "m"
+min_nodes = 1
+texts = ["No results", "Try another search."]

@@ -1,0 +1,27 @@
+[meta]
+component = "ColorLoupe"
+
+[[behaviors]]
+name = "default_closed"
+sequence = []
+expected = ["open=false", "color=0,0,0,1"]
+
+[[behaviors]]
+name = "open"
+sequence = ["Open"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "close"
+sequence = ["Open", "Close"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "set_color"
+sequence = ["SetColor(1,0.5,0.25,1)"]
+expected = ["color=1,0.5,0.25,1"]
+
+[[appearance]]
+name = "color_loupe_open"
+size = "m"
+min_nodes = 1

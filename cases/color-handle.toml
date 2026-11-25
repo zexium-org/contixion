@@ -1,0 +1,32 @@
+[meta]
+component = "ColorHandle"
+
+[[behaviors]]
+name = "default_state"
+sequence = []
+expected = ["focused=false", "disabled=false", "color=0,0,0,1"]
+
+[[behaviors]]
+name = "focus"
+sequence = ["SetFocused(true)"]
+expected = ["focused=true"]
+
+[[behaviors]]
+name = "disabled_blocks_focus"
+sequence = ["SetDisabled(true)", "SetFocused(true)"]
+expected = ["focused=false", "disabled=true"]
+
+[[behaviors]]
+name = "disable_clears_focus"
+sequence = ["SetFocused(true)", "SetDisabled(true)"]
+expected = ["focused=false", "disabled=true"]
+
+[[behaviors]]
+name = "set_color"
+sequence = ["SetColor(0.5,0.25,0,1)"]
+expected = ["color=0.5,0.25,0,1"]
+
+[[appearance]]
+name = "color_handle_default"
+size = "m"
+min_nodes = 1

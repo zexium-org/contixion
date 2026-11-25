@@ -1,0 +1,49 @@
+[meta]
+component = "Coachmark"
+
+[[behaviors]]
+name = "default_state"
+sequence = []
+expected = ["step=0", "total=3", "open=true", "last=false", "page=1 of 3"]
+
+[[behaviors]]
+name = "next_advances"
+sequence = ["Next"]
+expected = ["step=1", "open=true", "page=2 of 3"]
+
+[[behaviors]]
+name = "next_on_last_closes"
+sequence = ["Next", "Next", "Next"]
+expected = ["step=2", "open=false", "last=true"]
+
+[[behaviors]]
+name = "previous_stops_at_start"
+sequence = ["Previous"]
+expected = ["step=0", "open=true"]
+
+[[behaviors]]
+name = "previous_goes_back"
+sequence = ["Next", "Previous"]
+expected = ["step=0"]
+
+[[behaviors]]
+name = "closed_ignores_next"
+sequence = ["Close", "Next"]
+expected = ["step=0", "open=false"]
+
+[[behaviors]]
+name = "open_restarts"
+sequence = ["Next", "Close", "Open"]
+expected = ["step=0", "open=true"]
+
+[[behaviors]]
+name = "total_clamped_to_one"
+initial = { total = "0" }
+sequence = []
+expected = ["total=1", "last=true", "page=1 of 1"]
+
+[[appearance]]
+name = "coachmark_default"
+size = "m"
+min_nodes = 1
+texts = ["Title", "Description", "1 of 3"]

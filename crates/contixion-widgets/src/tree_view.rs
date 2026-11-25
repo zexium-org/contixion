@@ -1,4 +1,6 @@
-//! `TreeView` ウィジェット (S2)。ホストが平坦化した可視行だけを受け取り、`visible_range` の行だけを生成する (D5)。
+//! `TreeView` ウィジェット (SDD 準拠)。ホストが平坦化した可視行だけを受け取り、`visible_range` の行だけを生成する (D5)。
+//!
+//! 選択方式は `selection` が保持し、`options.selection_mode` は使わない (SDD に `None` がない)。`options` の他の項目は未対応。
 //!
 //! 状態: `expanded` は展開中の id、`rows` は可視行 (`SetRows` で更新)、`selection` は id の選択、`focused` は id。
 //! `expanded` と `selection` は行が不可視になっても保持する。範囲選択と全選択の対象は `rows` (可視行) のみ。
@@ -13,10 +15,12 @@
 //! `size_of_set` (どちらも可視行に対する値) を出力する。
 
 use std::collections::BTreeSet;
+use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::TreeViewOptions;
 use contixion_icons::IconName;
 use contixion_input::Modifiers;
 
@@ -49,6 +53,7 @@ pub enum TreeViewPart {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TreeViewState {
+    pub options: TreeViewOptions,
     pub expanded: BTreeSet<u64>,
     pub selection: Selection<u64>,
     pub focused: Option<u64>,
@@ -56,10 +61,24 @@ pub struct TreeViewState {
     pub scroll: ScrollViewState,
 }
 
+impl Deref for TreeViewState {
+    type Target = TreeViewOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for TreeViewState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl TreeViewState {
     #[must_use]
     pub fn new(selects: SelectionMode) -> Self {
         Self {
+            options: TreeViewOptions::default(),
             expanded: BTreeSet::new(),
             selection: Selection::new(selects),
             focused: None,

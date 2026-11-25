@@ -17,6 +17,7 @@ pub struct RadioState {
     pub options: RadioButtonOptions,
     pub hovered: bool,
     pub focused: bool,
+    pub active: bool,
 }
 
 impl Deref for RadioState {
@@ -165,6 +166,7 @@ pub enum RadioAction {
     Select,
     Hover(bool),
     Focus(bool),
+    Press(bool),
     SetDisabled(bool),
 }
 
@@ -183,6 +185,7 @@ impl Reducer for Radio {
             RadioAction::Select => state.options.is_selected = true,
             RadioAction::Hover(hovered) => state.hovered = hovered,
             RadioAction::Focus(focused) => state.focused = focused,
+            RadioAction::Press(active) => state.active = active,
         }
         Effect::none()
     }

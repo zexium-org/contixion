@@ -17,6 +17,7 @@ pub struct SwitchState {
     pub options: SwitchOptions,
     pub hovered: bool,
     pub focused: bool,
+    pub active: bool,
 }
 
 impl Deref for SwitchState {
@@ -216,6 +217,7 @@ pub enum SwitchAction {
     SetSelected(bool),
     Hover(bool),
     Focus(bool),
+    Press(bool),
     SetDisabled(bool),
 }
 
@@ -236,6 +238,7 @@ impl Reducer for Switch {
             SwitchAction::Toggle => state.options.is_selected = !state.options.is_selected,
             SwitchAction::SetSelected(selected) => state.options.is_selected = selected,
             SwitchAction::Hover(hovered) => state.hovered = hovered,
+            SwitchAction::Press(active) => state.active = active,
         }
         Effect::none()
     }

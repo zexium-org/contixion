@@ -1,12 +1,15 @@
-//! `Coachmark` ウィジェット (SWC)。操作の手順を 1 段ずつ案内する面。
+//! `Coachmark` ウィジェット (SDD `coach-mark` 準拠)。操作の手順を 1 段ずつ案内する面。
 //!
 //! 寸法は `coach-mark-*` (幅、内容までの余白、見出しと本文の文字、ページ表示)。対象を囲む輪は
 //! `coach-indicator-*` (外へ広げる量 = 隙間 + 太さ、色、不透明度)。面の位置決めは `place` に任せる。
-//! 画像を置く領域 (`coach-mark-media-*`) は持たない。
+//! 画像を置く領域 (`coach-mark-media-*`) は持たないため、`hide_image` は未対応。`actions` は生成されない。
 
+use std::ops::{Deref, DerefMut};
+
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use crate::tokens::{Scale, Theme};
+use contixion_design_data::components::CoachMarkOptions;
 
 use crate::button::{ButtonState, ButtonTreatment, ButtonVariant};
 use crate::common::token_length;
@@ -14,11 +17,23 @@ use crate::view::{self, View};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoachmarkState {
-    pub title: String,
-    pub description: String,
+    pub options: CoachMarkOptions,
     step: usize,
     total: usize,
     open: bool,
+}
+
+impl Deref for CoachmarkState {
+    type Target = CoachMarkOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for CoachmarkState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
 }
 
 impl CoachmarkState {
@@ -26,8 +41,11 @@ impl CoachmarkState {
     #[must_use]
     pub fn new(title: impl Into<String>, description: impl Into<String>, total: usize) -> Self {
         Self {
-            title: title.into(),
-            description: description.into(),
+            options: CoachMarkOptions {
+                title: Some(title.into()),
+                description: Some(description.into()),
+                ..CoachMarkOptions::default()
+            },
             step: 0,
             total: total.max(1),
             open: true,
@@ -71,7 +89,11 @@ impl CoachmarkState {
     pub fn indicator_view(&self, theme: Theme, scale: Scale, target: [f32; 2]) -> View {
         let gap = token_length("coach-indicator-collapsed-gap", scale, 2.0);
         let thickness = token_length("coach-indicator-collapsed-ring-thickness", scale, 4.0);
-        let round = token_length("coach-indicator-collapsed-ring-rounding-increment", scale, 6.0);
+        let round = token_length(
+            "coach-indicator-collapsed-ring-rounding-increment",
+            scale,
+            6.0,
+        );
         let grow = 2.0 * (gap + thickness);
         let base = view::token_color("coach-indicator-color", theme, scale);
         let color = [
@@ -101,16 +123,21 @@ impl CoachmarkState {
         let next = if self.is_last() { "Done" } else { "Next" };
         let actions = View::row()
             .gap(8.0)
-            .with_all((!self.is_last()).then(|| {
-                button("Skip", ButtonVariant::Secondary, ButtonTreatment::Outline)
-            }))
+            .with_all(
+                (!self.is_last())
+                    .then(|| button("Skip", ButtonVariant::Secondary, ButtonTreatment::Outline)),
+            )
             .with(button(next, ButtonVariant::Accent, ButtonTreatment::Fill));
-        let footer = View::row().between().align_center().with(View::text(
-            self.page_text(),
-            token_length("coach-mark-pagination-body-font-size", scale, 14.0),
-            400.0,
-            view::token_color("coach-mark-pagination-color", theme, scale),
-        )).with(actions);
+        let footer = View::row()
+            .between()
+            .align_center()
+            .with(View::text(
+                self.page_text(),
+                token_length("coach-mark-pagination-body-font-size", scale, 14.0),
+                400.0,
+                view::token_color("coach-mark-pagination-color", theme, scale),
+            ))
+            .with(actions);
         view::surface(theme, scale)
             .min_width(token_length("coach-mark-minimum-width", scale, 296.0))
             .max_width(token_length("coach-mark-maximum-width", scale, 380.0))
@@ -118,13 +145,13 @@ impl CoachmarkState {
             .gap(12.0)
             .stretch()
             .with(View::text(
-                self.title.as_str(),
+                self.title.as_deref().unwrap_or_default(),
                 token_length("coach-mark-title-font-size", scale, 16.0),
                 700.0,
                 color,
             ))
             .with(View::text(
-                self.description.as_str(),
+                self.description.as_deref().unwrap_or_default(),
                 token_length("coach-mark-body-font-size", scale, 16.0),
                 400.0,
                 color,

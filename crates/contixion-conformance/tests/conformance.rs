@@ -264,6 +264,18 @@ fn m9_components_conformance() -> TestResult {
     ])
 }
 
+/// Extended のうち、`lib.rs` へ配線した 5 部品の準拠テスト。
+#[test]
+fn extended_components_conformance() -> TestResult {
+    assert_cases_conformance(&[
+        "coachmark.toml",
+        "color-handle.toml",
+        "color-loupe.toml",
+        "illustrated-message.toml",
+        "thumbnail.toml",
+    ])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

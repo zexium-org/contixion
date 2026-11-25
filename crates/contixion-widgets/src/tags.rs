@@ -1,15 +1,39 @@
-//! `Tags` ウィジェット (SWC `sp-tags`)。削除できるラベルの並び。
+//! `Tags` ウィジェット (SDD `tag` 準拠)。削除できるラベルの並び。
 //!
-//! 高さは `component-height-{75,100,200}` (`S`, `M`, `L`)。`XL` は `L` と同じ。
+//! `options` (`TagOptions`) は並び全体の大きさと無効を保持する。`label` と `is_removable` は項目 (`TagItem`) が保持する。
+//! 高さは `component-height-{75,100,200}` (`S`, `M`, `L`)。`Size::XL` は `L` へ寄せる。
 //! 焦点は左右キーで 1 つずつ動き、端で止まる (折り返さない)。無効のとき `SetDisabled` 以外は無視する。
+
+use std::ops::Deref;
 
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::{TagOptions, TagSize};
 use contixion_icons::IconName;
 
 use crate::common::{Size, token_length};
 use crate::view::{self, View};
+
+impl From<Size> for TagSize {
+    fn from(size: Size) -> Self {
+        match size {
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L | Size::XL => Self::L,
+        }
+    }
+}
+
+impl From<TagSize> for Size {
+    fn from(size: TagSize) -> Self {
+        match size {
+            TagSize::S => Self::S,
+            TagSize::M => Self::M,
+            TagSize::L => Self::L,
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TagItem {
@@ -30,9 +54,15 @@ impl TagItem {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TagsState {
     pub items: Vec<TagItem>,
-    pub size: Size,
+    options: TagOptions,
     focused: Option<usize>,
-    disabled: bool,
+}
+
+impl Deref for TagsState {
+    type Target = TagOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
 }
 
 impl TagsState {
@@ -48,8 +78,8 @@ impl TagsState {
     }
 
     #[must_use]
-    pub const fn with_size(mut self, size: Size) -> Self {
-        self.size = size;
+    pub fn with_size(mut self, size: Size) -> Self {
+        self.options.size = size.into();
         self
     }
 
@@ -60,7 +90,7 @@ impl TagsState {
     }
 
     const fn set_disabled(&mut self, disabled: bool) {
-        self.disabled = disabled;
+        self.options.is_disabled = disabled;
         if disabled {
             self.focused = None;
         }
@@ -73,7 +103,7 @@ impl TagsState {
 
     #[must_use]
     pub const fn is_disabled(&self) -> bool {
-        self.disabled
+        self.options.is_disabled
     }
 
     #[must_use]
@@ -97,18 +127,18 @@ impl TagsState {
     }
 
     fn height(&self, scale: Scale) -> f32 {
-        let (name, fallback) = match self.size {
-            Size::S => ("component-height-75", 24.0),
-            Size::M => ("component-height-100", 32.0),
-            Size::L | Size::XL => ("component-height-200", 40.0),
+        let (name, fallback) = match self.options.size {
+            TagSize::S => ("component-height-75", 24.0),
+            TagSize::M => ("component-height-100", 32.0),
+            TagSize::L => ("component-height-200", 40.0),
         };
         token_length(name, scale, fallback)
     }
 
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let font = view::font(self.size, scale);
-        let color = view::content_color(theme, scale, self.disabled);
+        let font = view::font(Size::from(self.options.size), scale);
+        let color = view::content_color(theme, scale, self.options.is_disabled);
         let radius = token_length("corner-radius-100", scale, 4.0);
         let height = self.height(scale);
         let tag = |index: usize, item: &TagItem| {
@@ -165,7 +195,7 @@ impl Reducer for Tags {
             state.set_disabled(disabled);
             return Effect::none();
         }
-        if state.disabled {
+        if state.options.is_disabled {
             return Effect::none();
         }
         let len = state.items.len();

@@ -1,31 +1,38 @@
-//! `ColorHandle` ウィジェット (SWC)。色の面や輪の上でつまみとなる円。
+//! `ColorHandle` ウィジェット (SDD `color-handle` 準拠)。色の面や輪の上でつまみとなる円。
 //!
 //! 直径は `color-handle-size`、フォーカス時は `color-handle-size-key-focus`。縁は内側の白
 //! (`color-handle-border-width`) と、外縁と内縁の黒 (`color-handle-{outer,inner}-border-*`)。
 //! 影は `color-handle-drop-shadow-*` が 0 のため描かない。
+//! 色は `color` (RGBA) が保持し、SDD の `color` (トークン参照) と `is_open` は使わない。`is_disabled` は `options` が保持する。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use crate::tokens::{Scale, Theme};
+use contixion_design_data::components::ColorHandleOptions;
 
 use crate::common::token_length;
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ColorHandleState {
     pub color: [f32; 4],
+    options: ColorHandleOptions,
     focused: bool,
-    disabled: bool,
 }
 
 impl ColorHandleState {
     #[must_use]
-    pub const fn new(color: [f32; 4]) -> Self {
+    pub fn new(color: [f32; 4]) -> Self {
         Self {
             color,
+            options: ColorHandleOptions::default(),
             focused: false,
-            disabled: false,
         }
+    }
+
+    #[must_use]
+    pub const fn options(&self) -> &ColorHandleOptions {
+        &self.options
     }
 
     #[must_use]
@@ -35,7 +42,7 @@ impl ColorHandleState {
 
     #[must_use]
     pub const fn is_disabled(&self) -> bool {
-        self.disabled
+        self.options.is_disabled
     }
 
     #[must_use]
@@ -72,10 +79,12 @@ impl ColorHandleState {
             )
             .at(inset, inset)
         };
-        let fill = if self.disabled {
+        let fill = if self.options.is_disabled {
             view::token_color("disabled-background-color", theme, scale)
-        } else {
+        } else if self.options.has_fill {
             self.color
+        } else {
+            view::CLEAR
         };
         View::boxed()
             .size(size, size)
@@ -118,10 +127,10 @@ impl Reducer for ColorHandle {
         match action {
             ColorHandleAction::SetColor(color) => state.color = color,
             ColorHandleAction::SetFocused(focused) => {
-                state.focused = focused && !state.disabled;
+                state.focused = focused && !state.options.is_disabled;
             }
             ColorHandleAction::SetDisabled(disabled) => {
-                state.disabled = disabled;
+                state.options.is_disabled = disabled;
                 if disabled {
                     state.focused = false;
                 }

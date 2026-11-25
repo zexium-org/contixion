@@ -41,6 +41,7 @@ pub struct SliderState {
     pub options: SliderOptions,
     pub hovered: bool,
     pub focused: bool,
+    pub active: bool,
 }
 
 impl Deref for SliderState {
@@ -208,6 +209,7 @@ pub enum SliderAction {
     StepDown,
     Hover(bool),
     Focus(bool),
+    Press(bool),
     SetDisabled(bool),
 }
 
@@ -231,6 +233,7 @@ impl Reducer for Slider {
             SliderAction::StepDown => options.value = Some((current - step).clamp(min, max)),
             SliderAction::Hover(h) => state.hovered = h,
             SliderAction::Focus(f) => state.focused = f,
+            SliderAction::Press(active) => state.active = active,
             SliderAction::SetDisabled(d) => options.is_disabled = d,
         }
         Effect::none()

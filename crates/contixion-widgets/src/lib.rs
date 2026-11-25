@@ -14,6 +14,7 @@
 //!   M7: `Meter`, `LevelMeter`
 //!   M8: `Dropzone`
 //!   M9: `AlertBanner`, `AlertDialog`, `Underlay`, `Modal`, `ContextualHelp`, `FieldGroup`, `Tags`, `InfieldButton` (`ClearButton`, `PickerButton`)
+//!   Extended: `Coachmark`, `ColorHandle`, `ColorLoupe`, `IllustratedMessage`, `Thumbnail`
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
@@ -101,12 +102,17 @@ mod infield_button;
 mod modal;
 mod tags;
 
+mod coachmark;
 mod color_area;
 mod color_field;
+mod color_handle;
+mod color_loupe;
 mod color_slider;
 mod color_wheel;
+mod illustrated_message;
 mod swatch;
 mod swatch_group;
+mod thumbnail;
 
 pub use action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 pub use badge::{BadgeState, BadgeVariant};
@@ -196,9 +202,14 @@ pub use modal::{
 };
 pub use tags::{TagItem, Tags, TagsAction, TagsState};
 
+pub use coachmark::{Coachmark, CoachmarkAction, CoachmarkState};
 pub use color_area::{ColorArea, ColorAreaAction, ColorAreaState};
 pub use color_field::{ColorField, ColorFieldAction, ColorFieldState};
+pub use color_handle::{ColorHandle, ColorHandleAction, ColorHandleState};
+pub use color_loupe::{ColorLoupe, ColorLoupeAction, ColorLoupeState};
 pub use color_slider::{ColorSlider, ColorSliderAction, ColorSliderState};
 pub use color_wheel::{ColorWheel, ColorWheelAction, ColorWheelState};
+pub use illustrated_message::IllustratedMessageState;
 pub use swatch::{Swatch, SwatchAction, SwatchState};
 pub use swatch_group::{SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState};
+pub use thumbnail::{Thumbnail, ThumbnailAction, ThumbnailState};

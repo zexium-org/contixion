@@ -22,6 +22,7 @@ pub struct SearchState {
     pub input: TextInputState,
     pub hovered: bool,
     pub focused: bool,
+    pub active: bool,
 }
 
 impl Deref for SearchState {
@@ -82,6 +83,7 @@ pub enum SearchAction {
     SetPlaceholder(String),
     Hover(bool),
     Focus(bool),
+    Press(bool),
     SetDisabled(bool),
 }
 
@@ -126,6 +128,10 @@ impl Reducer for Search {
             }
             SearchAction::Focus(f) => {
                 state.focused = f;
+                Effect::none()
+            }
+            SearchAction::Press(active) => {
+                state.active = active;
                 Effect::none()
             }
             SearchAction::SetDisabled(disabled) => {

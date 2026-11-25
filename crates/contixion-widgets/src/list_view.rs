@@ -1,4 +1,6 @@
-//! `ListView` ウィジェット (S2)。固定行高の仮想化リスト。
+//! `ListView` ウィジェット (SDD 準拠)。固定行高の仮想化リスト。
+//!
+//! 選択方式は `selection` が保持し、`options.selection_mode` は使わない。`options.is_quiet` と `items` は未対応。
 //!
 //! 行数 `row_count` は状態が持ち、行の文字は描画時に `label(index)` で得る。生成するノードは `visible_range` の行だけ (D5)。
 //! 選択は `Selection<usize>`、フォーカスは `focused` が所有し、行の見た目は描画時に導出する。
@@ -9,9 +11,12 @@
 //! キー操作は `Focus` (Arrow / Home / End)、`Activate` (Enter / Space) へホストが変換する。`Focus` の後はホストが
 //! `reveal_focused` を呼ぶ (`MenuState::reveal_focused` と同じ規則)。
 
+use std::ops::{Deref, DerefMut};
+
 use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::{Node, Role};
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::ListViewOptions;
 use contixion_input::Modifiers;
 
 use crate::common::{Size, resolve_length_or};
@@ -31,16 +36,31 @@ pub enum ListViewPart {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ListViewState {
+    pub options: ListViewOptions,
     pub row_count: usize,
     pub selection: Selection<usize>,
     pub focused: Option<usize>,
     pub scroll: ScrollViewState,
 }
 
+impl Deref for ListViewState {
+    type Target = ListViewOptions;
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DerefMut for ListViewState {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.options
+    }
+}
+
 impl ListViewState {
     #[must_use]
     pub fn new(row_count: usize, selects: SelectionMode) -> Self {
         Self {
+            options: ListViewOptions::default(),
             row_count,
             selection: Selection::new(selects),
             focused: None,

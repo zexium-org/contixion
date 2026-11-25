@@ -33,10 +33,12 @@ use contixion_widgets::{
 
 use contixion_widgets::{
     AlertBanner, AlertBannerAction, AlertBannerState, AlertDialog, AlertDialogAction,
-    AlertDialogState, ContextualHelp, ContextualHelpAction, ContextualHelpState, FieldGroup,
-    FieldGroupAction, FieldGroupLayout, FieldGroupState, IconName, InfieldButton,
-    InfieldButtonAction, InfieldButtonKind, InfieldButtonState, Modal, ModalAction, ModalKind,
-    ModalState, Tags, TagsAction, TagsState, Underlay, UnderlayAction, UnderlayState,
+    AlertDialogState, Coachmark, CoachmarkAction, CoachmarkState, ColorHandle, ColorHandleAction,
+    ColorHandleState, ColorLoupe, ColorLoupeAction, ColorLoupeState, ContextualHelp,
+    ContextualHelpAction, ContextualHelpState, FieldGroup, FieldGroupAction, FieldGroupLayout,
+    FieldGroupState, IconName, InfieldButton, InfieldButtonAction, InfieldButtonKind,
+    InfieldButtonState, Modal, ModalAction, ModalKind, ModalState, Tags, TagsAction, TagsState,
+    Thumbnail, ThumbnailAction, ThumbnailState, Underlay, UnderlayAction, UnderlayState,
 };
 
 use crate::schema::{BehaviorFailure, BehaviorTest, Spec};
@@ -2018,6 +2020,128 @@ fn tags_action(text: &str) -> Option<TagsAction> {
 /// 初期値: `items` (`a,b,c`)、`fixed` (削除できない項目の添字 `1,2`)。
 /// 操作列: `Remove(添字)`, `Add(ラベル)`, `SetFocused(添字|none)`, `FocusNext`, `FocusPrevious`,
 /// `DeleteFocused`, `SetDisabled(真偽)`。期待値: `count`, `labels` (`,` 区切り), `focused` (`none` か添字), `disabled`。
+/// `"r,g,b,a"` を RGBA にする。要素数が 4 でなければ `None`。
+fn rgba_arg(args: &str) -> Option<[f32; 4]> {
+    let mut parts = args.split(',').map(|part| part.trim().parse::<f32>().ok());
+    let color = [
+        parts.next()??,
+        parts.next()??,
+        parts.next()??,
+        parts.next()??,
+    ];
+    parts.next().is_none().then_some(color)
+}
+
+fn rgba_text(color: [f32; 4]) -> String {
+    color.map(|channel| channel.to_string()).join(",")
+}
+
+fn coachmark_action(text: &str) -> Option<CoachmarkAction> {
+    match text {
+        "Next" => Some(CoachmarkAction::Next),
+        "Previous" => Some(CoachmarkAction::Previous),
+        "Open" => Some(CoachmarkAction::Open),
+        "Close" => Some(CoachmarkAction::Close),
+        _ => None,
+    }
+}
+
+fn behavior_coachmark(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let total = b
+        .initial
+        .get("total")
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(3);
+    let mut state = CoachmarkState::new("Title", "Description", total);
+    apply_all(b, failures, &mut Coachmark, &mut state, coachmark_action);
+    check_expected(
+        b,
+        failures,
+        &[
+            ("step", state.step().to_string()),
+            ("total", state.total().to_string()),
+            ("open", state.is_open().to_string()),
+            ("last", state.is_last().to_string()),
+            ("page", state.page_text()),
+        ],
+    );
+}
+
+fn color_handle_action(text: &str) -> Option<ColorHandleAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "SetColor" => Some(ColorHandleAction::SetColor(rgba_arg(args)?)),
+        "SetFocused" => Some(ColorHandleAction::SetFocused(flag_arg(args)?)),
+        "SetDisabled" => Some(ColorHandleAction::SetDisabled(flag_arg(args)?)),
+        _ => None,
+    }
+}
+
+fn behavior_color_handle(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut state = ColorHandleState::new([0.0, 0.0, 0.0, 1.0]);
+    apply_all(
+        b,
+        failures,
+        &mut ColorHandle,
+        &mut state,
+        color_handle_action,
+    );
+    check_expected(
+        b,
+        failures,
+        &[
+            ("color", rgba_text(state.color)),
+            ("focused", state.is_focused().to_string()),
+            ("disabled", state.is_disabled().to_string()),
+        ],
+    );
+}
+
+fn color_loupe_action(text: &str) -> Option<ColorLoupeAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "Open" => Some(ColorLoupeAction::Open),
+        "Close" => Some(ColorLoupeAction::Close),
+        "SetColor" => Some(ColorLoupeAction::SetColor(rgba_arg(args)?)),
+        _ => None,
+    }
+}
+
+fn behavior_color_loupe(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut state = ColorLoupeState::new([0.0, 0.0, 0.0, 1.0]);
+    apply_all(b, failures, &mut ColorLoupe, &mut state, color_loupe_action);
+    check_expected(
+        b,
+        failures,
+        &[
+            ("color", rgba_text(state.color)),
+            ("open", state.is_open().to_string()),
+        ],
+    );
+}
+
+fn thumbnail_action(text: &str) -> Option<ThumbnailAction> {
+    let (name, args) = call(text)?;
+    match name {
+        "SetDisabled" => Some(ThumbnailAction::SetDisabled(flag_arg(args)?)),
+        "SetFill" => Some(ThumbnailAction::SetFill(rgba_arg(args)?)),
+        _ => None,
+    }
+}
+
+fn behavior_thumbnail(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut state = ThumbnailState::new("Cover", [0.0, 0.0, 0.0, 1.0]);
+    apply_all(b, failures, &mut Thumbnail, &mut state, thumbnail_action);
+    check_expected(
+        b,
+        failures,
+        &[
+            ("fill", rgba_text(state.fill)),
+            ("disabled", state.is_disabled().to_string()),
+        ],
+    );
+}
+
 fn behavior_tags(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let fixed = b.initial.get("fixed").map_or_else(Vec::new, |v| indexes(v));
     let labels = b.initial.get("items").map_or("", String::as_str);
@@ -2148,6 +2272,10 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
             "ContextualHelp" => behavior_contextual_help(b, &mut failures),
             "FieldGroup" => behavior_field_group(b, &mut failures),
             "Tags" => behavior_tags(b, &mut failures),
+            "Coachmark" => behavior_coachmark(b, &mut failures),
+            "ColorHandle" => behavior_color_handle(b, &mut failures),
+            "ColorLoupe" => behavior_color_loupe(b, &mut failures),
+            "Thumbnail" => behavior_thumbnail(b, &mut failures),
             "ClearButton" => {
                 behavior_infield_button(b, &mut failures, InfieldButtonState::clear());
             }

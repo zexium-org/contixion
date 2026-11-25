@@ -1,0 +1,27 @@
+[meta]
+component = "Thumbnail"
+
+[[behaviors]]
+name = "default_state"
+sequence = []
+expected = ["disabled=false", "fill=0,0,0,1"]
+
+[[behaviors]]
+name = "set_disabled"
+sequence = ["SetDisabled(true)"]
+expected = ["disabled=true"]
+
+[[behaviors]]
+name = "set_fill"
+sequence = ["SetFill(0.25,0.5,0.75,1)"]
+expected = ["fill=0.25,0.5,0.75,1"]
+
+[[appearance]]
+name = "thumbnail_m"
+size = "m"
+min_nodes = 1
+
+[[appearance]]
+name = "thumbnail_xl"
+size = "xl"
+min_nodes = 1

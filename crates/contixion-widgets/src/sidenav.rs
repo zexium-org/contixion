@@ -4,7 +4,6 @@
 
 use std::ops::{Deref, DerefMut};
 
-use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -73,16 +72,6 @@ impl SidenavState {
     }
 
     #[must_use]
-    pub fn hover_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        resolve_color_or(
-            Some(TokenName::NeutralContentColorHover),
-            theme,
-            scale,
-            [0.07, 0.07, 0.07, 1.0],
-        )
-    }
-
-    #[must_use]
     pub const fn role(&self) -> Role {
         Role::Navigation
     }
@@ -128,22 +117,21 @@ impl SidenavState {
         let mut v = View::column().min_width(200.0).stretch();
         for (i, item) in self.items.iter().enumerate() {
             let selected = self.selected_index == Some(i);
+            let state = view::Interaction::at(i, (self.hovered, self.focused, self.active))
+                .when(!self.disabled);
             v = v.with(
                 View::row()
                     .min_height(self.item_height(scale))
-                    .pad_x(12.0)
+                    .pad_x(12.0 - view::RING_WIDTH)
                     .align_center()
                     .radius(self.corner_radius(scale))
-                    .fill(if selected {
-                        view::gray(200, theme, scale)
-                    } else {
-                        view::CLEAR
-                    })
+                    .fill(state.row_fill(selected, theme, scale))
+                    .border(view::RING_WIDTH, state.ring_color(theme, scale))
                     .with(View::text(
                         item.label.clone(),
                         fs,
                         if selected { 700.0 } else { 400.0 },
-                        view::content_color(theme, scale, self.disabled),
+                        state.content_color(theme, scale, self.disabled),
                     )),
             );
         }

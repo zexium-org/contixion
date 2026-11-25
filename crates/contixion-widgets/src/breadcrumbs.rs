@@ -82,6 +82,14 @@ impl BreadcrumbsState {
     }
 
     #[must_use]
+    fn corner_radius(scale: Scale) -> f32 {
+        match resolve(TokenName::CornerRadius100, Theme::Light, scale) {
+            Some(TokenValue::Length(v)) => v,
+            _ => 4.0,
+        }
+    }
+
+    #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::NeutralSubduedContentColorDefault),
@@ -144,23 +152,41 @@ impl BreadcrumbsState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(crate::common::Size::M, scale);
-        let current = self.content_color(theme, scale);
+        let current_color = self.content_color(theme, scale);
         let subdued = view::subdued_color(theme, scale);
+        let disabled = self.disabled;
         let last = self.items.len().saturating_sub(1);
+        let current = self.selected_index.map_or(last, |index| index.min(last));
         let mut v = View::row()
             .min_height(self.height(scale))
-            .gap(8.0)
+            .gap(8.0 - view::RING_WIDTH)
             .align_center();
         for (i, item) in self.items.iter().enumerate() {
             if i > 0 && self.options.separator == BreadcrumbsSeparator::Chevron {
                 v = v.with(View::icon(IconName::ChevronRight, fs * 1.2, subdued));
             }
-            let (weight, color) = if i == last {
-                (700.0, current)
+            let state =
+                view::Interaction::at(i, (self.hovered, self.focused, self.active)).when(!disabled);
+            let (weight, rest) = if i == current {
+                (700.0, current_color)
             } else {
                 (400.0, subdued)
             };
-            v = v.with(View::text(item.label.clone(), fs, weight, color));
+            let color = if disabled || state != view::Interaction::default() {
+                state.content_color(theme, scale, disabled)
+            } else {
+                rest
+            };
+            let ring = if self.drop_target == Some(i) && !disabled {
+                view::accent_color(theme, scale)
+            } else {
+                state.ring_color(theme, scale)
+            };
+            v = v.with(
+                View::text(item.label.clone(), fs, weight, color)
+                    .radius(Self::corner_radius(scale))
+                    .border(view::RING_WIDTH, ring),
+            );
         }
         v
     }

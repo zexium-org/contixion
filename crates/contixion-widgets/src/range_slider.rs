@@ -270,10 +270,22 @@ impl RangeSliderState {
             ratio(self.start, self.options.min_value, self.options.max_value),
             ratio(self.end, self.options.min_value, self.options.max_value),
         );
+        let enabled = !self.options.is_disabled;
+        let state = |handle: RangeHandle| {
+            view::Interaction {
+                hovered: self.hovered,
+                focused: self.focused,
+                active: self.active == Some(handle),
+            }
+            .when(enabled)
+        };
         let control = view::slider_track(
             &track,
             [track.center_x(from), track.center_x(to)],
-            &[from, to],
+            &[
+                (from, state(RangeHandle::Start)),
+                (to, state(RangeHandle::End)),
+            ],
         );
         labeled(
             self.size(),

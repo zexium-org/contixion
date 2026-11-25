@@ -270,6 +270,10 @@ impl TreeViewState {
         let subdued = view::subdued_color(theme, scale);
         let selected_fill =
             view::token_color("tree-view-selected-row-background-default", theme, scale);
+        let hover_fill = view::token_color("tree-view-row-background-hover", theme, scale);
+        let selected_hover_fill =
+            view::token_color("tree-view-selected-row-background-hover", theme, scale);
+        let press_fill = view::gray(200, theme, scale);
         let focus_color = view::token_color("focus-indicator-color", theme, scale);
         let increment = Self::length("tree-view-level-increment", scale, 16.0);
         let indicator = Self::length("tree-view-disclosure-indicator-width", scale, 34.0);
@@ -296,11 +300,19 @@ impl TreeViewState {
                     .size(width, row_height)
                     .pad(usize_f32(depth) * increment, 0.0, 0.0, 0.0)
                     .align_center()
-                    .fill(if self.selection.contains(&id) {
-                        selected_fill
-                    } else {
-                        view::CLEAR
-                    })
+                    .fill(
+                        match (
+                            self.active == Some(id),
+                            self.selection.contains(&id),
+                            self.hovered == Some(id),
+                        ) {
+                            (true, _, _) => press_fill,
+                            (_, true, true) => selected_hover_fill,
+                            (_, true, false) => selected_fill,
+                            (_, false, true) => hover_fill,
+                            _ => view::CLEAR,
+                        },
+                    )
                     .target(tag(TreeViewPart::Row(id)))
                     .with(
                         View::row()

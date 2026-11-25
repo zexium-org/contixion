@@ -95,16 +95,6 @@ impl AccordionState {
     }
 
     #[must_use]
-    pub fn hover_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        resolve_color_or(
-            Some(TokenName::NeutralContentColorHover),
-            theme,
-            scale,
-            [0.07, 0.07, 0.07, 1.0],
-        )
-    }
-
-    #[must_use]
     pub const fn role(&self) -> Role {
         Role::Region
     }
@@ -165,17 +155,28 @@ impl AccordionState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(Size::from(self.options.size), scale);
-        let fg = self.content_color(theme, scale);
+        let disabled = self.options.is_disabled;
+        let fg = if disabled {
+            view::content_color(theme, scale, true)
+        } else {
+            self.content_color(theme, scale)
+        };
         let line = view::gray(200, theme, scale);
+        let radius = self.corner_radius(scale);
         let mut v = View::column().min_width(240.0).stretch();
         for (i, item) in self.items.iter().enumerate() {
             let open = self.open_indexes.contains(&i);
+            let state =
+                view::Interaction::at(i, (self.hovered, self.focused, self.active)).when(!disabled);
+            let head = state.content_color(theme, scale, disabled);
             v = v.with(
                 View::row()
                     .min_height(self.header_height(scale))
-                    .pad_x(12.0)
+                    .pad_x(12.0 - view::RING_WIDTH)
                     .gap(8.0)
                     .align_center()
+                    .radius(radius)
+                    .border(view::RING_WIDTH, state.ring_color(theme, scale))
                     .with(View::icon(
                         if open {
                             IconName::ChevronDown
@@ -183,9 +184,9 @@ impl AccordionState {
                             IconName::ChevronRight
                         },
                         fs * 1.2,
-                        fg,
+                        head,
                     ))
-                    .with(View::text(item.title.clone(), fs, 700.0, fg)),
+                    .with(View::text(item.title.clone(), fs, 700.0, head)),
             );
             if open {
                 v = v.with(View::row().pad(32.0, 4.0, 12.0, 12.0).with(View::text(

@@ -153,7 +153,7 @@ impl SearchState {
             size: step,
             height: self.height(scale),
             disabled: self.is_disabled,
-            hovered: self.hovered,
+            hovered: self.hovered || self.active,
             focused: self.focused,
             pill: true,
             ..view::FieldStyle::default()

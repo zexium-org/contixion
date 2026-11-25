@@ -566,6 +566,80 @@ pub(crate) fn white(theme: Theme, scale: Scale) -> [f32; 4] {
     resolve_color_or(token_by_name("white"), theme, scale, [1.0; 4])
 }
 
+/// 枠線で描くフォーカスリングの幅。
+pub(crate) const RING_WIDTH: f32 = 2.0;
+
+/// 1 項目の操作状態。優先順は押下、キーボードフォーカス、ホバー。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Interaction {
+    pub(crate) hovered: bool,
+    pub(crate) focused: bool,
+    pub(crate) active: bool,
+}
+
+impl Interaction {
+    /// 添字 `index` の項目に当てはまる状態。引数は (ホバー, フォーカス, 押下) が指す項目。
+    pub(crate) fn at(
+        index: usize,
+        (hovered, focused, active): (Option<usize>, Option<usize>, Option<usize>),
+    ) -> Self {
+        let this = Some(index);
+        Self {
+            hovered: hovered == this,
+            focused: focused == this,
+            active: active == this,
+        }
+    }
+
+    /// `enabled` でなければ操作なしにする。
+    pub(crate) const fn when(self, enabled: bool) -> Self {
+        if enabled {
+            self
+        } else {
+            Self {
+                hovered: false,
+                focused: false,
+                active: false,
+            }
+        }
+    }
+
+    /// 文字と記号の色。
+    pub(crate) fn content_color(self, theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
+        let name = if disabled {
+            "disabled-content-color"
+        } else if self.active {
+            "neutral-content-color-down"
+        } else if self.focused {
+            "neutral-content-color-key-focus"
+        } else if self.hovered {
+            "neutral-content-color-hover"
+        } else {
+            "neutral-content-color-default"
+        };
+        token_color(name, theme, scale)
+    }
+
+    /// キーボードフォーカスのときだけ `focus-indicator-color`。それ以外は透明。
+    pub(crate) fn ring_color(self, theme: Theme, scale: Scale) -> [f32; 4] {
+        if self.focused {
+            token_color("focus-indicator-color", theme, scale)
+        } else {
+            CLEAR
+        }
+    }
+
+    /// 行の背景。押下は `gray-300`、選択中のホバーも `gray-300`、選択は `gray-200`、ホバーは `gray-100`。
+    pub(crate) fn row_fill(self, selected: bool, theme: Theme, scale: Scale) -> [f32; 4] {
+        match (self.active, selected, self.hovered) {
+            (true, _, _) | (_, true, true) => gray(300, theme, scale),
+            (_, true, false) => gray(200, theme, scale),
+            (_, false, true) => gray(100, theme, scale),
+            _ => CLEAR,
+        }
+    }
+}
+
 #[must_use]
 pub fn disc(d: f32, color: [f32; 4]) -> View {
     View::boxed().size(d, d).radius(d / 2.0).fill(color)
@@ -597,6 +671,16 @@ pub(crate) struct SliderTrack {
     pub(crate) rail: [f32; 4],
     pub(crate) accent: [f32; 4],
     pub(crate) knob: [f32; 4],
+    /// ホバー中のつまみの枠色。
+    pub(crate) hover: [f32; 4],
+    /// 押下中のつまみの枠色。
+    pub(crate) down: [f32; 4],
+    /// フォーカスリングの色。
+    pub(crate) focus: [f32; 4],
+    /// 押下中のつまみの枠幅。
+    pub(crate) down_width: f32,
+    /// つまみとフォーカスリングの間隔。
+    pub(crate) gap: f32,
 }
 
 impl SliderTrack {
@@ -611,9 +695,14 @@ impl SliderTrack {
     }
 }
 
-/// 溝、塗り、つまみの順に子を持つ軌道。塗りは x が `fill[0]..fill[1]`、つまみは `handles` の比率ごとに 1 つ。
+/// 溝、塗り、つまみの順に子を持つ軌道。塗りは x が `fill[0]..fill[1]`、つまみは `handles` の (比率, 操作状態) ごとに 1 つ。
+/// フォーカス中のつまみには、その直後にフォーカスリングを置く。
 #[must_use]
-pub(crate) fn slider_track(track: &SliderTrack, fill: [f32; 2], handles: &[f32]) -> View {
+pub(crate) fn slider_track(
+    track: &SliderTrack,
+    fill: [f32; 2],
+    handles: &[(f32, Interaction)],
+) -> View {
     let SliderTrack {
         width,
         height,
@@ -622,6 +711,11 @@ pub(crate) fn slider_track(track: &SliderTrack, fill: [f32; 2], handles: &[f32])
         rail,
         accent,
         knob,
+        hover,
+        down,
+        focus,
+        down_width,
+        gap,
     } = *track;
     let groove_y = (height - thickness) / 2.0;
     let bar = |length: f32, x: f32, color: [f32; 4]| {
@@ -636,12 +730,21 @@ pub(crate) fn slider_track(track: &SliderTrack, fill: [f32; 2], handles: &[f32])
             .size(width, height)
             .with(bar(width, 0.0, rail))
             .with(bar(fill[1] - fill[0], fill[0], accent)),
-        |view, &ratio| {
-            view.with(
-                disc(handle, knob)
-                    .at(track.handle_x(ratio), (height - handle) / 2.0)
-                    .border(2.0, accent),
-            )
+        |view, &(ratio, state)| {
+            let (border, border_color) = if state.active {
+                (down_width.min(handle / 2.0), down)
+            } else if state.hovered {
+                (2.0, hover)
+            } else {
+                (2.0, accent)
+            };
+            let (x, y) = (track.handle_x(ratio), (height - handle) / 2.0);
+            let view = view.with(disc(handle, knob).at(x, y).border(border, border_color));
+            if state.focused {
+                view.with(ring(handle + gap + gap, RING_WIDTH, focus).at(x - gap, y - gap))
+            } else {
+                view
+            }
         },
     )
 }

@@ -146,7 +146,7 @@ impl TabsState {
         } else {
             View::row()
         }
-        .gap(24.0);
+        .gap(24.0 - view::RING_WIDTH - view::RING_WIDTH);
         for (i, item) in self.items.iter().enumerate() {
             let selected = i == self.selected_index;
             let color = if item.disabled {
@@ -156,9 +156,16 @@ impl TabsState {
             } else {
                 view::subdued_color(theme, scale)
             };
+            let ring = if self.focused == Some(i) {
+                view::token_color("focus-indicator-color", theme, scale)
+            } else {
+                view::CLEAR
+            };
             let label = View::row()
                 .min_height(self.item_height(scale))
                 .align_center()
+                .radius(4.0)
+                .border(view::RING_WIDTH, ring)
                 .with(View::text(
                     item.label.clone(),
                     fs,

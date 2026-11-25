@@ -263,6 +263,24 @@ fn tag(slot: Slot, item: Option<usize>) -> u32 {
 /// `ScrollView` の部位は `VIRTUAL_SCROLL + demo_item`。
 const DISCLOSURE: usize = 1 << 21;
 const VIRTUAL_SCROLL: usize = 1 << 22;
+
+/// `Breadcrumbs` の子 (項目と区切りの交互) の `ordinal` が指す項目。区切りは `None`。
+const fn crumb_index(ordinal: usize) -> Option<usize> {
+    let item = ordinal / 2;
+    if ordinal == item * 2 {
+        Some(item)
+    } else {
+        None
+    }
+}
+
+/// `TreeView` の項目番号が属する行の id。スクロール部品は `None`。
+fn tree_row(item: usize) -> Option<u64> {
+    if item >= VIRTUAL_SCROLL {
+        return None;
+    }
+    u64::try_from(item.checked_sub(DISCLOSURE).unwrap_or(item)).ok()
+}
 const VIRTUAL_ROWS: usize = 100_000;
 const TABLE_ROWS: usize = 10_000;
 const VIRTUAL_SIZE: [f32; 2] = [320.0, 240.0];
@@ -2466,6 +2484,11 @@ impl GalleryApp {
             LinkAction::SetHovered(on(Slot::Link))
         );
         send!(
+            Card,
+            self.layouts.card,
+            CardAction::SetHovered(on(Slot::Card))
+        );
+        send!(
             CloseButton,
             self.groups.close_button,
             CloseButtonAction::SetHovered(on(Slot::CloseButton))
@@ -3035,8 +3058,10 @@ impl GalleryApp {
         }
     }
 
-    fn hold(&mut self, slot: Slot, on: bool) {
-        match slot {
+    /// `hit` の押下状態を、押下中は `on`、離したら `!on` で各ウィジェットへ送る。項目を持つウィジェットは押した項目だけ。
+    fn hold(&mut self, hit: Hit, on: bool) {
+        let item = hit.item;
+        match hit.slot {
             Slot::Button => send!(Button, self.basics.button, ButtonAction::SetActive(on)),
             Slot::ActionButton => {
                 send!(
@@ -3046,13 +3071,8 @@ impl GalleryApp {
                 );
             }
             Slot::Link => send!(Link, self.basics.link, LinkAction::SetActive(on)),
-            Slot::Slider => send!(Slider, self.forms.slider, SliderAction::Focus(on)),
+            Slot::Slider => send!(Slider, self.forms.slider, SliderAction::Press(on)),
             Slot::RangeSlider => {
-                send!(
-                    RangeSlider,
-                    self.forms.range_slider,
-                    RangeSliderAction::Focus(on)
-                );
                 if !on {
                     send!(
                         RangeSlider,
@@ -3061,6 +3081,43 @@ impl GalleryApp {
                     );
                 }
             }
+            Slot::Search => send!(Search, self.forms.search, SearchAction::Press(on)),
+            Slot::CloseButton => send!(
+                CloseButton,
+                self.groups.close_button,
+                CloseButtonAction::SetActive(on)
+            ),
+            Slot::ActionBar if item == Some(0) => send!(
+                ActionBar,
+                self.groups.action_bar,
+                ActionBarAction::CloseButton(CloseButtonAction::SetActive(on))
+            ),
+            Slot::Card => send!(Card, self.layouts.card, CardAction::SetActive(on)),
+            Slot::Accordion => {
+                let section = item
+                    .and_then(|ordinal| self.accordion_item(ordinal))
+                    .filter(|_| on);
+                send!(
+                    Accordion,
+                    self.layouts.accordion,
+                    AccordionAction::SetActive(section)
+                );
+            }
+            Slot::Breadcrumbs => send!(
+                Breadcrumbs,
+                self.layouts.breadcrumbs,
+                BreadcrumbsAction::SetActive(item.and_then(crumb_index).filter(|_| on))
+            ),
+            Slot::Sidenav => send!(
+                Sidenav,
+                self.layouts.sidenav,
+                SidenavAction::SetActive(item.filter(|_| on))
+            ),
+            Slot::TreeView => send!(
+                TreeView,
+                self.layouts.tree_view,
+                TreeViewAction::SetActive(item.and_then(tree_row).filter(|_| on))
+            ),
             Slot::ColorArea => {
                 send!(
                     ColorArea,
@@ -3145,6 +3202,27 @@ impl GalleryApp {
             self.groups.action_bar,
             ActionBarAction::CloseButton(close)
         );
+        let section = at(Slot::Accordion).and_then(|ordinal| self.accordion_item(ordinal));
+        send!(
+            Accordion,
+            self.layouts.accordion,
+            AccordionAction::SetHovered(section)
+        );
+        send!(
+            Breadcrumbs,
+            self.layouts.breadcrumbs,
+            BreadcrumbsAction::SetHovered(at(Slot::Breadcrumbs).and_then(crumb_index))
+        );
+        send!(
+            Sidenav,
+            self.layouts.sidenav,
+            SidenavAction::SetHovered(at(Slot::Sidenav))
+        );
+        send!(
+            TreeView,
+            self.layouts.tree_view,
+            TreeViewAction::SetHovered(at(Slot::TreeView).and_then(tree_row))
+        );
     }
 
     const fn group_mut(&mut self, slot: Slot) -> Option<&mut ActionGroupState> {
@@ -3220,7 +3298,7 @@ impl GalleryApp {
     fn press(&mut self, window: &Window, hit: Hit) {
         let at = self.pointer;
         self.pressed.begin(hit.target);
-        self.hold(hit.slot, true);
+        self.hold(hit, true);
         match hit.slot {
             Slot::ProgressBar
             | Slot::ProgressCircle
@@ -3453,8 +3531,7 @@ impl GalleryApp {
                 }
             }
             Slot::Breadcrumbs => {
-                let item = ordinal / 2;
-                if ordinal == item * 2 {
+                if let Some(item) = crumb_index(ordinal) {
                     send!(
                         Breadcrumbs,
                         self.layouts.breadcrumbs,
@@ -3651,7 +3728,7 @@ impl GalleryApp {
         let Some(hit) = hit else {
             return;
         };
-        self.hold(hit.slot, false);
+        self.hold(hit, false);
         if self.hot != Some(hit.slot) {
             return;
         }

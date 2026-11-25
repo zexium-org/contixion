@@ -132,7 +132,23 @@ pub fn track(size: Size, disabled: bool, theme: Theme, scale: Scale) -> SliderTr
             view::accent_color(theme, scale)
         },
         knob: view::gray(50, theme, scale),
+        hover: view::token_color("accent-background-color-hover", theme, scale),
+        down: view::token_color("accent-background-color-down", theme, scale),
+        focus: view::token_color("focus-indicator-color", theme, scale),
+        down_width: down_border_width(size, scale),
+        gap: resolve_length_or(Some(TokenName::SliderHandleGap), Theme::Light, scale, 4.0),
     }
+}
+
+/// 押下中のつまみの枠幅。
+fn down_border_width(size: Size, scale: Scale) -> f32 {
+    let (token, fallback) = match size {
+        Size::S => (TokenName::SliderHandleBorderWidthDownSmall, 5.0),
+        Size::M => (TokenName::SliderHandleBorderWidthDownMedium, 6.0),
+        Size::L => (TokenName::SliderHandleBorderWidthDownLarge, 7.0),
+        Size::XL => (TokenName::SliderHandleBorderWidthDownExtraLarge, 8.0),
+    };
+    resolve_length_or(Some(token), Theme::Light, scale, fallback)
 }
 
 /// 見出し行 (`label` と `value`) の下に `control` を縦に並べる。
@@ -247,7 +263,13 @@ impl SliderState {
         let track = track(step, self.is_disabled, theme, scale);
         let value = self.value();
         let at = ratio(value, self.min_value, self.max_value);
-        let control = view::slider_track(&track, [0.0, track.center_x(at)], &[at]);
+        let state = view::Interaction {
+            hovered: self.hovered,
+            focused: self.focused,
+            active: self.active,
+        }
+        .when(!self.is_disabled);
+        let control = view::slider_track(&track, [0.0, track.center_x(at)], &[(at, state)]);
         labeled(
             step,
             self.is_disabled,

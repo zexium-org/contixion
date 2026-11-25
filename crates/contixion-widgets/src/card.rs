@@ -136,19 +136,14 @@ impl Reducer for Card {
     }
 }
 
+use crate::progress_circle::ProgressCircleState;
 use crate::view::{self, View};
 
 impl CardState {
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
         let fs = view::font(crate::common::Size::M, scale);
-        let (width, color) = if self.selected {
-            (2.0, view::accent_color(theme, scale))
-        } else if self.is_quiet() {
-            (0.0, view::CLEAR)
-        } else {
-            (self.border_width(scale), view::gray(300, theme, scale))
-        };
+        let (width, color) = self.outline(theme, scale);
         let mut body = View::column().gap(2.0).with(View::text(
             self.title.clone(),
             fs,
@@ -172,11 +167,52 @@ impl CardState {
             .min_width(self.min_width(scale))
             .pad_all(16.0)
             .gap(12.0)
-            .fill(self.background_color(theme, scale))
+            .fill(self.fill(theme, scale))
             .radius(self.corner_radius(scale))
             .border(width, color)
+            .with_all(
+                self.loading
+                    .then(|| ProgressCircleState::indeterminate().view(theme, scale)),
+            )
             .with_all(content)
             .with(body)
+    }
+
+    /// 枠の (幅, 色)。フォーカス、選択、静かな型 (枠なし)、通常の順。
+    /// 幅は操作状態で変えず、配置を動かさない。
+    fn outline(&self, theme: Theme, scale: Scale) -> (f32, [f32; 4]) {
+        if self.focused {
+            (
+                2.0,
+                view::token_color("focus-indicator-color", theme, scale),
+            )
+        } else if self.selected {
+            (2.0, view::accent_color(theme, scale))
+        } else if self.is_quiet() {
+            (0.0, view::CLEAR)
+        } else {
+            let step = if self.disabled {
+                200
+            } else if self.active {
+                500
+            } else if self.hovered {
+                400
+            } else {
+                300
+            };
+            (self.border_width(scale), view::gray(step, theme, scale))
+        }
+    }
+
+    /// 背景。静かな型は枠がないため、ホバーと押下を背景で示す。
+    fn fill(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        if self.is_quiet() && self.active {
+            view::gray(200, theme, scale)
+        } else if self.is_quiet() && self.hovered {
+            view::gray(100, theme, scale)
+        } else {
+            self.background_color(theme, scale)
+        }
     }
 
     #[must_use]

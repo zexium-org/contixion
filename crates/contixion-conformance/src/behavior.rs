@@ -37,8 +37,8 @@ use contixion_widgets::{
     AlertBanner, AlertBannerAction, AlertBannerState, AlertDialog, AlertDialogAction,
     AlertDialogState, Coachmark, CoachmarkAction, CoachmarkState, ColorHandle, ColorHandleAction,
     ColorHandleState, ColorLoupe, ColorLoupeAction, ColorLoupeState, ContextualHelp,
-    ContextualHelpAction, ContextualHelpState, IconName, InfieldButton, InfieldButtonAction,
-    InfieldButtonKind, InfieldButtonState, Tags, TagsAction, TagsState, Thumbnail, ThumbnailAction,
+    ContextualHelpAction, ContextualHelpState, InfieldButton, InfieldButtonAction,
+    InfieldButtonState, Tags, TagsAction, TagsState, Thumbnail, ThumbnailAction,
     ThumbnailState,
 };
 use contixion_widgets_extras::{
@@ -47,6 +47,9 @@ use contixion_widgets_extras::{
 };
 
 use crate::schema::{BehaviorFailure, BehaviorTest, Spec};
+use crate::showcase;
+
+pub mod scenarios;
 
 fn behavior_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut btn = Button;
@@ -1272,7 +1275,7 @@ fn behavior_scroll_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
 }
 
 /// `Name(args)` または `Name` を名前と引数に分ける。
-fn call(text: &str) -> Option<(&str, &str)> {
+pub fn call(text: &str) -> Option<(&str, &str)> {
     match text.split_once('(') {
         Some((name, rest)) => Some((name, rest.strip_suffix(')')?)),
         None => Some((text, "")),
@@ -2217,82 +2220,14 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
     let mut failures = Vec::new();
 
     for b in &spec.behaviors {
-        match spec.meta.component.as_str() {
-            "Button" => behavior_button(b, &mut failures),
-            "ActionButton" => behavior_action_button(b, &mut failures),
-            "Link" => behavior_link(b, &mut failures),
-            "ProgressBar" => behavior_progress_bar(b, &mut failures),
-            "ProgressCircle" => behavior_progress_circle(b, &mut failures),
-            "Checkbox" => behavior_checkbox(b, &mut failures),
-            "Radio" => behavior_radio(b, &mut failures),
-            "Switch" => behavior_switch(b, &mut failures),
-            "Slider" => behavior_slider(b, &mut failures),
-            "TextField" => behavior_text_field(b, &mut failures),
-            "ScrollView" => behavior_scroll_view(b, &mut failures),
-            "Search" => behavior_search(b, &mut failures),
-            "NumberField" => behavior_number_field(b, &mut failures),
-            "Overlay" => behavior_overlay(b, &mut failures),
-            "Popover" => behavior_popover(b, &mut failures),
-            "Tooltip" => behavior_tooltip(b, &mut failures),
-            "Menu" => behavior_menu(b, &mut failures),
-            "ContextMenu" => behavior_context_menu(b, &mut failures),
-            "ActionMenu" => behavior_action_menu(b, &mut failures),
-            "MenuBar" => behavior_menu_bar(b, &mut failures),
-            "Picker" => behavior_picker(b, &mut failures),
-            "Combobox" => behavior_combobox(b, &mut failures),
-            "Dialog" => behavior_dialog(b, &mut failures),
-            "Toast" => behavior_toast(b, &mut failures),
-            "Tray" => behavior_tray(b, &mut failures),
-            "Accordion" => behavior_accordion(b, &mut failures),
-            "Avatar" => behavior_avatar(b, &mut failures),
-            "Breadcrumbs" => behavior_breadcrumbs(b, &mut failures),
-            "Card" => behavior_card(b, &mut failures),
-            "Sidenav" => behavior_sidenav(b, &mut failures),
-            "SplitView" => behavior_split_view(b, &mut failures),
-            "Table" => behavior_table(b, &mut failures),
-            "ListView" => behavior_list_view(b, &mut failures),
-            "TreeView" => behavior_tree_view(b, &mut failures),
-            "Tabs" => behavior_tabs(b, &mut failures),
-            "TopNav" => behavior_top_nav(b, &mut failures),
-            "ColorArea" => behavior_color_area(b, &mut failures),
-            "ColorSlider" => behavior_color_slider(b, &mut failures),
-            "ColorWheel" => behavior_color_wheel(b, &mut failures),
-            "ColorField" => behavior_color_field(b, &mut failures),
-            "Swatch" => behavior_swatch(b, &mut failures),
-            "SwatchGroup" => behavior_swatch_group(b, &mut failures),
-            component @ ("ActionGroup" | "ToggleButtonGroup" | "ActionButtonGroup") => {
-                behavior_action_group(component, b, &mut failures);
-            }
-            "ButtonGroup" => behavior_button_group(b, &mut failures),
-            "CloseButton" => behavior_close_button(b, &mut failures),
-            "ActionBar" => behavior_action_bar(b, &mut failures),
-            "RangeSlider" => behavior_range_slider(b, &mut failures),
-            "Meter" => behavior_meter(b, &mut failures),
-            "Dropzone" => behavior_dropzone(b, &mut failures),
-            "LevelMeter" => behavior_level_meter(b, &mut failures),
-            "AlertBanner" => behavior_alert_banner(b, &mut failures),
-            "AlertDialog" => behavior_alert_dialog(b, &mut failures),
-            "Underlay" => behavior_underlay(b, &mut failures),
-            "Modal" => behavior_modal(b, &mut failures),
-            "ContextualHelp" => behavior_contextual_help(b, &mut failures),
-            "FieldGroup" => behavior_field_group(b, &mut failures),
-            "Tags" => behavior_tags(b, &mut failures),
-            "Coachmark" => behavior_coachmark(b, &mut failures),
-            "ColorHandle" => behavior_color_handle(b, &mut failures),
-            "ColorLoupe" => behavior_color_loupe(b, &mut failures),
-            "Thumbnail" => behavior_thumbnail(b, &mut failures),
-            "ClearButton" => {
-                behavior_infield_button(b, &mut failures, InfieldButtonState::clear());
-            }
-            "PickerButton" => {
-                behavior_infield_button(b, &mut failures, InfieldButtonState::picker());
-            }
-            "InfieldButton" => behavior_infield_button(
-                b,
-                &mut failures,
-                InfieldButtonState::new(InfieldButtonKind::Icon(IconName::Add)),
-            ),
-            _ => {}
+        if !showcase::run(spec.meta.component.as_str(), b, &mut failures) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!(
+                    "挙動の標準内容が未登録です: {}",
+                    spec.meta.component
+                ),
+            });
         }
     }
 

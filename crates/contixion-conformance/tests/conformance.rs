@@ -297,6 +297,24 @@ fn sdd_4_6_components_conformance() -> TestResult {
     ])
 }
 
+/// SDD の「表示」の部品のうち、`lib.rs` へ配線した 11 部品の準拠テスト。
+#[test]
+fn display_components_conformance() -> TestResult {
+    assert_cases_conformance(&[
+        "in-line-alert.toml",
+        "avatar-group.toml",
+        "user-card.toml",
+        "collection-card.toml",
+        "card-horizontal.toml",
+        "tag-group.toml",
+        "steplist.toml",
+        "heading.toml",
+        "body.toml",
+        "title.toml",
+        "code.toml",
+    ])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

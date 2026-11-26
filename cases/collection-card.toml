@@ -1,0 +1,37 @@
+[meta]
+component = "CollectionCard"
+
+[[behaviors]]
+name = "default_one_item"
+sequence = []
+expected = ["items=a"]
+
+[[behaviors]]
+name = "add_item"
+sequence = ["Add(b)"]
+expected = ["items=a,b"]
+
+[[behaviors]]
+name = "remove_item"
+sequence = ["Add(b)", "Remove(0)"]
+expected = ["items=b"]
+
+[[behaviors]]
+name = "remove_out_of_range_is_ignored"
+sequence = ["Remove(5)"]
+expected = ["items=a"]
+
+[[behaviors]]
+name = "select"
+sequence = ["SetSelected(true)"]
+expected = ["selected=true"]
+
+[[behaviors]]
+name = "loading"
+sequence = ["SetLoading(true)"]
+expected = ["loading=true"]
+
+[[appearance]]
+name = "collection_card_default"
+min_nodes = 2
+max_diff = 0.001

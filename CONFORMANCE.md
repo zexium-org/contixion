@@ -97,3 +97,14 @@
 | TreeView | Extended | tree-view | 0 | 1/1 合格 | 1/1 合格 | 5/5 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | RangeSlider | Extended | slider | 0 | 1/1 合格 | 1/1 合格 | 8/8 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | LevelMeter | NeoUtl | — | — | 1/1 合格 | 1/1 合格 | 9/9 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| InlineAlert | Extended | in-line-alert | — | 0/0 合格 | 0/0 合格 | 3/3 合格 | 3/3 合格 | 1/1 合格 | **合格** |
+| AvatarGroup | Extended | avatar-group | — | 0/0 合格 | 0/0 合格 | 5/5 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| UserCard | Extended | user-card | — | 0/0 合格 | 0/0 合格 | 4/4 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| CollectionCard | Extended | collection-card | — | 0/0 合格 | 0/0 合格 | 6/6 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| CardHorizontal | Extended | card-horizontal | — | 0/0 合格 | 0/0 合格 | 4/4 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| TagGroup | Extended | tag-group | — | 0/0 合格 | 0/0 合格 | 2/2 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Steplist | Extended | steplist | — | 0/0 合格 | 0/0 合格 | 7/7 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Heading | Extended | heading | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Body | Extended | body | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Title | Extended | title | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Code | Extended | code | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |

@@ -22,6 +22,10 @@ use contixion_widgets::{
     TagsState,
 };
 use contixion_widgets::{
+    AvatarGroupState, BodyState, CardHorizontalState, CodeState, CollectionCardState, HeadingState,
+    InlineAlertState, SteplistState, TagGroupState, TitleState, UserCardState,
+};
+use contixion_widgets::{
     CalendarState, CheckboxGroupState, DateFieldState, DatePickerState, RadioGroupState,
     RatingState, SegmentedControlState, SelectBoxState, TagFieldState, TextAreaState,
     TimeFieldState,
@@ -118,6 +122,17 @@ pub fn widget_actual_role(component: &str) -> Role {
         "TextArea" => TextAreaState::default().role(),
         "TimeField" => TimeFieldState::new().role(),
         "InfieldButton" => InfieldButtonState::new(InfieldButtonKind::Icon(IconName::Add)).role(),
+        "InlineAlert" => InlineAlertState::new("Test").role(),
+        "AvatarGroup" => AvatarGroupState::new().role(),
+        "UserCard" => UserCardState::new("Test").role(),
+        "CollectionCard" => CollectionCardState::new("Test").role(),
+        "CardHorizontal" => CardHorizontalState::new("Test").role(),
+        "TagGroup" => TagGroupState::new().role(),
+        "Steplist" => SteplistState::new().role(),
+        "Heading" => HeadingState::new("Test").role(),
+        "Body" => BodyState::new("Test").role(),
+        "Title" => TitleState::new("Test").role(),
+        "Code" => CodeState::new("Test").role(),
         _ => Role::Unknown,
     }
 }

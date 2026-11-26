@@ -109,5 +109,149 @@
     "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
     "value": "180px",
     "description": "Menu surface minimum width"
+  },
+  {
+    "uuid": "platform-steplist-visual-size-small",
+    "name": {
+      "legacyKey": "steplist-visual-size-small",
+      "property": "size",
+      "component": "steplist",
+      "size": "small"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "8px",
+    "description": "Steplist visual (step circle) size, small"
+  },
+  {
+    "uuid": "platform-steplist-step-default-width-small",
+    "name": {
+      "legacyKey": "steplist-step-default-width-small",
+      "property": "width",
+      "component": "steplist",
+      "size": "small"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "46px",
+    "description": "Steplist step width, small"
+  },
+  {
+    "uuid": "platform-steplist-step-to-track-size-small",
+    "name": {
+      "legacyKey": "steplist-step-to-track-size-small",
+      "property": "space-between",
+      "component": "steplist",
+      "size": "small"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "6px",
+    "description": "Steplist visual to track spacing, small"
+  },
+  {
+    "uuid": "platform-steplist-visual-size-medium",
+    "name": {
+      "legacyKey": "steplist-visual-size-medium",
+      "property": "size",
+      "component": "steplist",
+      "size": "medium"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "16px",
+    "description": "Steplist visual (step circle) size, medium"
+  },
+  {
+    "uuid": "platform-steplist-step-default-width-medium",
+    "name": {
+      "legacyKey": "steplist-step-default-width-medium",
+      "property": "width",
+      "component": "steplist",
+      "size": "medium"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "54px",
+    "description": "Steplist step width, medium"
+  },
+  {
+    "uuid": "platform-steplist-step-to-track-size-medium",
+    "name": {
+      "legacyKey": "steplist-step-to-track-size-medium",
+      "property": "space-between",
+      "component": "steplist",
+      "size": "medium"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "7px",
+    "description": "Steplist visual to track spacing, medium"
+  },
+  {
+    "uuid": "platform-steplist-visual-size-large",
+    "name": {
+      "legacyKey": "steplist-visual-size-large",
+      "property": "size",
+      "component": "steplist",
+      "size": "large"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "24px",
+    "description": "Steplist visual (step circle) size, large"
+  },
+  {
+    "uuid": "platform-steplist-step-default-width-large",
+    "name": {
+      "legacyKey": "steplist-step-default-width-large",
+      "property": "width",
+      "component": "steplist",
+      "size": "large"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "70px",
+    "description": "Steplist step width, large"
+  },
+  {
+    "uuid": "platform-steplist-step-to-track-size-large",
+    "name": {
+      "legacyKey": "steplist-step-to-track-size-large",
+      "property": "space-between",
+      "component": "steplist",
+      "size": "large"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "8px",
+    "description": "Steplist visual to track spacing, large"
+  },
+  {
+    "uuid": "platform-steplist-visual-size-extra-large",
+    "name": {
+      "legacyKey": "steplist-visual-size-extra-large",
+      "property": "size",
+      "component": "steplist",
+      "size": "extra-large"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "32px",
+    "description": "Steplist visual (step circle) size, extra-large"
+  },
+  {
+    "uuid": "platform-steplist-step-default-width-extra-large",
+    "name": {
+      "legacyKey": "steplist-step-default-width-extra-large",
+      "property": "width",
+      "component": "steplist",
+      "size": "extra-large"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "78px",
+    "description": "Steplist step width, extra-large"
+  },
+  {
+    "uuid": "platform-steplist-step-to-track-size-extra-large",
+    "name": {
+      "legacyKey": "steplist-step-to-track-size-extra-large",
+      "property": "space-between",
+      "component": "steplist",
+      "size": "extra-large"
+    },
+    "$schema": "https://opensource.adobe.com/spectrum-design-data/schemas/token-types/dimension.json",
+    "value": "9px",
+    "description": "Steplist visual to track spacing, extra-large"
   }
 ]

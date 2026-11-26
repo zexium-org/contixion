@@ -7,8 +7,8 @@ use contixion_design_data::components::{
     CheckboxSize, CloseButtonSize, ComboBoxSize, DatePickerSize, DividerSize, FieldLabelSize,
     HelpTextSize, MenuSize, MeterSize, NumberFieldSize, PickerSize, ProgressBarSize,
     ProgressCircleSize, RadioButtonSize, RadioGroupSize, RatingSize, SearchFieldSize,
-    SegmentedControlSize, SliderSize, StatusLightSize, SwatchGroupSize, SwatchSize, SwitchSize,
-    TableSize, TagFieldSize, TagSize, TextAreaSize, TextFieldSize,
+    SegmentedControlSize, SliderSize, StatusLightSize, SteplistSize, SwatchGroupSize, SwatchSize,
+    SwitchSize, TableSize, TagFieldSize, TagGroupSize, TagSize, TextAreaSize, TextFieldSize,
 };
 
 use crate::common::Size;
@@ -65,6 +65,7 @@ impl_size_conversions!(StatusLightSize);
 impl_size_conversions!(SwitchSize);
 impl_size_conversions!(TableSize);
 impl_size_conversions!(TextFieldSize);
+impl_size_conversions!(SteplistSize);
 
 impl From<Size> for ActionButtonSize {
     fn from(size: Size) -> Self {
@@ -215,6 +216,26 @@ impl From<RatingSize> for Size {
         match size {
             RatingSize::S => Self::S,
             RatingSize::M => Self::M,
+        }
+    }
+}
+
+impl From<Size> for TagGroupSize {
+    fn from(size: Size) -> Self {
+        match size {
+            Size::S => Self::S,
+            Size::M => Self::M,
+            Size::L | Size::XL => Self::L,
+        }
+    }
+}
+
+impl From<TagGroupSize> for Size {
+    fn from(size: TagGroupSize) -> Self {
+        match size {
+            TagGroupSize::S => Self::S,
+            TagGroupSize::M => Self::M,
+            TagGroupSize::L => Self::L,
         }
     }
 }

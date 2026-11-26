@@ -3,7 +3,7 @@
 //! 仕様表の外観行ごとに、コンポーネントの標準内容を `View` へ展開し、CPU レイアウトの結果を検証する。
 //!
 //! 検証内容:
-//! 1. 未登録のコンポーネントは失敗とする。
+//! 1. 登録表 (`showcase`) にないコンポーネントは失敗とする。
 //! 2. `min_nodes` が 1 以上である。
 //! 3. Light / Dark の両方で、全ノードがウィジェットの矩形と交差し、全テキストが矩形内に収まる。
 //! 4. Light / Dark の両方で、描画されるノード (塗り・枠・テキスト) が 1 個以上ある。
@@ -43,6 +43,9 @@ use contixion_widgets_extras::{
 };
 
 use crate::schema::{AppearanceFailure, AppearanceTest, Spec};
+use crate::showcase;
+
+pub mod showcases;
 
 const VIEWPORT: [f32; 2] = [800.0, 600.0];
 
@@ -710,97 +713,6 @@ fn sample_thumbnail(size: Size, theme: Theme, scale: Scale) -> View {
 }
 
 /// 仕様表の外観行に対応する標準内容。未登録のコンポーネントは `None`。
-fn sample(component: &str, app: &AppearanceTest, theme: Theme) -> Option<View> {
-    let size = parse_size(&app.size);
-    let view = match component {
-        "Accordion" => sample_accordion(size, theme, Scale::Desktop),
-        "ActionButton" => sample_action_button(size, theme, Scale::Desktop),
-        "ActionGroup" => sample_action_group(app, size, theme, Scale::Desktop),
-        "ToggleButtonGroup" => sample_toggle_button_group(size, theme, Scale::Desktop),
-        "ActionButtonGroup" => sample_action_button_group(size, theme, Scale::Desktop),
-        "ButtonGroup" => sample_button_group(app, size, theme, Scale::Desktop),
-        "CloseButton" => sample_close_button(size, theme, Scale::Desktop),
-        "ActionBar" => sample_action_bar(app, theme, Scale::Desktop),
-        "Avatar" => sample_avatar(theme, Scale::Desktop),
-        "Badge" => sample_badge(app, size, theme, Scale::Desktop),
-        "Breadcrumbs" => sample_breadcrumbs(theme, Scale::Desktop),
-        "Button" => sample_button(app, size, theme, Scale::Desktop),
-        "Card" => sample_card(theme, Scale::Desktop),
-        "Checkbox" => sample_checkbox(size, theme, Scale::Desktop),
-        "ColorArea" => sample_color_area(theme, Scale::Desktop),
-        "ColorField" => sample_color_field(theme, Scale::Desktop),
-        "ColorSlider" => sample_color_slider(theme, Scale::Desktop),
-        "ColorWheel" => sample_color_wheel(theme, Scale::Desktop),
-        "Combobox" => sample_combobox(size, theme, Scale::Desktop),
-        "Dialog" => sample_dialog(theme, Scale::Desktop),
-        "Divider" => sample_divider(size, theme, Scale::Desktop),
-        "FieldLabel" => sample_field_label(size, theme, Scale::Desktop),
-        "HelpText" => sample_help_text(size, theme, Scale::Desktop),
-        "Icon" => sample_icon(size, theme, Scale::Desktop),
-        "Link" => sample_link(theme, Scale::Desktop),
-        "LevelMeter" => sample_level_meter(size, theme, Scale::Desktop),
-        "Menu" => sample_menu(theme, Scale::Desktop),
-        "ContextMenu" => sample_context_menu(theme, Scale::Desktop),
-        "ActionMenu" => sample_action_menu(theme, Scale::Desktop),
-        "MenuBar" => sample_menu_bar(theme, Scale::Desktop),
-        "Meter" => sample_meter(app, size, theme, Scale::Desktop),
-        "Dropzone" => sample_dropzone(app, theme, Scale::Desktop),
-        "NumberField" => sample_number_field(size, theme, Scale::Desktop),
-        "Overlay" => sample_overlay(theme, Scale::Desktop),
-        "Picker" => sample_picker(size, theme, Scale::Desktop),
-        "Popover" => sample_popover(theme, Scale::Desktop),
-        "ProgressBar" => sample_progress_bar(size, theme, Scale::Desktop),
-        "ProgressCircle" => sample_progress_circle(size, theme, Scale::Desktop),
-        "Radio" => sample_radio(size, theme, Scale::Desktop),
-        "RangeSlider" => sample_range_slider(size, theme, Scale::Desktop),
-        "Search" => sample_search(size, theme, Scale::Desktop),
-        "Sidenav" => sample_sidenav(theme, Scale::Desktop),
-        "ScrollBar" => sample_scroll_bar(theme, Scale::Desktop),
-        "ScrollView" => sample_scroll_view(theme, Scale::Desktop),
-        "Slider" => sample_slider(size, theme, Scale::Desktop),
-        "SplitView" => sample_split_view(theme, Scale::Desktop),
-        "StatusLight" => sample_status_light(app, size, theme, Scale::Desktop),
-        "Swatch" => sample_swatch(size, theme, Scale::Desktop),
-        "SwatchGroup" => sample_swatch_group(size, theme, Scale::Desktop),
-        "Switch" => sample_switch(size, theme, Scale::Desktop),
-        "Table" => sample_table(theme, Scale::Desktop),
-        "ListView" => sample_list_view(theme, Scale::Desktop),
-        "TreeView" => sample_tree_view(theme, Scale::Desktop),
-        "Tabs" => sample_tabs(theme, Scale::Desktop),
-        "TextField" => sample_text_field(size, theme, Scale::Desktop),
-        "Toast" => sample_toast(theme, Scale::Desktop),
-        "Tooltip" => sample_tooltip(theme, Scale::Desktop),
-        "TopNav" => sample_top_nav(theme, Scale::Desktop),
-        "Tray" => sample_tray(theme, Scale::Desktop),
-        "AlertBanner" => sample_alert_banner(app, theme, Scale::Desktop),
-        "AlertDialog" => sample_alert_dialog(app, theme, Scale::Desktop),
-        "Underlay" => sample_underlay(theme, Scale::Desktop),
-        "Modal" => sample_modal(app, theme, Scale::Desktop),
-        "ContextualHelp" => sample_contextual_help(app, theme, Scale::Desktop),
-        "FieldGroup" => sample_field_group(app, theme, Scale::Desktop),
-        "Tags" => sample_tags(size, theme, Scale::Desktop),
-        "Coachmark" => sample_coachmark(theme, Scale::Desktop),
-        "ColorHandle" => sample_color_handle(theme, Scale::Desktop),
-        "ColorLoupe" => sample_color_loupe(theme, Scale::Desktop),
-        "IllustratedMessage" => sample_illustrated_message(theme, Scale::Desktop),
-        "Thumbnail" => sample_thumbnail(size, theme, Scale::Desktop),
-        "ClearButton" => {
-            sample_infield_button(InfieldButtonKind::Clear, size, theme, Scale::Desktop)
-        }
-        "PickerButton" => {
-            sample_infield_button(InfieldButtonKind::Picker, size, theme, Scale::Desktop)
-        }
-        "InfieldButton" => sample_infield_button(
-            InfieldButtonKind::Icon(IconName::Add),
-            size,
-            theme,
-            Scale::Desktop,
-        ),
-        _ => return None,
-    };
-    Some(view)
-}
-
 struct Analysis {
     nodes: usize,
     texts: Vec<String>,
@@ -948,7 +860,7 @@ pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
         }
         let component = spec.meta.component.as_str();
         for (name, theme) in [("light", Theme::Light), ("dark", Theme::Dark)] {
-            let Some(view) = sample(component, app, theme) else {
+            let Some(view) = showcase::view(component, app, theme, Scale::Desktop) else {
                 fail(
                     &mut failures,
                     format!("外観の標準内容が未登録です: {component}"),

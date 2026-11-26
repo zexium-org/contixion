@@ -16,6 +16,9 @@ mod report;
 mod scene;
 mod scene_views;
 mod schema;
+mod registry;
+mod showcase;
+mod showcase_display;
 mod token;
 
 pub use derived::{

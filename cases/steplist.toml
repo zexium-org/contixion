@@ -1,0 +1,42 @@
+[meta]
+component = "Steplist"
+
+[[behaviors]]
+name = "default_first_step"
+sequence = []
+expected = ["current=0"]
+
+[[behaviors]]
+name = "advance"
+sequence = ["Advance"]
+expected = ["current=1"]
+
+[[behaviors]]
+name = "advance_stops_at_last"
+sequence = ["Advance", "Advance", "Advance"]
+expected = ["current=2"]
+
+[[behaviors]]
+name = "back_stops_at_first"
+sequence = ["Back"]
+expected = ["current=0"]
+
+[[behaviors]]
+name = "select_earlier_step"
+sequence = ["Advance", "Advance", "Select(0)"]
+expected = ["current=0"]
+
+[[behaviors]]
+name = "select_later_step_is_ignored"
+sequence = ["Select(2)"]
+expected = ["current=0"]
+
+[[behaviors]]
+name = "disabled_blocks_advance"
+sequence = ["SetDisabled(true)", "Advance"]
+expected = ["current=0"]
+
+[[appearance]]
+name = "steplist_default"
+min_nodes = 2
+max_diff = 0.001

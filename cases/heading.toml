@@ -1,0 +1,8 @@
+[meta]
+component = "Heading"
+
+[[appearance]]
+name = "heading_default"
+min_nodes = 1
+texts = ["Heading text"]
+max_diff = 0.001

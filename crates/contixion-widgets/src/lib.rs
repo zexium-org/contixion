@@ -85,6 +85,19 @@ mod tag_field;
 mod text_area;
 mod time_field;
 
+mod avatar_group;
+mod body;
+mod card_horizontal;
+mod code;
+mod collection_card;
+mod heading;
+mod inline_alert;
+mod steplist;
+mod tag_group;
+mod title;
+mod typography;
+mod user_card;
+
 mod coachmark;
 mod color_area;
 mod color_handle;
@@ -192,3 +205,25 @@ pub use illustrated_message::IllustratedMessageState;
 pub use swatch::{Swatch, SwatchAction, SwatchState};
 pub use swatch_group::{SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState};
 pub use thumbnail::{Thumbnail, ThumbnailAction, ThumbnailState};
+
+pub use avatar_group::{
+    AvatarGroup, AvatarGroupAction, AvatarGroupOptions, AvatarGroupSize, AvatarGroupState,
+};
+pub use body::{BodySize, BodyState};
+pub use card_horizontal::{CardHorizontal, CardHorizontalAction, CardHorizontalState};
+pub use code::{CodeSize, CodeState};
+pub use collection_card::{CollectionCard, CollectionCardAction, CollectionCardState};
+pub use heading::{HeadingSize, HeadingState, HeadingWeight};
+pub use inline_alert::{
+    InLineAlertOptions, InLineAlertStyle, InLineAlertVariant, InlineAlert, InlineAlertAction,
+    InlineAlertState,
+};
+pub use steplist::{
+    StepItem, StepPhase, Steplist, SteplistAction, SteplistOptions, SteplistOrientation,
+    SteplistSize, SteplistState, SteplistVariant,
+};
+pub use tag_group::{
+    TagGroup, TagGroupAction, TagGroupLabelPosition, TagGroupOptions, TagGroupState,
+};
+pub use title::{TitleSize, TitleState};
+pub use user_card::{UserCard, UserCardAction, UserCardState};

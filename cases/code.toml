@@ -1,0 +1,8 @@
+[meta]
+component = "Code"
+
+[[appearance]]
+name = "code_default"
+min_nodes = 1
+texts = ["Code text"]
+max_diff = 0.001

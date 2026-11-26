@@ -1,0 +1,8 @@
+[meta]
+component = "Title"
+
+[[appearance]]
+name = "title_default"
+min_nodes = 1
+texts = ["Title text"]
+max_diff = 0.001

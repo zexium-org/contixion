@@ -806,3 +806,91 @@ stage = "NeoUtl"
 source = "platform"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/level-meter.toml"
+
+[[components]]
+name = "InlineAlert"
+sdd = "in-line-alert"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/in-line-alert.toml"
+
+[[components]]
+name = "AvatarGroup"
+sdd = "avatar-group"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/avatar-group.toml"
+
+[[components]]
+name = "UserCard"
+sdd = "user-card"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/user-card.toml"
+
+[[components]]
+name = "CollectionCard"
+sdd = "collection-card"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/collection-card.toml"
+
+[[components]]
+name = "CardHorizontal"
+sdd = "card-horizontal"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/card-horizontal.toml"
+
+[[components]]
+name = "TagGroup"
+sdd = "tag-group"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/tag-group.toml"
+
+[[components]]
+name = "Steplist"
+sdd = "steplist"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/steplist.toml"
+
+[[components]]
+name = "Heading"
+sdd = "heading"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/heading.toml"
+
+[[components]]
+name = "Body"
+sdd = "body"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/body.toml"
+
+[[components]]
+name = "Title"
+sdd = "title"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/title.toml"
+
+[[components]]
+name = "Code"
+sdd = "code"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/code.toml"

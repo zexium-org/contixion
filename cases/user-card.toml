@@ -1,0 +1,27 @@
+[meta]
+component = "UserCard"
+
+[[behaviors]]
+name = "user_card_default"
+sequence = []
+expected = ["selected=false", "loading=false"]
+
+[[behaviors]]
+name = "user_card_select"
+sequence = ["SetSelected(true)"]
+expected = ["selected=true"]
+
+[[behaviors]]
+name = "user_card_toggle_twice"
+sequence = ["ToggleSelected", "ToggleSelected"]
+expected = ["selected=false"]
+
+[[behaviors]]
+name = "user_card_loading"
+sequence = ["SetLoading(true)"]
+expected = ["loading=true"]
+
+[[appearance]]
+name = "user_card_default"
+min_nodes = 2
+max_diff = 0.001

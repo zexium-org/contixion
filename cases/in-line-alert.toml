@@ -1,0 +1,39 @@
+[meta]
+component = "InlineAlert"
+
+[[behaviors]]
+name = "shown_by_default"
+sequence = []
+expected = ["dismissed=false"]
+
+[[behaviors]]
+name = "dismiss"
+sequence = ["Dismiss"]
+expected = ["dismissed=true"]
+
+[[behaviors]]
+name = "show_after_dismiss"
+sequence = ["Dismiss", "Show"]
+expected = ["dismissed=false"]
+
+[[appearance]]
+name = "in_line_alert_neutral"
+min_nodes = 2
+texts = ["Alert text", "Alert heading"]
+max_diff = 0.001
+
+[[appearance]]
+name = "in_line_alert_informative_subtle"
+variant = "informative"
+treatment = "subtle"
+min_nodes = 3
+texts = ["Alert text", "Alert heading"]
+max_diff = 0.001
+
+[[appearance]]
+name = "in_line_alert_negative_bold"
+variant = "negative"
+treatment = "bold"
+min_nodes = 3
+texts = ["Alert text", "Alert heading"]
+max_diff = 0.001

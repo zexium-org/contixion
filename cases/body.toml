@@ -1,0 +1,8 @@
+[meta]
+component = "Body"
+
+[[appearance]]
+name = "body_default"
+min_nodes = 1
+texts = ["Body text"]
+max_diff = 0.001

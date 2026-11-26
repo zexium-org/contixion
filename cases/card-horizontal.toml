@@ -1,0 +1,27 @@
+[meta]
+component = "CardHorizontal"
+
+[[behaviors]]
+name = "card_horizontal_default"
+sequence = []
+expected = ["selected=false", "loading=false"]
+
+[[behaviors]]
+name = "card_horizontal_select"
+sequence = ["SetSelected(true)"]
+expected = ["selected=true"]
+
+[[behaviors]]
+name = "card_horizontal_toggle_twice"
+sequence = ["ToggleSelected", "ToggleSelected"]
+expected = ["selected=false"]
+
+[[behaviors]]
+name = "card_horizontal_loading"
+sequence = ["SetLoading(true)"]
+expected = ["loading=true"]
+
+[[appearance]]
+name = "card_horizontal_default"
+min_nodes = 2
+max_diff = 0.001

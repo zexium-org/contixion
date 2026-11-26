@@ -14,3 +14,15 @@ SDD (Spectrum Design Data) に対応するトークンが存在しない寸法�
 | `field-group-spacing-horizontal` | FieldGroup | spacing | `16px` | 横並びフィールドグループの項目間隔 |
 | `field-group-spacing-vertical` | FieldGroup | spacing | `4px` | 縦並びフィールドグループの項目間隔 |
 | `close-button-size` | CloseButton | size | `32px` | 閉じるボタンの正方形外寸 |
+| `steplist-visual-size-small` | Steplist | size | `8px` | relationships が参照するが dataset の `tokens/` に行がない (S15) |
+| `steplist-step-default-width-small` | Steplist | width | `46px` | 同上 (upstream では deprecated) |
+| `steplist-step-to-track-size-small` | Steplist | space-between | `6px` | 同上 (upstream では deprecated) |
+| `steplist-visual-size-medium` | Steplist | size | `16px` | relationships が参照するが dataset の `tokens/` に行がない (S15) |
+| `steplist-step-default-width-medium` | Steplist | width | `54px` | 同上 (upstream では deprecated) |
+| `steplist-step-to-track-size-medium` | Steplist | space-between | `7px` | 同上 (upstream では deprecated) |
+| `steplist-visual-size-large` | Steplist | size | `24px` | relationships が参照するが dataset の `tokens/` に行がない (S15) |
+| `steplist-step-default-width-large` | Steplist | width | `70px` | 同上 (upstream では deprecated) |
+| `steplist-step-to-track-size-large` | Steplist | space-between | `8px` | 同上 (upstream では deprecated) |
+| `steplist-visual-size-extra-large` | Steplist | size | `32px` | relationships が参照するが dataset の `tokens/` に行がない (S15) |
+| `steplist-step-default-width-extra-large` | Steplist | width | `78px` | 同上 (upstream では deprecated) |
+| `steplist-step-to-track-size-extra-large` | Steplist | space-between | `9px` | 同上 (upstream では deprecated) |

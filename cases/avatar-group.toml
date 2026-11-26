@@ -1,0 +1,32 @@
+[meta]
+component = "AvatarGroup"
+
+[[behaviors]]
+name = "default_three_avatars"
+sequence = []
+expected = ["focused=none", "len=3"]
+
+[[behaviors]]
+name = "focus_previous_wraps_to_last"
+sequence = ["FocusPrevious"]
+expected = ["focused=2"]
+
+[[behaviors]]
+name = "focus_stops_at_last"
+sequence = ["FocusPrevious", "FocusNext"]
+expected = ["focused=2"]
+
+[[behaviors]]
+name = "remove_clears_focus_in_range"
+sequence = ["SetFocused(2)", "Remove(2)"]
+expected = ["focused=none", "len=2"]
+
+[[behaviors]]
+name = "remove_out_of_range_is_ignored"
+sequence = ["Remove(9)"]
+expected = ["len=3"]
+
+[[appearance]]
+name = "avatar_group_default"
+min_nodes = 2
+max_diff = 0.001

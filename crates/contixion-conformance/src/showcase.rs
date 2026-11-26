@@ -6,8 +6,8 @@
 use contixion_widgets::View;
 use contixion_widgets::tokens::{Scale, Theme};
 
-use crate::schema::{AppearanceTest, BehaviorFailure, BehaviorTest};
 use crate::registry;
+use crate::schema::{AppearanceTest, BehaviorFailure, BehaviorTest};
 
 /// 外観テストの標準内容。
 pub trait Showcase {

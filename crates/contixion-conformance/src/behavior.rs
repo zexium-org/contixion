@@ -38,8 +38,7 @@ use contixion_widgets::{
     AlertDialogState, Coachmark, CoachmarkAction, CoachmarkState, ColorHandle, ColorHandleAction,
     ColorHandleState, ColorLoupe, ColorLoupeAction, ColorLoupeState, ContextualHelp,
     ContextualHelpAction, ContextualHelpState, InfieldButton, InfieldButtonAction,
-    InfieldButtonState, Tags, TagsAction, TagsState, Thumbnail, ThumbnailAction,
-    ThumbnailState,
+    InfieldButtonState, Tags, TagsAction, TagsState, Thumbnail, ThumbnailAction, ThumbnailState,
 };
 use contixion_widgets_extras::{
     FieldGroup, FieldGroupAction, FieldGroupLayout, FieldGroupState, Modal, ModalAction, ModalKind,
@@ -2223,10 +2222,7 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
         if !showcase::run(spec.meta.component.as_str(), b, &mut failures) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!(
-                    "挙動の標準内容が未登録です: {}",
-                    spec.meta.component
-                ),
+                message: format!("挙動の標準内容が未登録です: {}", spec.meta.component),
             });
         }
     }

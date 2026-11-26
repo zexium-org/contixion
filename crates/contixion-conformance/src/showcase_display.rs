@@ -141,7 +141,9 @@ impl Showcase for UserCardState {
     const COMPONENT: &'static str = "UserCard";
 
     fn view(_app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
-        Self::new("Ada").with_subtitle("Designer").view(theme, scale)
+        Self::new("Ada")
+            .with_subtitle("Designer")
+            .view(theme, scale)
     }
 }
 
@@ -207,7 +209,9 @@ impl Showcase for CardHorizontalState {
     const COMPONENT: &'static str = "CardHorizontal";
 
     fn view(_app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
-        Self::new("Title").with_subtitle("Subtitle").view(theme, scale)
+        Self::new("Title")
+            .with_subtitle("Subtitle")
+            .view(theme, scale)
     }
 }
 

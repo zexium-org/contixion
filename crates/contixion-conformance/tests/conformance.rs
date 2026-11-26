@@ -276,10 +276,14 @@ fn extended_components_conformance() -> TestResult {
     ])
 }
 
-/// SDD 4.6 の部品のうち、`lib.rs` へ配線した 10 部品の準拠テスト。
+/// SDD 4.6 の部品のうち、`lib.rs` へ配線した 14 部品の準拠テスト。
 #[test]
 fn sdd_4_6_components_conformance() -> TestResult {
     assert_cases_conformance(&[
+        "calendar.toml",
+        "single-calendar.toml",
+        "double-calendar.toml",
+        "triple-calendar.toml",
         "checkbox-group.toml",
         "date-field.toml",
         "date-picker.toml",

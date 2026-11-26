@@ -53,7 +53,7 @@ bytemuck = { version = "1", features = ["derive"] }
 criterion = "0.8"
 fontique = "0.13"
 futures = "0.3"
-harfrust = "0.15"
+harfrust = "0.16"
 pollster = "1"
 proc-macro2 = "1"
 proptest = "1"

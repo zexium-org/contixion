@@ -123,6 +123,14 @@ cases = "cases/button.toml"
 api_diff = 0
 
 [[components]]
+name = "Calendar"
+sdd = "calendar"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/calendar.toml"
+
+[[components]]
 name = "Card"
 sdd = "card"
 stage = "W4"
@@ -278,6 +286,14 @@ source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/divider.toml"
 api_diff = 0
+
+[[components]]
+name = "DoubleCalendar"
+sdd = "double-calendar"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/double-calendar.toml"
 
 [[components]]
 name = "Dropzone"
@@ -519,6 +535,14 @@ derived = ["a11y"]
 cases = "cases/select-box.toml"
 
 [[components]]
+name = "SingleCalendar"
+sdd = "single-calendar"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/single-calendar.toml"
+
+[[components]]
 name = "Sidenav"
 sdd = "side-navigation"
 stage = "W4"
@@ -674,6 +698,14 @@ source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/tray.toml"
 api_diff = 0
+
+[[components]]
+name = "TripleCalendar"
+sdd = "triple-calendar"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/triple-calendar.toml"
 
 [[components]]
 name = "Underlay"

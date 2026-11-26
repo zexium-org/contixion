@@ -22,8 +22,9 @@ use contixion_widgets::{
     TagsState,
 };
 use contixion_widgets::{
-    CheckboxGroupState, DateFieldState, DatePickerState, RadioGroupState, RatingState,
-    SegmentedControlState, SelectBoxState, TagFieldState, TextAreaState, TimeFieldState,
+    CalendarState, CheckboxGroupState, DateFieldState, DatePickerState, RadioGroupState,
+    RatingState, SegmentedControlState, SelectBoxState, TagFieldState, TextAreaState,
+    TimeFieldState,
 };
 use contixion_widgets_extras::{FieldGroupState, ModalState, UnderlayState};
 
@@ -102,6 +103,10 @@ pub fn widget_actual_role(component: &str) -> Role {
         "Tags" => TagsState::new().role(),
         "ClearButton" => InfieldButtonState::clear().role(),
         "PickerButton" => InfieldButtonState::picker().role(),
+        "Calendar" => CalendarState::new().role(),
+        "SingleCalendar" => CalendarState::single().role(),
+        "DoubleCalendar" => CalendarState::double().role(),
+        "TripleCalendar" => CalendarState::triple().role(),
         "CheckboxGroup" => CheckboxGroupState::new().role(),
         "DateField" => DateFieldState::new().role(),
         "DatePicker" => DatePickerState::new().role(),

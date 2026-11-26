@@ -17,6 +17,7 @@
 | Breadcrumbs | W4 | breadcrumbs | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ButtonGroup | Extended | button-group | 0 | 1/1 合格 | 1/1 合格 | 3/3 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Button | W1 | button | 0 | 1/1 合格 | 1/1 合格 | 2/2 合格 | 2/2 合格 | 1/1 合格 | **合格** |
+| Calendar | Extended | calendar | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Card | W4 | card | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Checkbox | W2 | checkbox | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | CheckboxGroup | Extended | checkbox-group | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
@@ -35,6 +36,7 @@
 | DatePicker | Extended | date-picker | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Dialog | W3 | standard-dialog | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Divider | W1 | divider | 0 | 1/1 合格 | 1/1 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| DoubleCalendar | Extended | double-calendar | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Dropzone | Extended | drop-zone | 0 | 1/1 合格 | 1/1 合格 | 9/9 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | FieldGroup | Extended | — | — | 1/1 合格 | 1/1 合格 | 3/3 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | FieldLabel | W2 | field-label | 0 | 1/1 合格 | 1/1 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -63,6 +65,7 @@
 | Search | W2 | search-field | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | SegmentedControl | Extended | segmented-control | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | SelectBox | Extended | select-box | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
+| SingleCalendar | Extended | single-calendar | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Sidenav | W4 | side-navigation | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Slider | W2 | slider | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | SplitView | W4 | — | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -81,6 +84,7 @@
 | Tooltip | W3 | tooltip | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | TopNav | W4 | — | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Tray | W3 | tray | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| TripleCalendar | Extended | triple-calendar | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Underlay | Extended | — | — | 1/1 合格 | 1/1 合格 | 3/3 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | SwatchGroup | W5 | swatch-group | 0 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ScrollView | NeoUtl | — | — | 1/1 合格 | 1/1 合格 | 10/10 合格 | 1/1 合格 | 1/1 合格 | **合格** |

@@ -73,6 +73,7 @@ mod date_time;
 mod labelled;
 mod segmented_field;
 
+mod calendar;
 mod checkbox_group;
 mod date_field;
 mod date_picker;
@@ -163,10 +164,13 @@ pub use infield_button::{
 pub use meter::{Meter, MeterAction, MeterState, MeterVariant};
 pub use tags::{TagItem, Tags, TagsAction, TagsState};
 
+pub use calendar::{
+    Calendar, CalendarAction, CalendarHit, CalendarLabels, CalendarState, CalendarValue,
+};
 pub use checkbox_group::{CheckboxGroup, CheckboxGroupAction, CheckboxGroupState};
 pub use date_field::{DateField, DateFieldAction, DateFieldState};
 pub use date_picker::{DatePicker, DatePickerAction, DatePickerState};
-pub use date_time::{CalendarDate, HourCycle, TimeOfDay};
+pub use date_time::{CalendarDate, HourCycle, TimeOfDay, Weekday, YearMonth};
 pub use radio_group::{RadioGroup, RadioGroupAction, RadioGroupState, TextDirection};
 pub use rating::{MAX as RATING_MAX, Rating, RatingAction, RatingState};
 pub use segmented_control::{

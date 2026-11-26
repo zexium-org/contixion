@@ -1,0 +1,13 @@
+[meta]
+component = "InFieldProgressCircle"
+
+[[appearance]]
+name = "in_field_progress_indeterminate"
+min_nodes = 2
+max_diff = 0.001
+
+[[appearance]]
+name = "in_field_progress_determinate"
+variant = "determinate"
+min_nodes = 2
+max_diff = 0.001

@@ -1,0 +1,7 @@
+[meta]
+component = "FloatingActionButton"
+
+[[appearance]]
+name = "fab_default"
+min_nodes = 2
+max_diff = 0.001

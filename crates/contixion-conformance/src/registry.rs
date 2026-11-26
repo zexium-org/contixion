@@ -93,6 +93,15 @@ macro_rules! with_showcases {
             contixion_widgets::StandardPanelState,
             contixion_widgets::BarPanelState,
             contixion_widgets::StackItemState,
+            contixion_widgets::FloatingActionButtonState,
+            contixion_widgets::BottomNavigationAndroidState,
+            contixion_widgets::CoachIndicatorState,
+            contixion_widgets::ColorControlState,
+            contixion_widgets::FieldState,
+            contixion_widgets::FormItemState,
+            contixion_widgets::InFieldProgressCircleState,
+            contixion_widgets::OpacityCheckerboardState,
+            contixion_widgets::ScrollZoomBarState,
         )
     };
 }

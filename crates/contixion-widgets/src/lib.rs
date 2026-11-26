@@ -99,6 +99,15 @@ mod typography;
 mod user_card;
 
 mod bar_panel;
+mod bottom_navigation_android;
+mod coach_indicator;
+mod color_control;
+mod field;
+mod floating_action_button;
+mod form_item;
+mod in_field_progress_circle;
+mod opacity_checkerboard;
+mod scroll_zoom_bar;
 mod stack_item;
 mod standard_panel;
 mod takeover_dialog;
@@ -234,6 +243,15 @@ pub use title::{TitleSize, TitleState};
 pub use user_card::{UserCard, UserCardAction, UserCardState};
 
 pub use bar_panel::{BarPanelDensity, BarPanelOrientation, BarPanelState, BarPanelStyle};
+pub use bottom_navigation_android::BottomNavigationAndroidState;
+pub use coach_indicator::CoachIndicatorState;
+pub use color_control::ColorControlState;
+pub use field::FieldState;
+pub use floating_action_button::FloatingActionButtonState;
+pub use form_item::FormItemState;
+pub use in_field_progress_circle::InFieldProgressCircleState;
+pub use opacity_checkerboard::{CheckerSize, OpacityCheckerboardState};
+pub use scroll_zoom_bar::ScrollZoomBarState;
 pub use stack_item::{
     StackItem, StackItemAction, StackItemSelectionStyle, StackItemState, StackItemVisual,
 };

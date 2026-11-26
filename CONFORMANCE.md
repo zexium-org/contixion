@@ -112,3 +112,12 @@
 | StandardPanel | Extended | standard-panel | — | 0/0 合格 | 0/0 合格 | 3/3 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | BarPanel | Extended | bar-panel | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | StackItem | Extended | stack-item | — | 0/0 合格 | 0/0 合格 | 8/8 合格 | 3/3 合格 | 1/1 合格 | **合格** |
+| FloatingActionButton | Extended | floating-action-button | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| BottomNavigationAndroid | Extended | bottom-navigation-android | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
+| CoachIndicator | Extended | coach-indicator | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
+| ColorControl | Extended | color-control | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Field | Extended | field | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 3/3 合格 | 1/1 合格 | **合格** |
+| FormItem | Extended | form-item | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| InFieldProgressCircle | Extended | in-field-progress-circle | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
+| OpacityCheckerboard | Extended | opacity-checkerboard | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
+| ScrollZoomBar | Extended | scroll-zoom-bar | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |

@@ -1,0 +1,7 @@
+[meta]
+component = "ColorControl"
+
+[[appearance]]
+name = "color_control_default"
+min_nodes = 1
+max_diff = 0.001

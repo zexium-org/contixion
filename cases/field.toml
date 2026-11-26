@@ -1,0 +1,22 @@
+[meta]
+component = "Field"
+
+[[appearance]]
+name = "field_default"
+min_nodes = 3
+texts = ["Field label", "Help text"]
+max_diff = 0.001
+
+[[appearance]]
+name = "field_error"
+variant = "error"
+min_nodes = 3
+texts = ["Field label", "Error text"]
+max_diff = 0.001
+
+[[appearance]]
+name = "field_label_side"
+treatment = "side"
+min_nodes = 3
+texts = ["Field label", "Help text"]
+max_diff = 0.001

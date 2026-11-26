@@ -1,0 +1,13 @@
+[meta]
+component = "ScrollZoomBar"
+
+[[appearance]]
+name = "scroll_zoom_bar_full"
+min_nodes = 2
+max_diff = 0.001
+
+[[appearance]]
+name = "scroll_zoom_bar_zoomed"
+variant = "zoomed"
+min_nodes = 2
+max_diff = 0.001

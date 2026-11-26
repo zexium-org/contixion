@@ -1,0 +1,8 @@
+[meta]
+component = "FormItem"
+
+[[appearance]]
+name = "form_item_default"
+min_nodes = 3
+texts = ["Item label", "Help text"]
+max_diff = 0.001

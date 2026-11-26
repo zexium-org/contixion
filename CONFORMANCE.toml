@@ -926,3 +926,75 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/stack-item.toml"
+
+[[components]]
+name = "FloatingActionButton"
+sdd = "floating-action-button"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/floating-action-button.toml"
+
+[[components]]
+name = "BottomNavigationAndroid"
+sdd = "bottom-navigation-android"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/bottom-navigation-android.toml"
+
+[[components]]
+name = "CoachIndicator"
+sdd = "coach-indicator"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/coach-indicator.toml"
+
+[[components]]
+name = "ColorControl"
+sdd = "color-control"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/color-control.toml"
+
+[[components]]
+name = "Field"
+sdd = "field"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/field.toml"
+
+[[components]]
+name = "FormItem"
+sdd = "form-item"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/form-item.toml"
+
+[[components]]
+name = "InFieldProgressCircle"
+sdd = "in-field-progress-circle"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/in-field-progress-circle.toml"
+
+[[components]]
+name = "OpacityCheckerboard"
+sdd = "opacity-checkerboard"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/opacity-checkerboard.toml"
+
+[[components]]
+name = "ScrollZoomBar"
+sdd = "scroll-zoom-bar"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/scroll-zoom-bar.toml"

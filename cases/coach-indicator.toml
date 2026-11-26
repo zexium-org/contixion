@@ -1,0 +1,13 @@
+[meta]
+component = "CoachIndicator"
+
+[[appearance]]
+name = "coach_indicator_default"
+min_nodes = 1
+max_diff = 0.001
+
+[[appearance]]
+name = "coach_indicator_expanded"
+variant = "expanded"
+min_nodes = 2
+max_diff = 0.001

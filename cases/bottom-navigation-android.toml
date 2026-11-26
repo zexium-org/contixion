@@ -1,0 +1,15 @@
+[meta]
+component = "BottomNavigationAndroid"
+
+[[appearance]]
+name = "bottom_navigation_default"
+min_nodes = 8
+texts = ["Home", "Search", "Settings"]
+max_diff = 0.001
+
+[[appearance]]
+name = "bottom_navigation_second_selected"
+treatment = "second"
+min_nodes = 8
+texts = ["Home", "Search", "Settings"]
+max_diff = 0.001

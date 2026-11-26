@@ -25,7 +25,12 @@ use contixion_widgets::{
     AvatarGroupState, BodyState, CardHorizontalState, CodeState, CollectionCardState, HeadingState,
     InlineAlertState, SteplistState, TagGroupState, TitleState, UserCardState,
 };
-use contixion_widgets::{BarPanelState, StackItemState, StandardPanelState, TakeoverDialogState};
+use contixion_widgets::{
+    BarPanelState, BottomNavigationAndroidState, CheckerSize, CoachIndicatorState,
+    ColorControlState, FieldState, FloatingActionButtonState, FormItemState,
+    InFieldProgressCircleState, OpacityCheckerboardState, ScrollZoomBarState, StackItemState,
+    StandardPanelState, TakeoverDialogState,
+};
 use contixion_widgets::{
     CalendarState, CheckboxGroupState, DateFieldState, DatePickerState, RadioGroupState,
     RatingState, SegmentedControlState, SelectBoxState, TagFieldState, TextAreaState,
@@ -145,6 +150,22 @@ fn dialog_panel_role(component: &str) -> Role {
         "StandardPanel" => StandardPanelState::new("Test").role(),
         "BarPanel" => BarPanelState::new().role(),
         "StackItem" => StackItemState::new("Test").role(),
+        _ => misc_role(component),
+    }
+}
+
+/// 「その他」の部品の `accesskit::Role`。未登録は `Role::Unknown`。
+fn misc_role(component: &str) -> Role {
+    match component {
+        "FloatingActionButton" => FloatingActionButtonState::new(IconName::Add, "Add").role(),
+        "BottomNavigationAndroid" => BottomNavigationAndroidState::new().role(),
+        "CoachIndicator" => CoachIndicatorState::new().role(),
+        "ColorControl" => ColorControlState::new([0.0, 0.0, 0.0, 1.0]).role(),
+        "Field" => FieldState::new("Test").role(),
+        "FormItem" => FormItemState::default().role(),
+        "InFieldProgressCircle" => InFieldProgressCircleState::default().role(),
+        "OpacityCheckerboard" => OpacityCheckerboardState::new(CheckerSize::Large, 1, 1).role(),
+        "ScrollZoomBar" => ScrollZoomBarState::new().role(),
         _ => Role::Unknown,
     }
 }

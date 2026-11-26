@@ -326,6 +326,22 @@ fn dialog_panel_components_conformance() -> TestResult {
     ])
 }
 
+/// SDD の「その他」の部品のうち、`lib.rs` へ配線した 9 部品の準拠テスト。
+#[test]
+fn misc_components_conformance() -> TestResult {
+    assert_cases_conformance(&[
+        "floating-action-button.toml",
+        "bottom-navigation-android.toml",
+        "coach-indicator.toml",
+        "color-control.toml",
+        "field.toml",
+        "form-item.toml",
+        "in-field-progress-circle.toml",
+        "opacity-checkerboard.toml",
+        "scroll-zoom-bar.toml",
+    ])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

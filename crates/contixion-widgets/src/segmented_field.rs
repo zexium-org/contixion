@@ -4,6 +4,9 @@
 //! 範囲内の値だけを保持する (範囲外の数字は新しい入力として扱う)。日は月と年の変更で月の日数へ丸める。
 //! 時は 24 時間制で保持し、12 時間制の表示は `DayPeriod` と合わせて導く。
 
+/// SDD `segmented-text-field-rounding`。区切りの間隔 (`segmented-text-field-gap`) は 0。
+const SEGMENT_ROUNDING: f32 = 2.0;
+
 use contixion_input::Key;
 
 use crate::common::Size;
@@ -419,12 +422,10 @@ impl SegmentedField {
             } else {
                 color
             };
-            let cell = View::row().pad_x(2.0).radius(2.0).with(View::text(
-                self.text(segment),
-                font,
-                400.0,
-                ink,
-            ));
+            let cell = View::row()
+                .pad_x(2.0)
+                .radius(SEGMENT_ROUNDING)
+                .with(View::text(self.text(segment), font, 400.0, ink));
             row = row.with(if focused {
                 cell.fill(view::accent_color(theme, scale))
             } else {

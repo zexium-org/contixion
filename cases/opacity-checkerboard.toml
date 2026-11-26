@@ -1,0 +1,13 @@
+[meta]
+component = "OpacityCheckerboard"
+
+[[appearance]]
+name = "checkerboard_large"
+min_nodes = 8
+max_diff = 0.001
+
+[[appearance]]
+name = "checkerboard_small"
+size = "s"
+min_nodes = 8
+max_diff = 0.001

@@ -127,7 +127,6 @@ impl CalendarDate {
 
     #[must_use]
     pub fn weekday(self) -> Weekday {
-        // 1 年 1 月 1 日は月曜。
         let index = (self.ordinal() + 1).rem_euclid(7);
         Weekday::from_index(u8::try_from(index).unwrap_or(0))
     }

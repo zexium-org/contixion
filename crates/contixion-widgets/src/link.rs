@@ -149,7 +149,6 @@ impl LinkState {
             color
         };
         let font = view::font(crate::common::Size::M, scale);
-        // SDD は下線を text-decoration として描き、高さに含めない。container を行高に固定し、下線は下へはみ出させる。
         let line = font * token_length("line-height-100", scale, 1.3);
         View::column()
             .target(LinkPart::Text as u32)

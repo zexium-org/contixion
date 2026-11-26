@@ -9,12 +9,7 @@
     "role": "scroll-bar",
     "description": "Scroll bar track and thumb control",
     "focusable": false,
-    "intents": [
-      "choose"
-    ],
-    "keyboardIntents": [
-      "increment",
-      "decrement"
-    ]
+    "intents": ["choose"],
+    "keyboardIntents": ["increment", "decrement"]
   }
 }

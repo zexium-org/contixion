@@ -9,13 +9,7 @@
     "role": "disclosure-triangle",
     "description": "Disclosure expandable item header",
     "focusable": true,
-    "intents": [
-      "expand"
-    ],
-    "keyboardIntents": [
-      "activate",
-      "expand",
-      "collapse"
-    ]
+    "intents": ["expand"],
+    "keyboardIntents": ["activate", "expand", "collapse"]
   }
 }

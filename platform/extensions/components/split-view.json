@@ -9,12 +9,7 @@
     "role": "splitter",
     "description": "Resizable split view separator and pane container",
     "focusable": true,
-    "intents": [
-      "choose"
-    ],
-    "keyboardIntents": [
-      "increment",
-      "decrement"
-    ]
+    "intents": ["choose"],
+    "keyboardIntents": ["increment", "decrement"]
   }
 }

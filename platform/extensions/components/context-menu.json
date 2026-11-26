@@ -9,14 +9,7 @@
     "role": "menu",
     "description": "Context menu popup",
     "focusable": true,
-    "intents": [
-      "trigger",
-      "choose"
-    ],
-    "keyboardIntents": [
-      "activate",
-      "dismiss",
-      "navigate-items"
-    ]
+    "intents": ["trigger", "choose"],
+    "keyboardIntents": ["activate", "dismiss", "navigate-items"]
   }
 }

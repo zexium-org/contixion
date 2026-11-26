@@ -9,11 +9,7 @@
     "role": "dialog",
     "description": "Modal dialog backdrop container",
     "focusable": false,
-    "intents": [
-      "dismiss"
-    ],
-    "keyboardIntents": [
-      "dismiss"
-    ]
+    "intents": ["dismiss"],
+    "keyboardIntents": ["dismiss"]
   }
 }

@@ -9,11 +9,7 @@
     "role": "window",
     "description": "Overlay floating window layer",
     "focusable": false,
-    "intents": [
-      "dismiss"
-    ],
-    "keyboardIntents": [
-      "dismiss"
-    ]
+    "intents": ["dismiss"],
+    "keyboardIntents": ["dismiss"]
   }
 }

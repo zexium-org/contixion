@@ -9,11 +9,7 @@
     "role": "generic-container",
     "description": "Backdrop underlay scrim layer",
     "focusable": false,
-    "intents": [
-      "dismiss"
-    ],
-    "keyboardIntents": [
-      "dismiss"
-    ]
+    "intents": ["dismiss"],
+    "keyboardIntents": ["dismiss"]
   }
 }

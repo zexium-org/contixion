@@ -9,11 +9,7 @@
     "role": "navigation",
     "description": "Top header navigation bar",
     "focusable": true,
-    "intents": [
-      "navigate"
-    ],
-    "keyboardIntents": [
-      "navigate-items"
-    ]
+    "intents": ["navigate"],
+    "keyboardIntents": ["navigate-items"]
   }
 }

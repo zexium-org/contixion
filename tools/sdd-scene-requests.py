@@ -69,7 +69,9 @@ def requests_of(recipe):
 def main():
     rows = []
     for name in COMPARED:
-        recipe = json.loads((DATA / "visuals" / f"{name}.json").read_text(encoding="utf-8"))
+        recipe = json.loads(
+            (DATA / "visuals" / f"{name}.json").read_text(encoding="utf-8")
+        )
         rows.extend(requests_of(recipe))
     json.dump({"states": rows}, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")

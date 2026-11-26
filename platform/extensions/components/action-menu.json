@@ -9,13 +9,7 @@
     "role": "button",
     "description": "Action menu popup button trigger",
     "focusable": true,
-    "intents": [
-      "trigger"
-    ],
-    "keyboardIntents": [
-      "activate",
-      "expand",
-      "dismiss"
-    ]
+    "intents": ["trigger"],
+    "keyboardIntents": ["activate", "expand", "dismiss"]
   }
 }

@@ -9,11 +9,7 @@
     "role": "textbox",
     "description": "Color text input field",
     "focusable": true,
-    "intents": [
-      "input"
-    ],
-    "keyboardIntents": [
-      "activate"
-    ]
+    "intents": ["input"],
+    "keyboardIntents": ["activate"]
   }
 }

@@ -25,6 +25,7 @@ use contixion_widgets::{
     AvatarGroupState, BodyState, CardHorizontalState, CodeState, CollectionCardState, HeadingState,
     InlineAlertState, SteplistState, TagGroupState, TitleState, UserCardState,
 };
+use contixion_widgets::{BarPanelState, StackItemState, StandardPanelState, TakeoverDialogState};
 use contixion_widgets::{
     CalendarState, CheckboxGroupState, DateFieldState, DatePickerState, RadioGroupState,
     RatingState, SegmentedControlState, SelectBoxState, TagFieldState, TextAreaState,
@@ -133,6 +134,17 @@ pub fn widget_actual_role(component: &str) -> Role {
         "Body" => BodyState::new("Test").role(),
         "Title" => TitleState::new("Test").role(),
         "Code" => CodeState::new("Test").role(),
+        _ => dialog_panel_role(component),
+    }
+}
+
+/// ダイアログ・パネル系の `accesskit::Role`。未登録は `Role::Unknown`。
+fn dialog_panel_role(component: &str) -> Role {
+    match component {
+        "TakeoverDialog" => TakeoverDialogState::new("Test").role(),
+        "StandardPanel" => StandardPanelState::new("Test").role(),
+        "BarPanel" => BarPanelState::new().role(),
+        "StackItem" => StackItemState::new("Test").role(),
         _ => Role::Unknown,
     }
 }

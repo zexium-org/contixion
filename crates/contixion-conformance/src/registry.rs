@@ -89,6 +89,10 @@ macro_rules! with_showcases {
             contixion_widgets::BodyState,
             contixion_widgets::TitleState,
             contixion_widgets::CodeState,
+            contixion_widgets::TakeoverDialogState,
+            contixion_widgets::StandardPanelState,
+            contixion_widgets::BarPanelState,
+            contixion_widgets::StackItemState,
         )
     };
 }
@@ -170,6 +174,9 @@ macro_rules! with_scenarios {
             contixion_widgets::CardHorizontalState,
             contixion_widgets::TagGroupState,
             contixion_widgets::SteplistState,
+            contixion_widgets::TakeoverDialogState,
+            contixion_widgets::StandardPanelState,
+            contixion_widgets::StackItemState,
         )
     };
 }

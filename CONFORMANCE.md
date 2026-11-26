@@ -108,3 +108,7 @@
 | Body | Extended | body | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Title | Extended | title | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Code | Extended | code | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| TakeoverDialog | Extended | takeover-dialog | — | 0/0 合格 | 0/0 合格 | 6/6 合格 | 2/2 合格 | 1/1 合格 | **合格** |
+| StandardPanel | Extended | standard-panel | — | 0/0 合格 | 0/0 合格 | 3/3 合格 | 3/3 合格 | 1/1 合格 | **合格** |
+| BarPanel | Extended | bar-panel | — | 0/0 合格 | 0/0 合格 | 0/0 合格 | 3/3 合格 | 1/1 合格 | **合格** |
+| StackItem | Extended | stack-item | — | 0/0 合格 | 0/0 合格 | 8/8 合格 | 3/3 合格 | 1/1 合格 | **合格** |

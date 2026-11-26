@@ -1,0 +1,23 @@
+[meta]
+component = "BarPanel"
+
+[[appearance]]
+name = "bar_panel_vertical"
+min_nodes = 6
+texts = ["Edit", "Delete"]
+max_diff = 0.001
+
+[[appearance]]
+name = "bar_panel_secondary_horizontal_floating"
+variant = "secondary"
+treatment = "horizontal-floating"
+min_nodes = 6
+texts = ["Edit", "Delete"]
+max_diff = 0.001
+
+[[appearance]]
+name = "bar_panel_compact"
+size = "s"
+min_nodes = 6
+texts = ["Edit", "Delete"]
+max_diff = 0.001

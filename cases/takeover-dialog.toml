@@ -1,0 +1,45 @@
+[meta]
+component = "TakeoverDialog"
+
+[[behaviors]]
+name = "default_open"
+sequence = []
+expected = ["open=true"]
+
+[[behaviors]]
+name = "confirm_closes"
+sequence = ["Confirm"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "secondary_closes"
+sequence = ["Secondary"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "cancel_closes"
+sequence = ["Cancel"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "dismiss_closes"
+sequence = ["Dismiss"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "reopen"
+sequence = ["Confirm", "Open"]
+expected = ["open=true"]
+
+[[appearance]]
+name = "takeover_dialog_dialog"
+min_nodes = 8
+texts = ["Dialog title", "Dialog description", "Dialog body", "Header", "Done", "Save draft", "Cancel"]
+max_diff = 0.001
+
+[[appearance]]
+name = "takeover_dialog_full_screen"
+variant = "full-screen"
+min_nodes = 8
+texts = ["Dialog title", "Dialog description", "Dialog body", "Header", "Done", "Save draft", "Cancel"]
+max_diff = 0.001

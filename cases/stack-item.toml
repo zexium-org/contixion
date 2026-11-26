@@ -1,0 +1,63 @@
+[meta]
+component = "StackItem"
+
+[[behaviors]]
+name = "default_state"
+sequence = []
+expected = ["selected=false", "disabled=false", "hovered=false", "focused=false", "active=false"]
+
+[[behaviors]]
+name = "select"
+sequence = ["SetSelected(true)"]
+expected = ["selected=true"]
+
+[[behaviors]]
+name = "toggle_twice"
+sequence = ["ToggleSelected", "ToggleSelected"]
+expected = ["selected=false"]
+
+[[behaviors]]
+name = "hover"
+sequence = ["SetHovered(true)"]
+expected = ["hovered=true"]
+
+[[behaviors]]
+name = "keyboard_focus"
+sequence = ["SetFocused(true)"]
+expected = ["focused=true"]
+
+[[behaviors]]
+name = "down"
+sequence = ["SetActive(true)"]
+expected = ["active=true"]
+
+[[behaviors]]
+name = "disabled_drops_interaction"
+sequence = ["SetHovered(true)", "SetDisabled(true)"]
+expected = ["disabled=true", "hovered=false"]
+
+[[behaviors]]
+name = "enabling_restores_interaction"
+sequence = ["SetHovered(true)", "SetDisabled(true)", "SetDisabled(false)"]
+expected = ["disabled=false", "hovered=true"]
+
+[[appearance]]
+name = "stack_item_default"
+min_nodes = 4
+texts = ["Item label", "Item description"]
+max_diff = 0.001
+
+[[appearance]]
+name = "stack_item_icon_selected"
+variant = "icon"
+min_nodes = 5
+texts = ["Item label", "Item description"]
+max_diff = 0.001
+
+[[appearance]]
+name = "stack_item_thumbnail_checkbox"
+variant = "thumbnail"
+treatment = "checkbox"
+min_nodes = 6
+texts = ["Item label", "Item description"]
+max_diff = 0.001

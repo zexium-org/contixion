@@ -315,6 +315,17 @@ fn display_components_conformance() -> TestResult {
     ])
 }
 
+/// SDD の「ダイアログ・パネル」の部品のうち、`lib.rs` へ配線した 4 部品の準拠テスト。
+#[test]
+fn dialog_panel_components_conformance() -> TestResult {
+    assert_cases_conformance(&[
+        "takeover-dialog.toml",
+        "standard-panel.toml",
+        "bar-panel.toml",
+        "stack-item.toml",
+    ])
+}
+
 #[test]
 fn generate_conformance_file() -> TestResult {
     let root = root()?;

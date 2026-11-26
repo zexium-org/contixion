@@ -1,0 +1,39 @@
+[meta]
+component = "StandardPanel"
+
+[[behaviors]]
+name = "default_open"
+sequence = []
+expected = ["open=true"]
+
+[[behaviors]]
+name = "close"
+sequence = ["Close"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "reopen"
+sequence = ["Close", "Open"]
+expected = ["open=true"]
+
+[[appearance]]
+name = "standard_panel_default"
+min_nodes = 8
+texts = ["Panel title", "Panel content"]
+max_diff = 0.001
+
+[[appearance]]
+name = "standard_panel_secondary_floating"
+variant = "secondary"
+treatment = "floating"
+min_nodes = 8
+texts = ["Panel title", "Panel content"]
+max_diff = 0.001
+
+[[appearance]]
+name = "standard_panel_compact_dragged_bare"
+size = "s"
+treatment = "dragged"
+min_nodes = 4
+texts = ["Panel title", "Panel content"]
+max_diff = 0.001

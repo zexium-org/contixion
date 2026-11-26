@@ -19,6 +19,7 @@ mod scene_views;
 mod schema;
 mod showcase;
 mod showcase_display;
+mod showcase_panel;
 mod token;
 
 pub use derived::{

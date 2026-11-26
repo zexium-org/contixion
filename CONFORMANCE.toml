@@ -894,3 +894,35 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/code.toml"
+
+[[components]]
+name = "TakeoverDialog"
+sdd = "takeover-dialog"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/takeover-dialog.toml"
+
+[[components]]
+name = "StandardPanel"
+sdd = "standard-panel"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/standard-panel.toml"
+
+[[components]]
+name = "BarPanel"
+sdd = "bar-panel"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/bar-panel.toml"
+
+[[components]]
+name = "StackItem"
+sdd = "stack-item"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/stack-item.toml"

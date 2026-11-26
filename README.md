@@ -169,7 +169,7 @@ cargo fmt --all -- --check
 
 ### contixion のライセンス
 
-本プロジェクトは **[GNU Lesser General Public License v3.0 (LGPL-3.0-or-later)](LICENSE)** のもとで公開されています。
+本プロジェクトは **[Mozilla Public License Version 2.0](LICENSE)** のもとで公開されています。
 
 ### Adobe Spectrum Design Data および関連資産のライセンス
 

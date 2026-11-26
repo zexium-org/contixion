@@ -22,7 +22,7 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-license = "LGPL-3.0-or-later"
+license = "MPL-2.0"
 repository = "https://github.com/TeamNeoUtl/contixion"
 readme = "README.md"
 keywords = ["gui", "wgpu", "spectrum", "widgets", "tca"]

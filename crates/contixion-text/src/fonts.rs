@@ -178,6 +178,11 @@ impl FontSystem {
         self.instances.get(&key).ok_or(FontError::Unreadable(id))
     }
 
+    /// `instance` で準備済みのフォント。共有参照だけで読めるため、複数スレッドから使える。
+    pub(crate) fn prepared_instance(&self, id: FontId, weight: f32) -> Option<&Font> {
+        self.instances.get(&(id, weight.to_bits()))
+    }
+
     #[must_use]
     pub fn has_glyph(&self, id: FontId, ch: char) -> bool {
         self.face(id)

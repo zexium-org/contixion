@@ -27,18 +27,8 @@ impl Renderer {
         let stages = STAGES
             .get(..count)
             .ok_or(RendererError::StageCount { count })?;
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        encoder.clear_buffer(&s.tile_count, 0, None);
-        encoder.clear_buffer(&s.stats, 0, None);
-        {
-            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-            for stage in stages {
-                self.encode_stage(&mut pass, s, stage)?;
-            }
-        }
-        self.queue.submit([encoder.finish()]);
+        let commands = self.encode_frame(s, stages)?;
+        self.queue.submit([commands]);
         self.wait()
     }
 

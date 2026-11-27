@@ -100,10 +100,9 @@ pub fn dense_scene(
     style: &TextStyle,
 ) -> Result<Scene, FixtureError> {
     let mut shaper = Shaper::new();
-    let lines = mixed_lines(count)
-        .iter()
-        .map(|t| shaper.shape(fonts, t, style))
-        .collect::<Result<Vec<_>, _>>()?;
+    let texts = mixed_lines(count);
+    let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
+    let lines = shaper.shape_many(fonts, &refs, style)?;
     let Some(first) = lines.first() else {
         return Ok(Scene::new(2048));
     };

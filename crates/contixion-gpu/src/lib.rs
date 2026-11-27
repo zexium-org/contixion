@@ -1,6 +1,7 @@
 //! contixion-gpu: wgpu による Compute Shader 描画パイプライン。
 //!
-//! パス: layout (深さごと) → clip → emit → raster (タイル分割)。
+//! パス: (グリフ変更時のみ) `emit_glyph` → layout (深さごと) → clip → emit → bin → raster (タイル分割)。
+//! `emit_glyph` は 28 B の `GlyphRaw` を 176 B の描画命令へ展開する。
 //! 出力は `Rgba8Unorm` の premultiplied alpha。`Presenter` が Surface へ転送する。
 #![allow(
     clippy::multiple_crate_versions,
@@ -15,5 +16,5 @@ mod renderer;
 pub use context::{Gpu, GpuError};
 pub use present::Presenter;
 #[cfg(feature = "test")]
-pub use renderer::{DrawCmd, STAGES, interleave};
+pub use renderer::{GlyphPack, GlyphRaw, STAGES, pack_glyphs};
 pub use renderer::{Renderer, RendererError};

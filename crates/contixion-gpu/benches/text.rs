@@ -2,7 +2,7 @@
 //! 項目: `text/shape_1000_lines` (CPU, キャッシュなし), `text/shape_1000_lines_keep` (CPU, キャッシュなし, 結果と `Shaper` の破棄を計測外へ), `text/shape_1000_lines_cached` (CPU, 全行がキャッシュ済み),
 //! `text/scene_build` (CPU, シェーピング + ラスタライズ込み), frame/draw,
 //! `frame/load_and_draw` (グリフ・アトラス不変), `frame/load_and_draw_new_scene` (毎回グリフ命令とアトラスを書き込み),
-//! frame/interleave (CPU, グリフ命令配列の生成のみ)。
+//! `frame/pack_glyphs` (CPU, 28 B グリフ配列・配置表・クリップ表の生成のみ)。
 //! 環境変数 `CONTIXION_BENCH_EVICT=1` のとき、行キャッシュの世代入れ替え (4,096 行の破棄) と `Shaper` 破棄の所要時間を標準エラー出力へ出す。
 
 use std::error::Error;
@@ -10,7 +10,7 @@ use std::hint::black_box;
 use std::time::{Duration, Instant};
 
 use contixion_fixtures::{dense_scene, mixed_lines};
-use contixion_gpu::{Gpu, Renderer, interleave};
+use contixion_gpu::{Gpu, Renderer, pack_glyphs};
 use contixion_layout::{LayoutNode, Paint, TreeBuilder};
 use contixion_text::{FontSystem, Shaper, TextStyle};
 use criterion::{Criterion, criterion_group, criterion_main};
@@ -127,8 +127,8 @@ fn run(c: &mut Criterion) -> Result<(), Box<dyn Error>> {
             r.draw_and_wait()
         });
     });
-    c.bench_function("frame/interleave", |b| {
-        b.iter(|| interleave(1, black_box(scene.glyphs())));
+    c.bench_function("frame/pack_glyphs", |b| {
+        b.iter(|| pack_glyphs(1, black_box(scene.glyphs())));
     });
     assert_eq!(r.dropped_tile_entries()?, 0);
     Ok(())

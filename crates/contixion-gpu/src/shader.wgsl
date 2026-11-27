@@ -24,6 +24,7 @@ struct Frame {
     level_start: u32,
     level_count: u32,
     cmd_count: u32,
+    glyph_count: u32,
 }
 
 struct Node {
@@ -88,6 +89,16 @@ struct Cmd {
     gradient: array<f32, 4>,
 }
 
+struct GlyphRaw {
+    x: f32,
+    y: f32,
+    size: u32,
+    atlas: u32,
+    color: u32,
+    clip: u32,
+    dest: u32,
+}
+
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(1) var<storage, read> nodes: array<Node>;
 @group(0) @binding(2) var<storage, read> paints: array<Paint>;
@@ -104,6 +115,8 @@ struct Cmd {
 @group(0) @binding(12) var output_image: texture_storage_2d<rgba8unorm, write>;
 @group(0) @binding(14) var atlas: texture_2d<f32>;
 @group(0) @binding(16) var<storage, read> slots: array<u32>;
+@group(0) @binding(17) var<storage, read> glyphs: array<GlyphRaw>;
+@group(0) @binding(18) var<storage, read> glyph_clips: array<vec4<f32>>;
 
 fn clampf(v: f32, lo: f32, hi: f32) -> f32 {
     return min(max(v, lo), hi);
@@ -428,6 +441,38 @@ fn emit(@builtin(global_invocation_id) gid: vec3<u32>) {
         paints[i].shadow_color,
         array<f32, 4>(sh[0], sh[1], paints[i].shadow_blur, paints[i].shadow_spread),
         array<f32, 4>(dir.x, dir.y, span, 0.0),
+    );
+}
+
+@compute @workgroup_size(64)
+fn emit_glyph(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.y * (MAX_GROUPS * 64u) + gid.x;
+    if (i >= frame.glyph_count) {
+        return;
+    }
+    let g = glyphs[i];
+    let quad = vec4<f32>(
+        g.x,
+        g.y,
+        g.x + f32(g.size & 0xffffu),
+        g.y + f32(g.size >> 16u),
+    );
+    let cl = glyph_clips[g.clip];
+    let bounds = vec4<f32>(max(quad.x, cl.x), max(quad.y, cl.y), min(quad.z, cl.z), min(quad.w, cl.w));
+    let color = unpack4x8unorm(g.color);
+    let zero = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
+    cmds[g.dest] = Cmd(
+        array<f32, 4>(bounds.x, bounds.y, bounds.z, bounds.w),
+        array<f32, 4>(quad.x, quad.y, quad.z, quad.w),
+        array<f32, 4>(cl.x, cl.y, cl.z, cl.w),
+        array<f32, 4>(f32(g.atlas & 0xffffu), f32(g.atlas >> 16u), 0.0, 0.0),
+        zero,
+        array<f32, 4>(color.x, color.y, color.z, color.w),
+        array<f32, 4>(color.x, color.y, color.z, color.w),
+        zero,
+        zero,
+        zero,
+        array<f32, 4>(0.0, 0.0, 0.0, f32(KIND_ATLAS)),
     );
 }
 

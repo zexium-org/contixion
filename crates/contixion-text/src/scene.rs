@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use contixion_icons::IconName;
@@ -16,6 +17,10 @@ const SUBPIXEL_STEPS: u8 = 4;
 const SIZE_STEPS: f32 = 64.0;
 const WEIGHT_STEPS: f32 = 16.0;
 const SHELF_ALIGN: u32 = 8;
+/// `push_baked` が 1 枚にまとめる行のグリフ数の上限。
+const BAKE_MAX_GLYPHS: usize = 64;
+/// 保持するベイク済み行の上限。到達後の `push_baked` は `push_line` と同じ動作になる (追い出しはしない)。
+const BAKE_MAX_ENTRIES: usize = 512;
 
 static NEXT_REVISION: AtomicU64 = AtomicU64::new(0);
 
@@ -144,10 +149,67 @@ struct AtlasEntry {
     top: i32,
 }
 
+/// ベイク済み行の識別。グリフ列とスタイルとサブピクセル位相が一致すれば同じ画像になる。
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct BakeGlyph {
+    font: FontId,
+    glyph: u32,
+    x: u32,
+    y: u32,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct BakeKey {
+    style: [u32; 2],
+    phase: u8,
+    glyphs: Vec<BakeGlyph>,
+}
+
+impl BakeKey {
+    fn of(line: &ShapedLine, phase: u8) -> Self {
+        Self {
+            style: [line.style.size.to_bits(), line.style.weight.to_bits()],
+            phase,
+            glyphs: line
+                .glyphs
+                .iter()
+                .map(|g| BakeGlyph {
+                    font: g.font,
+                    glyph: g.glyph,
+                    x: g.x.to_bits(),
+                    y: g.y.to_bits(),
+                })
+                .collect(),
+        }
+    }
+
+    fn hash64(&self) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        self.style.hash(&mut hasher);
+        self.phase.hash(&mut hasher);
+        self.glyphs.hash(&mut hasher);
+        hasher.finish()
+    }
+}
+
+/// 1 枚にまとめた行。`left`・`top` は行の基準点 (x は整数部、y は四捨五入) から画像の左上までの距離。
+/// 画像が空 (`w` = 0) の行は何も描かない。
+struct Baked {
+    key: BakeKey,
+    x: u32,
+    y: u32,
+    w: u32,
+    h: u32,
+    left: i32,
+    top: i32,
+}
+
 pub struct Scene {
     glyphs: Vec<GlyphInstance>,
     atlas: Atlas,
     atlas_cache: HashMap<AtlasKey, Option<AtlasEntry>>,
+    baked: HashMap<u64, Vec<Baked>>,
+    baked_len: usize,
     icon_cache: HashMap<(IconName, u32), Option<AtlasEntry>>,
     scale: ScaleContext,
     glyph_revision: u64,
@@ -155,6 +217,12 @@ pub struct Scene {
 
 fn quantize(value: f32, steps: f32) -> u32 {
     f32_u32((value * steps).round())
+}
+
+/// 2 つのカバレッジの合成 `a + b - a * b` (四捨五入)。
+fn union_coverage(a: u8, b: u8) -> u8 {
+    let (a, b) = (u16::from(a), u16::from(b));
+    u8::try_from(a + b - (a * b + 127) / 255).unwrap_or(u8::MAX)
 }
 
 fn glyph_id(glyph: u32) -> Result<u16, FontError> {
@@ -168,6 +236,8 @@ impl Scene {
             glyphs: Vec::new(),
             atlas: Atlas::new(atlas_side),
             atlas_cache: HashMap::new(),
+            baked: HashMap::new(),
+            baked_len: 0,
             icon_cache: HashMap::new(),
             scale: ScaleContext::new(),
             glyph_revision: next_revision(),
@@ -290,6 +360,148 @@ impl Scene {
             }
         }
         Ok(())
+    }
+
+    /// `push_line` と同じ描画を、行全体で 1 枚のアトラス画像として出す。固定で頻出する短い文字列
+    /// (目盛り、ラベル) 向け。グリフごとの命令が 1 命令になり、GPU のビン振り分けと描画の命令数が減る。
+    ///
+    /// - `origin` は x を 1/4 px、y を 1 px に丸めて使う。同じグリフ列・スタイルで x の小数位相が同じなら、
+    ///   整数 px だけ離れた位置でも同じ画像を再利用する。
+    /// - 画像は各グリフのカバレッジを `a + b - a * b` で合成したもの。同色の `under` 合成と等価。
+    /// - グリフ数が 64 を超える行、または保持数が 512 に達した後の新しい行は `push_line` で出す。
+    ///   画像は追い出さない。
+    ///
+    /// # Errors
+    ///
+    /// フォントを読み込めない場合 `SceneError::Font`、アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
+    pub fn push_baked(
+        &mut self,
+        fonts: &FontSystem,
+        line: &ShapedLine,
+        origin: [f32; 2],
+        color: [f32; 4],
+        clip: [f32; 4],
+        node: u32,
+    ) -> Result<(), SceneError> {
+        if line.glyphs.is_empty() || line.glyphs.len() > BAKE_MAX_GLYPHS {
+            return self.push_line(fonts, line, origin, color, clip, node);
+        }
+        let quarters = f32_i32((origin[0] * f32::from(SUBPIXEL_STEPS)).round());
+        let steps = i32::from(SUBPIXEL_STEPS);
+        let ix = quarters.div_euclid(steps);
+        let phase = i32_u8(quarters.rem_euclid(steps));
+        let iy = f32_i32(origin[1].round());
+        let key = BakeKey::of(line, phase);
+        let hash = key.hash64();
+        let found = self
+            .baked
+            .get(&hash)
+            .and_then(|list| list.iter().find(|b| b.key == key))
+            .map(|b| (b.x, b.y, b.w, b.h, b.left, b.top));
+        let (x, y, w, h, left, top) = match found {
+            Some(hit) => hit,
+            None if self.baked_len >= BAKE_MAX_ENTRIES => {
+                return self.push_line(fonts, line, origin, color, clip, node);
+            }
+            None => {
+                let baked = self.bake(fonts, line, key, ix, phase, iy)?;
+                let hit = (baked.x, baked.y, baked.w, baked.h, baked.left, baked.top);
+                self.baked.entry(hash).or_default().push(baked);
+                self.baked_len += 1;
+                hit
+            }
+        };
+        self.glyph_revision = next_revision();
+        if w > 0 && h > 0 {
+            let x0 = i32_f32(ix + left);
+            let y0 = i32_f32(iy + top);
+            self.glyphs.push(GlyphInstance {
+                quad: [x0, y0, x0 + u32_f32(w), y0 + u32_f32(h)],
+                clip,
+                color,
+                atlas: [x, y],
+                node,
+            });
+        }
+        Ok(())
+    }
+
+    /// 基準点 (`ix` + `phase` / 4, `iy`) に置いた行の各グリフを合成し、アトラスへ 1 枚書く。
+    fn bake(
+        &mut self,
+        fonts: &FontSystem,
+        line: &ShapedLine,
+        key: BakeKey,
+        ix: i32,
+        phase: u8,
+        iy: i32,
+    ) -> Result<Baked, SceneError> {
+        let base_x = i32_f32(ix) + f32::from(phase) / f32::from(SUBPIXEL_STEPS);
+        let base_y = i32_f32(iy);
+        let mut parts: Vec<Placement> = Vec::with_capacity(line.glyphs.len());
+        for g in &line.glyphs {
+            if let Some(placed) = self.instance(fonts, line, g, base_x + g.x, base_y + g.y)? {
+                parts.push(placed);
+            }
+        }
+        let bounds = parts.iter().fold(None, |acc: Option<[f32; 4]>, (quad, _)| {
+            Some(acc.map_or(*quad, |b| {
+                [
+                    b[0].min(quad[0]),
+                    b[1].min(quad[1]),
+                    b[2].max(quad[2]),
+                    b[3].max(quad[3]),
+                ]
+            }))
+        });
+        let Some([x0, y0, x1, y1]) = bounds else {
+            return Ok(Baked {
+                key,
+                x: 0,
+                y: 0,
+                w: 0,
+                h: 0,
+                left: 0,
+                top: 0,
+            });
+        };
+        let (w, h) = (f32_u32(x1 - x0), f32_u32(y1 - y0));
+        let mut canvas = vec![0u8; w as usize * h as usize];
+        let side = self.atlas.side as usize;
+        for (quad, atlas) in &parts {
+            let (gw, gh) = (
+                f32_u32(quad[2] - quad[0]) as usize,
+                f32_u32(quad[3] - quad[1]) as usize,
+            );
+            let dx = f32_u32(quad[0] - x0) as usize;
+            let dy = f32_u32(quad[1] - y0) as usize;
+            for row in 0..gh {
+                let src = (atlas[1] as usize + row) * side + atlas[0] as usize;
+                let dst = (dy + row) * w as usize + dx;
+                if let (Some(from), Some(to)) = (
+                    self.atlas.pixels.get(src..src + gw),
+                    canvas.get_mut(dst..dst + gw),
+                ) {
+                    for (d, &s) in to.iter_mut().zip(from) {
+                        *d = union_coverage(*d, s);
+                    }
+                }
+            }
+        }
+        let (x, y) = self
+            .atlas
+            .alloc(w, h)
+            .ok_or(SceneError::AtlasFull(self.atlas.side))?;
+        self.atlas.write(x, y, w, h, &canvas);
+        Ok(Baked {
+            key,
+            x,
+            y,
+            w,
+            h,
+            left: f32_i32(x0) - ix,
+            top: f32_i32(y0) - iy,
+        })
     }
 
     fn instance(

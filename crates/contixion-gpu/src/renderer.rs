@@ -1,18 +1,22 @@
 use std::mem::size_of;
 use std::num::NonZeroU64;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use bytemuck::{Pod, Zeroable};
 use contixion_layout::{ClipRect, LayoutNode, LayoutRect, Paint, Tree};
-use contixion_text::{GlyphInstance, Scene};
+use contixion_text::Scene;
 
 use crate::num::{u32_f32, usize_u32};
 use wgpu::util::DeviceExt as _;
 
 mod error;
+mod glyphs;
 #[cfg(feature = "test")]
 mod test_support;
 
 pub use error::RendererError;
+use glyphs::{CLIP_CHUNK, GLYPH_CHUNK, SLOT_CHUNK, upload_changed};
+pub use glyphs::{GlyphPack, GlyphRaw, pack_glyphs};
 
 const TILE: u32 = 16;
 const FRAME_STRIDE: usize = 256;
@@ -20,7 +24,8 @@ const MIN_LIST_CAPACITY: u32 = 1 << 20;
 const LIST_ENTRIES_PER_NODE: u32 = 128;
 const WORKGROUP: u32 = 64;
 const MAX_GROUPS: u32 = 65535;
-const KIND_ATLAS: f32 = 1.0;
+/// シェーダの `Cmd` のバイト数 (`array<f32, 4>` 11 個)。
+const CMD_SIZE: u64 = 11 * 16;
 pub const STAGES: [&str; 9] = [
     "measure",
     "place",
@@ -46,23 +51,7 @@ pub struct Frame {
     pub level_start: u32,
     pub level_count: u32,
     pub cmd_count: u32,
-}
-
-/// シェーダの `Cmd`。`emit` パスの出力。
-#[derive(Debug, Clone, Copy, Pod, Zeroable)]
-#[repr(C)]
-pub struct DrawCmd {
-    pub bounds: [f32; 4],
-    pub rect: [f32; 4],
-    pub clip: [f32; 4],
-    pub border: [f32; 4],
-    pub radius: [f32; 4],
-    pub fill: [f32; 4],
-    pub fill_end: [f32; 4],
-    pub border_color: [f32; 4],
-    pub shadow_color: [f32; 4],
-    pub shadow: [f32; 4],
-    pub gradient: [f32; 4],
+    pub glyph_count: u32,
 }
 
 struct Pipelines {
@@ -70,6 +59,7 @@ struct Pipelines {
     place: wgpu::ComputePipeline,
     clip: wgpu::ComputePipeline,
     emit: wgpu::ComputePipeline,
+    emit_glyph: wgpu::ComputePipeline,
     bin_count: wgpu::ComputePipeline,
     scan: wgpu::ComputePipeline,
     bin_fill: wgpu::ComputePipeline,
@@ -82,6 +72,7 @@ struct Groups {
     place: Vec<wgpu::BindGroup>,
     clip: wgpu::BindGroup,
     emit: wgpu::BindGroup,
+    emit_glyph: wgpu::BindGroup,
     bin_count: wgpu::BindGroup,
     scan: wgpu::BindGroup,
     bin_fill: wgpu::BindGroup,
@@ -102,6 +93,8 @@ struct Resources {
     clips: wgpu::Buffer,
     cmds: wgpu::Buffer,
     slots: wgpu::Buffer,
+    glyphs: wgpu::Buffer,
+    glyph_clips: wgpu::Buffer,
     atlas: wgpu::Texture,
     atlas_view: wgpu::TextureView,
     tile_count: wgpu::Buffer,
@@ -121,8 +114,15 @@ struct State {
     atlas_revision: Option<u64>,
     glyph_revision: Option<u64>,
     tiles: [u32; 2],
-    cmds: wgpu::Buffer,
     slots: wgpu::Buffer,
+    glyphs: wgpu::Buffer,
+    glyph_clips: wgpu::Buffer,
+    /// 前回書き込んだ内容。差分書き込みの比較元。
+    slot_shadow: Vec<u32>,
+    glyph_shadow: Vec<GlyphRaw>,
+    clip_shadow: Vec<[f32; 4]>,
+    /// `emit_glyph` で命令を展開し直す必要がある。
+    glyphs_pending: AtomicBool,
     atlas: wgpu::Texture,
     nodes: wgpu::Buffer,
     paints: wgpu::Buffer,
@@ -228,63 +228,6 @@ const fn groups_count(items: u32, per_group: u32) -> u32 {
     items.div_ceil(per_group)
 }
 
-const fn glyph_cmd(g: &GlyphInstance) -> DrawCmd {
-    let bounds = [
-        g.quad[0].max(g.clip[0]),
-        g.quad[1].max(g.clip[1]),
-        g.quad[2].min(g.clip[2]),
-        g.quad[3].min(g.clip[3]),
-    ];
-    DrawCmd {
-        bounds,
-        rect: g.quad,
-        clip: g.clip,
-        border: [u32_f32(g.atlas[0]), u32_f32(g.atlas[1]), 0.0, 0.0],
-        radius: [0.0; 4],
-        fill: g.color,
-        fill_end: g.color,
-        border_color: [0.0; 4],
-        shadow_color: [0.0; 4],
-        shadow: [0.0; 4],
-        gradient: [0.0, 0.0, 0.0, KIND_ATLAS],
-    }
-}
-
-/// 命令配列の配置。ノード `i` の命令は `slots[i]`、その直後に所属グリフが続く。
-/// 戻り値は (`slots`, ノードの穴を零で埋めたグリフ命令配列)。
-///
-/// # Panics
-///
-/// グリフの所属ノードが `node_count` 以上のとき panic する。
-#[must_use]
-pub fn interleave(node_count: usize, glyphs: &[GlyphInstance]) -> (Vec<u32>, Vec<DrawCmd>) {
-    let mut counts = vec![0u32; node_count];
-    for g in glyphs {
-        let owner = g.node as usize;
-        assert!(owner < node_count, "glyph node {owner} out of range");
-        if let Some(count) = counts.get_mut(owner) {
-            *count += 1;
-        }
-    }
-    let mut slots = Vec::with_capacity(node_count);
-    let mut before = 0u32;
-    for (i, c) in counts.iter().enumerate() {
-        slots.push(usize_u32(i) + before);
-        before += c;
-    }
-    let mut next: Vec<u32> = slots.iter().map(|s| s + 1).collect();
-    let mut cmds = vec![DrawCmd::zeroed(); node_count + glyphs.len()];
-    for g in glyphs {
-        if let Some(at) = next.get_mut(g.node as usize) {
-            if let Some(cmd) = cmds.get_mut(*at as usize) {
-                *cmd = glyph_cmd(g);
-            }
-            *at += 1;
-        }
-    }
-    (slots, cmds)
-}
-
 /// 全体用 (`level_count` = 0) と各レベル用の `Frame` を `FRAME_STRIDE` 間隔で並べたバイト列。
 fn frame_bytes(base: Frame, tree: &Tree) -> Vec<u8> {
     let mut bytes = vec![0u8; FRAME_STRIDE * (tree.levels.len() + 1)];
@@ -319,6 +262,7 @@ impl Renderer {
             place: pipeline(&device, &module, "place"),
             clip: pipeline(&device, &module, "clip_pass"),
             emit: pipeline(&device, &module, "emit"),
+            emit_glyph: pipeline(&device, &module, "emit_glyph"),
             bin_count: pipeline(&device, &module, "bin_count"),
             scan: pipeline(&device, &module, "scan"),
             bin_fill: pipeline(&device, &module, "bin_fill"),
@@ -338,10 +282,12 @@ impl Renderer {
         self.load_with_text(tree, size, None);
     }
 
-    /// `load` に加えて、グリフ命令とアトラスを書き込む。
+    /// `load` に加えて、グリフとアトラスを書き込む。
     /// グリフは所属ノード (`GlyphInstance::node`) の直後、次のノードの直前に描く。
     /// 同一ノード内の順序は `text.glyphs()` の順。グリフ数・アトラス辺も再利用条件に含む。
-    /// アトラスは `Atlas::revision`、グリフ命令は `Scene::glyph_revision` が前回の書き込みと異なるときだけ書き込む。
+    /// アトラスは `Atlas::revision`、グリフは `Scene::glyph_revision` が前回の書き込みと異なるときだけ処理する。
+    /// グリフは 1 個 28 B の `GlyphRaw` で転送し、`emit_glyph` パスが 176 B の命令へ展開する。
+    /// 前回の書き込みと異なる範囲 (32 グリフ単位) だけを `write_buffer` する。
     pub fn load_with_text(&mut self, tree: &Tree, size: [u32; 2], text: Option<&Scene>) {
         let glyphs = text.map_or(&[][..], |t| t.glyphs());
         let glyph_count = usize_u32(glyphs.len());
@@ -377,11 +323,26 @@ impl Renderer {
         };
         let glyph_revision = text.glyph_revision();
         if s.glyph_revision != Some(glyph_revision) {
-            let (slots, cmds) = interleave(tree.nodes.len(), glyphs);
-            self.queue
-                .write_buffer(&s.slots, 0, bytemuck::cast_slice(&slots));
-            self.queue
-                .write_buffer(&s.cmds, 0, bytemuck::cast_slice(&cmds));
+            let pack = pack_glyphs(tree.nodes.len(), glyphs);
+            let queue = &self.queue;
+            let slots = upload_changed(queue, &s.slots, &mut s.slot_shadow, pack.slots, SLOT_CHUNK);
+            let clips = upload_changed(
+                queue,
+                &s.glyph_clips,
+                &mut s.clip_shadow,
+                pack.clips,
+                CLIP_CHUNK,
+            );
+            let raw = upload_changed(
+                queue,
+                &s.glyphs,
+                &mut s.glyph_shadow,
+                pack.glyphs,
+                GLYPH_CHUNK,
+            );
+            if slots || clips || raw {
+                s.glyphs_pending.store(true, Ordering::Release);
+            }
             s.glyph_revision = Some(glyph_revision);
         }
         let revision = text.atlas().revision();
@@ -423,13 +384,17 @@ impl Renderer {
         let natural = storage(d, "natural", n * 8, none);
         let rects = storage(d, "rects", n * size_of::<LayoutRect>() as u64, copy_src);
         let clips = storage(d, "clips", n * size_of::<ClipRect>() as u64, copy_src);
-        let cmds = storage(
+        let cmds = storage(d, "cmds", u64::from(cmd_count) * CMD_SIZE, none);
+        let slots = storage(d, "slots", n * 4, none);
+        // 実行時サイズ配列の束縛は 1 要素以上を要するため、グリフ 0 個でも 1 要素分を確保する。
+        let glyph_slots = u64::from(glyph_count.max(1));
+        let glyphs = storage(
             d,
-            "cmds",
-            u64::from(cmd_count) * size_of::<DrawCmd>() as u64,
+            "glyphs",
+            glyph_slots * size_of::<GlyphRaw>() as u64,
             none,
         );
-        let slots = storage(d, "slots", n * 4, none);
+        let glyph_clips = storage(d, "glyph_clips", glyph_slots * 16, none);
         let atlas = texture(
             d,
             "atlas",
@@ -463,6 +428,7 @@ impl Renderer {
             level_start: 0,
             level_count: 0,
             cmd_count,
+            glyph_count,
         };
         let frame_bytes = frame_bytes(base, tree);
         let frames = d.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -483,6 +449,8 @@ impl Renderer {
             clips,
             cmds,
             slots,
+            glyphs,
+            glyph_clips,
             atlas,
             atlas_view,
             tile_count,
@@ -545,7 +513,8 @@ impl Renderer {
         (measure, place)
     }
 
-    fn create_groups(&self, resources: &Resources, levels: usize) -> Groups {
+    /// `emit` と `emit_glyph` の束縛。
+    fn create_emit_groups(&self, resources: &Resources) -> (wgpu::BindGroup, wgpu::BindGroup) {
         let d = &self.device;
         let Resources {
             frames,
@@ -555,6 +524,46 @@ impl Renderer {
             clips,
             cmds,
             slots,
+            glyphs,
+            glyph_clips,
+            ..
+        } = resources;
+        let p = &self.pipelines;
+        let emit = group(
+            d,
+            &p.emit,
+            &[
+                (0, frame_binding(frames, 0)),
+                (1, nodes.as_entire_binding()),
+                (2, paints.as_entire_binding()),
+                (5, rects.as_entire_binding()),
+                (6, clips.as_entire_binding()),
+                (7, cmds.as_entire_binding()),
+                (16, slots.as_entire_binding()),
+            ],
+        );
+        let emit_glyph = group(
+            d,
+            &p.emit_glyph,
+            &[
+                (0, frame_binding(frames, 0)),
+                (7, cmds.as_entire_binding()),
+                (17, glyphs.as_entire_binding()),
+                (18, glyph_clips.as_entire_binding()),
+            ],
+        );
+        (emit, emit_glyph)
+    }
+
+    fn create_groups(&self, resources: &Resources, levels: usize) -> Groups {
+        let d = &self.device;
+        let Resources {
+            frames,
+            nodes,
+            paints,
+            rects,
+            clips,
+            cmds,
             atlas_view,
             tile_count,
             tile_start,
@@ -565,6 +574,7 @@ impl Renderer {
         } = resources;
         let p = &self.pipelines;
         let (measure, place) = self.create_level_groups(resources, levels);
+        let (emit, emit_glyph) = self.create_emit_groups(resources);
         Groups {
             measure,
             place,
@@ -579,19 +589,8 @@ impl Renderer {
                     (6, clips.as_entire_binding()),
                 ],
             ),
-            emit: group(
-                d,
-                &p.emit,
-                &[
-                    (0, frame_binding(frames, 0)),
-                    (1, nodes.as_entire_binding()),
-                    (2, paints.as_entire_binding()),
-                    (5, rects.as_entire_binding()),
-                    (6, clips.as_entire_binding()),
-                    (7, cmds.as_entire_binding()),
-                    (16, slots.as_entire_binding()),
-                ],
-            ),
+            emit,
+            emit_glyph,
             bin_count: group(
                 d,
                 &p.bin_count,
@@ -655,8 +654,9 @@ impl Renderer {
         let Resources {
             node_count,
             tiles,
-            cmds,
             slots,
+            glyphs,
+            glyph_clips,
             atlas,
             nodes,
             paints,
@@ -680,8 +680,13 @@ impl Renderer {
             atlas_revision: None,
             glyph_revision: None,
             tiles,
-            cmds,
             slots,
+            glyphs,
+            glyph_clips,
+            slot_shadow: Vec::new(),
+            glyph_shadow: Vec::new(),
+            clip_shadow: Vec::new(),
+            glyphs_pending: AtomicBool::new(false),
             atlas,
             nodes,
             paints,
@@ -699,6 +704,7 @@ impl Renderer {
     }
 
     /// 1 フレーム分のパスを発行する。
+    /// 前回の `draw` 以降にグリフが書き換わっていれば、先頭で `emit_glyph` パスが命令を展開する。
     ///
     /// # Errors
     ///
@@ -706,6 +712,17 @@ impl Renderer {
     /// `RendererError::UnknownStage` を返す。
     pub fn draw(&self) -> Result<wgpu::SubmissionIndex, RendererError> {
         let s = self.loaded()?;
+        let commands = self.encode_frame(s, &STAGES)?;
+        Ok(self.queue.submit([commands]))
+    }
+
+    /// `stages` を順に発行するコマンドを作る。展開待ちのグリフがあれば先頭に `emit_glyph` を置き、
+    /// 成功したときだけ展開待ちを解除する。
+    fn encode_frame(
+        &self,
+        s: &State,
+        stages: &[&str],
+    ) -> Result<wgpu::CommandBuffer, RendererError> {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
@@ -713,11 +730,25 @@ impl Renderer {
         encoder.clear_buffer(&s.stats, 0, None);
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-            for stage in STAGES {
+            if s.glyphs_pending.load(Ordering::Acquire) {
+                self.encode_glyph_expansion(&mut pass, s);
+            }
+            for stage in stages {
                 self.encode_stage(&mut pass, s, stage)?;
             }
         }
-        Ok(self.queue.submit([encoder.finish()]))
+        s.glyphs_pending.store(false, Ordering::Release);
+        Ok(encoder.finish())
+    }
+
+    fn encode_glyph_expansion(&self, pass: &mut wgpu::ComputePass<'_>, state: &State) {
+        if state.glyph_count == 0 {
+            return;
+        }
+        let groups = groups_count(state.glyph_count, WORKGROUP);
+        pass.set_pipeline(&self.pipelines.emit_glyph);
+        pass.set_bind_group(0, &state.groups.emit_glyph, &[]);
+        pass.dispatch_workgroups(groups.min(MAX_GROUPS), groups.div_ceil(MAX_GROUPS), 1);
     }
 
     fn loaded(&self) -> Result<&State, RendererError> {

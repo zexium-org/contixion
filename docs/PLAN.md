@@ -356,7 +356,33 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
   - `frame/load_and_draw` (アトラス不変, グリフ命令は毎回書き込み): 5.41 ms。アトラスも毎回書き込む場合: 6.06 ms。差 0.65 ms がアトラス 4 MiB の書き込み。
   - `load_and_draw` − `draw` の 3.09 ms の内訳: `interleave` 0.66 ms (CPU), 書き込み 2.43 ms (5.8 MB, 約 2.4 GB/s)。
   - `Scene::glyph_revision` が前回の書き込みと同じなら、`interleave` と命令配列・`slots` の書き込みを省く。ツリーのみが変わるフレームが対象。`frame/load_and_draw` 2.77 ms (draw 2.42 ms + 0.35 ms), `frame/load_and_draw_new_scene` 6.03 ms (従来の条件)。
-- 未対応: テキストが変わるフレームの約 3.1 ms (命令 5.8 MB の生成と書き込み)。GPU 側展開 (命令 176 B → 約 64 B) は P6 のタイムラインで実測してから判断する。
+- 実装済み (測定は `cargo bench -p contixion-gpu --bench text` / `-p contixion-text --bench shape_order` で追記する):
+  - グリフ命令の GPU 展開: CPU は 28 B の `GlyphRaw` (位置, 幅高, アトラス座標, RGBA8, クリップ添字, 展開先) だけを組み立てて書き込む (176 B → 28 B, 33,006 グリフで 5.8 MB → 0.92 MB)。`emit_glyph` パスが 176 B の命令へ展開する。`interleave` は廃止し `pack_glyphs` に置換した。色は 8 bit に量子化される (出力先が `Rgba8Unorm` のため差は 1/255 以内)。
+  - 差分書き込み: `Renderer` は前回書き込んだ `GlyphRaw`・`slots`・クリップ表を保持し、32 グリフ (896 B) 単位で比較して、変化した範囲だけを `write_buffer` する (間隔 2 チャンク以下は併合)。同じ個数のグリフで 1 行 (約 12 文字) だけ変わる場合の書き込みは約 2 KB。グリフ数が変わるとノード以降の展開先が変わるため、その範囲以降を書き込む。
+  - `emit_glyph` は、書き込みがあったフレームの `draw` の先頭でだけ実行する。命令 (`cmds`) は保持されるため、グリフが変わらないフレームでは GPU の追加コストがない。`STAGES` は 9 パスのまま。
+  - シェーピング: (1) 数字・記号 (`0-9 : . , - +`) だけの行はシェーピングせず直接並べる。表の作成時に全ての 2 文字の組でカーニング・合字がないことを確認し、成立しないフォントでは使わない。(2) 印字可能 ASCII で空白区切りが 2 単位以上の行は、直後の空白を含む単位ごとにキャッシュする。単位の境界をまたぐカーニングは含めない。(3) `Shaper::shape_many` は未キャッシュの行を `std::thread::scope` で分割して並列に処理する (1 スレッド 32 行以上のとき)。結果は逐次の `shape` と一致する。`dense_scene` が使う。
+  - 事前ベイク: `Scene::push_baked` は行全体を 1 枚のアトラス画像として出す (命令 1 個)。原点は x を 1/4 px、y を 1 px に丸め、同じグリフ列・スタイル・x 位相なら整数 px の移動で画像を再利用する。上限は 64 グリフ / 512 行 (追い出しなし、超過分は `push_line`)。
+- 測定 (AMD Radeon 780M, RADV, Mesa 26.3.1, Vulkan。`cargo bench -p contixion-gpu --bench text`。CPU governor は未記録)。比較元は上記の旧記録:
+
+| 項目 | 旧記録 | 今回 | 判定 |
+|---|---|---|---|
+| `text/scene_build` (`shape_many` を使用) | 25.0 ms | 12.97 ms | 約 1.9 倍。並列シェーピングの効果と見られる |
+| `text/shape_1000_lines` (逐次 `shape`) | 19.4 ms | 17.73 ms | 変更なし。経路は未変更で、差は CPU 速度の変動の範囲 (上記「測定の変動」) |
+| `text/shape_1000_lines_keep` | 21.08 ms | 17.89 ms | 同上 |
+| `text/shape_1000_lines_cached` | 0.164 ms | 0.188 ms | +15%。行ごとの数字・記号判定が加わった分と見られる (未切り分け) |
+| `frame/draw` | 2.42 ms | 2.53 ms | +4%。原因は未特定 (`emit_glyph` は不変フレームで実行しない) |
+| `frame/load_and_draw` | 2.77 ms | 2.54 ms | 差 +0.01 ms。`draw` との差がほぼ消えた |
+| `frame/load_and_draw_new_scene` | 6.03 ms | 6.08 ms | 変化なし。目標 (追加コスト 3.6 ms → 1 ms 未満) は未達 |
+| `frame/pack_glyphs` | 0.66 ms (`interleave`) | 0.614 ms | CPU 時間はほぼ同じ |
+
+- 判定:
+  - 効果を確認できたのは `shape_many` の並列化 (`scene_build`) のみ。
+  - 28 B 化による転送量の削減 (5.8 MB → 0.92 MB) は構造上の値で、時間の改善としては未確認。`pack_glyphs` の CPU 時間は `interleave` と同等で、`new_scene` の追加コスト 3.5 ms は縮んでいない。
+  - 差分書き込み・数字の直接配置・単語キャッシュ・`push_baked` は、このベンチに対象の入力がなく、効果は未測定。
+- `frame/load_and_draw_new_scene` が改善しない理由 (推定。プロファイルは未実施):
+  - このベンチは同一内容の 2 つの `Scene` を交互に読み込む。グリフ列は同一で差分書き込みの書き込みは 0 になるが、`Atlas::revision` が毎回異なるため、アトラス 4 MiB が毎回書き込まれる。
+  - 旧記録の書き込み速度 (約 2.4 GB/s) だと 4 MiB で約 1.7 ms となり、`draw` 2.5 ms + `pack_glyphs` 0.6 ms との合計が測定値 6.1 ms に近い。つまり支配項はグリフ転送ではなくアトラス書き込みと見られる。
+- 次の測定: アトラスを共有してグリフだけを変えるベンチ (`Scene::clear` と再 `push_line`。ラスタライズ結果は再利用され、アトラスは変わらない) と、1 行だけ文字列が変わるベンチを追加し、GPU 展開と差分書き込みを単独で測る。
 - 測定の変動:
   - `text/shape_1000_lines_keep` (キャッシュなし, 結果と `Shaper` の破棄を計測外): 21.08 ms。変更前 19.4 ms に対し +1.7 ms (+9%)。`text/scene_build` の +1.8 ms と整合する。
   - `text/shape_1000_lines` (破棄を計測内): 33.8, 47.9, 47.7, 41.6 ms (測定ごとに異なる)。原因は CPU 実行速度の時刻依存で、ベンチ本体の形ではない。`cargo bench -p contixion-text --bench shape_order`: 結果の保持、`Shaper` の破棄位置、プロセス内の実行位置の影響は絶対値 0.21 ms 以下。4 変種の確保 45,788–45,789 回、再確保 26,811 回は同一。同一バイナリの中央値が 20.6 ms (`all 20`) から 47.0 ms (`discard_inside 30`) まで変動し、連続 6 回の実行で 46.1 ms から 21.7 ms へ単調に減少した。`wall_ms` は `cpu_ms` にほぼ等しく、実行待ちは 1.1 ms 以下、governor は powersave。変動の機構 (周波数, 温度, 電源) は未特定。

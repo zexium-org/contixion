@@ -386,7 +386,6 @@ impl Renderer {
         let clips = storage(d, "clips", n * size_of::<ClipRect>() as u64, copy_src);
         let cmds = storage(d, "cmds", u64::from(cmd_count) * CMD_SIZE, none);
         let slots = storage(d, "slots", n * 4, none);
-        // 実行時サイズ配列の束縛は 1 要素以上を要するため、グリフ 0 個でも 1 要素分を確保する。
         let glyph_slots = u64::from(glyph_count.max(1));
         let glyphs = storage(
             d,

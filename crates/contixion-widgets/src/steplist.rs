@@ -312,7 +312,7 @@ pub enum SteplistAction {
     /// 現在を 1 つ戻す (最初で止まる)。
     Back,
     /// 完了した手順だけホバーを受ける。範囲外と他は `None` にする。
-    Hover(Option<usize>),
+    SetHovered(Option<usize>),
     /// 到達できない手順は `None` にする。
     SetFocused(Option<usize>),
     FocusNext,
@@ -352,7 +352,7 @@ impl Reducer for Steplist {
                 }
             }
             SteplistAction::Back => state.current = current.saturating_sub(1),
-            SteplistAction::Hover(index) => {
+            SteplistAction::SetHovered(index) => {
                 state.hovered = index.filter(|&at| at < current && !state.is_disabled(at));
             }
             SteplistAction::SetFocused(index) => {
@@ -471,9 +471,9 @@ mod tests {
     #[test]
     fn hover_is_limited_to_completed_steps() {
         let mut state = three();
-        Steplist.reduce(&mut state, SteplistAction::Hover(Some(1)));
+        Steplist.reduce(&mut state, SteplistAction::SetHovered(Some(1)));
         assert_eq!(state.hovered, None);
-        Steplist.reduce(&mut state, SteplistAction::Hover(Some(0)));
+        Steplist.reduce(&mut state, SteplistAction::SetHovered(Some(0)));
         assert_eq!(state.hovered, Some(0));
     }
 

@@ -269,13 +269,18 @@ pub enum DatePickerAction {
     SetError(bool),
     SetReadOnly(bool),
     SetDisabled(bool),
-    Hover(bool),
+    SetHovered(bool),
     /// `true` は開始の先頭の区間へ、`false` は焦点を外す。
-    Focus(bool),
+    SetFocused(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DatePicker;
+
+contixion_widgets_core::impl_interactive!(DatePickerState, DatePicker, DatePickerAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for DatePicker {
     type State = DatePickerState;
@@ -287,8 +292,8 @@ impl Reducer for DatePicker {
                 state.options.is_disabled = disabled;
                 if disabled {
                     state.open = false;
-                    state.start.reduce(SegmentAction::Focus(None));
-                    state.end.reduce(SegmentAction::Focus(None));
+                    state.start.reduce(SegmentAction::SetFocused(None));
+                    state.end.reduce(SegmentAction::SetFocused(None));
                 }
             }
             _ if state.options.is_disabled => {}
@@ -297,15 +302,15 @@ impl Reducer for DatePicker {
                 state.open &= !read_only;
             }
             DatePickerAction::SetError(error) => state.options.is_error = error,
-            DatePickerAction::Hover(hovered) => state.hovered = hovered,
-            DatePickerAction::Focus(true) => {
+            DatePickerAction::SetHovered(hovered) => state.hovered = hovered,
+            DatePickerAction::SetFocused(true) => {
                 if !state.focused() {
-                    state.start.reduce(SegmentAction::Focus(Some(0)));
+                    state.start.reduce(SegmentAction::SetFocused(Some(0)));
                 }
             }
-            DatePickerAction::Focus(false) => {
-                state.start.reduce(SegmentAction::Focus(None));
-                state.end.reduce(SegmentAction::Focus(None));
+            DatePickerAction::SetFocused(false) => {
+                state.start.reduce(SegmentAction::SetFocused(None));
+                state.end.reduce(SegmentAction::SetFocused(None));
             }
             _ if state.options.is_read_only => {}
             DatePickerAction::Start(action) => state.start.reduce(action),
@@ -366,14 +371,14 @@ mod tests {
         DatePicker.reduce(&mut state, DatePickerAction::SetStart(date((2026, 11, 25))));
         assert!(!state.open);
         assert_eq!(state.selection(), None);
-        DatePicker.reduce(&mut state, DatePickerAction::Focus(true));
+        DatePicker.reduce(&mut state, DatePickerAction::SetFocused(true));
         assert!(state.focused());
     }
 
     #[test]
     fn disabled_closes_and_blurs() {
         let mut state = DatePickerState::new();
-        DatePicker.reduce(&mut state, DatePickerAction::Focus(true));
+        DatePicker.reduce(&mut state, DatePickerAction::SetFocused(true));
         DatePicker.reduce(&mut state, DatePickerAction::SetOpen(true));
         DatePicker.reduce(&mut state, DatePickerAction::SetDisabled(true));
         assert!(!state.open && !state.focused());

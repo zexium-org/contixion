@@ -259,6 +259,12 @@ pub enum ActionButtonAction {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ActionButton;
 
+contixion_widgets_core::impl_interactive!(ActionButtonState, ActionButton, ActionButtonAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for ActionButton {
     type State = ActionButtonState;
     type Action = ActionButtonAction;

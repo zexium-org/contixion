@@ -165,13 +165,18 @@ pub enum DateFieldAction {
     SetTimeZone(Option<String>),
     SetError(bool),
     SetDisabled(bool),
-    Hover(bool),
+    SetHovered(bool),
     /// `true` は先頭の区間へ、`false` は焦点を外す。
-    Focus(bool),
+    SetFocused(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DateField;
+
+contixion_widgets_core::impl_interactive!(DateFieldState, DateField, DateFieldAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for DateField {
     type State = DateFieldState;
@@ -183,7 +188,7 @@ impl Reducer for DateField {
             DateFieldAction::SetDisabled(disabled) => {
                 state.options.is_disabled = disabled;
                 if disabled {
-                    state.field.reduce(SegmentAction::Focus(None));
+                    state.field.reduce(SegmentAction::SetFocused(None));
                 }
             }
             _ if state.options.is_disabled => {}
@@ -192,13 +197,15 @@ impl Reducer for DateField {
             DateFieldAction::SetTime(time) => state.field.set_time(time),
             DateFieldAction::SetTimeZone(zone) => state.time_zone = zone,
             DateFieldAction::SetError(error) => state.options.is_error = error,
-            DateFieldAction::Hover(hovered) => state.hovered = hovered,
-            DateFieldAction::Focus(true) => {
+            DateFieldAction::SetHovered(hovered) => state.hovered = hovered,
+            DateFieldAction::SetFocused(true) => {
                 if state.field.focused().is_none() {
-                    state.field.reduce(SegmentAction::Focus(Some(0)));
+                    state.field.reduce(SegmentAction::SetFocused(Some(0)));
                 }
             }
-            DateFieldAction::Focus(false) => state.field.reduce(SegmentAction::Focus(None)),
+            DateFieldAction::SetFocused(false) => {
+                state.field.reduce(SegmentAction::SetFocused(None))
+            }
         }
         Effect::none()
     }
@@ -228,16 +235,16 @@ mod tests {
     #[test]
     fn focus_starts_at_first_segment_and_blur_clears() {
         let mut state = state();
-        DateField.reduce(&mut state, DateFieldAction::Focus(true));
+        DateField.reduce(&mut state, DateFieldAction::SetFocused(true));
         assert_eq!(state.segments().focused(), Some(0));
-        DateField.reduce(&mut state, DateFieldAction::Focus(false));
+        DateField.reduce(&mut state, DateFieldAction::SetFocused(false));
         assert!(!state.focused());
     }
 
     #[test]
     fn disabled_ignores_input_and_blurs() {
         let mut state = state();
-        DateField.reduce(&mut state, DateFieldAction::Focus(true));
+        DateField.reduce(&mut state, DateFieldAction::SetFocused(true));
         DateField.reduce(&mut state, DateFieldAction::SetDisabled(true));
         assert!(!state.focused());
         DateField.reduce(
@@ -250,7 +257,7 @@ mod tests {
     #[test]
     fn typing_sets_date() {
         let mut state = state();
-        DateField.reduce(&mut state, DateFieldAction::Focus(true));
+        DateField.reduce(&mut state, DateFieldAction::SetFocused(true));
         for digit in [1, 1, 2, 5, 2, 0, 2, 6] {
             DateField.reduce(
                 &mut state,

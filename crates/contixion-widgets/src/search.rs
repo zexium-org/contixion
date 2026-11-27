@@ -79,14 +79,20 @@ pub enum SearchAction {
     Clear,
     SetText(String),
     SetPlaceholder(String),
-    Hover(bool),
-    Focus(bool),
-    Press(bool),
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Search;
+
+contixion_widgets_core::impl_interactive!(SearchState, Search, SearchAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
 
 impl Reducer for Search {
     type State = SearchState;
@@ -120,15 +126,15 @@ impl Reducer for Search {
                 state.options.placeholder = Some(placeholder);
                 Effect::none()
             }
-            SearchAction::Hover(h) => {
+            SearchAction::SetHovered(h) => {
                 state.hovered = h;
                 Effect::none()
             }
-            SearchAction::Focus(f) => {
+            SearchAction::SetFocused(f) => {
                 state.focused = f;
                 Effect::none()
             }
-            SearchAction::Press(active) => {
+            SearchAction::SetActive(active) => {
                 state.active = active;
                 Effect::none()
             }

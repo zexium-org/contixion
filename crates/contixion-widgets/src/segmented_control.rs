@@ -217,9 +217,9 @@ pub enum SegmentedControlAction {
     /// 操作できない項目と範囲外は無視する。
     Select(usize),
     /// 範囲外は `None` にする。
-    Hover(Option<usize>),
-    Press(Option<usize>),
-    Focus(Option<usize>),
+    SetHovered(Option<usize>),
+    SetActive(Option<usize>),
+    SetFocused(Option<usize>),
     Key(Key),
     SetDisabled(bool),
 }
@@ -243,9 +243,9 @@ impl Reducer for SegmentedControl {
             }
             _ if state.options.is_disabled => {}
             SegmentedControlAction::Select(index) => state.select(index),
-            SegmentedControlAction::Hover(index) => state.hovered = within(index),
-            SegmentedControlAction::Press(index) => state.active = within(index),
-            SegmentedControlAction::Focus(index) => state.focused = within(index),
+            SegmentedControlAction::SetHovered(index) => state.hovered = within(index),
+            SegmentedControlAction::SetActive(index) => state.active = within(index),
+            SegmentedControlAction::SetFocused(index) => state.focused = within(index),
             SegmentedControlAction::Key(key) => {
                 let horizontal = state.horizontal();
                 match key {
@@ -295,7 +295,7 @@ mod tests {
     #[test]
     fn manual_arrows_move_focus_without_selecting() {
         let mut state = state();
-        SegmentedControl.reduce(&mut state, SegmentedControlAction::Focus(Some(0)));
+        SegmentedControl.reduce(&mut state, SegmentedControlAction::SetFocused(Some(0)));
         key(&mut state, Key::ArrowRight);
         assert_eq!((state.focused, state.selected()), (Some(2), None));
         key(&mut state, Key::ArrowRight);
@@ -308,7 +308,7 @@ mod tests {
     fn automatic_arrows_select() {
         let mut state = state();
         state.options.keyboard_activation = SegmentedControlKeyboardActivation::Automatic;
-        SegmentedControl.reduce(&mut state, SegmentedControlAction::Focus(Some(0)));
+        SegmentedControl.reduce(&mut state, SegmentedControlAction::SetFocused(Some(0)));
         key(&mut state, Key::ArrowLeft);
         assert_eq!(state.selected(), Some(2));
     }
@@ -316,7 +316,7 @@ mod tests {
     #[test]
     fn arrows_follow_orientation() {
         let mut state = state();
-        SegmentedControl.reduce(&mut state, SegmentedControlAction::Focus(Some(0)));
+        SegmentedControl.reduce(&mut state, SegmentedControlAction::SetFocused(Some(0)));
         key(&mut state, Key::ArrowDown);
         assert_eq!(state.focused, Some(0));
         state.options.orientation = SegmentedControlOrientation::Vertical;
@@ -329,7 +329,7 @@ mod tests {
         let mut state = state();
         SegmentedControl.reduce(&mut state, SegmentedControlAction::SetDisabled(true));
         SegmentedControl.reduce(&mut state, SegmentedControlAction::Select(0));
-        SegmentedControl.reduce(&mut state, SegmentedControlAction::Hover(Some(0)));
+        SegmentedControl.reduce(&mut state, SegmentedControlAction::SetHovered(Some(0)));
         assert_eq!((state.selected(), state.hovered), (None, None));
     }
 

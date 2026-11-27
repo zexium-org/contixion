@@ -157,13 +157,18 @@ pub enum TimeFieldAction {
     SetTimeZone(Option<String>),
     SetError(bool),
     SetDisabled(bool),
-    Hover(bool),
+    SetHovered(bool),
     /// `true` は先頭の区間へ、`false` は焦点を外す。
-    Focus(bool),
+    SetFocused(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct TimeField;
+
+contixion_widgets_core::impl_interactive!(TimeFieldState, TimeField, TimeFieldAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for TimeField {
     type State = TimeFieldState;
@@ -175,7 +180,7 @@ impl Reducer for TimeField {
             TimeFieldAction::SetDisabled(disabled) => {
                 state.options.is_disabled = disabled;
                 if disabled {
-                    state.field.reduce(SegmentAction::Focus(None));
+                    state.field.reduce(SegmentAction::SetFocused(None));
                 }
             }
             _ if state.options.is_disabled => {}
@@ -183,13 +188,15 @@ impl Reducer for TimeField {
             TimeFieldAction::SetTime(time) => state.field.set_time(time),
             TimeFieldAction::SetTimeZone(zone) => state.time_zone = zone,
             TimeFieldAction::SetError(error) => state.options.is_error = error,
-            TimeFieldAction::Hover(hovered) => state.hovered = hovered,
-            TimeFieldAction::Focus(true) => {
+            TimeFieldAction::SetHovered(hovered) => state.hovered = hovered,
+            TimeFieldAction::SetFocused(true) => {
                 if state.field.focused().is_none() {
-                    state.field.reduce(SegmentAction::Focus(Some(0)));
+                    state.field.reduce(SegmentAction::SetFocused(Some(0)));
                 }
             }
-            TimeFieldAction::Focus(false) => state.field.reduce(SegmentAction::Focus(None)),
+            TimeFieldAction::SetFocused(false) => {
+                state.field.reduce(SegmentAction::SetFocused(None))
+            }
         }
         Effect::none()
     }
@@ -213,7 +220,7 @@ mod tests {
     #[test]
     fn typing_sets_time() {
         let mut state = TimeFieldState::new().with_hour_cycle(HourCycle::H24);
-        TimeField.reduce(&mut state, TimeFieldAction::Focus(true));
+        TimeField.reduce(&mut state, TimeFieldAction::SetFocused(true));
         for digit in [0, 9, 3, 0] {
             TimeField.reduce(
                 &mut state,

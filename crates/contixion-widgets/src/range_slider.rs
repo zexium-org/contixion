@@ -306,8 +306,8 @@ pub enum RangeSliderAction {
     StepDown(RangeHandle),
     Press(RangeHandle),
     Release,
-    Hover(bool),
-    Focus(bool),
+    SetHovered(bool),
+    SetFocused(bool),
     SetDisabled(bool),
 }
 
@@ -324,6 +324,11 @@ impl RangeSliderAction {
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct RangeSlider;
+
+contixion_widgets_core::impl_interactive!(RangeSliderState, RangeSlider, RangeSliderAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for RangeSlider {
     type State = RangeSliderState;
@@ -344,8 +349,8 @@ impl Reducer for RangeSlider {
             }
             RangeSliderAction::Press(handle) => state.active = Some(handle),
             RangeSliderAction::Release => state.active = None,
-            RangeSliderAction::Hover(hovered) => state.hovered = hovered,
-            RangeSliderAction::Focus(focused) => state.focused = focused,
+            RangeSliderAction::SetHovered(hovered) => state.hovered = hovered,
+            RangeSliderAction::SetFocused(focused) => state.focused = focused,
             RangeSliderAction::SetDisabled(disabled) => {
                 state.options.is_disabled = disabled;
                 if disabled {

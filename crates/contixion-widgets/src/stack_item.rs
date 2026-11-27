@@ -236,6 +236,12 @@ pub enum StackItemAction {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct StackItem;
 
+contixion_widgets_core::impl_interactive!(StackItemState, StackItem, StackItemAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for StackItem {
     type State = StackItemState;
     type Action = StackItemAction;

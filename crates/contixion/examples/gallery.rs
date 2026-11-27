@@ -1,24 +1,22 @@
 //! 全 42 ウィジェットを一覧・操作できるギャラリー例。
 //! `cargo run -p contixion --example gallery --features gpu,platform`
 
+use contixion::app::{Clock, Drawn, Gfx, Page, Typesetter, settle, window_tree};
 use contixion::core::Reducer;
-use contixion::gpu::{Gpu, Presenter, Renderer};
-use contixion::layout::{Layout, LayoutRect, Tree, compute};
-use contixion::platform::accesskit::{
-    ActionRequest, Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate,
-};
-use contixion::platform::blink::{caret_visible, until_toggle};
+use contixion::layout::{Layout, LayoutRect, Tree};
+use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
+use contixion::overlay::OverlayHost;
+use contixion::platform::accesskit::{ActionRequest, TreeUpdate};
+use contixion::platform::blink::caret_visible;
 use contixion::platform::{
     Handler, ImeEvent, Input, Key, PointerButton, SystemClipboard, TextInputAction, TextInputState,
-    Waker, Window, WindowConfig, action_for, clipboard_command, goal_from_px, px_from_goal, run,
-    run_command,
+    Waker, Window, WindowConfig, action_for, clipboard_command, run, run_command,
 };
-use contixion::text::{FontSystem, LineMap, Scene, Shaper, TextStyle, Vertical};
+use contixion::text::{FontSystem, Scene, TextStyle};
+use contixion::text_edit::{AreaLines, EditScroll, TextEdit, ime_area};
 use contixion::tokens::{Scale, Theme};
-use contixion::widgets::host::{
-    DRAG_THRESHOLD, DragPayload, DragSession, PointerCapture, Target, edge_scroll, hit_test,
-    move_item,
-};
+use contixion::virtual_list::{Release, RowDrag, VirtualScroll, flatten_tree, reorder};
+use contixion::widgets::host::{DRAG_THRESHOLD, PointerCapture, Target, edge_scroll, hit_test};
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
     Accordion, AccordionAction, AccordionItem, AccordionState, ActionBar, ActionBarAction,
@@ -27,41 +25,38 @@ use contixion::widgets::{
     AvatarState, BadgeState, BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState,
     Button, ButtonAction, ButtonGroup, ButtonGroupAction, ButtonGroupState, ButtonState, Card,
     CardAction, CardState, Checkbox, CheckboxAction, CheckboxState, CloseButton, CloseButtonAction,
-    CloseButtonState, ColorArea, ColorAreaAction, ColorAreaState, ColorField, ColorFieldAction,
-    ColorFieldState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
-    ColorWheelAction, ColorWheelState, Combobox, ComboboxAction, ComboboxState, ContextMenu,
-    ContextMenuAction, ContextMenuState, Dialog, DialogAction, DialogState, DividerState, Dropzone,
-    DropzoneAction, DropzoneState, FILES, FieldLabelState, FocusMove, HelpTextState, IconName,
-    IconState, LevelMeter, LevelMeterAction, LevelMeterState, Link, LinkAction, LinkState,
-    ListView, ListViewAction, ListViewPart, ListViewState, Menu, MenuAction, MenuBar,
-    MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuSite, MenuState, Meter, MeterAction,
-    MeterState, Modifiers, NumberField, NumberFieldAction, NumberFieldState, OVERSCAN, Overlay,
-    OverlayAction, OverlayLayer, OverlayStack, OverlayStackAction, OverlayStackState, OverlayState,
-    Picker, PickerAction, PickerState, Placed, PlacedIcon, Popover, PopoverAction,
-    PopoverPlacement, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState,
-    ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState,
-    RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollDir, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction,
-    SearchState, SelectionMode, Sidenav, SidenavAction, SidenavItem, SidenavState, Size, Slider,
-    SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState, StatusLightState,
-    Swatch, SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState,
-    SwatchState, Switch, SwitchAction, SwitchState, TabItem, Table, TableAction, TablePart,
-    TableState, Tabs, TabsAction, TabsState, TextField, TextFieldAction, TextFieldState, TextRun,
-    Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction,
-    TopNavItem, TopNavState, Tray, TrayAction, TrayState, TreeRowMeta, TreeView, TreeViewAction,
-    TreeViewPart, TreeViewState, View, visible_range,
+    CloseButtonState, ColorArea, ColorAreaAction, ColorAreaState, ColorFieldState, ColorSlider,
+    ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, Combobox,
+    ComboboxAction, ComboboxState, ContextMenu, ContextMenuAction, ContextMenuState, Dialog,
+    DialogAction, DialogState, DividerState, Dropzone, DropzoneAction, DropzoneState, FILES,
+    FieldLabelState, FocusMove, HelpTextState, IconName, IconState, LevelMeter, LevelMeterAction,
+    LevelMeterState, Link, LinkAction, LinkState, ListView, ListViewAction, ListViewPart,
+    ListViewState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuPart,
+    MenuSite, MenuState, Meter, MeterAction, MeterState, Modifiers, NumberField, NumberFieldAction,
+    NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
+    Popover, PopoverAction, PopoverPlacement, PopoverState, ProgressBar, ProgressBarAction,
+    ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio,
+    RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes,
+    ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView, ScrollViewAction,
+    ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction,
+    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
+    SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
+    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
+    Table, TableAction, TablePart, TableState, Tabs, TabsAction, TabsState, TextFieldState, Toast,
+    ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction,
+    TopNavItem, TopNavState, Tray, TrayAction, TrayState, TreeView, TreeViewAction, TreeViewPart,
+    TreeViewState, View,
 };
-use std::cell::RefCell;
-use std::collections::BTreeSet;
+use contixion::widgets::{Interactive, Palette};
+use std::collections::HashMap;
 use std::f32::consts::TAU;
-use std::ops::Range;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 use unicode_segmentation::UnicodeSegmentation;
 
 const HEADER_H: f32 = 60.0;
 const FOOTER_H: f32 = 40.0;
-/// メニューの面の項目の `Entry::item` は `POPUP + 階層 × 100 + 添字`。
+/// メニューの面の項目の `WidgetId` の項目 は `POPUP + 階層 × 100 + 添字`。
 const POPUP: usize = 1000;
 
 /// 見本の `Table` の全高 (論理 px)。
@@ -76,6 +71,45 @@ const ROW_KIND: u32 = 1;
 const EDGE_SPEED_MAX: f32 = 900.0;
 /// `LevelMeter` を進める間隔。
 const LEVEL_FRAME: Duration = Duration::from_millis(16);
+/// ポインタが乗ったとき、ホバー状態を受け取るウィジェット。
+const HOVERABLE: [Slot; 17] = [
+    Slot::ScrollView,
+    Slot::Button,
+    Slot::ActionButton,
+    Slot::Link,
+    Slot::Card,
+    Slot::CloseButton,
+    Slot::TextField,
+    Slot::TextArea,
+    Slot::Checkbox,
+    Slot::Radio,
+    Slot::Switch,
+    Slot::Slider,
+    Slot::RangeSlider,
+    Slot::NumberField,
+    Slot::Search,
+    Slot::Picker,
+    Slot::Combobox,
+];
+
+/// `(スロット, 見出し, 説明, view)` の一覧を、`状態 => (説明の書式)` の宣言から作る。
+/// `@view 式` は、`状態.view(テーマ, スケール)` 以外で view を作る項目。
+macro_rules! catalog {
+    ($app:ident; $($rest:tt)*) => {{
+        let mut items: Vec<StageItem> = Vec::new();
+        catalog!(@push $app, items; $($rest)*);
+        items
+    }};
+    (@push $app:ident, $items:ident;) => {};
+    (@push $app:ident, $items:ident; $slot:ident, $role:literal, @view $view:expr => ($($info:tt)*); $($rest:tt)*) => {
+        $items.push((Slot::$slot, $role, format!($($info)*), $view));
+        catalog!(@push $app, $items; $($rest)*);
+    };
+    (@push $app:ident, $items:ident; $slot:ident, $role:literal, $state:expr => ($($info:tt)*); $($rest:tt)*) => {
+        $items.push((Slot::$slot, $role, format!($($info)*), $state.view($app.theme, $app.scale)));
+        catalog!(@push $app, $items; $($rest)*);
+    };
+}
 
 macro_rules! send {
     ($reducer:expr, $state:expr, $action:expr) => {{
@@ -193,79 +227,162 @@ enum Slot {
 }
 
 impl Slot {
-    /// IME を有効にする文字入力欄。数値・色コードは ASCII のみのため IME を使わない。
-    const fn has_ime(self) -> bool {
-        matches!(
-            self,
-            Self::TextField | Self::TextArea | Self::Search | Self::Combobox
-        )
+    /// 宣言順の全スロット。`tag` の上位 8 bit はこの添字 + 1。
+    const ALL: [Self; 62] = [
+        Self::Button,
+        Self::ActionButton,
+        Self::Icon,
+        Self::Divider,
+        Self::Link,
+        Self::StatusLight,
+        Self::Badge,
+        Self::ProgressBar,
+        Self::ProgressCircle,
+        Self::TextField,
+        Self::TextArea,
+        Self::Checkbox,
+        Self::Radio,
+        Self::Switch,
+        Self::Slider,
+        Self::NumberField,
+        Self::Search,
+        Self::FieldLabel,
+        Self::HelpText,
+        Self::Overlay,
+        Self::Popover,
+        Self::Tooltip,
+        Self::Menu,
+        Self::Picker,
+        Self::Combobox,
+        Self::Dialog,
+        Self::Toast,
+        Self::Tray,
+        Self::Accordion,
+        Self::Avatar,
+        Self::Breadcrumbs,
+        Self::Card,
+        Self::Sidenav,
+        Self::SplitView,
+        Self::Table,
+        Self::Tabs,
+        Self::TopNav,
+        Self::ColorArea,
+        Self::ColorSlider,
+        Self::ColorWheel,
+        Self::ColorField,
+        Self::Swatch,
+        Self::SwatchGroup,
+        Self::Scroll,
+        Self::ScrollBar,
+        Self::ScrollView,
+        Self::ActionGroup,
+        Self::ToggleButtonGroup,
+        Self::ActionButtonGroup,
+        Self::ButtonGroup,
+        Self::ActionBar,
+        Self::CloseButton,
+        Self::ContextMenu,
+        Self::ActionMenu,
+        Self::MenuBar,
+        Self::ListView,
+        Self::TreeView,
+        Self::VirtualTable,
+        Self::RangeSlider,
+        Self::Meter,
+        Self::LevelMeter,
+        Self::Dropzone,
+    ];
+
+    /// ウィジェットが宣言する性質。IME は文字入力欄のうち、数値・色コード (ASCII のみ) を除く。
+    const fn capabilities(self) -> &'static [Capability] {
+        use Capability::{Card, Group, Ime, List, Text, Virtual};
+        match self {
+            Self::TextField | Self::TextArea | Self::Search | Self::Combobox => &[Text, Ime],
+            Self::NumberField | Self::ColorField => &[Text],
+            Self::ActionGroup | Self::ToggleButtonGroup | Self::ActionButtonGroup => &[Group],
+            Self::ListView | Self::TreeView => &[List, Virtual],
+            Self::VirtualTable => &[Virtual],
+            Self::Overlay
+            | Self::Popover
+            | Self::Tooltip
+            | Self::Dialog
+            | Self::Toast
+            | Self::Tray => &[Card],
+            _ => &[],
+        }
     }
 
-    const fn is_text(self) -> bool {
-        matches!(
-            self,
-            Self::TextField
-                | Self::TextArea
-                | Self::Search
-                | Self::NumberField
-                | Self::Combobox
-                | Self::ColorField
-        )
-    }
-
-    /// roving focus を持つ選択グループ。
-    const fn is_group(self) -> bool {
-        matches!(
-            self,
-            Self::ActionGroup | Self::ToggleButtonGroup | Self::ActionButtonGroup
-        )
-    }
-
-    /// キー操作のためフォーカスを持つ仮想化リスト。
-    const fn is_list(self) -> bool {
-        matches!(self, Self::ListView | Self::TreeView)
-    }
-
-    /// 仮想化された行を持つウィジェット。
-    const fn is_virtual(self) -> bool {
-        matches!(self, Self::ListView | Self::TreeView | Self::VirtualTable)
-    }
-
-    /// 閉じた状態で寸法を持たないため、カード全体を操作対象にする。
-    const fn on_card(self) -> bool {
-        matches!(
-            self,
-            Self::Overlay | Self::Popover | Self::Tooltip | Self::Dialog | Self::Toast | Self::Tray
-        )
+    fn can(self, capability: Capability) -> bool {
+        self.capabilities().contains(&capability)
     }
 }
 
-/// ヒット対象の識別子 (`View::target` の `tag`) が指すウィジェットと項目。
-/// `item` が `None` のとき、`on_card` のウィジェットはカード全体、他はウィジェット全体を指す。
+/// `Slot::capabilities` の要素。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Entry {
-    slot: Slot,
-    item: Option<usize>,
+enum Capability {
+    /// IME を有効にする文字入力欄。
+    Ime,
+    /// 文字入力欄。
+    Text,
+    /// roving focus を持つ選択グループ。
+    Group,
+    /// キー操作のためフォーカスを持つ仮想化リスト。
+    List,
+    /// 仮想化された行を持つウィジェット。
+    Virtual,
+    /// 閉じた状態で寸法を持たないため、カード全体を操作対象にする。
+    Card,
 }
 
-/// `tag` の項目部の最大値 (24 bit)。
-const TAG_ITEM_MAX: u32 = 0x00FF_FFFF;
-
-/// `tag` はスロットの序数 + 1 を上位 8 bit、項目の序数 + 1 を下位 24 bit に持つ。項目部 0 はウィジェット全体。
+/// ヒット対象の識別子。`View::target` の `tag` に符号化される。
+/// スロットの序数 + 1 を上位 8 bit、項目の序数 + 1 を下位 24 bit に持ち、項目部 0 はウィジェット全体を指す。
+/// 項目が `None` のとき、`Capability::Card` のウィジェットはカード全体、他はウィジェット全体を指す。
 /// 上位 8 bit が 0 の `tag` はウィジェット内部の部位 (`*Part as u32`) であり、ホストの対象ではない。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct WidgetId(u32);
+
+impl WidgetId {
+    /// 項目部の最大値 (24 bit)。
+    const ITEM_MAX: u32 = 0x00FF_FFFF;
+
+    fn new(slot: Slot, item: Option<usize>) -> Self {
+        let item = item.map_or(0, |i| {
+            u32::try_from(i + 1).map_or(Self::ITEM_MAX, |n| n.min(Self::ITEM_MAX))
+        });
+        Self(((slot as u32 + 1) << 24) | item)
+    }
+
+    /// `tag` がホストの対象なら、その識別子。
+    const fn from_tag(tag: u32) -> Option<Self> {
+        if tag >> 24 == 0 {
+            None
+        } else {
+            Some(Self(tag))
+        }
+    }
+
+    const fn tag(self) -> u32 {
+        self.0
+    }
+
+    fn slot(self) -> Option<Slot> {
+        let ordinal = usize::try_from((self.0 >> 24).checked_sub(1)?).ok()?;
+        Slot::ALL.get(ordinal).copied()
+    }
+
+    fn item(self) -> Option<usize> {
+        (self.0 & Self::ITEM_MAX)
+            .checked_sub(1)
+            .and_then(|n| usize::try_from(n).ok())
+    }
+}
+
+/// `View::target` へ渡す `tag`。
 fn tag(slot: Slot, item: Option<usize>) -> u32 {
-    let item = item.map_or(0, |i| {
-        u32::try_from(i + 1).map_or(TAG_ITEM_MAX, |n| n.min(TAG_ITEM_MAX))
-    });
-    ((slot as u32 + 1) << 24) | item
+    WidgetId::new(slot, item).tag()
 }
 
-/// `tag` が `tag` 関数の出力か。ウィジェット内部の部位は偽。
-const fn is_host_tag(tag: u32) -> bool {
-    tag >> 24 != 0
-}
-
-/// 仮想化リストの `Entry::item` の区分。行は添字または id、開閉記号は `DISCLOSURE + id`、
+/// 仮想化リストの `WidgetId` の項目 の区分。行は添字または id、開閉記号は `DISCLOSURE + id`、
 /// `ScrollView` の部位は `VIRTUAL_SCROLL + demo_item`。
 const DISCLOSURE: usize = 1 << 21;
 const VIRTUAL_SCROLL: usize = 1 << 22;
@@ -293,73 +410,11 @@ const VIRTUAL_SIZE: [f32; 2] = [320.0, 240.0];
 /// 見本の木の節点数。id `i` の子は `4i + 1..=4i + 4` (節点数未満)。
 const TREE_NODES: u64 = 100_000;
 
-/// 仮想化リストの `ScrollViewState` の組。`self` 全体を借りずに済むよう、欄ごとに受け取る。
-fn virtual_scrolls(
-    list: &ListViewState,
-    tree: &TreeViewState,
-    table: &TableState,
-) -> [ScrollViewState; 3] {
-    [
-        list.scroll.clone(),
-        tree.scroll.clone(),
-        table.scroll.clone(),
-    ]
-}
-
-/// 仮想化リストの窓と内容の寸法を測って状態へ送る。
-fn measure_virtual(
-    list: &mut ListViewState,
-    tree: &mut TreeViewState,
-    table: &mut TableState,
-    built: &Built,
-    layout: &Layout,
-    sf: f32,
-) {
-    let measured = |slot: Slot| {
-        ScrollViewAction::measured(
-            &built.tree,
-            layout,
-            &built.targets,
-            move |part| virtual_scroll_tag(slot, part),
-            sf,
-        )
-    };
-    if let Some(action) = measured(Slot::ListView) {
-        send!(ListView, *list, ListViewAction::Scroll(action));
-    }
-    if let Some(action) = measured(Slot::TreeView) {
-        send!(TreeView, *tree, TreeViewAction::Scroll(action));
-    }
-    if let Some(action) = measured(Slot::VirtualTable) {
-        send!(Table, *table, TableAction::Scroll(action));
-    }
-}
-
 fn virtual_scroll_tag(slot: Slot, part: ScrollPart) -> u32 {
     tag(slot, Some(VIRTUAL_SCROLL + demo_item(part)))
 }
 
-/// 見本の木を `expanded` に従って平坦化する。ホストの責務。
-fn flatten_tree(expanded: &BTreeSet<u64>) -> Vec<TreeRowMeta> {
-    let mut rows = Vec::new();
-    let mut stack = vec![(0_u64, 0_usize)];
-    while let Some((id, depth)) = stack.pop() {
-        let first = 4 * id + 1;
-        let expandable = first < TREE_NODES;
-        rows.push(TreeRowMeta {
-            id,
-            depth,
-            expandable,
-        });
-        if expandable && expanded.contains(&id) {
-            let end = (first + 4).min(TREE_NODES);
-            stack.extend((first..end).rev().map(|child| (child, depth + 1)));
-        }
-    }
-    rows
-}
-
-/// `ScrollView` の部位の `Entry::item`。窓は `None`。
+/// `ScrollView` の部位の `WidgetId` の項目。窓は `None`。
 const fn scroll_item(part: ScrollPart) -> Option<usize> {
     match part {
         ScrollPart::Viewport => None,
@@ -371,7 +426,7 @@ const fn scroll_item(part: ScrollPart) -> Option<usize> {
     }
 }
 
-/// 見本の `ScrollView` の部位の `Entry::item`。
+/// 見本の `ScrollView` の部位の `WidgetId` の項目。
 const fn demo_item(part: ScrollPart) -> usize {
     match part {
         ScrollPart::Viewport => 0,
@@ -402,23 +457,6 @@ fn menu_tag(slot: Slot, part: MenuPart) -> u32 {
         MenuPart::Item { level, index } => tag(slot, Some(POPUP + level * 100 + index)),
         MenuPart::Scroll(part) => tag(slot, Some(POPUP * 10 + scroll_item(part).unwrap_or(0))),
     }
-}
-
-/// `menu` の開いている全階層の項目の `Entry`。
-fn popup_entries(slot: Slot, menu: &MenuState) -> Vec<Entry> {
-    let depth = menu.open_submenu.len();
-    (0..=depth)
-        .flat_map(|level| {
-            let count = match menu.open_submenu.get(..level) {
-                Some([]) | None => menu.items.len(),
-                Some(path) => menu.item(path).map_or(0, |item| item.children.len()),
-            };
-            (0..count).map(move |index| Entry {
-                slot,
-                item: Some(POPUP + level * 100 + index),
-            })
-        })
-        .collect()
 }
 
 /// 実行された項目のラベルを取り出す。
@@ -514,7 +552,7 @@ impl ScrollHost {
         }
     }
 
-    /// `part` の `Entry::item`。
+    /// `part` の `WidgetId` の項目。
     const fn item(self, part: ScrollPart) -> Option<usize> {
         match self {
             Self::Page => scroll_item(part),
@@ -528,7 +566,7 @@ impl ScrollHost {
         let host = match slot {
             Slot::Scroll => Self::Page,
             Slot::ScrollView => Self::Demo,
-            slot if slot.is_virtual() => Self::Virtual(slot),
+            slot if slot.can(Capability::Virtual) => Self::Virtual(slot),
             _ => return None,
         };
         SCROLL_PARTS
@@ -538,7 +576,7 @@ impl ScrollHost {
     }
 }
 
-/// `Entry::item` がメニューの面の項目なら、その [階層, 添字]。
+/// `WidgetId` の項目 がメニューの面の項目なら、その [階層, 添字]。
 fn popup_item(item: Option<usize>) -> Option<(usize, usize)> {
     item.and_then(|item| item.checked_sub(POPUP))
         .map(|n| (n / 100, n % 100))
@@ -609,18 +647,71 @@ fn measure_demo(demo: &mut ScrollViewState, stage: Stage, built: &Built, layout:
     }
 }
 
-/// `push_scene` が描く、テキストとアイコンの配置。
-/// 共有 `Shaper` による `TextRun` の実測寸法。
-fn measure_run(typesetter: &RefCell<(&mut FontSystem, &mut Shaper)>, run: &TextRun) -> [f32; 2] {
-    let mut guard = typesetter.borrow_mut();
-    let (fonts, shaper) = &mut *guard;
-    let style = TextStyle {
-        size: run.size,
-        weight: run.weight,
-    };
-    shaper
-        .shape(fonts, &run.text, &style)
-        .map_or([0.0, run.size * 1.3], |l| [l.width, l.ascent + l.descent])
+/// `compose` が `settle` へ渡す、1 フレーム分の画面。ウィジェットの寸法計測を状態へ戻す。
+struct GalleryPage<'a> {
+    scroll: &'a mut ScrollViewState,
+    demo: &'a mut ScrollViewState,
+    layouts: &'a mut Layouts,
+    stage: Stage,
+    theme: Theme,
+    scale: Scale,
+    viewport: [f32; 2],
+    window: [f32; 2],
+    sf: f32,
+    bg: [f32; 4],
+    content: &'a View,
+    header: &'a View,
+    footer: &'a View,
+    popups: &'a [View],
+    drag_image: Option<&'a View>,
+}
+
+impl Page for GalleryPage<'_> {
+    fn view(&self) -> View {
+        let [lw, lh] = self.viewport;
+        View::boxed()
+            .size(lw, lh)
+            .fill(self.bg)
+            .with(
+                self.scroll
+                    .view_with(
+                        self.theme,
+                        self.scale,
+                        self.window,
+                        self.content.clone(),
+                        scroll_tag,
+                    )
+                    .at(0.0, HEADER_H),
+            )
+            .with(self.header.clone())
+            .with(self.footer.clone())
+            .with_all(self.popups.iter().cloned())
+            .with_all(self.drag_image.into_iter().cloned())
+            .scaled(self.sf)
+    }
+
+    fn absorb(&mut self, built: &Built, layout: &Layout) -> bool {
+        let before = (
+            self.scroll.clone(),
+            self.demo.clone(),
+            self.layouts.virtual_scrolls(),
+        );
+        if let Some(action) =
+            ScrollViewAction::measured(&built.tree, layout, &built.targets, scroll_tag, self.sf)
+        {
+            send!(ScrollView, *self.scroll, action);
+        }
+        measure_demo(self.demo, self.stage, built, layout, self.sf);
+        if self.stage == Stage::M5 {
+            self.layouts.measure_virtual_rows(built, layout, self.sf);
+        }
+        before
+            != (
+                self.scroll.clone(),
+                self.demo.clone(),
+                self.layouts.virtual_scrolls(),
+            )
+    }
 }
 
 /// `compose` の事前計算結果。
@@ -628,7 +719,6 @@ struct Plan {
     header: View,
     content: View,
     footer: View,
-    entries: Vec<Entry>,
     window: [f32; 2],
     bg: [f32; 4],
     anchor_action: Option<[f32; 4]>,
@@ -686,51 +776,6 @@ fn menu_popups(
         );
     }
     popups
-}
-
-struct Drawn<'a> {
-    tree: &'a Tree,
-    layout: &'a Layout,
-    placed: &'a [Placed],
-    icons: &'a [PlacedIcon],
-}
-
-/// テキストとアイコンを、ノード自身の `ClipRect` で切り取って `scene` へ積む。不可視のノードは積まない。
-fn push_scene(scene: &mut Scene, fonts: &mut FontSystem, shaper: &mut Shaper, drawn: &Drawn<'_>) {
-    let Drawn {
-        tree,
-        layout,
-        placed,
-        icons,
-    } = drawn;
-    let visible = |node| {
-        let index = tree.index(node);
-        let (Some(&r), Some(c)) = (layout.rects.get(index), layout.clips.get(index)) else {
-            return None;
-        };
-        let id = u32::try_from(index).ok()?;
-        (c.visible != 0).then_some((r, [c.x0, c.y0, c.x1, c.y1], id))
-    };
-    for p in *placed {
-        let style = TextStyle {
-            size: p.run.size,
-            weight: p.run.weight,
-        };
-        let Ok(line) = shaper.shape(fonts, &p.run.text, &style) else {
-            continue;
-        };
-        let Some((r, clip, id)) = visible(p.node) else {
-            continue;
-        };
-        let baseline = r.y + (r.height - (line.ascent + line.descent)) / 2.0 + line.ascent;
-        let _ = scene.push_line(fonts, &line, [r.x, baseline], p.run.color, clip, id);
-    }
-    for p in *icons {
-        let Some((r, clip, id)) = visible(p.node) else {
-            continue;
-        };
-        let _ = scene.push_icon(p.run.name, r.width, [r.x, r.y], p.run.color, clip, id);
-    }
 }
 
 /// 操作回数のカウンタ群。
@@ -874,19 +919,37 @@ impl Layouts {
 
     /// 仮想化リストのスクロール状態の写し。
     fn virtual_scrolls(&self) -> [ScrollViewState; 3] {
-        virtual_scrolls(&self.list_view, &self.tree_view, &self.big_table)
+        [
+            self.list_view.scroll.clone(),
+            self.tree_view.scroll.clone(),
+            self.big_table.scroll.clone(),
+        ]
+    }
+
+    fn virtual_list(&mut self, slot: Slot) -> Option<&mut dyn VirtualScroll> {
+        let list: &mut dyn VirtualScroll = match slot {
+            Slot::ListView => &mut self.list_view,
+            Slot::TreeView => &mut self.tree_view,
+            Slot::VirtualTable => &mut self.big_table,
+            _ => return None,
+        };
+        Some(list)
     }
 
     /// 仮想化リストの窓と内容の寸法を測って状態へ送る。
     fn measure_virtual_rows(&mut self, built: &Built, layout: &Layout, sf: f32) {
-        measure_virtual(
-            &mut self.list_view,
-            &mut self.tree_view,
-            &mut self.big_table,
-            built,
-            layout,
-            sf,
-        );
+        for slot in [Slot::ListView, Slot::TreeView, Slot::VirtualTable] {
+            let measured = ScrollViewAction::measured(
+                &built.tree,
+                layout,
+                &built.targets,
+                move |part| virtual_scroll_tag(slot, part),
+                sf,
+            );
+            if let (Some(action), Some(list)) = (measured, self.virtual_list(slot)) {
+                list.scroll(action);
+            }
+        }
     }
 }
 
@@ -946,10 +1009,9 @@ struct GalleryApp {
     stage: Stage,
     theme: Theme,
     scale: Scale,
-    fonts: FontSystem,
-    shaper: Shaper,
+    typesetter: Typesetter,
     scene: Scene,
-    gpu: Option<(Renderer, Presenter)>,
+    gfx: Option<Gfx>,
     pointer: [f32; 2],
     scroll: ScrollViewState,
     demo: ScrollViewState,
@@ -958,12 +1020,13 @@ struct GalleryApp {
     tree: Option<Tree>,
     layout: Layout,
     targets: Vec<Target>,
-    entries: Vec<Entry>,
+    /// `Target::tag` から `Tree` 添字への索引。
+    nodes: HashMap<u32, usize>,
     hot: Option<Slot>,
     pressed: PointerCapture,
     focus: Option<Slot>,
     shift: bool,
-    last_input: Instant,
+    clock: Clock,
     clipboard: Option<SystemClipboard>,
     clicks: Clicks,
     hot_item: Option<usize>,
@@ -972,7 +1035,7 @@ struct GalleryApp {
     context_menu: ContextMenuState,
     action_menu: ActionMenuState,
     menu_bar: MenuBarState,
-    layers: OverlayStackState,
+    layers: OverlayHost,
     bar_active: bool,
     menu_log: String,
 
@@ -982,22 +1045,14 @@ struct GalleryApp {
     dropped: Vec<String>,
     /// `ListView` の表示順。添字は表示位置、値は行の番号。
     order: Vec<usize>,
-    drag: Option<DragSession>,
-    /// `LevelMeter` へ与える合成信号の時刻の起点。
-    started: Instant,
-    /// `LevelMeter` を最後に進めた時刻。
-    level_tick: Instant,
+    drag: RowDrag,
 
     text_field: TextFieldState,
     text_area: TextFieldState,
     /// フォーカス中の文字入力欄のスクロール。単一行は横、複数行は縦。
-    edit_scroll: ScrollViewState,
-    /// 直前に `ScrollIntoView` したキャレットの矩形 (内容座標)。変わったときだけ再び表示する。
-    edit_caret: Option<[f32; 4]>,
+    edit: EditScroll,
     /// `text_area` の折り返し (物理 px)。
-    area_map: Option<LineMap>,
-    /// `area_map` の各行の描画範囲。
-    area_lines: Vec<Range<usize>>,
+    area: AreaLines,
     area_width: f32,
     forms: Forms,
 
@@ -1064,7 +1119,7 @@ impl GalleryApp {
         for id in [LAYER_CONTEXT, LAYER_ACTION, LAYER_BAR] {
             self.close_layer(id);
         }
-        self.layers = OverlayStackState::new();
+        self.layers = OverlayHost::new();
         self.stage = stage;
         send!(
             ScrollView,
@@ -1164,10 +1219,9 @@ impl GalleryApp {
             stage: Stage::W1,
             theme: Theme::Light,
             scale: Scale::Desktop,
-            fonts,
-            shaper: Shaper::new(),
+            typesetter: Typesetter::new(fonts),
             scene: Scene::new(2048),
-            gpu: None,
+            gfx: None,
             pointer: [0.0, 0.0],
             scroll: ScrollViewState::new(ScrollAxes::Vertical),
             demo: ScrollViewState::new(ScrollAxes::Vertical),
@@ -1176,12 +1230,12 @@ impl GalleryApp {
             tree: None,
             layout: Self::empty_layout(),
             targets: Vec::new(),
-            entries: Vec::new(),
+            nodes: HashMap::new(),
             hot: None,
             pressed: PointerCapture::default(),
             focus: None,
             shift: false,
-            last_input: Instant::now(),
+            clock: Clock::new(),
             clipboard: None,
             clicks: Clicks::default(),
             hot_item: None,
@@ -1192,16 +1246,12 @@ impl GalleryApp {
             dropzone: Self::sample_dropzone(),
             dropped: Vec::new(),
             order: (0..VIRTUAL_ROWS).collect(),
-            drag: None,
-            started: Instant::now(),
-            level_tick: Instant::now(),
+            drag: RowDrag::default(),
 
             text_field: TextFieldState::new("Contixion UI"),
             text_area: TextFieldState::default(),
-            edit_scroll: ScrollViewState::default(),
-            edit_caret: None,
-            area_map: None,
-            area_lines: Vec::new(),
+            edit: EditScroll::default(),
+            area: AreaLines::default(),
             area_width: 300.0,
             forms: Forms::new(),
 
@@ -1213,7 +1263,7 @@ impl GalleryApp {
             context_menu: sample_context_menu(),
             action_menu: sample_action_menu(),
             menu_bar: sample_menu_bar(),
-            layers: OverlayStackState::new(),
+            layers: OverlayHost::new(),
             bar_active: false,
             menu_log: String::new(),
         }
@@ -1228,12 +1278,12 @@ impl GalleryApp {
         )
     }
 
-    fn header(&self, lw: f32, header_bg: [f32; 4], text: [f32; 4]) -> View {
+    fn header(&self, lw: f32, bar_bg: [f32; 4], text: [f32; 4]) -> View {
         let tab_w = (lw - 40.0) / 9.0;
         let mut header = View::row()
             .size(lw, HEADER_H)
             .pad(20.0, 10.0, 20.0, 10.0)
-            .fill(header_bg);
+            .fill(bar_bg);
         for (i, label) in [
             "W1: 基本",
             "W2: フォーム",
@@ -1301,77 +1351,18 @@ impl GalleryApp {
     }
 
     /// ウィジェット全体と、項目ごとの子をヒット対象にする。`on_card` のウィジェットは対象にしない。
-    fn target_widget(&self, slot: Slot, widget: View, entries: &mut Vec<Entry>) -> View {
+    fn target_widget(&self, slot: Slot, widget: View) -> View {
         let mut widget = widget.target(tag(slot, None));
-        entries.push(Entry { slot, item: None });
         if let Some(items) = self.items_mut(slot, &mut widget) {
             for (i, item) in items.iter_mut().enumerate() {
                 item.target = Some(tag(slot, Some(i)));
-                entries.push(Entry {
-                    slot,
-                    item: Some(i),
-                });
             }
         }
-        if slot == Slot::Table {
-            entries.extend((0..self.layouts.table.row_count).map(|row| Entry {
-                slot,
-                item: Some(row),
-            }));
-        }
-        entries.extend(self.virtual_items(slot).into_iter().map(|item| Entry {
-            slot,
-            item: Some(item),
-        }));
         widget
     }
 
-    /// 仮想化リストの、生成中の行の `Entry::item`。`view_with` と同じ `visible_range` を使う。
-    fn virtual_items(&self, slot: Slot) -> Vec<usize> {
-        let row_range = |offset: f32, viewport: f32, pitch: f32, count: usize| {
-            visible_range(offset, viewport, pitch, count, OVERSCAN)
-        };
-        match slot {
-            Slot::ListView => row_range(
-                self.layouts.list_view.scroll.offset[1],
-                VIRTUAL_SIZE[1],
-                ListViewState::row_height(self.scale),
-                self.layouts.list_view.row_count,
-            )
-            .collect(),
-            Slot::VirtualTable => {
-                let pitch = self.layouts.big_table.row_pitch(self.scale);
-                row_range(
-                    self.layouts.big_table.scroll.offset[1],
-                    (VIRTUAL_SIZE[1] - pitch).max(0.0),
-                    pitch,
-                    self.layouts.big_table.row_count,
-                )
-                .collect()
-            }
-            Slot::TreeView => {
-                let range = row_range(
-                    self.layouts.tree_view.scroll.offset[1],
-                    VIRTUAL_SIZE[1],
-                    TreeViewState::row_height(self.scale),
-                    self.layouts.tree_view.rows.len(),
-                );
-                self.layouts
-                    .tree_view
-                    .rows
-                    .get(range)
-                    .unwrap_or_default()
-                    .iter()
-                    .filter_map(|row| usize::try_from(row.id).ok())
-                    .flat_map(|id| [id, DISCLOSURE + id])
-                    .collect()
-            }
-            _ => Vec::new(),
-        }
-    }
-
     fn reflow_tree(&mut self) {
-        let rows = flatten_tree(&self.layouts.tree_view.expanded);
+        let rows = flatten_tree(&self.layouts.tree_view.expanded, TREE_NODES, 4);
         send!(
             TreeView,
             self.layouts.tree_view,
@@ -1380,19 +1371,8 @@ impl GalleryApp {
     }
 
     fn scroll_virtual(&mut self, slot: Slot, action: ScrollViewAction) {
-        match slot {
-            Slot::ListView => send!(
-                ListView,
-                self.layouts.list_view,
-                ListViewAction::Scroll(action)
-            ),
-            Slot::TreeView => send!(
-                TreeView,
-                self.layouts.tree_view,
-                TreeViewAction::Scroll(action)
-            ),
-            Slot::VirtualTable => send!(Table, self.layouts.big_table, TableAction::Scroll(action)),
-            _ => {}
+        if let Some(list) = self.layouts.virtual_list(slot) {
+            list.scroll(action);
         }
     }
 
@@ -1496,16 +1476,9 @@ impl GalleryApp {
 
     fn stage_m5_items(&self) -> Vec<StageItem> {
         let tree_item = |id: u64, base: usize| usize::try_from(id).ok().map(|id| base + id);
-        vec![
-            (
-                Slot::ListView,
-                "List",
-                format!(
-                    "Rows: {VIRTUAL_ROWS}, Selected: {}, Focus: {:?}",
-                    self.layouts.list_view.selection.selected().len(),
-                    self.layouts.list_view.focused
-                ),
-                self.layouts.list_view.view_with(
+        catalog!(
+            self;
+            ListView, "List", @view self.layouts.list_view.view_with(
                     self.theme,
                     self.scale,
                     VIRTUAL_SIZE,
@@ -1514,19 +1487,8 @@ impl GalleryApp {
                         ListViewPart::Row(index) => tag(Slot::ListView, Some(index)),
                         ListViewPart::Scroll(part) => virtual_scroll_tag(Slot::ListView, part),
                     },
-                ),
-            ),
-            (
-                Slot::TreeView,
-                "Tree",
-                format!(
-                    "Visible: {}, Expanded: {}, Selected: {}, Focus: {:?}",
-                    self.layouts.tree_view.rows.len(),
-                    self.layouts.tree_view.expanded.len(),
-                    self.layouts.tree_view.selection.selected().len(),
-                    self.layouts.tree_view.focused
-                ),
-                self.layouts.tree_view.view_with(
+                ) => ("Rows: {VIRTUAL_ROWS}, Selected: {}, Focus: {:?}", self.layouts.list_view.selection.selected().len(), self.layouts.list_view.focused);
+            TreeView, "Tree", @view self.layouts.tree_view.view_with(
                     self.theme,
                     self.scale,
                     VIRTUAL_SIZE,
@@ -1538,16 +1500,8 @@ impl GalleryApp {
                         }
                         TreeViewPart::Scroll(part) => virtual_scroll_tag(Slot::TreeView, part),
                     },
-                ),
-            ),
-            (
-                Slot::VirtualTable,
-                "Table",
-                format!(
-                    "Rows: {TABLE_ROWS}, Selected: {}",
-                    self.layouts.big_table.selection.selected().len()
-                ),
-                self.layouts.big_table.view_with(
+                ) => ("Visible: {}, Expanded: {}, Selected: {}, Focus: {:?}", self.layouts.tree_view.rows.len(), self.layouts.tree_view.expanded.len(), self.layouts.tree_view.selection.selected().len(), self.layouts.tree_view.focused);
+            VirtualTable, "Table", @view self.layouts.big_table.view_with(
                     self.theme,
                     self.scale,
                     VIRTUAL_SIZE[1],
@@ -1557,32 +1511,21 @@ impl GalleryApp {
                         TablePart::Row(row) => tag(Slot::VirtualTable, Some(row)),
                         TablePart::Scroll(part) => virtual_scroll_tag(Slot::VirtualTable, part),
                     },
-                ),
-            ),
-            (
-                Slot::Dropzone,
-                "Dropzone",
-                format!(
-                    "Dropped: {}, Last: {}",
-                    self.dropped.len(),
-                    self.dropped.last().map_or("-", String::as_str)
-                ),
-                self.dropzone.view(self.theme, self.scale),
-            ),
-        ]
+                ) => ("Rows: {TABLE_ROWS}, Selected: {}", self.layouts.big_table.selection.selected().len());
+            Dropzone, "Dropzone", self.dropzone => ("Dropped: {}, Last: {}", self.dropped.len(), self.dropped.last().map_or("-", String::as_str));
+        )
     }
 
-    fn cards(&self, columns: usize, card_w: f32) -> (View, Vec<Entry>) {
+    fn cards(&self, columns: usize, card_w: f32) -> View {
         let Palette {
             card_bg,
             card_border,
             text,
             sub,
             ..
-        } = Palette::of(self.theme, self.scale);
+        } = self.theme.palette(self.scale);
         let items = self.current_stage_items();
         let mut content = View::column().pad(24.0, 16.0, 24.0, 16.0).gap(16.0);
-        let mut entries = Vec::with_capacity(items.len());
         for chunk in items.chunks(columns) {
             let mut row = View::row().gap(16.0).stretch();
             for (slot, role, info, widget) in chunk.iter().cloned() {
@@ -1594,24 +1537,12 @@ impl GalleryApp {
                     .border(1.0, card_border)
                     .radius(8.0);
                 let widget = self.scrolled(slot, widget);
-                let widget = if slot.on_card() {
+                let widget = if slot.can(Capability::Card) {
                     card = card.target(tag(slot, None));
-                    entries.push(Entry { slot, item: None });
                     widget
                 } else {
-                    self.target_widget(slot, widget, &mut entries)
+                    self.target_widget(slot, widget)
                 };
-                let host = match slot {
-                    Slot::ScrollView => Some(ScrollHost::Demo),
-                    slot if slot.is_virtual() => Some(ScrollHost::Virtual(slot)),
-                    _ => None,
-                };
-                if let Some(host) = host {
-                    entries.extend(SCROLL_PARTS.map(|part| Entry {
-                        slot,
-                        item: host.item(part),
-                    }));
-                }
                 row = row.with(
                     card.with(View::text(format!("{slot:?}"), 15.0, 700.0, text))
                         .with(View::text(
@@ -1625,7 +1556,7 @@ impl GalleryApp {
             }
             content = content.with(row);
         }
-        (content, entries)
+        content
     }
 
     fn footer(lw: f32, lh: f32, bg: [f32; 4], text: [f32; 4]) -> View {
@@ -1646,54 +1577,31 @@ impl GalleryApp {
     fn plan(&mut self, lw: f32, lh: f32) -> Plan {
         let Palette {
             bg,
-            header_bg,
-            footer_bg,
+            bar_bg,
             text,
             sub,
             ..
-        } = Palette::of(self.theme, self.scale);
+        } = self.theme.palette(self.scale);
 
-        let header = self.header(lw, header_bg, text);
+        let header = self.header(lw, bar_bg, text);
 
         let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
         let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
         self.update_area(card_w);
-        let (content, mut entries) = self.cards(columns, card_w);
+        let content = self.cards(columns, card_w);
 
-        let footer = Self::footer(lw, lh, footer_bg, sub);
+        let footer = Self::footer(lw, lh, bar_bg, sub);
 
         let window = [lw, lh - HEADER_H - FOOTER_H];
-        entries.extend(SCROLL_PARTS.map(|part| Entry {
-            slot: Slot::Scroll,
-            item: scroll_item(part),
-        }));
-
         let anchor_action = self.anchor_of(Slot::ActionMenu, None);
         let anchor_bar = self
             .menu_bar
             .open
             .and_then(|index| self.anchor_of(Slot::MenuBar, Some(index)));
-        for slot in DROPDOWNS {
-            if self.dropdown_open(slot)
-                && let Some(menu) = self.dropdown_menu(slot)
-            {
-                entries.extend(popup_entries(slot, menu));
-            }
-        }
-        if self.context_menu.open {
-            entries.extend(popup_entries(Slot::ContextMenu, &self.context_menu.menu));
-        }
-        if self.action_menu.popover.open {
-            entries.extend(popup_entries(Slot::ActionMenu, &self.action_menu.menu));
-        }
-        if let Some(menu) = self.menu_bar.open.and_then(|i| self.menu_bar.menus.get(i)) {
-            entries.extend(popup_entries(Slot::MenuBar, &menu.1));
-        }
         Plan {
             header,
             content,
             footer,
-            entries,
             window,
             bg,
             anchor_action,
@@ -1708,7 +1616,6 @@ impl GalleryApp {
             header,
             content,
             footer,
-            entries,
             window,
             bg,
             anchor_action,
@@ -1720,21 +1627,50 @@ impl GalleryApp {
                 .then(|| self.anchor_of(slot, None))
                 .flatten()
         });
-        let typesetter = RefCell::new((&mut self.fonts, &mut self.shaper));
-        let measure = |run: &TextRun| measure_run(&typesetter, run);
-        let measure: Measure<'_> = &measure;
-        let (theme, scale, viewport) = (self.theme, self.scale, [lw, lh]);
-        let site = PopupSite {
-            theme,
-            scale,
-            measure,
-            viewport,
+        let (theme, scale, viewport, stage) = (self.theme, self.scale, [lw, lh], self.stage);
+        let result = {
+            let Self {
+                typesetter,
+                scroll,
+                demo,
+                layouts,
+                context_menu,
+                action_menu,
+                menu_bar,
+                overlays,
+                ..
+            } = &mut *self;
+            typesetter.measuring(|measure| {
+                let site = PopupSite {
+                    theme,
+                    scale,
+                    measure,
+                    viewport,
+                };
+                let menus = (&*context_menu, &*action_menu, &*menu_bar);
+                let mut popups = menu_popups(&site, menus, (anchor_action, anchor_bar));
+                let dropdown_menus = [&overlays.picker_menu, &overlays.combobox_menu];
+                popups.extend(dropdown_layers(&site, dropdown_menus, dropdown_anchors));
+                let mut page = GalleryPage {
+                    scroll,
+                    demo,
+                    layouts,
+                    stage,
+                    theme,
+                    scale,
+                    viewport,
+                    window,
+                    sf,
+                    bg,
+                    content: &content,
+                    header: &header,
+                    footer: &footer,
+                    popups: &popups,
+                    drag_image: drag_image.as_ref(),
+                };
+                settle(&mut page, [win_w, win_h], measure)
+            })
         };
-        let menus = (&self.context_menu, &self.action_menu, &self.menu_bar);
-        let mut popups = menu_popups(&site, menus, (anchor_action, anchor_bar));
-        let dropdown_menus = [&self.overlays.picker_menu, &self.overlays.combobox_menu];
-        popups.extend(dropdown_layers(&site, dropdown_menus, dropdown_anchors));
-        let mut relayout = true;
         let (
             Built {
                 tree,
@@ -1744,61 +1680,27 @@ impl GalleryApp {
                 ..
             },
             layout,
-        ) = loop {
-            let page = View::boxed()
-                .size(lw, lh)
-                .fill(bg)
-                .with(
-                    self.scroll
-                        .view_with(self.theme, self.scale, window, content.clone(), scroll_tag)
-                        .at(0.0, HEADER_H),
-                )
-                .with(header.clone())
-                .with(footer.clone())
-                .with_all(popups.iter().cloned())
-                .with_all(drag_image.iter().cloned())
-                .scaled(sf);
-            let built = page.build(measure).ok()?;
-            let layout = compute(&built.tree, [u32_f32(win_w), u32_f32(win_h)]);
-            let before = self.scroll.clone();
-            let demo_before = self.demo.clone();
-            let virtual_before = self.layouts.virtual_scrolls();
-            if let Some(action) =
-                ScrollViewAction::measured(&built.tree, &layout, &built.targets, scroll_tag, sf)
-            {
-                send!(ScrollView, self.scroll, action);
-            }
-            measure_demo(&mut self.demo, self.stage, &built, &layout, sf);
-            if self.stage == Stage::M5 {
-                self.layouts.measure_virtual_rows(&built, &layout, sf);
-            }
-            if relayout
-                && (self.scroll != before
-                    || self.demo != demo_before
-                    || self.layouts.virtual_scrolls() != virtual_before)
-            {
-                relayout = false;
-                continue;
-            }
-            break (built, layout);
-        };
+        ) = result?;
 
         self.scene.clear();
-        let (fonts, shaper) = typesetter.into_inner();
         let drawn = Drawn {
             tree: &tree,
             layout: &layout,
             placed: &placed,
             icons: &icons,
         };
-        push_scene(&mut self.scene, fonts, shaper, &drawn);
+        self.typesetter.push_scene(&mut self.scene, &drawn);
 
         self.layout = layout;
         self.targets = targets
             .into_iter()
-            .filter(|target| is_host_tag(target.tag))
+            .filter(|target| WidgetId::from_tag(target.tag).is_some())
             .collect();
-        self.entries = entries;
+        self.nodes = self
+            .targets
+            .iter()
+            .map(|target| (target.tag, tree.index(target.node)))
+            .collect();
         self.tree = Some(tree);
         Some(())
     }
@@ -1815,14 +1717,9 @@ impl GalleryApp {
             return;
         }
         self.place_ime(window);
-        let (Some((renderer, presenter)), Some(tree)) = (&mut self.gpu, &self.tree) else {
-            return;
-        };
-        renderer.load_with_text(tree, size, Some(&self.scene));
-        if renderer.draw().is_err() {
-            return;
+        if let (Some(gfx), Some(tree)) = (&mut self.gfx, &self.tree) {
+            gfx.present(tree, size, &self.scene);
         }
-        presenter.present(renderer);
     }
 
     fn current_stage_items(&self) -> Vec<StageItem> {
@@ -1840,303 +1737,86 @@ impl GalleryApp {
     }
 
     fn stage_w1_items(&self) -> Vec<StageItem> {
-        vec![
-            (
-                Slot::Button,
-                "Button",
-                format!(
-                    "H: {:.0}px, Clicks: {}",
-                    self.basics.button.height(self.scale),
-                    self.clicks.button
-                ),
-                self.basics.button.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ActionButton,
-                "Button",
-                format!(
-                    "H: {:.0}px, Selected: {}",
-                    self.basics.action_button.height(self.scale),
-                    self.basics.action_button.is_selected
-                ),
-                self.basics.action_button.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Icon,
-                "Image",
-                format!("Dim: {:.0}px", self.basics.icon.dimension(self.scale)),
-                self.basics.icon.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Divider,
-                "Splitter",
-                format!("Thick: {:.0}px", self.basics.divider.thickness(self.scale)),
-                self.basics.divider.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Link,
-                "Link",
-                format!(
-                    "href: {}, Clicks: {}",
-                    self.basics.link.href, self.clicks.link
-                ),
-                self.basics.link.view(self.theme, self.scale),
-            ),
-            (
-                Slot::StatusLight,
-                "Status",
-                format!("Variant: {:?}", self.basics.status_light.variant),
-                self.basics.status_light.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Badge,
-                "Status",
-                format!("Variant: {:?}", self.basics.badge.variant),
-                self.basics.badge.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ProgressBar,
-                "ProgressBar",
-                format!(
-                    "Val: {:.0}%",
-                    self.basics.progress_bar.value.unwrap_or(0.0) * 100.0
-                ),
-                self.basics.progress_bar.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ProgressCircle,
-                "ProgressBar",
-                format!(
-                    "Val: {:.0}%",
-                    self.basics.progress_circle.value.unwrap_or(0.0) * 100.0
-                ),
-                self.basics.progress_circle.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Meter,
-                "Meter",
-                format!("Progress: {:.0}%", self.basics.meter.progress()),
-                self.basics.meter.view(self.theme, self.scale),
-            ),
-            (
-                Slot::LevelMeter,
-                "Meter",
-                format!(
-                    "Peak dB: {}",
-                    self.basics
-                        .level_meter
-                        .peaks()
-                        .map(|peak| format!("{peak:.0}"))
-                        .collect::<Vec<_>>()
-                        .join(" / ")
-                ),
-                self.basics.level_meter.view(self.theme, self.scale),
-            ),
-        ]
+        catalog!(
+            self;
+            Button, "Button", self.basics.button => ("H: {:.0}px, Clicks: {}", self.basics.button.height(self.scale), self.clicks.button);
+            ActionButton, "Button", self.basics.action_button => ("H: {:.0}px, Selected: {}", self.basics.action_button.height(self.scale), self.basics.action_button.is_selected);
+            Icon, "Image", self.basics.icon => ("Dim: {:.0}px", self.basics.icon.dimension(self.scale));
+            Divider, "Splitter", self.basics.divider => ("Thick: {:.0}px", self.basics.divider.thickness(self.scale));
+            Link, "Link", self.basics.link => ("href: {}, Clicks: {}", self.basics.link.href, self.clicks.link);
+            StatusLight, "Status", self.basics.status_light => ("Variant: {:?}", self.basics.status_light.variant);
+            Badge, "Status", self.basics.badge => ("Variant: {:?}", self.basics.badge.variant);
+            ProgressBar, "ProgressBar", self.basics.progress_bar => ("Val: {:.0}%", self.basics.progress_bar.value.unwrap_or(0.0) * 100.0);
+            ProgressCircle, "ProgressBar", self.basics.progress_circle => ("Val: {:.0}%", self.basics.progress_circle.value.unwrap_or(0.0) * 100.0);
+            Meter, "Meter", self.basics.meter => ("Progress: {:.0}%", self.basics.meter.progress());
+            LevelMeter, "Meter", self.basics.level_meter => ("Peak dB: {}", self.basics .level_meter .peaks() .map(|peak| format!("{peak:.0}")) .collect::<Vec<_>>() .join(" / "));
+        )
     }
 
     fn stage_w2_items(&self) -> Vec<StageItem> {
-        vec![
-            (
-                Slot::TextField,
-                "TextInput",
-                format!("Text: {}", self.text_field.input.text),
-                self.text_field.view(self.theme, self.scale),
-            ),
-            (
-                Slot::TextArea,
-                "MultilineTextInput",
-                format!("Lines: {}", self.area_lines.len()),
-                self.text_area
-                    .view_with_lines(self.theme, self.scale, &self.area_lines)
-                    .width(self.area_width),
-            ),
-            (
-                Slot::Checkbox,
-                "CheckBox",
-                format!("Checked: {}", self.forms.checkbox.is_selected),
-                self.forms.checkbox.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Radio,
-                "RadioButton",
-                format!("Checked: {}", self.forms.radio.is_selected),
-                self.forms.radio.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Switch,
-                "Switch",
-                format!("Checked: {}", self.forms.switch.is_selected),
-                self.forms.switch.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Slider,
-                "Slider",
-                format!("Val: {:.1}", self.forms.slider.value()),
-                self.forms.slider.view(self.theme, self.scale),
-            ),
-            (
-                Slot::RangeSlider,
-                "Slider",
-                format!(
-                    "Range: {:.0} – {:.0}",
-                    self.forms.range_slider.start(),
-                    self.forms.range_slider.end()
-                ),
-                self.forms.range_slider.view(self.theme, self.scale),
-            ),
-            (
-                Slot::NumberField,
-                "SpinButton",
-                format!("Val: {:?}", self.forms.number_field.value),
-                self.forms.number_field.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Search,
-                "TextInput",
-                format!("Text: {}", self.forms.search.input.text),
-                self.forms.search.view(self.theme, self.scale),
-            ),
-            (
-                Slot::FieldLabel,
-                "Label",
-                format!(
-                    "label: {}",
-                    self.forms.field_label.label.as_deref().unwrap_or_default()
-                ),
-                self.forms.field_label.view(self.theme, self.scale),
-            ),
-            (
-                Slot::HelpText,
-                "Label",
-                format!("variant: {:?}", self.forms.help_text.variant),
-                self.forms.help_text.view(self.theme, self.scale),
-            ),
-        ]
+        catalog!(
+            self;
+            TextField, "TextInput", self.text_field => ("Text: {}", self.text_field.input.text);
+            TextArea, "MultilineTextInput", @view self.text_area
+                    .view_with_lines(self.theme, self.scale, self.area.lines())
+                    .width(self.area_width) => ("Lines: {}", self.area.lines().len());
+            Checkbox, "CheckBox", self.forms.checkbox => ("Checked: {}", self.forms.checkbox.is_selected);
+            Radio, "RadioButton", self.forms.radio => ("Checked: {}", self.forms.radio.is_selected);
+            Switch, "Switch", self.forms.switch => ("Checked: {}", self.forms.switch.is_selected);
+            Slider, "Slider", self.forms.slider => ("Val: {:.1}", self.forms.slider.value());
+            RangeSlider, "Slider", self.forms.range_slider => ("Range: {:.0} – {:.0}", self.forms.range_slider.start(), self.forms.range_slider.end());
+            NumberField, "SpinButton", self.forms.number_field => ("Val: {:?}", self.forms.number_field.value);
+            Search, "TextInput", self.forms.search => ("Text: {}", self.forms.search.input.text);
+            FieldLabel, "Label", self.forms.field_label => ("label: {}", self.forms.field_label.label.as_deref().unwrap_or_default());
+            HelpText, "Label", self.forms.help_text => ("variant: {:?}", self.forms.help_text.variant);
+        )
     }
 
     fn stage_w3_items(&self) -> Vec<StageItem> {
-        vec![
-            (
-                Slot::Overlay,
-                "Window",
-                format!("Open: {}", self.overlays.overlay.open),
-                self.overlays.overlay.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Popover,
-                "Group",
-                format!("Open: {}", self.overlays.popover.open),
-                self.overlays.popover.view_with(
+        catalog!(
+            self;
+            Overlay, "Window", self.overlays.overlay => ("Open: {}", self.overlays.overlay.open);
+            Popover, "Group", @view self.overlays.popover.view_with(
                     self.theme,
                     self.scale,
                     vec![self.body("Popover content")],
-                ),
-            ),
-            (
-                Slot::Tooltip,
-                "Tooltip",
-                format!("Open: {}", self.overlays.tooltip.open),
-                self.overlays.tooltip.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Menu,
-                "Menu",
-                format!("Selected: {:?}", self.overlays.menu.selected_index),
-                self.overlays.menu.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Picker,
-                "ComboBox",
-                format!("Selected: {:?}", self.overlays.picker.value),
-                self.overlays.picker.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Combobox,
-                "ComboBox",
-                format!("Val: {}", self.overlays.combobox.value()),
-                self.overlays.combobox.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Dialog,
-                "Dialog",
-                format!("Open: {}", self.overlays.dialog.open),
-                self.overlays.dialog.view_with(
+                ) => ("Open: {}", self.overlays.popover.open);
+            Tooltip, "Tooltip", self.overlays.tooltip => ("Open: {}", self.overlays.tooltip.open);
+            Menu, "Menu", self.overlays.menu => ("Selected: {:?}", self.overlays.menu.selected_index);
+            Picker, "ComboBox", self.overlays.picker => ("Selected: {:?}", self.overlays.picker.value);
+            Combobox, "ComboBox", self.overlays.combobox => ("Val: {}", self.overlays.combobox.value());
+            Dialog, "Dialog", @view self.overlays.dialog.view_with(
                     self.theme,
                     self.scale,
                     vec![self.body("Dialog body text")],
-                ),
-            ),
-            (
-                Slot::Toast,
-                "Alert",
-                format!("Open: {}", self.overlays.toast.open),
-                self.overlays.toast.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Tray,
-                "Dialog",
-                format!("Open: {}", self.overlays.tray.open),
-                self.overlays.tray.view_with(
+                ) => ("Open: {}", self.overlays.dialog.open);
+            Toast, "Alert", self.overlays.toast => ("Open: {}", self.overlays.toast.open);
+            Tray, "Dialog", @view self.overlays.tray.view_with(
                     self.theme,
                     self.scale,
                     vec![self.body("Tray content")],
-                ),
-            ),
-        ]
+                ) => ("Open: {}", self.overlays.tray.open);
+        )
     }
 
     fn stage_w4_items(&self) -> Vec<StageItem> {
-        vec![
-            (
-                Slot::Accordion,
-                "Region",
-                format!("Open: {:?}", self.layouts.accordion.open_indexes),
-                self.layouts.accordion.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Avatar,
-                "Image",
-                format!("Dim: {:.0}px", self.layouts.avatar.dimension(self.scale)),
-                self.layouts.avatar.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Breadcrumbs,
-                "Navigation",
-                format!("Selected: {:?}", self.layouts.breadcrumbs.selected_index),
-                self.layouts.breadcrumbs.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Card,
-                "Group",
-                format!("Selected: {}", self.layouts.card.selected),
-                self.layouts.card.view_with(
+        catalog!(
+            self;
+            Accordion, "Region", self.layouts.accordion => ("Open: {:?}", self.layouts.accordion.open_indexes);
+            Avatar, "Image", self.layouts.avatar => ("Dim: {:.0}px", self.layouts.avatar.dimension(self.scale));
+            Breadcrumbs, "Navigation", self.layouts.breadcrumbs => ("Selected: {:?}", self.layouts.breadcrumbs.selected_index);
+            Card, "Group", @view self.layouts.card.view_with(
                     self.theme,
                     self.scale,
                     vec![view::disc(48.0, view::gray(200, self.theme, self.scale))],
-                ),
-            ),
-            (
-                Slot::Sidenav,
-                "Navigation",
-                format!("Selected: {:?}", self.layouts.sidenav.selected_index),
-                self.layouts.sidenav.view(self.theme, self.scale),
-            ),
-            (
-                Slot::SplitView,
-                "Splitter",
-                format!("Pos: {:.2}", self.layouts.split_view.position),
-                self.layouts.split_view.view_with(
+                ) => ("Selected: {}", self.layouts.card.selected);
+            Sidenav, "Navigation", self.layouts.sidenav => ("Selected: {:?}", self.layouts.sidenav.selected_index);
+            SplitView, "Splitter", @view self.layouts.split_view.view_with(
                     self.theme,
                     self.scale,
                     vec![self.body("Pane 1"), self.body("Pane 2")],
-                ),
-            ),
-            (
-                Slot::Table,
-                "Table",
-                format!("Selected: {:?}", self.layouts.table.selection.selected()),
-                self.layouts.table.view_with(
+                ) => ("Pos: {:.2}", self.layouts.split_view.position);
+            Table, "Table", @view self.layouts.table.view_with(
                     self.theme,
                     self.scale,
                     TABLE_HEIGHT,
@@ -2151,21 +1831,10 @@ impl GalleryApp {
                         TablePart::Row(row) => tag(Slot::Table, Some(row)),
                         TablePart::Scroll(_) => tag(Slot::Table, Some(POPUP)),
                     },
-                ),
-            ),
-            (
-                Slot::Tabs,
-                "TabList",
-                format!("Selected: {}", self.layouts.tabs.selected_index),
-                self.layouts.tabs.view(self.theme, self.scale),
-            ),
-            (
-                Slot::TopNav,
-                "Navigation",
-                format!("Selected: {:?}", self.layouts.top_nav.selected_index),
-                self.layouts.top_nav.view(self.theme, self.scale),
-            ),
-        ]
+                ) => ("Selected: {:?}", self.layouts.table.selection.selected());
+            Tabs, "TabList", self.layouts.tabs => ("Selected: {}", self.layouts.tabs.selected_index);
+            TopNav, "Navigation", self.layouts.top_nav => ("Selected: {:?}", self.layouts.top_nav.selected_index);
+        )
     }
 
     fn stage_m1_items(&self) -> Vec<StageItem> {
@@ -2186,29 +1855,20 @@ impl GalleryApp {
                 .align_center()
                 .with(View::text(format!("Row {n}"), 13.0, 400.0, fg))
         });
-        vec![
-            (
-                Slot::ScrollBar,
-                "ScrollBar",
-                "Thick: 8/12px, Thumb min: 24px".to_owned(),
-                View::row()
+        catalog!(
+            self;
+            ScrollBar, "ScrollBar", @view View::row()
                     .gap(24.0)
                     .with(bar(ScrollAxis::Vertical, 100.0))
-                    .with(bar(ScrollAxis::Horizontal, 160.0)),
-            ),
-            (
-                Slot::ScrollView,
-                "ScrollView",
-                format!("Offset: {:.0}, Wheel: 見本の上", self.demo.offset[1]),
-                self.demo.view_with(
+                    .with(bar(ScrollAxis::Horizontal, 160.0)) => ("{}", "Thick: 8/12px, Thumb min: 24px".to_owned());
+            ScrollView, "ScrollView", @view self.demo.view_with(
                     self.theme,
                     self.scale,
                     [320.0, 120.0],
                     View::column().with_all(rows),
                     demo_tag,
-                ),
-            ),
-        ]
+                ) => ("Offset: {:.0}, Wheel: 見本の上", self.demo.offset[1]);
+        )
     }
 
     fn stage_m3_items(&self) -> Vec<StageItem> {
@@ -2229,47 +1889,15 @@ impl GalleryApp {
         } else {
             self.body("Closed (click to reopen)")
         };
-        vec![
-            (
-                Slot::ActionGroup,
-                "Toolbar",
-                format!(
-                    "multiple, Shift: 範囲, ←→ Home End Enter: {}",
-                    selected(&self.groups.action_group)
-                ),
-                self.groups.action_group.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ToggleButtonGroup,
-                "RadioGroup",
-                format!("selects: single, {}", selected(&self.groups.toggle_group)),
-                self.groups.toggle_group.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ActionButtonGroup,
-                "Toolbar",
-                "selects: none".to_owned(),
-                self.groups.action_button_group.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ButtonGroup,
-                "Group",
-                format!("Clicked: {:?}", self.button_group_clicked),
-                self.groups.button_group.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ActionBar,
-                "Group",
-                format!("Count: {}, 左端の × で閉じる", self.groups.action_bar.count),
-                bar,
-            ),
-            (
-                Slot::CloseButton,
-                "Button",
-                format!("Clicks: {}", self.clicks.close),
-                self.groups.close_button.view(self.theme, self.scale),
-            ),
-        ]
+        catalog!(
+            self;
+            ActionGroup, "Toolbar", self.groups.action_group => ("multiple, Shift: 範囲, ←→ Home End Enter: {}", selected(&self.groups.action_group));
+            ToggleButtonGroup, "RadioGroup", self.groups.toggle_group => ("selects: single, {}", selected(&self.groups.toggle_group));
+            ActionButtonGroup, "Toolbar", self.groups.action_button_group => ("{}", "selects: none".to_owned());
+            ButtonGroup, "Group", self.groups.button_group => ("Clicked: {:?}", self.button_group_clicked);
+            ActionBar, "Group", @view bar => ("Count: {}, 左端の × で閉じる", self.groups.action_bar.count);
+            CloseButton, "Button", self.groups.close_button => ("Clicks: {}", self.clicks.close);
+        )
     }
 
     fn stage_m4_items(&self) -> Vec<StageItem> {
@@ -2279,77 +1907,30 @@ impl GalleryApp {
             .border(1.0, view::gray(300, self.theme, self.scale))
             .radius(6.0)
             .with(self.body("Right-click here"));
-        vec![
-            (
-                Slot::ContextMenu,
-                "Menu",
-                format!("右クリックで開く。画面端で反転。Last: {}", self.menu_log),
-                area,
-            ),
-            (
-                Slot::ActionMenu,
-                "Button",
-                format!("Open: {}", self.action_menu.popover.open),
-                self.action_menu.view(self.theme, self.scale),
-            ),
-            (
-                Slot::MenuBar,
-                "MenuBar",
-                "[M] でキー操作: ←→ ↑↓ Enter Esc、文字でタイプアヘッド".to_owned(),
-                self.menu_bar.view(self.theme, self.scale, |index| {
+        catalog!(
+            self;
+            ContextMenu, "Menu", @view area => ("右クリックで開く。画面端で反転。Last: {}", self.menu_log);
+            ActionMenu, "Button", self.action_menu => ("Open: {}", self.action_menu.popover.open);
+            MenuBar, "MenuBar", @view self.menu_bar.view(self.theme, self.scale, |index| {
                     tag(Slot::MenuBar, Some(index))
-                }),
-            ),
-        ]
+                }) => ("{}", "[M] でキー操作: ←→ ↑↓ Enter Esc、文字でタイプアヘッド".to_owned());
+        )
     }
 
     fn stage_w5_items(&self) -> Vec<StageItem> {
-        vec![
-            (
-                Slot::ColorArea,
-                "Group",
-                format!(
-                    "X: {:.2}, Y: {:.2}",
-                    self.colors.color_area.x(),
-                    self.colors.color_area.y()
-                ),
-                self.colors.color_area.view_with_hue(
+        catalog!(
+            self;
+            ColorArea, "Group", @view self.colors.color_area.view_with_hue(
                     self.theme,
                     self.scale,
                     self.colors.color_wheel.hue(),
-                ),
-            ),
-            (
-                Slot::ColorSlider,
-                "Slider",
-                format!("Val: {:.2}", self.colors.color_slider.value()),
-                self.colors.color_slider.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ColorWheel,
-                "Slider",
-                format!("Hue: {:.0}°", self.colors.color_wheel.hue()),
-                self.colors.color_wheel.view(self.theme, self.scale),
-            ),
-            (
-                Slot::ColorField,
-                "TextInput",
-                format!("Val: {}", self.colors.color_field.value()),
-                self.colors.color_field.view(self.theme, self.scale),
-            ),
-            (
-                Slot::Swatch,
-                "Button",
-                format!("Selected: {}", self.colors.swatch.is_selected),
-                self.colors.swatch.view(self.theme, self.scale),
-            ),
-            (
-                Slot::SwatchGroup,
-                "Group",
-                format!("Selected: {:?}", self.colors.swatch_group.selected),
-                self.colors.swatch_group.view(self.theme, self.scale),
-            ),
-        ]
+                ) => ("X: {:.2}, Y: {:.2}", self.colors.color_area.x(), self.colors.color_area.y());
+            ColorSlider, "Slider", self.colors.color_slider => ("Val: {:.2}", self.colors.color_slider.value());
+            ColorWheel, "Slider", self.colors.color_wheel => ("Hue: {:.0}°", self.colors.color_wheel.hue());
+            ColorField, "TextInput", self.colors.color_field => ("Val: {}", self.colors.color_field.value());
+            Swatch, "Button", self.colors.swatch => ("Selected: {}", self.colors.swatch.is_selected);
+            SwatchGroup, "Group", self.colors.swatch_group => ("Selected: {:?}", self.colors.swatch_group.selected);
+        )
     }
 
     /// 直前のフレームの `slot` / `item` の矩形 (論理 px の [x, y, 幅, 高さ])。
@@ -2440,34 +2021,17 @@ impl GalleryApp {
 
     /// 開閉の状態を `layers` へ反映する。新しく開いた面は最前面へ置く。
     fn sync_layers(&mut self) {
-        for (id, open) in [
+        self.layers.sync([
             (LAYER_CONTEXT, self.context_menu.open),
             (LAYER_ACTION, self.action_menu.popover.open),
             (LAYER_BAR, self.menu_bar.open.is_some()),
-        ] {
-            let contained = self.layers.contains(id);
-            if open && !contained {
-                let layer = OverlayLayer { id, modal: false };
-                send!(OverlayStack, self.layers, OverlayStackAction::Open(layer));
-            } else if !open && contained {
-                send!(OverlayStack, self.layers, OverlayStackAction::Close(id));
-            }
-        }
+        ]);
     }
 
     /// 外側の押下で、重なりの規則 (`OverlayStack`) が閉じた層の面を閉じる。
     fn dismiss_outside(&mut self, hit: Option<Hit>) {
-        let inside = hit.and_then(Self::layer_of);
-        let before: Vec<u32> = self.layers.layers().iter().map(|layer| layer.id).collect();
-        send!(
-            OverlayStack,
-            self.layers,
-            OverlayStackAction::OutsidePress { inside }
-        );
-        for id in before {
-            if !self.layers.contains(id) {
-                self.close_layer(id);
-            }
+        for id in self.layers.dismiss_outside(hit.and_then(Self::layer_of)) {
+            self.close_layer(id);
         }
     }
 
@@ -2586,7 +2150,7 @@ impl GalleryApp {
             },
             _ => return false,
         };
-        let front = self.layers.frontmost().map(|layer| layer.id);
+        let front = self.layers.frontmost();
         let Some(id) = front.or_else(|| self.bar_active.then_some(LAYER_BAR)) else {
             return false;
         };
@@ -2625,14 +2189,11 @@ impl GalleryApp {
     }
 
     fn hit_of(&self, target: Target) -> Option<Hit> {
-        let Entry { slot, item } = self
-            .entries
-            .iter()
-            .copied()
-            .find(|entry| tag(entry.slot, entry.item) == target.tag)?;
+        let id = WidgetId::from_tag(target.tag)?;
+        let slot = id.slot()?;
         Some(Hit {
             slot,
-            item,
+            item: id.item(),
             widget: self.node_of(slot, None)?,
             target,
         })
@@ -2645,13 +2206,41 @@ impl GalleryApp {
 
     /// `slot` の `item` (`None` は全体) の `Tree` 添字。
     fn node_of(&self, slot: Slot, item: Option<usize>) -> Option<usize> {
-        let want = tag(slot, item);
-        let target = self.targets.iter().find(|target| target.tag == want)?;
-        Some(self.tree.as_ref()?.index(target.node))
+        self.nodes.get(&tag(slot, item)).copied()
     }
 
     fn rect_of(&self, slot: Slot, item: Option<usize>) -> Option<LayoutRect> {
         self.layout.rects.get(self.node_of(slot, item)?).copied()
+    }
+
+    /// 状態の種類によらず `Interactive` で操作できるウィジェット。
+    fn interactive_mut(&mut self, slot: Slot) -> Option<&mut dyn Interactive> {
+        let widget: &mut dyn Interactive = match slot {
+            Slot::ScrollView => &mut self.demo,
+            Slot::Button => &mut self.basics.button,
+            Slot::ActionButton => &mut self.basics.action_button,
+            Slot::Link => &mut self.basics.link,
+            Slot::Card => &mut self.layouts.card,
+            Slot::SplitView => &mut self.layouts.split_view,
+            Slot::CloseButton => &mut self.groups.close_button,
+            Slot::TextField => &mut self.text_field,
+            Slot::TextArea => &mut self.text_area,
+            Slot::Checkbox => &mut self.forms.checkbox,
+            Slot::Radio => &mut self.forms.radio,
+            Slot::Switch => &mut self.forms.switch,
+            Slot::Slider => &mut self.forms.slider,
+            Slot::RangeSlider => &mut self.forms.range_slider,
+            Slot::NumberField => &mut self.forms.number_field,
+            Slot::Search => &mut self.forms.search,
+            Slot::Picker => &mut self.overlays.picker,
+            Slot::Combobox => &mut self.overlays.combobox,
+            Slot::ColorArea => &mut self.colors.color_area,
+            Slot::ColorSlider => &mut self.colors.color_slider,
+            Slot::ColorWheel => &mut self.colors.color_wheel,
+            Slot::ColorField => &mut self.colors.color_field,
+            _ => return None,
+        };
+        Some(widget)
     }
 
     fn set_hot(&mut self, hot: Option<Slot>) {
@@ -2659,104 +2248,26 @@ impl GalleryApp {
             return;
         }
         self.hot = hot;
-        let on = |slot: Slot| hot == Some(slot);
-        send!(
-            ScrollView,
-            self.demo,
-            ScrollViewAction::Hover(on(Slot::ScrollView))
-        );
-        send!(
-            Button,
-            self.basics.button,
-            ButtonAction::SetHovered(on(Slot::Button))
-        );
-        send!(
-            ActionButton,
-            self.basics.action_button,
-            ActionButtonAction::SetHovered(on(Slot::ActionButton))
-        );
-        send!(
-            Link,
-            self.basics.link,
-            LinkAction::SetHovered(on(Slot::Link))
-        );
-        send!(
-            Card,
-            self.layouts.card,
-            CardAction::SetHovered(on(Slot::Card))
-        );
-        send!(
-            CloseButton,
-            self.groups.close_button,
-            CloseButtonAction::SetHovered(on(Slot::CloseButton))
-        );
-        send!(
-            TextField,
-            self.text_field,
-            TextFieldAction::Hover(on(Slot::TextField))
-        );
-        send!(
-            TextField,
-            self.text_area,
-            TextFieldAction::Hover(on(Slot::TextArea))
-        );
-        send!(
-            Checkbox,
-            self.forms.checkbox,
-            CheckboxAction::Hover(on(Slot::Checkbox))
-        );
-        send!(Radio, self.forms.radio, RadioAction::Hover(on(Slot::Radio)));
-        send!(
-            Switch,
-            self.forms.switch,
-            SwitchAction::Hover(on(Slot::Switch))
-        );
-        send!(
-            Slider,
-            self.forms.slider,
-            SliderAction::Hover(on(Slot::Slider))
-        );
-        send!(
-            RangeSlider,
-            self.forms.range_slider,
-            RangeSliderAction::Hover(on(Slot::RangeSlider))
-        );
-        send!(
-            NumberField,
-            self.forms.number_field,
-            NumberFieldAction::Hover(on(Slot::NumberField))
-        );
-        send!(
-            Search,
-            self.forms.search,
-            SearchAction::Hover(on(Slot::Search))
-        );
-        send!(
-            Picker,
-            self.overlays.picker,
-            PickerAction::Hover(on(Slot::Picker))
-        );
-        send!(
-            Combobox,
-            self.overlays.combobox,
-            ComboboxAction::Hover(on(Slot::Combobox))
-        );
+        for slot in HOVERABLE {
+            if let Some(widget) = self.interactive_mut(slot) {
+                widget.set_hovered(hot == Some(slot));
+            }
+        }
     }
 
     fn dispatch_focus(&mut self, slot: Slot, on: bool) {
         if on {
-            self.last_input = Instant::now();
-        } else if slot.has_ime() {
+            self.clock.touch();
+        } else if slot.can(Capability::Ime) {
             self.send_text(slot, TextInputAction::Ime(ImeEvent::Disabled));
         }
-        if on && slot.is_text() {
+        if on && slot.can(Capability::Text) {
             let axes = if slot == Slot::TextArea {
                 ScrollAxes::Vertical
             } else {
                 ScrollAxes::Horizontal
             };
-            self.edit_scroll = ScrollViewState::new(axes);
-            self.edit_caret = None;
+            self.edit.reset(axes);
         }
         match slot {
             Slot::ActionGroup | Slot::ToggleButtonGroup | Slot::ActionButtonGroup => {
@@ -2764,25 +2275,14 @@ impl GalleryApp {
                     group.focused_index = None;
                 }
             }
-            Slot::TextArea => send!(TextField, self.text_area, TextFieldAction::Focus(on)),
-            Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Focus(on)),
-            Slot::Search => send!(Search, self.forms.search, SearchAction::Focus(on)),
-            Slot::NumberField => {
-                send!(
-                    NumberField,
-                    self.forms.number_field,
-                    NumberFieldAction::Focus(on)
-                );
+            _ => {
+                if let Some(widget) = self
+                    .interactive_mut(slot)
+                    .filter(|_| slot.can(Capability::Text))
+                {
+                    widget.set_focused(on);
+                }
             }
-            Slot::Combobox => send!(Combobox, self.overlays.combobox, ComboboxAction::Focus(on)),
-            Slot::ColorField => {
-                send!(
-                    ColorField,
-                    self.colors.color_field,
-                    ColorFieldAction::SetFocused(on)
-                );
-            }
-            _ => {}
         }
     }
 
@@ -2797,47 +2297,43 @@ impl GalleryApp {
                 self.dispatch_focus(new, true);
             }
             self.focus = slot;
-            window.set_ime_allowed(slot.is_some_and(Slot::has_ime));
+            window.set_ime_allowed(slot.is_some_and(|slot| slot.can(Capability::Ime)));
         }
     }
 
-    const fn text_input(&self, slot: Slot) -> Option<&TextInputState> {
-        match slot {
-            Slot::TextField => Some(&self.text_field.input),
-            Slot::TextArea => Some(&self.text_area.input),
-            Slot::Search => Some(&self.forms.search.input),
-            Slot::Combobox => Some(&self.overlays.combobox.input),
-            Slot::NumberField => Some(&self.forms.number_field.input),
-            Slot::ColorField => Some(&self.colors.color_field.input),
-            _ => None,
-        }
+    fn text_edit(&self, slot: Slot) -> Option<&dyn TextEdit> {
+        let edit: &dyn TextEdit = match slot {
+            Slot::TextField => &self.text_field,
+            Slot::TextArea => &self.text_area,
+            Slot::Search => &self.forms.search,
+            Slot::Combobox => &self.overlays.combobox,
+            Slot::NumberField => &self.forms.number_field,
+            Slot::ColorField => &self.colors.color_field,
+            _ => return None,
+        };
+        Some(edit)
+    }
+
+    fn text_edit_mut(&mut self, slot: Slot) -> Option<&mut dyn TextEdit> {
+        let edit: &mut dyn TextEdit = match slot {
+            Slot::TextField => &mut self.text_field,
+            Slot::TextArea => &mut self.text_area,
+            Slot::Search => &mut self.forms.search,
+            Slot::Combobox => &mut self.overlays.combobox,
+            Slot::NumberField => &mut self.forms.number_field,
+            Slot::ColorField => &mut self.colors.color_field,
+            _ => return None,
+        };
+        Some(edit)
+    }
+
+    fn text_input(&self, slot: Slot) -> Option<&TextInputState> {
+        self.text_edit(slot).map(TextEdit::input)
     }
 
     fn send_text(&mut self, slot: Slot, action: TextInputAction) {
-        match slot {
-            Slot::TextField => send!(TextField, self.text_field, TextFieldAction::Input(action)),
-            Slot::TextArea => send!(TextField, self.text_area, TextFieldAction::Input(action)),
-            Slot::Search => send!(Search, self.forms.search, SearchAction::Input(action)),
-            Slot::Combobox => send!(
-                Combobox,
-                self.overlays.combobox,
-                ComboboxAction::Input(action)
-            ),
-            Slot::NumberField => {
-                send!(
-                    NumberField,
-                    self.forms.number_field,
-                    NumberFieldAction::Input(action)
-                );
-            }
-            Slot::ColorField => {
-                send!(
-                    ColorField,
-                    self.colors.color_field,
-                    ColorFieldAction::Input(action)
-                );
-            }
-            _ => {}
+        if let Some(edit) = self.text_edit_mut(slot) {
+            edit.dispatch(action);
         }
     }
 
@@ -2847,39 +2343,18 @@ impl GalleryApp {
             .is_some_and(|input| input.preedit.is_some())
     }
 
-    /// 欄の根からの前順距離 (本文, キャレット)。
+    /// 欄の根からの前順距離 (本文, キャレット)。複数行は行ごとのキャレット節を使う。
     fn text_nodes(&self, slot: Slot) -> Option<(usize, Option<usize>)> {
-        match slot {
-            Slot::TextField => Some((TextFieldState::text_node(), self.text_field.caret_node())),
-            Slot::TextArea => Some((
-                TextFieldState::text_node(),
-                self.text_area.caret_node_in(&self.area_lines),
-            )),
-            Slot::Search => Some((SearchState::text_node(), self.forms.search.caret_node())),
-            Slot::Combobox => Some((
-                ComboboxState::text_node(),
-                self.overlays.combobox.caret_node(),
-            )),
-            Slot::NumberField => Some((
-                NumberFieldState::text_node(),
-                self.forms.number_field.caret_node(),
-            )),
-            Slot::ColorField => Some((
-                self.colors.color_field.text_node(),
-                self.colors.color_field.caret_node(),
-            )),
-            _ => None,
-        }
+        let (text_node, caret) = self.text_edit(slot)?.nodes();
+        Some(match slot {
+            Slot::TextArea => (text_node, self.text_area.caret_node_in(self.area.lines())),
+            _ => (text_node, caret),
+        })
     }
 
     fn text_size(&self, slot: Slot) -> Size {
-        match slot {
-            Slot::Search => Size::from(self.forms.search.size),
-            Slot::Combobox => Size::from(self.overlays.combobox.size),
-            Slot::NumberField => Size::from(self.forms.number_field.size),
-            Slot::ColorField => Size::M,
-            _ => Size::from(self.text_field.size),
-        }
+        self.text_edit(slot)
+            .map_or_else(|| Size::from(self.text_field.size), TextEdit::size)
     }
 
     /// `x` (物理 px) に最も近い書記素境界へカーソルを移す。変換中は動かさない。
@@ -2914,9 +2389,9 @@ impl GalleryApp {
             let Some(prefix) = text.get(..index) else {
                 continue;
             };
-            let width = self
-                .shaper
-                .shape(&mut self.fonts, prefix, &style)
+            let (fonts, shaper) = self.typesetter.parts();
+            let width = shaper
+                .shape(fonts, prefix, &style)
                 .map_or(0.0, |line| line.width);
             let distance = (origin + width - x).abs();
             if distance < best.0 {
@@ -2933,68 +2408,23 @@ impl GalleryApp {
     }
 
     /// `[x, y]` (物理 px) の行と、行内で最も近い書記素境界へカーソルを移す。変換中は動かさない。
-    fn place_caret_area(&mut self, hit: Hit, [x, y]: [f32; 2], extend: bool) {
-        if self.text_area.input.preedit.is_some() {
-            return;
+    fn place_caret_area(&mut self, hit: Hit, point: [f32; 2], extend: bool) {
+        let row = |line: usize| {
+            let node = self.text_area.line_node(self.area.lines(), line)?;
+            self.layout.rects.get(hit.widget + node).copied()
+        };
+        if let Some(action) = self
+            .area
+            .caret_at(&self.text_area.input, row, point, extend)
+        {
+            self.send_text(Slot::TextArea, action);
         }
-        let Some(map) = &self.area_map else {
-            return;
-        };
-        let rows: Vec<LayoutRect> = (0..map.count())
-            .filter_map(|line| {
-                let node = self.text_area.line_node(&self.area_lines, line)?;
-                self.layout.rects.get(hit.widget + node).copied()
-            })
-            .collect();
-        let Some(line) = rows
-            .iter()
-            .position(|r| y < r.y + r.height)
-            .or_else(|| rows.len().checked_sub(1))
-        else {
-            return;
-        };
-        let Some(row) = rows.get(line) else {
-            return;
-        };
-        let index = map.index_at(line, x - row.x);
-        self.send_text(Slot::TextArea, TextInputAction::SetCursor { index, extend });
     }
 
     /// 複数行入力の `ArrowUp` / `ArrowDown` / `Home` / `End`。`LineMap` で添字へ変換して送る。変換中と対象外のキーは `false`。
     fn area_key(&mut self, input: &Input) -> bool {
-        let Input::Key { key, modifiers } = input else {
+        let Some(action) = self.area.key(&self.text_area.input, input, self.dpi) else {
             return false;
-        };
-        let state = &self.text_area.input;
-        let (Some(map), None) = (&self.area_map, &state.preedit) else {
-            return false;
-        };
-        let extend = modifiers.shift;
-        let line = map.line_of(state.cursor);
-        let action = match key {
-            Key::ArrowUp | Key::ArrowDown => {
-                let direction = if *key == Key::ArrowUp {
-                    Vertical::Up
-                } else {
-                    Vertical::Down
-                };
-                let goal = state.goal_x.map(|g| px_from_goal(g) * self.dpi);
-                let (index, x) = map.vertical(state.cursor, goal, direction);
-                TextInputAction::MoveVertical {
-                    index,
-                    extend,
-                    goal_x: goal_from_px(x / self.dpi),
-                }
-            }
-            Key::Home if !modifiers.command() => TextInputAction::SetCursor {
-                index: map.line_start(line),
-                extend,
-            },
-            Key::End if !modifiers.command() => TextInputAction::SetCursor {
-                index: map.line_end(line),
-                extend,
-            },
-            _ => return false,
         };
         self.send_text(Slot::TextArea, action);
         true
@@ -3002,57 +2432,24 @@ impl GalleryApp {
 
     /// フォーカス中の欄のスクロール量を、キャレットが見えるように更新する。変わったら `true`。
     fn fit_edit_scroll(&mut self) -> bool {
-        let Some(slot) = self.focus.filter(|slot| slot.is_text()) else {
+        let Some(slot) = self.focus.filter(|slot| slot.can(Capability::Text)) else {
             return false;
         };
-        let (Some(widget), Some((text_node, caret_node))) =
-            (self.node_of(slot, None), self.text_nodes(slot))
-        else {
+        let (Some(widget), Some(nodes)) = (self.node_of(slot, None), self.text_nodes(slot)) else {
             return false;
         };
-        let rect = |node: usize| self.layout.rects.get(widget + node).copied();
-        let (Some(view), Some(content)) = (rect(text_node), rect(text_node + 1)) else {
-            return false;
-        };
-        let caret = caret_node.and_then(rect);
-        let sf = self.dpi;
-        let before = self.edit_scroll.clone();
-        let reveal = caret.map(|c| {
-            let (x, y) = ((c.x - content.x) / sf, (c.y - content.y) / sf);
-            [x, y, x + c.width / sf, y + c.height / sf]
-        });
-        let content_size = [
-            reveal.map_or(0.0, |r| r[2]).max(content.width / sf),
-            content.height / sf,
-        ];
-        send!(
-            ScrollView,
-            self.edit_scroll,
-            ScrollViewAction::Measured {
-                viewport: [view.width / sf, view.height / sf],
-                content: content_size,
-            }
-        );
-        if let Some(rect) = reveal.filter(|r| self.edit_caret != Some(*r)) {
-            self.edit_caret = Some(rect);
-            send!(
-                ScrollView,
-                self.edit_scroll,
-                ScrollViewAction::ScrollIntoView { rect }
-            );
-        }
-        self.edit_scroll != before
+        self.edit.fit(&self.layout, widget, nodes, self.dpi)
     }
 
     /// フォーカス中の文字入力欄の根 (`Clip`) へ、スクロール量を設定する。
     fn scrolled(&self, slot: Slot, mut widget: View) -> View {
-        if self.focus != Some(slot) || !slot.is_text() {
+        if self.focus != Some(slot) || !slot.can(Capability::Text) {
             return widget;
         }
         if let Some((text_node, _)) = self.text_nodes(slot)
             && let Some(node) = widget.node_mut(text_node)
         {
-            node.layout.scroll = self.edit_scroll.offset;
+            node.layout.scroll = self.edit.scroll.offset;
         }
         widget
     }
@@ -3066,24 +2463,18 @@ impl GalleryApp {
             weight: 400.0,
         };
         let wrap = (self.area_width - 24.0) * self.dpi;
-        self.area_map = LineMap::wrap(&mut self.shaper, &mut self.fonts, &text, &style, wrap).ok();
-        self.area_lines = self.area_map.as_ref().map_or_else(Vec::new, |map| {
-            (0..map.count())
-                .map(|line| map.line_start(line)..map.line_end(line))
-                .collect()
-        });
+        let (fonts, shaper) = self.typesetter.parts();
+        self.area.wrap(shaper, fonts, &text, &style, wrap);
     }
 
     /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
     fn tick(&mut self) {
-        let now = Instant::now();
-        let elapsed = now.duration_since(self.level_tick);
-        self.level_tick = now;
-        self.edge_scroll_list(elapsed.as_secs_f32());
+        let lap = self.clock.lap();
+        self.edge_scroll_list(lap.elapsed.as_secs_f32());
         if self.stage != Stage::W1 {
             return;
         }
-        let t = now.duration_since(self.started).as_secs_f32();
+        let t = lap.since_start.as_secs_f32();
         send!(
             LevelMeter,
             self.basics.level_meter,
@@ -3092,15 +2483,14 @@ impl GalleryApp {
                     swing(-30.0, 24.0, 0.5, 0.0, t),
                     swing(-24.0, 20.0, 0.35, 1.0, t)
                 ],
-                elapsed_ms: u32::try_from(elapsed.as_millis()).unwrap_or(u32::MAX),
+                elapsed_ms: u32::try_from(lap.elapsed.as_millis()).unwrap_or(u32::MAX),
             }
         );
     }
 
     /// ドラッグ中のポインタが `ListView` の上端・下端から 24 px 以内なら、一覧をスクロールする。
     fn edge_scroll_list(&mut self, seconds: f32) {
-        if self.hot != Some(Slot::ListView) || !self.drag.is_some_and(|session| session.is_active())
-        {
+        if self.hot != Some(Slot::ListView) || !self.drag.active() {
             return;
         }
         let Some(rect) = self.rect_of(Slot::ListView, None) else {
@@ -3119,24 +2509,15 @@ impl GalleryApp {
 
     /// 行 `item` の押下で内部ドラッグの候補を作る。開始は `advance_drag` が移動量で決める。
     fn begin_row_drag(&mut self, item: usize) {
-        self.drag = u64::try_from(item).ok().map(|tag| {
-            let payload = DragPayload {
-                kind: ROW_KIND,
-                tag,
-            };
-            DragSession::new(payload, self.pointer, DRAG_THRESHOLD * self.dpi)
-        });
+        self.drag
+            .begin(ROW_KIND, item, self.pointer, DRAG_THRESHOLD * self.dpi);
     }
 
     /// ポインタの移動をドラッグへ伝え、`Dropzone` の上にある間だけ `drag_over` にする。
     fn advance_drag(&mut self) {
-        let Some(session) = self.drag.as_mut() else {
+        let Some(kind) = self.drag.moved(self.pointer) else {
             return;
         };
-        if !session.moved(self.pointer) {
-            return;
-        }
-        let kind = session.payload().kind;
         let over = self.hot == Some(Slot::Dropzone) && self.dropzone.can_accept(kind);
         let action = if over {
             DropzoneAction::DragEnter(kind)
@@ -3148,11 +2529,10 @@ impl GalleryApp {
 
     /// 解放時にドラッグを終える。`Dropzone` の上なら名前を記録し、`ListView` の上なら行を並び替える。
     fn finish_drag(&mut self) {
-        let Some(session) = self.drag.take() else {
+        let Some(release) = self.drag.finish() else {
             return;
         };
-        if session.is_active() {
-            let payload = session.payload();
+        if let Release::Dropped(payload) = release {
             if self.hot == Some(Slot::Dropzone) && self.dropzone.can_accept(payload.kind) {
                 send!(Dropzone, self.dropzone, DropzoneAction::Drop(payload.kind));
                 if let Some(row) = usize::try_from(payload.tag)
@@ -3162,20 +2542,13 @@ impl GalleryApp {
                     self.dropped.push(format!("Row {row}"));
                 }
             } else if self.hot == Some(Slot::ListView) {
-                self.reorder_rows(payload.tag);
+                let target = self.hot_item.filter(|&item| item < VIRTUAL_SCROLL);
+                if let Some(target) = target {
+                    reorder(&mut self.order, payload.tag, target);
+                }
             }
         }
         send!(Dropzone, self.dropzone, DropzoneAction::DragLeave);
-    }
-
-    /// 行 `tag` を、ポインタ下の行の位置へ移す。下へ運ぶときは、その行の後ろへ入れる。
-    fn reorder_rows(&mut self, tag: u64) {
-        let target = self.hot_item.filter(|&item| item < VIRTUAL_SCROLL);
-        let (Ok(from), Some(target)) = (usize::try_from(tag), target) else {
-            return;
-        };
-        let gap = if target <= from { target } else { target + 1 };
-        let _ = move_item(&mut self.order, from, gap);
     }
 
     /// OS のファイルがウィンドウの上に入った (`true`) か、出た (`false`)。
@@ -3203,10 +2576,8 @@ impl GalleryApp {
 
     /// ドラッグ中の行を示す像。ポインタの右下に置く。
     fn drag_image(&self) -> Option<View> {
-        let session = self.drag.filter(DragSession::is_active)?;
-        let row = self
-            .order
-            .get(usize::try_from(session.payload().tag).ok()?)?;
+        let payload = self.drag.payload()?;
+        let row = self.order.get(usize::try_from(payload.tag).ok()?)?;
         let [x, y] = self.pointer;
         Some(
             View::row()
@@ -3230,28 +2601,22 @@ impl GalleryApp {
     }
 
     fn blink(&mut self) {
-        if let Some(slot) = self.focus.filter(|slot| slot.is_text()) {
-            let hidden = !caret_visible(self.last_input.elapsed());
+        if let Some(slot) = self.focus.filter(|slot| slot.can(Capability::Text)) {
+            let hidden = !caret_visible(self.clock.since_input());
             self.send_text(slot, TextInputAction::SetCaretHidden(hidden));
         }
     }
 
     /// 候補ウィンドウをキャレット (変換中でカーソルが無ければ本文の先頭) の位置へ置く。
     fn place_ime(&self, window: &Window) {
-        let Some(slot) = self.focus.filter(|slot| slot.has_ime()) else {
+        let Some(slot) = self.focus.filter(|slot| slot.can(Capability::Ime)) else {
             return;
         };
-        let (Some(widget), Some((text_node, caret_node))) =
-            (self.node_of(slot, None), self.text_nodes(slot))
-        else {
+        let (Some(widget), Some(nodes)) = (self.node_of(slot, None), self.text_nodes(slot)) else {
             return;
         };
-        if let Some(r) = self
-            .layout
-            .rects
-            .get(widget + caret_node.unwrap_or(text_node))
-        {
-            window.set_ime_cursor_area([r.x, r.y, r.x + 1.0, r.y + r.height]);
+        if let Some(area) = ime_area(&self.layout, widget, nodes) {
+            window.set_ime_cursor_area(area);
         }
     }
 
@@ -3259,16 +2624,22 @@ impl GalleryApp {
     fn hold(&mut self, hit: Hit, on: bool) {
         let item = hit.item;
         match hit.slot {
-            Slot::Button => send!(Button, self.basics.button, ButtonAction::SetActive(on)),
-            Slot::ActionButton => {
-                send!(
-                    ActionButton,
-                    self.basics.action_button,
-                    ActionButtonAction::SetActive(on)
-                );
+            Slot::Button
+            | Slot::ActionButton
+            | Slot::Link
+            | Slot::Slider
+            | Slot::Search
+            | Slot::CloseButton
+            | Slot::Card => {
+                if let Some(widget) = self.interactive_mut(hit.slot) {
+                    widget.set_active(on);
+                }
             }
-            Slot::Link => send!(Link, self.basics.link, LinkAction::SetActive(on)),
-            Slot::Slider => send!(Slider, self.forms.slider, SliderAction::Press(on)),
+            Slot::ColorArea | Slot::ColorSlider | Slot::ColorWheel | Slot::SplitView => {
+                if let Some(widget) = self.interactive_mut(hit.slot) {
+                    widget.set_focused(on);
+                }
+            }
             Slot::RangeSlider => {
                 if !on {
                     send!(
@@ -3278,18 +2649,11 @@ impl GalleryApp {
                     );
                 }
             }
-            Slot::Search => send!(Search, self.forms.search, SearchAction::Press(on)),
-            Slot::CloseButton => send!(
-                CloseButton,
-                self.groups.close_button,
-                CloseButtonAction::SetActive(on)
-            ),
             Slot::ActionBar if item == Some(0) => send!(
                 ActionBar,
                 self.groups.action_bar,
                 ActionBarAction::CloseButton(CloseButtonAction::SetActive(on))
             ),
-            Slot::Card => send!(Card, self.layouts.card, CardAction::SetActive(on)),
             Slot::Accordion => {
                 let section = item
                     .and_then(|ordinal| self.accordion_item(ordinal))
@@ -3315,34 +2679,6 @@ impl GalleryApp {
                 self.layouts.tree_view,
                 TreeViewAction::SetActive(item.and_then(tree_row).filter(|_| on))
             ),
-            Slot::ColorArea => {
-                send!(
-                    ColorArea,
-                    self.colors.color_area,
-                    ColorAreaAction::SetFocused(on)
-                );
-            }
-            Slot::ColorSlider => {
-                send!(
-                    ColorSlider,
-                    self.colors.color_slider,
-                    ColorSliderAction::SetFocused(on)
-                );
-            }
-            Slot::ColorWheel => {
-                send!(
-                    ColorWheel,
-                    self.colors.color_wheel,
-                    ColorWheelAction::SetFocused(on)
-                );
-            }
-            Slot::SplitView => {
-                send!(
-                    SplitView,
-                    self.layouts.split_view,
-                    SplitViewAction::SetFocused(on)
-                );
-            }
             _ => {}
         }
     }
@@ -3353,7 +2689,11 @@ impl GalleryApp {
         }
         let band = Self::band(window);
         let inside = self.pointer[1] >= band[0] && self.pointer[1] < band[1];
-        send!(ScrollView, self.scroll, ScrollViewAction::Hover(inside));
+        send!(
+            ScrollView,
+            self.scroll,
+            ScrollViewAction::SetHovered(inside)
+        );
         let hit = self.hit_at(self.pointer, band);
         self.set_hot(hit.map(|hit| hit.slot));
         self.hot_item = hit.and_then(|hit| hit.item);
@@ -3481,12 +2821,15 @@ impl GalleryApp {
         let hit = self.hit_at(self.pointer, Self::band(window));
         self.dismiss_outside(hit);
         self.dismiss_dropdowns(hit);
-        if hit.is_none_or(|hit| !hit.slot.is_text() && !hit.slot.is_group() && !hit.slot.is_list())
-        {
+        if hit.is_none_or(|hit| {
+            !hit.slot.can(Capability::Text)
+                && !hit.slot.can(Capability::Group)
+                && !hit.slot.can(Capability::List)
+        }) {
             self.set_focus(window, None);
         }
         if let Some(hit) = hit {
-            if hit.slot.is_group() || hit.slot.is_list() {
+            if hit.slot.can(Capability::Group) || hit.slot.can(Capability::List) {
                 self.set_focus(window, Some(hit));
             }
             self.press(window, hit);
@@ -4080,12 +3423,7 @@ fn swing(center: f32, amplitude: f32, hz: f32, phase: f32, t: f32) -> f32 {
 
 impl Handler for GalleryApp {
     fn ready(&mut self, window: &Window) {
-        match pollster::block_on(Gpu::request_with_surface(window.clone(), window.size())) {
-            Ok((gpu, presenter)) => {
-                self.gpu = Some((Renderer::new(gpu.device, gpu.queue), presenter));
-            }
-            Err(e) => eprintln!("gpu init error: {e}"),
-        }
+        self.gfx = Gfx::open(window);
     }
 
     fn wake(&mut self, _window: &Window) {}
@@ -4095,27 +3433,15 @@ impl Handler for GalleryApp {
     }
 
     fn accessibility_tree(&mut self) -> TreeUpdate {
-        let root = NodeId(0);
-        let mut window = Node::new(Role::Window);
-        window.set_label("contixion Gallery");
-        TreeUpdate {
-            nodes: vec![(root, window)],
-            tree: Some(TreeInfo::new(root)),
-            tree_id: TreeId::ROOT,
-            focus: root,
-        }
+        window_tree("contixion Gallery")
     }
 
     fn access_action(&mut self, _window: &Window, _request: ActionRequest) {}
 
     fn deadline(&mut self) -> Option<Instant> {
-        let blink = self
-            .focus
-            .filter(|slot| slot.has_ime())
-            .map(|_| Instant::now() + until_toggle(self.last_input.elapsed()));
-        let animate =
-            (self.stage == Stage::W1 || self.drag.is_some()).then(|| Instant::now() + LEVEL_FRAME);
-        blink.into_iter().chain(animate).min()
+        let blink = self.focus.is_some_and(|slot| slot.can(Capability::Ime));
+        let animate = (self.stage == Stage::W1 || self.drag.pending()).then_some(LEVEL_FRAME);
+        self.clock.deadline(blink, animate)
     }
 
     fn input(&mut self, window: &Window, input: Input) {
@@ -4123,17 +3449,17 @@ impl Handler for GalleryApp {
             input,
             Input::PointerMoved { .. } | Input::Resized { .. } | Input::Focus(_)
         ) {
-            self.last_input = Instant::now();
+            self.clock.touch();
         }
         if self.menu_key(&input) {
             window.request_redraw();
             return;
         }
-        if self.focus.is_some_and(Slot::is_group) && self.group_key(&input) {
+        if self.focus.is_some_and(|slot| slot.can(Capability::Group)) && self.group_key(&input) {
             window.request_redraw();
             return;
         }
-        if self.focus.is_some_and(Slot::is_list) && self.list_key(&input) {
+        if self.focus.is_some_and(|slot| slot.can(Capability::List)) && self.list_key(&input) {
             window.request_redraw();
             return;
         }
@@ -4143,8 +3469,8 @@ impl Handler for GalleryApp {
         }
         match input {
             Input::Resized { width, height } => {
-                if let Some((_, presenter)) = &mut self.gpu {
-                    presenter.resize([width, height]);
+                if let Some(gfx) = &mut self.gfx {
+                    gfx.resize([width, height]);
                 }
             }
             Input::FileHovered { .. } => self.file_hover(true),
@@ -4175,12 +3501,12 @@ impl Handler for GalleryApp {
                 let action = ScrollViewAction::Wheel { dx, dy };
                 let in_area = self.hot == Some(Slot::TextArea)
                     && self.focus == Some(Slot::TextArea)
-                    && self.edit_scroll.max_offset(ScrollAxis::Vertical) > 0.0;
+                    && self.edit.scrolls_vertically();
                 if in_area {
-                    send!(ScrollView, self.edit_scroll, action);
+                    send!(ScrollView, self.edit.scroll, action);
                 } else if self.hot == Some(Slot::ScrollView) {
                     send!(ScrollView, self.demo, action);
-                } else if let Some(slot) = self.hot.filter(|slot| slot.is_virtual()) {
+                } else if let Some(slot) = self.hot.filter(|slot| slot.can(Capability::Virtual)) {
                     self.scroll_virtual(slot, action);
                 } else {
                     send!(ScrollView, self.scroll, action);
@@ -4215,64 +3541,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-struct Palette {
-    bg: [f32; 4],
-    header_bg: [f32; 4],
-    footer_bg: [f32; 4],
-    card_bg: [f32; 4],
-    card_border: [f32; 4],
-    text: [f32; 4],
-    sub: [f32; 4],
-}
-
-impl Palette {
-    fn of(theme: Theme, scale: Scale) -> Self {
-        let token = |name: &str| view::token_color(name, theme, scale);
-        Self {
-            bg: token("background-layer-1-color"),
-            header_bg: token("background-base-color"),
-            footer_bg: token("background-base-color"),
-            card_bg: token("background-layer-2-color"),
-            card_border: token("gray-300"),
-            text: token("neutral-content-color-default"),
-            sub: token("neutral-subdued-content-color-default"),
-        }
-    }
-}
-
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "スケール係数は f32 の精度に収まる"
-)]
-const fn f64_f32(value: f64) -> f32 {
-    value as f32
-}
-
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "ウィンドウ寸法は 2^24 以下で f32 が厳密に表せる"
-)]
-const fn u32_f32(value: u32) -> f32 {
-    value as f32
-}
-
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "要素数は 2^24 以下で f32 が厳密に表せる"
-)]
-const fn usize_f32(value: usize) -> f32 {
-    value as f32
-}
-
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "`as` の float から整数への変換は飽和し、負値と NaN は 0 になる"
-)]
-const fn f32_usize(value: f32) -> usize {
-    value as usize
-}
-
 /// `start` から `extent` の区間での `value` の位置。0 から 1 に収める。
 const fn fraction(value: f32, start: f32, extent: f32) -> f32 {
     if extent > 0.0 {
@@ -4286,4 +3554,25 @@ const fn fraction(value: f32, start: f32, extent: f32) -> f32 {
 fn turn_at(r: &LayoutRect, x: f32, y: f32) -> f32 {
     let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
     ((x - cx).atan2(cy - y) / TAU).rem_euclid(1.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn id_round_trips_every_slot() {
+        for (ordinal, slot) in Slot::ALL.into_iter().enumerate() {
+            assert_eq!(slot as usize, ordinal);
+            for item in [None, Some(0), Some(POPUP + 205)] {
+                let id = WidgetId::from_tag(tag(slot, item)).unwrap();
+                assert_eq!((id.slot(), id.item()), (Some(slot), item));
+            }
+        }
+    }
+
+    #[test]
+    fn widget_internal_parts_are_not_host_tags() {
+        assert_eq!(WidgetId::from_tag(5), None);
+    }
 }

@@ -126,10 +126,10 @@ pub enum CheckboxGroupAction {
     /// 範囲外は無視する。切り替えは `Checkbox` の規則に従う。
     Toggle(usize),
     /// 範囲外と操作できない項目は `None` にする。
-    Hover(Option<usize>),
-    Press(Option<usize>),
+    SetHovered(Option<usize>),
+    SetActive(Option<usize>),
     /// 範囲外は `None` にする。
-    Focus(Option<usize>),
+    SetFocused(Option<usize>),
     SetDisabled(bool),
 }
 
@@ -158,17 +158,17 @@ impl Reducer for CheckboxGroup {
                     Checkbox.reduce(item, CheckboxAction::Toggle);
                 }
             }
-            CheckboxGroupAction::Hover(index) => {
+            CheckboxGroupAction::SetHovered(index) => {
                 for (i, item) in state.items.iter_mut().enumerate() {
                     item.hovered = Some(i) == index && !item.options.is_disabled;
                 }
             }
-            CheckboxGroupAction::Press(index) => {
+            CheckboxGroupAction::SetActive(index) => {
                 for (i, item) in state.items.iter_mut().enumerate() {
                     item.active = Some(i) == index && !item.options.is_disabled;
                 }
             }
-            CheckboxGroupAction::Focus(index) => {
+            CheckboxGroupAction::SetFocused(index) => {
                 for (i, item) in state.items.iter_mut().enumerate() {
                     item.focused = Some(i) == index;
                 }
@@ -220,7 +220,7 @@ mod tests {
         let mut state = state();
         CheckboxGroup.reduce(&mut state, CheckboxGroupAction::SetDisabled(true));
         CheckboxGroup.reduce(&mut state, CheckboxGroupAction::Toggle(0));
-        CheckboxGroup.reduce(&mut state, CheckboxGroupAction::Hover(Some(0)));
+        CheckboxGroup.reduce(&mut state, CheckboxGroupAction::SetHovered(Some(0)));
         assert!(state.selected().is_empty() && !state.items.iter().any(|item| item.hovered));
         CheckboxGroup.reduce(&mut state, CheckboxGroupAction::SetDisabled(false));
         CheckboxGroup.reduce(&mut state, CheckboxGroupAction::Toggle(0));
@@ -230,8 +230,8 @@ mod tests {
     #[test]
     fn focus_is_roving_single() {
         let mut state = state();
-        CheckboxGroup.reduce(&mut state, CheckboxGroupAction::Focus(Some(1)));
-        CheckboxGroup.reduce(&mut state, CheckboxGroupAction::Focus(Some(2)));
+        CheckboxGroup.reduce(&mut state, CheckboxGroupAction::SetFocused(Some(1)));
+        CheckboxGroup.reduce(&mut state, CheckboxGroupAction::SetFocused(Some(2)));
         assert_eq!(
             state
                 .items

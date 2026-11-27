@@ -68,13 +68,18 @@ impl PickerState {
 pub enum PickerAction {
     Select(String),
     ToggleOpen,
-    Hover(bool),
-    Focus(bool),
+    SetHovered(bool),
+    SetFocused(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Picker;
+
+contixion_widgets_core::impl_interactive!(PickerState, Picker, PickerAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for Picker {
     type State = PickerState;
@@ -92,10 +97,10 @@ impl Reducer for Picker {
             PickerAction::ToggleOpen => {
                 state.open = !state.open;
             }
-            PickerAction::Hover(h) => {
+            PickerAction::SetHovered(h) => {
                 state.hovered = h;
             }
-            PickerAction::Focus(f) => {
+            PickerAction::SetFocused(f) => {
                 state.focused = f;
             }
             PickerAction::SetDisabled(d) => {

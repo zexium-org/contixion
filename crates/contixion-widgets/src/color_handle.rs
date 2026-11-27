@@ -119,6 +119,10 @@ pub enum ColorHandleAction {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ColorHandle;
 
+contixion_widgets_core::impl_interactive!(ColorHandleState, ColorHandle, ColorHandleAction {
+    set_focused => SetFocused,
+});
+
 impl Reducer for ColorHandle {
     type State = ColorHandleState;
     type Action = ColorHandleAction;

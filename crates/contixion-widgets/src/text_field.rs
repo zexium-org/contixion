@@ -118,12 +118,17 @@ pub enum TextFieldAction {
     SetReadonly(bool),
     SetInvalid(bool),
     SetQuiet(bool),
-    Hover(bool),
-    Focus(bool),
+    SetHovered(bool),
+    SetFocused(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct TextField;
+
+contixion_widgets_core::impl_interactive!(TextFieldState, TextField, TextFieldAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for TextField {
     type State = TextFieldState;
@@ -179,11 +184,11 @@ impl Reducer for TextField {
                 state.quiet = q;
                 Effect::none()
             }
-            TextFieldAction::Hover(h) => {
+            TextFieldAction::SetHovered(h) => {
                 state.hovered = h;
                 Effect::none()
             }
-            TextFieldAction::Focus(f) => {
+            TextFieldAction::SetFocused(f) => {
                 state.focused = f;
                 Effect::none()
             }

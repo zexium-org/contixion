@@ -171,6 +171,12 @@ pub enum LinkAction {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Link;
 
+contixion_widgets_core::impl_interactive!(LinkState, Link, LinkAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for Link {
     type State = LinkState;
     type Action = LinkAction;

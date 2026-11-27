@@ -90,6 +90,10 @@ pub enum ColorFieldAction {
 
 pub struct ColorField;
 
+contixion_widgets_core::impl_interactive!(ColorFieldState, ColorField, ColorFieldAction {
+    set_focused => SetFocused,
+});
+
 impl Reducer for ColorField {
     type State = ColorFieldState;
     type Action = ColorFieldAction;

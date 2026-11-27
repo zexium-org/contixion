@@ -200,14 +200,20 @@ pub enum SliderAction {
     SetValue(f64),
     StepUp,
     StepDown,
-    Hover(bool),
-    Focus(bool),
-    Press(bool),
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Slider;
+
+contixion_widgets_core::impl_interactive!(SliderState, Slider, SliderAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
 
 impl Reducer for Slider {
     type State = SliderState;
@@ -224,9 +230,9 @@ impl Reducer for Slider {
             SliderAction::SetValue(val) => options.value = Some(val.clamp(min, max)),
             SliderAction::StepUp => options.value = Some((current + step).clamp(min, max)),
             SliderAction::StepDown => options.value = Some((current - step).clamp(min, max)),
-            SliderAction::Hover(h) => state.hovered = h,
-            SliderAction::Focus(f) => state.focused = f,
-            SliderAction::Press(active) => state.active = active,
+            SliderAction::SetHovered(h) => state.hovered = h,
+            SliderAction::SetFocused(f) => state.focused = f,
+            SliderAction::SetActive(active) => state.active = active,
             SliderAction::SetDisabled(d) => options.is_disabled = d,
         }
         Effect::none()

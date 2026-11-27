@@ -104,6 +104,12 @@ pub enum CardAction {
 
 pub struct Card;
 
+contixion_widgets_core::impl_interactive!(CardState, Card, CardAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for Card {
     type State = CardState;
     type Action = CardAction;

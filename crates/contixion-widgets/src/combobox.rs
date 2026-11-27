@@ -87,13 +87,18 @@ pub enum ComboboxAction {
     Input(TextInputAction),
     SetValue(String),
     ToggleOpen,
-    Hover(bool),
-    Focus(bool),
+    SetHovered(bool),
+    SetFocused(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Combobox;
+
+contixion_widgets_core::impl_interactive!(ComboboxState, Combobox, ComboboxAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for Combobox {
     type State = ComboboxState;
@@ -115,10 +120,10 @@ impl Reducer for Combobox {
             ComboboxAction::ToggleOpen => {
                 state.open = !state.open;
             }
-            ComboboxAction::Hover(h) => {
+            ComboboxAction::SetHovered(h) => {
                 state.hovered = h;
             }
-            ComboboxAction::Focus(f) => {
+            ComboboxAction::SetFocused(f) => {
                 state.focused = f;
             }
             ComboboxAction::SetDisabled(d) => {

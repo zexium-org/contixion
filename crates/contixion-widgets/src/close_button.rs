@@ -132,6 +132,12 @@ pub enum CloseButtonAction {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct CloseButton;
 
+contixion_widgets_core::impl_interactive!(CloseButtonState, CloseButton, CloseButtonAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for CloseButton {
     type State = CloseButtonState;
     type Action = CloseButtonAction;

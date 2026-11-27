@@ -138,13 +138,18 @@ pub enum NumberFieldAction {
     SetValue(Option<f64>),
     StepUp,
     StepDown,
-    Hover(bool),
-    Focus(bool),
+    SetHovered(bool),
+    SetFocused(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct NumberField;
+
+contixion_widgets_core::impl_interactive!(NumberFieldState, NumberField, NumberFieldAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for NumberField {
     type State = NumberFieldState;
@@ -191,10 +196,10 @@ impl Reducer for NumberField {
                 state.value = Some(state.min.map_or(next, |min| next.max(min)));
                 state.show();
             }
-            NumberFieldAction::Hover(h) => {
+            NumberFieldAction::SetHovered(h) => {
                 state.hovered = h;
             }
-            NumberFieldAction::Focus(f) => {
+            NumberFieldAction::SetFocused(f) => {
                 state.focused = f;
                 if !f {
                     let next = state.value.map(|v| state.clamp(v));

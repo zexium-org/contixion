@@ -1211,7 +1211,7 @@ fn scroll_action(text: &str) -> Option<ScrollViewAction> {
             pos: tail.trim().parse().ok()?,
         }),
         "ThumbRelease" => Some(ScrollViewAction::ThumbRelease),
-        "Hover" => Some(ScrollViewAction::Hover(args.trim().parse().ok()?)),
+        "Hover" => Some(ScrollViewAction::SetHovered(args.trim().parse().ok()?)),
         _ => None,
     }
 }

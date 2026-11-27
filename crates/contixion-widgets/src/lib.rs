@@ -11,7 +11,7 @@
     reason = "ウィジェット状態の disabled / hovered / pressed / focused 等は独立した真偽値"
 )]
 
-use contixion_widgets_core::{common, num, placement, scroll_view, selection, virtual_list};
+use contixion_widgets_core::{common, placement, scroll_view, selection, virtual_list};
 
 mod mapping;
 
@@ -131,11 +131,12 @@ pub use button::{
 };
 pub use contixion_icons::IconName;
 pub use contixion_input::{Key, Modifiers};
+pub use contixion_widgets_core::num;
 pub use contixion_widgets_core::{
-    Built, FieldStyle, FocusMove, IconRun, Measure, OVERSCAN, Placed, PlacedIcon, PointerCapture,
-    ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView, ScrollViewAction,
-    ScrollViewState, Selection, SelectionAction, SelectionMode, Size, Target, TextRun, View,
-    hit_test, host, place, spacer_heights, tokens, view, visible_range,
+    Built, FieldStyle, FocusMove, IconRun, Interactive, Measure, OVERSCAN, Palette, Placed,
+    PlacedIcon, PointerCapture, ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir, ScrollPart,
+    ScrollView, ScrollViewAction, ScrollViewState, Selection, SelectionAction, SelectionMode, Size,
+    Target, TextRun, View, hit_test, host, place, spacer_heights, tokens, view, visible_range,
 };
 pub use divider::{DividerOrientation, DividerState};
 pub use link::{Link, LinkAction, LinkState, LinkVariant};

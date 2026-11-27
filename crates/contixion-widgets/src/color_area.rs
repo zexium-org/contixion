@@ -171,6 +171,12 @@ pub enum ColorAreaAction {
 
 pub struct ColorArea;
 
+contixion_widgets_core::impl_interactive!(ColorAreaState, ColorArea, ColorAreaAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for ColorArea {
     type State = ColorAreaState;
     type Action = ColorAreaAction;

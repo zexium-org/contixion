@@ -162,14 +162,20 @@ impl RadioState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RadioAction {
     Select,
-    Hover(bool),
-    Focus(bool),
-    Press(bool),
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Radio;
+
+contixion_widgets_core::impl_interactive!(RadioState, Radio, RadioAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
 
 impl Reducer for Radio {
     type State = RadioState;
@@ -181,9 +187,9 @@ impl Reducer for Radio {
             RadioAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
             _ if state.options.is_disabled => {}
             RadioAction::Select => state.options.is_selected = true,
-            RadioAction::Hover(hovered) => state.hovered = hovered,
-            RadioAction::Focus(focused) => state.focused = focused,
-            RadioAction::Press(active) => state.active = active,
+            RadioAction::SetHovered(hovered) => state.hovered = hovered,
+            RadioAction::SetFocused(focused) => state.focused = focused,
+            RadioAction::SetActive(active) => state.active = active,
         }
         Effect::none()
     }

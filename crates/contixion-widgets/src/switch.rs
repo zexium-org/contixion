@@ -213,14 +213,20 @@ impl SwitchState {
 pub enum SwitchAction {
     Toggle,
     SetSelected(bool),
-    Hover(bool),
-    Focus(bool),
-    Press(bool),
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Switch;
+
+contixion_widgets_core::impl_interactive!(SwitchState, Switch, SwitchAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
 
 impl Reducer for Switch {
     type State = SwitchState;
@@ -232,12 +238,12 @@ impl Reducer for Switch {
         match action {
             SwitchAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
             _ if state.options.is_disabled => {}
-            SwitchAction::Focus(focused) => state.focused = focused,
+            SwitchAction::SetFocused(focused) => state.focused = focused,
             SwitchAction::Toggle if state.options.is_read_only => {}
             SwitchAction::Toggle => state.options.is_selected = !state.options.is_selected,
             SwitchAction::SetSelected(selected) => state.options.is_selected = selected,
-            SwitchAction::Hover(hovered) => state.hovered = hovered,
-            SwitchAction::Press(active) => state.active = active,
+            SwitchAction::SetHovered(hovered) => state.hovered = hovered,
+            SwitchAction::SetActive(active) => state.active = active,
         }
         Effect::none()
     }
@@ -263,9 +269,9 @@ mod tests {
     #[test]
     fn read_only_keeps_focus_hover_press() {
         let mut state = read_only_state();
-        Switch.reduce(&mut state, SwitchAction::Focus(true));
-        Switch.reduce(&mut state, SwitchAction::Hover(true));
-        Switch.reduce(&mut state, SwitchAction::Press(true));
+        Switch.reduce(&mut state, SwitchAction::SetFocused(true));
+        Switch.reduce(&mut state, SwitchAction::SetHovered(true));
+        Switch.reduce(&mut state, SwitchAction::SetActive(true));
         assert!(state.focused && state.hovered && state.active);
     }
 }

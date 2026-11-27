@@ -784,13 +784,13 @@ pub enum CalendarAction {
     /// 日の選択、または前後の月への移動。
     Activate(CalendarHit),
     /// ホバー中の日。表示外の日は `None` にする。
-    Hover(Option<CalendarDate>),
+    SetHovered(Option<CalendarDate>),
     /// 先頭に表示する月を指定する。
     Show(YearMonth),
     /// 矢印: 日・週、Home・End: 週の端、PageUp・PageDown: 月、Enter・Space: 焦点の日を選ぶ。
     Key(Key),
     /// `true` は選択・今日・先頭の月の 1 日の順で焦点を置く。`false` は焦点を外す。
-    Focus(bool),
+    SetFocused(bool),
     Clear,
     SetError(bool),
     SetDisabled(bool),
@@ -798,6 +798,10 @@ pub enum CalendarAction {
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Calendar;
+
+contixion_widgets_core::impl_interactive!(CalendarState, Calendar, CalendarAction {
+    set_focused => SetFocused,
+});
 
 impl Reducer for Calendar {
     type State = CalendarState;
@@ -817,16 +821,16 @@ impl Reducer for Calendar {
             CalendarAction::Activate(CalendarHit::Previous) => state.page(-1),
             CalendarAction::Activate(CalendarHit::Next) => state.page(1),
             CalendarAction::Activate(CalendarHit::Day(date)) => state.pick(date),
-            CalendarAction::Hover(date) => {
+            CalendarAction::SetHovered(date) => {
                 state.hovered = date.filter(|&date| state.is_shown(date));
             }
             CalendarAction::Show(month) => state.first = month,
-            CalendarAction::Focus(true) => {
+            CalendarAction::SetFocused(true) => {
                 if state.focused.is_none() {
                     state.focused = state.initial_focus();
                 }
             }
-            CalendarAction::Focus(false) => state.focused = None,
+            CalendarAction::SetFocused(false) => state.focused = None,
             CalendarAction::Clear => state.value = CalendarValue::Empty,
             CalendarAction::Key(Key::Enter | Key::Character(' ')) => {
                 if let Some(date) = state.focused {
@@ -869,7 +873,7 @@ mod tests {
     }
 
     fn hover(state: &mut CalendarState, ymd: Ymd) {
-        act(state, |date| CalendarAction::Hover(Some(date)), ymd);
+        act(state, |date| CalendarAction::SetHovered(Some(date)), ymd);
     }
 
     /// 実在しない日付なら状態を変えない (後段の検査が失敗する)。
@@ -969,7 +973,7 @@ mod tests {
     #[test]
     fn disabled_ignores_everything_but_enable() {
         let mut state = CalendarState::single().with_month(month(2026, 11));
-        Calendar.reduce(&mut state, CalendarAction::Focus(true));
+        Calendar.reduce(&mut state, CalendarAction::SetFocused(true));
         Calendar.reduce(&mut state, CalendarAction::SetDisabled(true));
         assert_eq!(state.focused(), None);
         click(&mut state, (2026, 11, 3));
@@ -1007,7 +1011,7 @@ mod tests {
             CalendarState::single().with_month(month(2026, 11)),
             (2026, 11, 30),
         );
-        Calendar.reduce(&mut state, CalendarAction::Focus(true));
+        Calendar.reduce(&mut state, CalendarAction::SetFocused(true));
         assert_eq!(state.focused(), date((2026, 11, 30)));
         Calendar.reduce(&mut state, CalendarAction::Key(Key::ArrowRight));
         assert_eq!(state.focused(), date((2026, 12, 1)));

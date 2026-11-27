@@ -141,13 +141,18 @@ pub enum RatingAction {
     Decrement,
     /// 範囲外は `None` にする。
     Preview(Option<usize>),
-    Focus(bool),
-    Press(bool),
+    SetFocused(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Rating;
+
+contixion_widgets_core::impl_interactive!(RatingState, Rating, RatingAction {
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
 
 impl Reducer for Rating {
     type State = RatingState;
@@ -172,8 +177,8 @@ impl Reducer for Rating {
             RatingAction::Increment => state.options.value = clamp_stars(state.options.value + 1.0),
             RatingAction::Decrement => state.options.value = clamp_stars(state.options.value - 1.0),
             RatingAction::Preview(index) => state.preview = index.filter(|&index| index < MAX),
-            RatingAction::Focus(focused) => state.focused = focused,
-            RatingAction::Press(active) => state.active = active,
+            RatingAction::SetFocused(focused) => state.focused = focused,
+            RatingAction::SetActive(active) => state.active = active,
         }
         Effect::none()
     }

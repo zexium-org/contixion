@@ -212,14 +212,20 @@ pub enum SelectBoxAction {
     /// 複数選択なら切り替え、単一選択なら選択する。
     Activate,
     SetSelected(bool),
-    Hover(bool),
-    Focus(bool),
-    Press(bool),
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct SelectBox;
+
+contixion_widgets_core::impl_interactive!(SelectBoxState, SelectBox, SelectBoxAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
 
 impl Reducer for SelectBox {
     type State = SelectBoxState;
@@ -240,9 +246,9 @@ impl Reducer for SelectBox {
                 state.options.is_selected = !state.options.multiple || !state.options.is_selected;
             }
             SelectBoxAction::SetSelected(selected) => state.options.is_selected = selected,
-            SelectBoxAction::Hover(hovered) => state.hovered = hovered,
-            SelectBoxAction::Focus(focused) => state.focused = focused,
-            SelectBoxAction::Press(active) => state.active = active,
+            SelectBoxAction::SetHovered(hovered) => state.hovered = hovered,
+            SelectBoxAction::SetFocused(focused) => state.focused = focused,
+            SelectBoxAction::SetActive(active) => state.active = active,
         }
         Effect::none()
     }
@@ -275,7 +281,7 @@ mod tests {
         let mut state = SelectBoxState::new("A");
         SelectBox.reduce(&mut state, SelectBoxAction::SetDisabled(true));
         SelectBox.reduce(&mut state, SelectBoxAction::Activate);
-        SelectBox.reduce(&mut state, SelectBoxAction::Hover(true));
+        SelectBox.reduce(&mut state, SelectBoxAction::SetHovered(true));
         assert!(!state.options.is_selected && !state.hovered);
     }
 

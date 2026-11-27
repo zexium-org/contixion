@@ -13,7 +13,9 @@
 
 pub mod common;
 pub mod host;
+pub mod interactive;
 pub mod num;
+pub mod palette;
 pub mod placement;
 pub mod scroll_bar;
 pub mod scroll_view;
@@ -25,7 +27,11 @@ pub mod virtual_list;
 mod size_conversions;
 
 pub use common::Size;
+#[doc(hidden)]
+pub use contixion_core::Reducer as __Reducer;
 pub use host::{PointerCapture, Target, hit_test};
+pub use interactive::Interactive;
+pub use palette::Palette;
 pub use placement::place;
 pub use scroll_bar::{ScrollAxis, ScrollBarState};
 pub use scroll_view::{

@@ -189,10 +189,10 @@ pub enum RadioGroupAction {
     /// 操作できない項目と範囲外は無視する。
     Select(usize),
     /// 範囲外と操作できない項目は `None` にする。
-    Hover(Option<usize>),
-    Press(Option<usize>),
+    SetHovered(Option<usize>),
+    SetActive(Option<usize>),
     /// 範囲外は `None` にする。
-    Focus(Option<usize>),
+    SetFocused(Option<usize>),
     Key(Key),
     SetDirection(TextDirection),
     SetDisabled(bool),
@@ -219,19 +219,21 @@ impl Reducer for RadioGroup {
             RadioGroupAction::SetDirection(direction) => state.direction = direction,
             _ if state.options.is_disabled => {}
             RadioGroupAction::Select(index) => state.select(index),
-            RadioGroupAction::Hover(index) => {
+            RadioGroupAction::SetHovered(index) => {
                 let target = index.filter(|&i| state.enabled(i));
                 for (i, item) in state.items.iter_mut().enumerate() {
                     item.hovered = Some(i) == target;
                 }
             }
-            RadioGroupAction::Press(index) => {
+            RadioGroupAction::SetActive(index) => {
                 let target = index.filter(|&i| state.enabled(i));
                 for (i, item) in state.items.iter_mut().enumerate() {
                     item.active = Some(i) == target;
                 }
             }
-            RadioGroupAction::Focus(index) => state.focus(index.filter(|&i| i < state.items.len())),
+            RadioGroupAction::SetFocused(index) => {
+                state.focus(index.filter(|&i| i < state.items.len()))
+            }
             RadioGroupAction::Key(key) => {
                 let mirrored = state.is_arrow_order_mirrored();
                 let forward = match key {
@@ -338,7 +340,7 @@ mod tests {
     #[test]
     fn space_selects_focused() {
         let mut state = state();
-        RadioGroup.reduce(&mut state, RadioGroupAction::Focus(Some(2)));
+        RadioGroup.reduce(&mut state, RadioGroupAction::SetFocused(Some(2)));
         key(&mut state, Key::Character(' '));
         assert_eq!(state.selected(), Some(2));
     }

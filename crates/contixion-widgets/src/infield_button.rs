@@ -264,6 +264,12 @@ pub enum InfieldButtonAction {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct InfieldButton;
 
+contixion_widgets_core::impl_interactive!(InfieldButtonState, InfieldButton, InfieldButtonAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for InfieldButton {
     type State = InfieldButtonState;
     type Action = InfieldButtonAction;

@@ -10,6 +10,16 @@ pub const fn usize_f32(value: usize) -> f32 {
     value as f32
 }
 
+/// `value` は 2^24 以下 (ウィンドウ寸法)。
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "引数は 2^24 以下で f32 が厳密に表せる"
+)]
+#[must_use]
+pub const fn u32_f32(value: u32) -> f32 {
+    value as f32
+}
+
 /// 小数部を切り捨てる。負値と `NaN` は 0 に飽和する。
 #[expect(
     clippy::cast_possible_truncation,

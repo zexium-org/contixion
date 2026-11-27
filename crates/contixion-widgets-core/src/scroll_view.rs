@@ -305,7 +305,7 @@ pub enum ScrollViewAction {
         pos: f32,
     },
     ThumbRelease,
-    Hover(bool),
+    SetHovered(bool),
 }
 
 impl ScrollViewAction {
@@ -336,6 +336,10 @@ impl ScrollViewAction {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ScrollView;
 
+crate::impl_interactive!(ScrollViewState, ScrollView, ScrollViewAction {
+    set_hovered => SetHovered,
+});
+
 impl Reducer for ScrollView {
     type State = ScrollViewState;
     type Action = ScrollViewAction;
@@ -364,7 +368,7 @@ impl Reducer for ScrollView {
             }
             ScrollViewAction::ThumbDrag { axis, pos } => state.drag_thumb(axis, pos),
             ScrollViewAction::ThumbRelease => state.drag = None,
-            ScrollViewAction::Hover(hovered) => state.hovered = hovered,
+            ScrollViewAction::SetHovered(hovered) => state.hovered = hovered,
         }
         state.settle();
         Effect::none()
@@ -660,7 +664,7 @@ mod tests {
 
     #[test]
     fn hover_is_recorded() {
-        assert!(run(ScrollAxes::Both, BIG, &[ScrollViewAction::Hover(true)]).hovered);
+        assert!(run(ScrollAxes::Both, BIG, &[ScrollViewAction::SetHovered(true)]).hovered);
     }
 
     fn tag(part: ScrollPart) -> u32 {

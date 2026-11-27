@@ -247,6 +247,10 @@ pub enum DropzoneAction {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Dropzone;
 
+contixion_widgets_core::impl_interactive!(DropzoneState, Dropzone, DropzoneAction {
+    set_focused => SetFocused,
+});
+
 impl Reducer for Dropzone {
     type State = DropzoneState;
     type Action = DropzoneAction;

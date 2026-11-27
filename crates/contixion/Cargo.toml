@@ -21,8 +21,12 @@ contixion-widgets.workspace = true
 
 [features]
 default = []
-gpu = ["dep:contixion-gpu"]
+gpu = ["dep:contixion-gpu", "dep:pollster"]
 platform = ["dep:contixion-platform"]
+
+[dependencies.pollster]
+workspace = true
+optional = true
 
 [dependencies.contixion-gpu]
 workspace = true
@@ -33,7 +37,6 @@ workspace = true
 optional = true
 
 [dev-dependencies]
-pollster.workspace = true
 unicode-segmentation.workspace = true
 
 [[example]]

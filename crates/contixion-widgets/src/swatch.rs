@@ -131,6 +131,12 @@ pub enum SwatchAction {
 
 pub struct Swatch;
 
+contixion_widgets_core::impl_interactive!(SwatchState, Swatch, SwatchAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for Swatch {
     type State = SwatchState;
     type Action = SwatchAction;

@@ -233,6 +233,12 @@ pub enum ColorSliderAction {
 
 pub struct ColorSlider;
 
+contixion_widgets_core::impl_interactive!(ColorSliderState, ColorSlider, ColorSliderAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for ColorSlider {
     type State = ColorSliderState;
     type Action = ColorSliderAction;

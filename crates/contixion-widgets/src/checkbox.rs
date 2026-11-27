@@ -217,14 +217,20 @@ pub enum CheckboxAction {
     Toggle,
     SetSelected(bool),
     SetIndeterminate(bool),
-    Hover(bool),
-    Focus(bool),
-    Press(bool),
+    SetHovered(bool),
+    SetFocused(bool),
+    SetActive(bool),
     SetDisabled(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct Checkbox;
+
+contixion_widgets_core::impl_interactive!(CheckboxState, Checkbox, CheckboxAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
 
 impl Reducer for Checkbox {
     type State = CheckboxState;
@@ -250,9 +256,9 @@ impl Reducer for Checkbox {
             CheckboxAction::SetIndeterminate(indeterminate) => {
                 options.is_indeterminate = indeterminate;
             }
-            CheckboxAction::Hover(hovered) => state.hovered = hovered,
-            CheckboxAction::Focus(focused) => state.focused = focused,
-            CheckboxAction::Press(active) => state.active = active,
+            CheckboxAction::SetHovered(hovered) => state.hovered = hovered,
+            CheckboxAction::SetFocused(focused) => state.focused = focused,
+            CheckboxAction::SetActive(active) => state.active = active,
         }
         Effect::none()
     }
@@ -280,9 +286,9 @@ mod tests {
     #[test]
     fn read_only_keeps_focus_hover_press() {
         let mut state = state(false, false, true);
-        Checkbox.reduce(&mut state, CheckboxAction::Focus(true));
-        Checkbox.reduce(&mut state, CheckboxAction::Hover(true));
-        Checkbox.reduce(&mut state, CheckboxAction::Press(true));
+        Checkbox.reduce(&mut state, CheckboxAction::SetFocused(true));
+        Checkbox.reduce(&mut state, CheckboxAction::SetHovered(true));
+        Checkbox.reduce(&mut state, CheckboxAction::SetActive(true));
         assert!(state.focused && state.hovered && state.active);
     }
 

@@ -211,12 +211,17 @@ pub enum TextAreaAction {
     SetPlaceholder(String),
     SetDisabled(bool),
     SetInvalid(bool),
-    Hover(bool),
-    Focus(bool),
+    SetHovered(bool),
+    SetFocused(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct TextArea;
+
+contixion_widgets_core::impl_interactive!(TextAreaState, TextArea, TextAreaAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for TextArea {
     type State = TextAreaState;
@@ -243,8 +248,8 @@ impl Reducer for TextArea {
             TextAreaAction::SetPlaceholder(placeholder) => state.placeholder = placeholder,
             TextAreaAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
             TextAreaAction::SetInvalid(invalid) => state.options.is_error = invalid,
-            TextAreaAction::Hover(hovered) => state.hovered = hovered,
-            TextAreaAction::Focus(focused) => state.focused = focused,
+            TextAreaAction::SetHovered(hovered) => state.hovered = hovered,
+            TextAreaAction::SetFocused(focused) => state.focused = focused,
         }
         Effect::none()
     }
@@ -270,7 +275,7 @@ mod tests {
         let mut state = TextAreaState::new("a");
         TextArea.reduce(&mut state, TextAreaAction::SetDisabled(true));
         TextArea.reduce(&mut state, TextAreaAction::SetText("b".to_owned()));
-        TextArea.reduce(&mut state, TextAreaAction::Focus(true));
+        TextArea.reduce(&mut state, TextAreaAction::SetFocused(true));
         assert_eq!(state.input.text, "a");
         assert!(!state.focused);
     }

@@ -70,6 +70,10 @@ pub enum SplitViewAction {
 
 pub struct SplitView;
 
+contixion_widgets_core::impl_interactive!(SplitViewState, SplitView, SplitViewAction {
+    set_focused => SetFocused,
+});
+
 impl Reducer for SplitView {
     type State = SplitViewState;
     type Action = SplitViewAction;

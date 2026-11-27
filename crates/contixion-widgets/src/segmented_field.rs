@@ -39,7 +39,7 @@ pub enum Precision {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SegmentAction {
     /// 範囲外は `None` にする。
-    Focus(Option<usize>),
+    SetFocused(Option<usize>),
     FocusNext,
     FocusPrevious,
     Increment,
@@ -350,7 +350,7 @@ impl SegmentedField {
     pub fn reduce(&mut self, action: SegmentAction) {
         let last = self.segments.len().checked_sub(1);
         match action {
-            SegmentAction::Focus(index) => {
+            SegmentAction::SetFocused(index) => {
                 self.focused = index.filter(|&index| index < self.segments.len());
                 self.typed = None;
             }
@@ -453,7 +453,7 @@ mod tests {
     #[test]
     fn typing_fills_month_day_year_and_advances() {
         let mut field = field();
-        field.reduce(SegmentAction::Focus(Some(0)));
+        field.reduce(SegmentAction::SetFocused(Some(0)));
         type_digits(&mut field, &[1, 1, 2, 5, 2, 0, 2, 6]);
         assert_eq!(field.date_value(), CalendarDate::new(2026, 11, 25));
         assert_eq!(field.focused(), Some(2));
@@ -462,7 +462,7 @@ mod tests {
     #[test]
     fn single_digit_month_that_cannot_extend_advances() {
         let mut field = field();
-        field.reduce(SegmentAction::Focus(Some(0)));
+        field.reduce(SegmentAction::SetFocused(Some(0)));
         type_digits(&mut field, &[3]);
         assert_eq!(field.focused(), Some(1));
     }
@@ -471,7 +471,7 @@ mod tests {
     fn day_follows_month_length() {
         let mut field = field();
         field.set_date(CalendarDate::new(2026, 1, 31));
-        field.reduce(SegmentAction::Focus(Some(0)));
+        field.reduce(SegmentAction::SetFocused(Some(0)));
         field.reduce(SegmentAction::Increment);
         assert_eq!(field.date_value(), CalendarDate::new(2026, 2, 28));
     }
@@ -480,7 +480,7 @@ mod tests {
     fn arrows_wrap() {
         let mut field = field();
         field.set_date(CalendarDate::new(2026, 12, 1));
-        field.reduce(SegmentAction::Focus(Some(0)));
+        field.reduce(SegmentAction::SetFocused(Some(0)));
         field.reduce(SegmentAction::Increment);
         assert_eq!(field.date_value(), CalendarDate::new(2026, 1, 1));
         field.reduce(SegmentAction::Decrement);
@@ -490,7 +490,7 @@ mod tests {
     #[test]
     fn empty_segment_steps_to_bounds() {
         let mut field = field();
-        field.reduce(SegmentAction::Focus(Some(0)));
+        field.reduce(SegmentAction::SetFocused(Some(0)));
         field.reduce(SegmentAction::Decrement);
         assert_eq!(field.value(Segment::Month), Some(12));
     }
@@ -499,7 +499,7 @@ mod tests {
     fn clear_empties_the_focused_segment() {
         let mut field = field();
         field.set_date(CalendarDate::new(2026, 11, 25));
-        field.reduce(SegmentAction::Focus(Some(1)));
+        field.reduce(SegmentAction::SetFocused(Some(1)));
         field.reduce(SegmentAction::Clear);
         assert!(field.date_value().is_none());
         assert_eq!(field.value(Segment::Month), Some(11));
@@ -510,7 +510,7 @@ mod tests {
         let mut field = SegmentedField::time(Precision::Minute, HourCycle::H12);
         field.set_time(TimeOfDay::new(15, 30, 0));
         assert_eq!(field.value(Segment::Hour), Some(3));
-        field.reduce(SegmentAction::Focus(Some(2)));
+        field.reduce(SegmentAction::SetFocused(Some(2)));
         field.reduce(SegmentAction::Increment);
         assert_eq!(field.time_value(), TimeOfDay::new(3, 30, 0));
         field.reduce(SegmentAction::Increment);
@@ -573,7 +573,7 @@ mod tests {
         assert_eq!(field.focused(), Some(2));
         field.reduce(SegmentAction::FocusNext);
         assert_eq!(field.focused(), Some(2));
-        field.reduce(SegmentAction::Focus(Some(9)));
+        field.reduce(SegmentAction::SetFocused(Some(9)));
         assert_eq!(field.focused(), None);
     }
 }

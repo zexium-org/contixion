@@ -161,8 +161,8 @@ pub enum TagFieldAction {
     Tags(TagsAction),
     SetPlaceholder(String),
     SetDisabled(bool),
-    Hover(bool),
-    Focus(bool),
+    SetHovered(bool),
+    SetFocused(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -182,6 +182,11 @@ impl TagField {
         state.input.goal_x = None;
     }
 }
+
+contixion_widgets_core::impl_interactive!(TagFieldState, TagField, TagFieldAction {
+    set_hovered => SetHovered,
+    set_focused => SetFocused,
+});
 
 impl Reducer for TagField {
     type State = TagFieldState;
@@ -216,8 +221,8 @@ impl Reducer for TagField {
                     .map(TagFieldAction::Tags);
             }
             TagFieldAction::SetPlaceholder(placeholder) => state.placeholder = placeholder,
-            TagFieldAction::Hover(hovered) => state.hovered = hovered,
-            TagFieldAction::Focus(focused) => state.focused = focused,
+            TagFieldAction::SetHovered(hovered) => state.hovered = hovered,
+            TagFieldAction::SetFocused(focused) => state.focused = focused,
         }
         Effect::none()
     }

@@ -166,6 +166,12 @@ pub enum ColorWheelAction {
 
 pub struct ColorWheel;
 
+contixion_widgets_core::impl_interactive!(ColorWheelState, ColorWheel, ColorWheelAction {
+    set_hovered => SetHovered,
+    set_active => SetActive,
+    set_focused => SetFocused,
+});
+
 impl Reducer for ColorWheel {
     type State = ColorWheelState;
     type Action = ColorWheelAction;

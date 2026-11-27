@@ -21,3 +21,20 @@ name = "underlay_open"
 min_nodes = 3
 texts = ["Page"]
 max_diff = 0.001
+
+[[measure]]
+name = "fill_light"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "overlay-color"
+opacity = "overlay-opacity"
+
+[[measure]]
+name = "fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "overlay-color"
+opacity = "overlay-opacity"

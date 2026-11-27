@@ -10,3 +10,72 @@ expected = ["value=0.75"]
 name = "color_slider_default"
 size = "m"
 min_nodes = 8
+
+[[measure]]
+name = "height_desktop"
+scale = "desktop"
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "track_height_desktop"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "handle_width_desktop"
+scale = "desktop"
+path = [1]
+property = "width"
+token = "color-control-track-width"
+
+[[measure]]
+name = "handle_height_desktop"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "height_mobile"
+scale = "mobile"
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "track_height_mobile"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "handle_width_mobile"
+scale = "mobile"
+path = [1]
+property = "width"
+token = "color-control-track-width"
+
+[[measure]]
+name = "handle_height_mobile"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "handle_border_color_light"
+scale = "desktop"
+path = [1]
+property = "border_color"
+token = "white"
+
+[[measure]]
+name = "handle_border_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "border_color"
+token = "white"

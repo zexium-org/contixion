@@ -1,0 +1,92 @@
+[meta]
+component = "Disclosure"
+
+[[behaviors]]
+name = "default_closed"
+sequence = []
+expected = ["open=false", "disabled=false"]
+
+[[behaviors]]
+name = "toggle_opens"
+sequence = ["Toggle"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "open_and_close"
+sequence = ["Open", "Close"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "disabled_ignores_toggle_and_open"
+sequence = ["SetDisabled(true)", "Toggle", "Open"]
+expected = ["open=false", "disabled=true"]
+
+[[behaviors]]
+name = "close_works_when_disabled"
+sequence = ["Open", "SetDisabled(true)", "Close"]
+expected = ["open=false", "disabled=true"]
+
+[[appearance]]
+name = "disclosure_closed"
+size = "m"
+min_nodes = 4
+texts = ["Details"]
+icons = ["ChevronRight"]
+max_diff = 0.001
+
+[[appearance]]
+name = "disclosure_open"
+size = "m"
+treatment = "open"
+min_nodes = 5
+texts = ["Details", "Hidden content"]
+icons = ["ChevronDown"]
+max_diff = 0.001
+
+[[measure]]
+name = "font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "text_color_light"
+scale = "desktop"
+theme = "light"
+path = [0, 1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "icon_color_light"
+scale = "desktop"
+theme = "light"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "icon_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"

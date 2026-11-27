@@ -7,3 +7,50 @@ size = "m"
 min_nodes = 2
 texts = ["Help text"]
 max_diff = 0.001
+
+[[measure]]
+name = "min_height_desktop"
+size = "m"
+scale = "desktop"
+property = "min_height"
+token = "component-height-75"
+
+[[measure]]
+name = "font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "font_size"
+token = "font-size-75"
+
+[[measure]]
+name = "min_height_mobile"
+size = "m"
+scale = "mobile"
+property = "min_height"
+token = "component-height-75"
+
+[[measure]]
+name = "font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "font_size"
+token = "font-size-75"
+
+[[measure]]
+name = "text_color_light"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"

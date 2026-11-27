@@ -12,3 +12,66 @@ size = "m"
 min_nodes = 2
 texts = ["Tray content"]
 max_diff = 0.001
+
+[[measure]]
+name = "padding_top_desktop"
+scale = "desktop"
+property = "padding_top"
+token = "tray-top-to-content-area"
+
+[[measure]]
+name = "border_width_desktop"
+scale = "desktop"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "padding_top_mobile"
+scale = "mobile"
+property = "padding_top"
+token = "tray-top-to-content-area"
+
+[[measure]]
+name = "border_width_mobile"
+scale = "mobile"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "fill_light"
+scale = "desktop"
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "border_color_light"
+scale = "desktop"
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "shadow_color_light"
+scale = "desktop"
+property = "shadow_color"
+token = "drop-shadow-elevated-color"
+
+[[measure]]
+name = "fill_dark"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "border_color_dark"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "shadow_color_dark"
+scale = "desktop"
+theme = "dark"
+property = "shadow_color"
+token = "drop-shadow-elevated-color"

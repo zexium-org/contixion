@@ -1,0 +1,97 @@
+[meta]
+component = "NotificationBadge"
+
+[[behaviors]]
+name = "default_dot"
+sequence = []
+expected = ["text=dot"]
+
+[[behaviors]]
+name = "increment_from_dot"
+sequence = ["Increment"]
+expected = ["text=1"]
+
+[[behaviors]]
+name = "set_value"
+sequence = ["SetValue(42)"]
+expected = ["text=42"]
+
+[[behaviors]]
+name = "max_overflow"
+sequence = ["SetMax(99)", "SetValue(120)"]
+expected = ["text=99+"]
+
+[[appearance]]
+name = "notification_badge_dot"
+size = "m"
+min_nodes = 2
+max_diff = 0.001
+
+[[appearance]]
+name = "notification_badge_count"
+size = "m"
+treatment = "count"
+min_nodes = 2
+texts = ["5"]
+max_diff = 0.001
+
+[[appearance]]
+name = "notification_badge_overflow"
+size = "l"
+variant = "negative"
+treatment = "overflow"
+min_nodes = 2
+texts = ["99+"]
+max_diff = 0.001
+
+[[measure]]
+name = "dot_fill_light"
+scale = "desktop"
+theme = "light"
+path = [0]
+property = "fill"
+token = "accent-background-color-default"
+
+[[measure]]
+name = "dot_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "accent-background-color-default"
+
+[[measure]]
+name = "count_fill_negative_light"
+variant = "negative"
+treatment = "count"
+scale = "desktop"
+theme = "light"
+property = "fill"
+token = "negative-background-color-default"
+
+[[measure]]
+name = "count_fill_negative_dark"
+variant = "negative"
+treatment = "count"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "negative-background-color-default"
+
+[[measure]]
+name = "count_text_color_light"
+treatment = "count"
+scale = "desktop"
+theme = "light"
+path = [0]
+property = "text_color"
+token = "white"
+
+[[measure]]
+name = "count_text_color_dark"
+treatment = "count"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "text_color"
+token = "white"

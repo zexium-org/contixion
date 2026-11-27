@@ -200,6 +200,16 @@ fn sample_icon(size: Size, theme: Theme, scale: Scale) -> View {
         .view(theme, scale)
 }
 
+fn sample_icons_workflow(size: Size, theme: Theme, scale: Scale) -> View {
+    View::column().with_all(IconName::ALL.chunks(20).map(|chunk| {
+        View::row().with_all(
+            chunk
+                .iter()
+                .map(|&name| IconState::new(name).with_size(size).view(theme, scale)),
+        )
+    }))
+}
+
 fn sample_link(theme: Theme, scale: Scale) -> View {
     LinkState::new("Link", "https://example.invalid").view(theme, scale)
 }

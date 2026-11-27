@@ -21,3 +21,85 @@ name = "table_default"
 size = "m"
 min_nodes = 25
 texts = ["Name", "Type", "Item 1", "Value", "Item 2", "Value", "Item 3", "Value"]
+
+[[measure]]
+name = "row_height_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "table-row-height-medium"
+
+[[measure]]
+name = "cell_font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "divider_height_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "table-border-divider-width"
+
+[[measure]]
+name = "row_height_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "table-row-height-medium"
+
+[[measure]]
+name = "cell_font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "divider_height_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "table-border-divider-width"
+
+[[measure]]
+name = "cell_text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "divider_fill_light"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "gray-200"
+
+[[measure]]
+name = "cell_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "divider_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "gray-200"

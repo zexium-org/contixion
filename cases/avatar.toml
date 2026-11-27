@@ -11,3 +11,55 @@ name = "avatar_default"
 size = "500"
 min_nodes = 2
 texts = ["A"]
+
+[[measure]]
+name = "width_desktop"
+scale = "desktop"
+property = "width"
+token = "avatar-size-500"
+
+[[measure]]
+name = "height_desktop"
+scale = "desktop"
+property = "height"
+token = "avatar-size-500"
+
+[[measure]]
+name = "width_mobile"
+scale = "mobile"
+property = "width"
+token = "avatar-size-500"
+
+[[measure]]
+name = "height_mobile"
+scale = "mobile"
+property = "height"
+token = "avatar-size-500"
+
+[[measure]]
+name = "fill_light"
+scale = "desktop"
+property = "fill"
+token = "gray-200"
+
+[[measure]]
+name = "text_color_light"
+scale = "desktop"
+path = [0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "fill_dark"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "gray-200"
+
+[[measure]]
+name = "text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "text_color"
+token = "neutral-content-color-default"

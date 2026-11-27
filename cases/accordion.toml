@@ -11,3 +11,118 @@ name = "accordion_default"
 size = "m"
 min_nodes = 11
 texts = ["Section A", "Content A", "Section B"]
+
+[[measure]]
+name = "header_height_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "header_radius_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "header_font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "divider_height_desktop"
+size = "m"
+scale = "desktop"
+path = [2]
+property = "height"
+token = "bar-thickness-2x-small"
+
+[[measure]]
+name = "header_height_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "header_radius_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "header_font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "divider_height_mobile"
+size = "m"
+scale = "mobile"
+path = [2]
+property = "height"
+token = "bar-thickness-2x-small"
+
+[[measure]]
+name = "header_icon_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "header_text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "divider_fill_light"
+size = "m"
+scale = "desktop"
+path = [2]
+property = "fill"
+token = "gray-200"
+
+[[measure]]
+name = "header_icon_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "header_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "divider_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [2]
+property = "fill"
+token = "gray-200"

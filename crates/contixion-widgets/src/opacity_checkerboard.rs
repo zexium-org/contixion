@@ -1,13 +1,13 @@
 //! `OpacityCheckerboardState` (SDD `opacity-checkerboard` 準拠)。透明度の下地の市松。
 //!
-//! 白地に灰色 (明 225、暗テーマ 219) の升を互い違いに置く。升の辺は小 4・大 8 (モバイル 5・10)。
+//! `opacity-checkerboard-square-light` と `-square-dark` の升を互い違いに置く。
+//! 升の辺は `-square-size-small` (小) と `-square-size-medium` (大)。
 
 use accesskit::Role;
 
-use crate::tokens::{Scale, Theme};
+use crate::common::{color_of, length_of};
+use crate::tokens::{Scale, Theme, TokenName};
 use crate::view::View;
-
-const WHITE: [f32; 4] = [1.0; 4];
 
 /// 升の大きさ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -35,13 +35,12 @@ impl OpacityCheckerboardState {
     }
 
     #[must_use]
-    pub const fn square(&self, scale: Scale) -> f32 {
-        match (self.size, scale) {
-            (CheckerSize::Small, Scale::Desktop) => 4.0,
-            (CheckerSize::Large, Scale::Desktop) => 8.0,
-            (CheckerSize::Small, Scale::Mobile) => 5.0,
-            (CheckerSize::Large, Scale::Mobile) => 10.0,
-        }
+    pub fn square(&self, scale: Scale) -> f32 {
+        let token = match self.size {
+            CheckerSize::Small => TokenName::OpacityCheckerboardSquareSizeSmall,
+            CheckerSize::Large => TokenName::OpacityCheckerboardSquareSizeMedium,
+        };
+        length_of(token, scale)
     }
 
     #[must_use]
@@ -52,18 +51,15 @@ impl OpacityCheckerboardState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let side = self.square(scale);
-        let gray = match theme {
-            Theme::Light => 225.0 / 255.0,
-            Theme::Dark => 219.0 / 255.0,
-        };
-        let tile = [gray, gray, gray, 1.0];
+        let light = color_of(TokenName::OpacityCheckerboardSquareLight, theme, scale);
+        let dark = color_of(TokenName::OpacityCheckerboardSquareDark, theme, scale);
         View::clip()
             .size(f32::from(self.columns) * side, f32::from(self.rows) * side)
             .with(View::column().with_all((0..self.rows).map(|row| {
                 View::row().with_all((0..self.columns).map(move |column| {
                     View::boxed()
                         .size(side, side)
-                        .fill(if (row + column) % 2 == 0 { WHITE } else { tile })
+                        .fill(if (row + column) % 2 == 0 { light } else { dark })
                 }))
             })))
     }

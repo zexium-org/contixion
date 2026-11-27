@@ -3,11 +3,11 @@
 //! `Underlay` は `overlay-color` を `overlay-opacity` の不透明度で画面全体へ塗る。
 //! `Modal` は覆いの上へ内容を置く。配置は `ModalKind` が決め、`content_rect` が純関数として返す。
 
-use crate::tokens::{Scale, Theme};
+use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 
-use crate::common::token_length;
+use crate::common::resolve_length_or;
 use crate::view::{self, View};
 
 /// `Fullscreen` の四辺に残す余白。SWC の CSS の値で、tokens にない (D7)。
@@ -48,7 +48,7 @@ impl UnderlayState {
             base[0],
             base[1],
             base[2],
-            token_length("overlay-opacity", scale, 0.4),
+            resolve_length_or(token_by_name("overlay-opacity"), theme, scale, 0.4),
         ]
     }
 

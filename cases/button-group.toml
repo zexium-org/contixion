@@ -32,3 +32,83 @@ size = "s"
 min_nodes = 4
 texts = ["One", "Two"]
 max_diff = 0.001
+
+[[measure]]
+name = "gap_desktop"
+size = "m"
+scale = "desktop"
+property = "gap"
+token = "spacing-300"
+
+[[measure]]
+name = "button_height_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "button_font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "gap_mobile"
+size = "m"
+scale = "mobile"
+property = "gap"
+token = "spacing-300"
+
+[[measure]]
+name = "button_height_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "button_font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "button_fill_light"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "neutral-background-color-default"
+
+[[measure]]
+name = "button_text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "gray-25"
+
+[[measure]]
+name = "button_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "neutral-background-color-default"
+
+[[measure]]
+name = "button_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "gray-25"

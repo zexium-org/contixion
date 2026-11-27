@@ -12,3 +12,206 @@ size = "m"
 min_nodes = 5
 texts = ["Combobox"]
 max_diff = 0.001
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "border_width_desktop"
+size = "m"
+scale = "desktop"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "radius_desktop"
+size = "m"
+scale = "desktop"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "button_width_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "width"
+token = "size-350"
+
+[[measure]]
+name = "button_height_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "size-350"
+
+[[measure]]
+name = "button_radius_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "radius"
+token = "corner-radius-small-size-medium"
+
+[[measure]]
+name = "button_icon_size_desktop"
+size = "m"
+scale = "desktop"
+path = [1, 0]
+property = "icon_size"
+token = "ui-icon-medium"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "border_width_mobile"
+size = "m"
+scale = "mobile"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "radius_mobile"
+size = "m"
+scale = "mobile"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "button_width_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "width"
+token = "size-350"
+
+[[measure]]
+name = "button_height_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "size-350"
+
+[[measure]]
+name = "button_radius_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "radius"
+token = "corner-radius-small-size-medium"
+
+[[measure]]
+name = "button_icon_size_mobile"
+size = "m"
+scale = "mobile"
+path = [1, 0]
+property = "icon_size"
+token = "ui-icon-medium"
+
+[[measure]]
+name = "fill_light"
+size = "m"
+scale = "desktop"
+property = "fill"
+token = "gray-50"
+
+[[measure]]
+name = "border_color_light"
+size = "m"
+scale = "desktop"
+property = "border_color"
+token = "gray-500"
+
+[[measure]]
+name = "text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "button_fill_light"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "button_icon_color_light"
+size = "m"
+scale = "desktop"
+path = [1, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "gray-50"
+
+[[measure]]
+name = "border_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "gray-500"
+
+[[measure]]
+name = "text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "button_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "button_icon_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1, 0]
+property = "icon_color"
+token = "neutral-content-color-default"

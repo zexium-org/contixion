@@ -53,3 +53,100 @@ treatment = "side-label"
 min_nodes = 5
 texts = ["Storage", "40%"]
 max_diff = 0.001
+
+[[measure]]
+name = "width_desktop"
+size = "m"
+scale = "desktop"
+property = "width"
+token = "meter-default-width"
+
+[[measure]]
+name = "label_font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "track_height_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "meter-thickness-medium"
+
+[[measure]]
+name = "width_mobile"
+size = "m"
+scale = "mobile"
+property = "width"
+token = "meter-default-width"
+
+[[measure]]
+name = "label_font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "track_height_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "meter-thickness-medium"
+
+[[measure]]
+name = "label_text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "track_fill_light"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "gray-300"
+
+[[measure]]
+name = "bar_fill_light"
+size = "m"
+scale = "desktop"
+path = [1, 0]
+property = "fill"
+token = "informative-visual-color"
+
+[[measure]]
+name = "label_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "track_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "gray-300"
+
+[[measure]]
+name = "bar_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1, 0]
+property = "fill"
+token = "informative-visual-color"

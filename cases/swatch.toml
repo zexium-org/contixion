@@ -10,3 +10,60 @@ expected = ["selected=true"]
 name = "swatch_default"
 size = "m"
 min_nodes = 1
+
+[[measure]]
+name = "width_desktop"
+size = "m"
+scale = "desktop"
+property = "width"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "border_width_desktop"
+size = "m"
+scale = "desktop"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "width_mobile"
+size = "m"
+scale = "mobile"
+property = "width"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "border_width_mobile"
+size = "m"
+scale = "mobile"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "border_color_light"
+size = "m"
+scale = "desktop"
+property = "border_color"
+token = "swatch-border-color"
+
+[[measure]]
+name = "border_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "swatch-border-color"

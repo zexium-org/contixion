@@ -12,6 +12,7 @@ mod behavior;
 pub mod derived;
 mod error;
 mod load;
+mod measure;
 mod registry;
 mod report;
 mod scene;
@@ -19,6 +20,7 @@ mod scene_views;
 mod schema;
 mod showcase;
 mod showcase_display;
+mod showcase_m9;
 mod showcase_other;
 mod showcase_panel;
 mod token;
@@ -28,7 +30,7 @@ pub use derived::{
 };
 pub use error::ConformanceError;
 pub use report::{
-    ComponentResult, check_dimensions, generate_conformance_md, run_cases_conformance,
-    run_spec_conformance, version_mismatches,
+    BindingSummary, ComponentResult, binding_summary, check_dimensions, generate_conformance_md,
+    run_cases_conformance, run_spec_conformance, version_mismatches,
 };
 pub use scene::{SceneReport, run_scene_comparison};

@@ -28,3 +28,58 @@ treatment = "horizontal"
 min_nodes = 5
 texts = ["Option A", "Option B", "Choose one."]
 max_diff = 0.001
+
+[[measure]]
+name = "gap_desktop"
+scale = "desktop"
+property = "gap"
+token = "field-group-spacing-vertical"
+
+[[measure]]
+name = "help_min_height_desktop"
+scale = "desktop"
+path = [1]
+property = "min_height"
+token = "component-height-75"
+
+[[measure]]
+name = "help_font_size_desktop"
+scale = "desktop"
+path = [1, 0]
+property = "font_size"
+token = "font-size-75"
+
+[[measure]]
+name = "gap_mobile"
+scale = "mobile"
+property = "gap"
+token = "field-group-spacing-vertical"
+
+[[measure]]
+name = "help_min_height_mobile"
+scale = "mobile"
+path = [1]
+property = "min_height"
+token = "component-height-75"
+
+[[measure]]
+name = "help_font_size_mobile"
+scale = "mobile"
+path = [1, 0]
+property = "font_size"
+token = "font-size-75"
+
+[[measure]]
+name = "help_text_color_light"
+scale = "desktop"
+path = [1, 0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "help_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1, 0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"

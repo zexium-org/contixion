@@ -1,0 +1,224 @@
+[meta]
+component = "SelectBoxGroup"
+
+[[behaviors]]
+name = "default_single_unselected"
+sequence = []
+expected = ["selected=", "mode=single", "disabled=false"]
+
+[[behaviors]]
+name = "single_selects_one"
+sequence = ["Toggle(0)", "Toggle(1)"]
+expected = ["selected=1"]
+
+[[behaviors]]
+name = "multiple_toggles"
+sequence = ["SetMode(multiple)", "Toggle(0)", "Toggle(1)"]
+expected = ["selected=0,1", "mode=multiple"]
+
+[[behaviors]]
+name = "switch_to_single_keeps_first"
+sequence = ["SetMode(multiple)", "Toggle(0)", "Toggle(1)", "SetMode(single)"]
+expected = ["selected=0", "mode=single"]
+
+[[behaviors]]
+name = "disabled_ignores_toggle"
+sequence = ["SetDisabled(true)", "Toggle(0)"]
+expected = ["selected=", "disabled=true"]
+
+[[behaviors]]
+name = "clear_empties_selection"
+sequence = ["Toggle(0)", "Clear"]
+expected = ["selected="]
+
+[[appearance]]
+name = "select_box_group_default"
+min_nodes = 7
+texts = ["Option A", "Detail A", "Option B", "Detail B"]
+max_diff = 0.001
+
+[[appearance]]
+name = "select_box_group_selected"
+treatment = "selected"
+min_nodes = 8
+texts = ["Option A", "Detail A", "Option B", "Detail B"]
+icons = ["Checkmark"]
+max_diff = 0.001
+
+[[measure]]
+name = "box_min_width_desktop"
+scale = "desktop"
+path = [0]
+property = "min_width"
+token = "select-box-horizontal-minimum-width"
+
+[[measure]]
+name = "box_min_width_mobile"
+scale = "mobile"
+path = [0]
+property = "min_width"
+token = "select-box-horizontal-minimum-width"
+
+[[measure]]
+name = "box_min_height_desktop"
+scale = "desktop"
+path = [0]
+property = "min_height"
+token = "select-box-horizontal-minimum-height"
+
+[[measure]]
+name = "box_min_height_mobile"
+scale = "mobile"
+path = [0]
+property = "min_height"
+token = "select-box-horizontal-minimum-height"
+
+[[measure]]
+name = "box_padding_left_desktop"
+scale = "desktop"
+path = [0]
+property = "padding_left"
+token = "select-box-horizontal-start-to-content"
+
+[[measure]]
+name = "box_padding_left_mobile"
+scale = "mobile"
+path = [0]
+property = "padding_left"
+token = "select-box-horizontal-start-to-content"
+
+[[measure]]
+name = "box_padding_top_desktop"
+scale = "desktop"
+path = [0]
+property = "padding_top"
+token = "select-box-horizontal-top-to-content"
+
+[[measure]]
+name = "box_padding_top_mobile"
+scale = "mobile"
+path = [0]
+property = "padding_top"
+token = "select-box-horizontal-top-to-content"
+
+[[measure]]
+name = "box_padding_right_desktop"
+scale = "desktop"
+path = [0]
+property = "padding_right"
+token = "select-box-horizontal-end-to-content"
+
+[[measure]]
+name = "box_padding_right_mobile"
+scale = "mobile"
+path = [0]
+property = "padding_right"
+token = "select-box-horizontal-end-to-content"
+
+[[measure]]
+name = "box_gap_desktop"
+scale = "desktop"
+path = [0]
+property = "gap"
+token = "select-box-horizontal-label-to-description"
+
+[[measure]]
+name = "box_gap_mobile"
+scale = "mobile"
+path = [0]
+property = "gap"
+token = "select-box-horizontal-label-to-description"
+
+[[measure]]
+name = "box_radius_desktop"
+scale = "desktop"
+path = [0]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "box_radius_mobile"
+scale = "mobile"
+path = [0]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "label_font_size_desktop"
+scale = "desktop"
+path = [0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "label_font_size_mobile"
+scale = "mobile"
+path = [0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "box_fill_light"
+scale = "desktop"
+theme = "light"
+path = [0]
+property = "fill"
+token = "gray-50"
+
+[[measure]]
+name = "box_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "gray-50"
+
+[[measure]]
+name = "box_border_color_light"
+scale = "desktop"
+theme = "light"
+path = [0]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "box_border_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "box_selected_border_color_light"
+treatment = "selected"
+scale = "desktop"
+theme = "light"
+path = [0]
+property = "border_color"
+token = "select-box-selected-border-color"
+
+[[measure]]
+name = "box_selected_border_color_dark"
+treatment = "selected"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "border_color"
+token = "select-box-selected-border-color"
+
+[[measure]]
+name = "label_text_color_light"
+scale = "desktop"
+theme = "light"
+path = [0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "label_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"

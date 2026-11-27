@@ -19,6 +19,8 @@ pub struct Spec {
     #[serde(default)]
     pub appearance: Vec<AppearanceTest>,
     #[serde(default)]
+    pub measure: Vec<MeasureTest>,
+    #[serde(default)]
     pub accessibility: Option<AccessibilitySpec>,
 }
 
@@ -86,6 +88,43 @@ pub struct AppearanceTest {
     pub texts: Vec<String>,
     #[serde(default)]
     pub max_diff: Option<f32>,
+}
+
+/// 測定行 1 行。描画ノードの値を SDD トークンの解決値と照合する (`measure.rs`)。
+#[derive(Debug, Deserialize)]
+pub struct MeasureTest {
+    pub name: String,
+    #[serde(default)]
+    pub size: String,
+    #[serde(default)]
+    pub variant: String,
+    #[serde(default)]
+    pub treatment: String,
+    /// `desktop` または `mobile`。
+    pub scale: String,
+    /// `light` または `dark`。
+    #[serde(default = "default_theme")]
+    pub theme: String,
+    /// 根から測定ノードまでの子の添字列。空は根。
+    #[serde(default)]
+    pub path: Vec<usize>,
+    pub property: String,
+    /// 期待値の SDD トークン名。
+    #[serde(default)]
+    pub token: Option<String>,
+    /// 色のアルファに乗じる SDD トークン名。
+    #[serde(default)]
+    pub opacity: Option<String>,
+    /// 期待値の固定値 (`unsourced = true` の行だけ)。
+    #[serde(default)]
+    pub pinned: Option<String>,
+    /// SDD に根拠がない値。
+    #[serde(default)]
+    pub unsourced: bool,
+}
+
+fn default_theme() -> String {
+    "light".to_owned()
 }
 
 /// アクセシビリティ仕様。
@@ -157,6 +196,19 @@ pub struct AppearanceFailure {
 impl fmt::Display for AppearanceFailure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "[APPEARANCE] test=\"{}\": {}", self.name, self.message)
+    }
+}
+
+/// 測定テスト失敗。
+#[derive(Debug)]
+pub struct MeasureFailure {
+    pub name: String,
+    pub message: String,
+}
+
+impl fmt::Display for MeasureFailure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "[MEASURE] row=\"{}\": {}", self.name, self.message)
     }
 }
 

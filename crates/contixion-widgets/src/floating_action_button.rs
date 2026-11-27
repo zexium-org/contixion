@@ -1,18 +1,16 @@
 //! `FloatingActionButtonState` (SDD `floating-action-button` 準拠)。
 //!
-//! 円形の主操作。背景はアクセント色、アイコンは白。影は `rgba(0,0,0,0.15)`、縦 4、ぼかし 12。
+//! 円形の主操作。背景はアクセント色、アイコンは白。影の色・縦・ぼかしは `floating-action-button-drop-shadow-*`。径 (56) とアイコン (24) は SDD に記載がない。
 
 use accesskit::Role;
 use contixion_icons::IconName;
 
-use crate::tokens::{Scale, Theme};
+use crate::common::{color_of, length_of};
+use crate::tokens::{Scale, Theme, TokenName};
 use crate::view::{self, View};
 
 const DIAMETER: f32 = 56.0;
 const ICON_SIZE: f32 = 24.0;
-const SHADOW_COLOR: [f32; 4] = [0.0, 0.0, 0.0, 0.15];
-const SHADOW_OFFSET: [f32; 2] = [0.0, 4.0];
-const SHADOW_BLUR: f32 = 12.0;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FloatingActionButtonState {
@@ -40,7 +38,15 @@ impl FloatingActionButtonState {
             .size(DIAMETER, DIAMETER)
             .radius(DIAMETER / 2.0)
             .fill(view::accent_color(theme, scale))
-            .shadow(SHADOW_COLOR, SHADOW_OFFSET, SHADOW_BLUR, 0.0)
+            .shadow(
+                color_of(TokenName::FloatingActionButtonDropShadowColor, theme, scale),
+                [
+                    0.0,
+                    length_of(TokenName::FloatingActionButtonDropShadowY, scale),
+                ],
+                length_of(TokenName::FloatingActionButtonDropShadowBlur, scale),
+                0.0,
+            )
             .align_center()
             .justify_center()
             .with(View::icon(self.icon, ICON_SIZE, view::white(theme, scale)))

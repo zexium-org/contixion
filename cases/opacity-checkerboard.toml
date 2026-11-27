@@ -11,3 +11,97 @@ name = "checkerboard_small"
 size = "s"
 min_nodes = 8
 max_diff = 0.001
+
+[[measure]]
+name = "s_desktop_width"
+size = "s"
+scale = "desktop"
+path = [0, 0, 0]
+property = "width"
+token = "opacity-checkerboard-square-size-small"
+
+[[measure]]
+name = "s_desktop_height"
+size = "s"
+scale = "desktop"
+path = [0, 0, 0]
+property = "height"
+token = "opacity-checkerboard-square-size-small"
+
+[[measure]]
+name = "s_mobile_width"
+size = "s"
+scale = "mobile"
+path = [0, 0, 0]
+property = "width"
+token = "opacity-checkerboard-square-size-small"
+
+[[measure]]
+name = "s_mobile_height"
+size = "s"
+scale = "mobile"
+path = [0, 0, 0]
+property = "height"
+token = "opacity-checkerboard-square-size-small"
+
+[[measure]]
+name = "m_desktop_width"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0]
+property = "width"
+token = "opacity-checkerboard-square-size-medium"
+
+[[measure]]
+name = "m_desktop_height"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0]
+property = "height"
+token = "opacity-checkerboard-square-size-medium"
+
+[[measure]]
+name = "m_mobile_width"
+size = "m"
+scale = "mobile"
+path = [0, 0, 0]
+property = "width"
+token = "opacity-checkerboard-square-size-medium"
+
+[[measure]]
+name = "m_mobile_height"
+size = "m"
+scale = "mobile"
+path = [0, 0, 0]
+property = "height"
+token = "opacity-checkerboard-square-size-medium"
+
+[[measure]]
+name = "m_light_light_tile"
+scale = "desktop"
+path = [0, 0, 0]
+property = "fill"
+token = "opacity-checkerboard-square-light"
+
+[[measure]]
+name = "m_light_dark_tile"
+scale = "desktop"
+path = [0, 0, 1]
+property = "fill"
+token = "opacity-checkerboard-square-dark"
+
+[[measure]]
+name = "m_dark_light_tile"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 0]
+property = "fill"
+token = "opacity-checkerboard-square-light"
+
+[[measure]]
+name = "m_dark_dark_tile"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 1]
+property = "fill"
+token = "opacity-checkerboard-square-dark"

@@ -7,3 +7,44 @@ name = "scroll_bar_vertical"
 size = "m"
 min_nodes = 2
 max_diff = 0.001
+
+[[measure]]
+name = "width_desktop"
+scale = "desktop"
+property = "width"
+token = "scrollbar-thickness"
+
+[[measure]]
+name = "thumb_width_desktop"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "scrollbar-thickness"
+
+[[measure]]
+name = "width_mobile"
+scale = "mobile"
+property = "width"
+token = "scrollbar-thickness"
+
+[[measure]]
+name = "thumb_width_mobile"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "scrollbar-thickness"
+
+[[measure]]
+name = "thumb_fill_light"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "gray-500"
+
+[[measure]]
+name = "thumb_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "gray-500"

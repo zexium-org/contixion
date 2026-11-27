@@ -28,6 +28,7 @@ macro_rules! with_showcases {
             crate::appearance::showcases::FieldLabelShowcase,
             crate::appearance::showcases::HelpTextShowcase,
             crate::appearance::showcases::IconShowcase,
+            crate::appearance::showcases::IconsWorkflowShowcase,
             crate::appearance::showcases::LinkShowcase,
             crate::appearance::showcases::LevelMeterShowcase,
             crate::appearance::showcases::MenuShowcase,
@@ -102,6 +103,10 @@ macro_rules! with_showcases {
             contixion_widgets::InFieldProgressCircleState,
             contixion_widgets::OpacityCheckerboardState,
             contixion_widgets::ScrollZoomBarState,
+            contixion_widgets::SelectBoxGroupState,
+            contixion_widgets_extras::AssetState,
+            contixion_widgets_extras::DisclosureState,
+            contixion_widgets_extras::NotificationBadgeState,
         )
     };
 }
@@ -186,6 +191,10 @@ macro_rules! with_scenarios {
             contixion_widgets::TakeoverDialogState,
             contixion_widgets::StandardPanelState,
             contixion_widgets::StackItemState,
+            contixion_widgets::SelectBoxGroupState,
+            contixion_widgets_extras::AssetState,
+            contixion_widgets_extras::DisclosureState,
+            contixion_widgets_extras::NotificationBadgeState,
         )
     };
 }

@@ -74,7 +74,7 @@ name = "Asset"
 sdd = ""
 stage = "Extended"
 source = "platform"
-derived = []
+derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/asset.toml"
 
 [[components]]
@@ -437,7 +437,7 @@ name = "Overlay"
 sdd = ""
 stage = "W3"
 source = "platform"
-derived = ["api", "dimensions", "colors", "a11y"]
+derived = ["api", "colors", "a11y"]
 cases = "cases/overlay.toml"
 
 [[components]]
@@ -712,7 +712,7 @@ name = "Underlay"
 sdd = ""
 stage = "Extended"
 source = "platform"
-derived = ["api", "dimensions", "colors", "a11y"]
+derived = ["api", "colors", "a11y"]
 cases = "cases/underlay.toml"
 
 [[components]]
@@ -998,3 +998,27 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/scroll-zoom-bar.toml"
+
+[[components]]
+name = "Disclosure"
+sdd = ""
+stage = "Extended"
+source = "platform"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/disclosure.toml"
+
+[[components]]
+name = "NotificationBadge"
+sdd = ""
+stage = "Extended"
+source = "platform"
+derived = ["api", "colors", "a11y"]
+cases = "cases/notification-badge.toml"
+
+[[components]]
+name = "SelectBoxGroup"
+sdd = "select-box"
+stage = "Extended"
+source = "sdd"
+derived = ["api", "dimensions", "colors", "a11y"]
+cases = "cases/select-box-group.toml"

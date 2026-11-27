@@ -1,8 +1,9 @@
-//! `ColorControlState` (SDD `color-control` 準拠)。色の選択点。直径は 24 (モバイル 30)、白の縁で色を囲む。
+//! `ColorControlState` (SDD `color-control` 準拠)。色の選択点。直径は `color-control-track-width`、白の縁で色を囲む。
 
 use accesskit::Role;
 
-use crate::tokens::{Scale, Theme};
+use crate::common::length_of;
+use crate::tokens::{Scale, Theme, TokenName};
 use crate::view::{self, View};
 
 const BORDER_WIDTH: f32 = 2.0;
@@ -19,11 +20,8 @@ impl ColorControlState {
     }
 
     #[must_use]
-    pub const fn diameter(scale: Scale) -> f32 {
-        match scale {
-            Scale::Desktop => 24.0,
-            Scale::Mobile => 30.0,
-        }
+    pub fn diameter(scale: Scale) -> f32 {
+        length_of(TokenName::ColorControlTrackWidth, scale)
     }
 
     #[must_use]

@@ -8,12 +8,15 @@ use contixion_widgets::{
     AlertBanner, AlertBannerAction, AlertBannerState, AlertBannerVariant, AlertDialog,
     AlertDialogAction, AlertDialogState, ComboboxState, ContextualHelp, ContextualHelpAction,
     ContextualHelpState, IconName, InfieldButton, InfieldButtonAction, InfieldButtonKind,
-    InfieldButtonState, NumberFieldState, PickerState, SearchState, Size, Tags, TagsAction,
-    TagsState, View,
+    InfieldButtonState, NumberFieldState, PickerState, SearchState, SelectBoxGroup,
+    SelectBoxGroupAction, SelectBoxGroupState, SelectBoxItem, SelectBoxMode, Size, Tags,
+    TagsAction, TagsState, View,
 };
 use contixion_widgets_extras::{
-    FieldGroupLayout, FieldGroupState, Modal, ModalAction, ModalKind, ModalState, Underlay,
-    UnderlayAction, UnderlayState,
+    Asset, AssetAction, AssetKind, AssetState, Disclosure, DisclosureAction, DisclosureState,
+    FieldGroupLayout, FieldGroupState, Modal, ModalAction, ModalKind, ModalState,
+    NotificationBadge, NotificationBadgeAction, NotificationBadgeState, NotificationBadgeVariant,
+    Underlay, UnderlayAction, UnderlayState,
 };
 
 const SCALES: [Scale; 2] = [Scale::Desktop, Scale::Mobile];
@@ -115,10 +118,10 @@ fn underlay_color_and_reducer() {
     run(&mut Underlay, &mut state, [UnderlayAction::Close]);
     assert!(!state.is_open());
     for scale in SCALES {
-        for theme in [Theme::Light, Theme::Dark] {
+        for (theme, expected) in [(Theme::Light, 0.4), (Theme::Dark, 0.6)] {
             let color = state.color(theme, scale);
             assert!(
-                (color[3] - 0.4).abs() < 1e-6,
+                (color[3] - expected).abs() < 1e-6,
                 "{theme:?}/{scale:?}: opacity"
             );
         }
@@ -551,5 +554,153 @@ fn infield_button_field_view_and_host_widgets() {
         assert_eq!(count(search.view(Theme::Light, scale)), 7);
         search.options.is_disabled = true;
         assert_eq!(count(search.view(Theme::Light, scale)), 5);
+    }
+}
+
+#[test]
+fn asset_reducer_and_view_table() {
+    let mut state = AssetState::new("clip.mp4", AssetKind::File);
+    assert!(!state.is_selected());
+    assert_eq!(state.role(), Role::Group);
+    run(
+        &mut Asset,
+        &mut state,
+        [AssetAction::SetSelected(true), AssetAction::Toggle],
+    );
+    assert!(!state.is_selected());
+    run(&mut Asset, &mut state, [AssetAction::Toggle]);
+    assert!(state.is_selected());
+    let folder = AssetState::new("Folder", AssetKind::Folder).with_selected(true);
+    for scale in SCALES {
+        assert_eq!(state.view(Theme::Light, scale).node_count(), 3);
+        assert_eq!(folder.view(Theme::Dark, scale).node_count(), 3);
+    }
+}
+
+#[test]
+fn disclosure_reducer_and_view_table() {
+    use DisclosureAction::{Close, Open, SetDisabled, Toggle};
+    let mut state = DisclosureState::new("Details", "Body");
+    assert!(!state.is_open());
+    assert!(!state.is_disabled());
+    assert_eq!(state.role(), Role::DisclosureTriangle);
+
+    run(&mut Disclosure, &mut state, [Toggle]);
+    assert!(state.is_open());
+    run(&mut Disclosure, &mut state, [SetDisabled(true), Toggle]);
+    assert!(state.is_open());
+    run(&mut Disclosure, &mut state, [Close, Open]);
+    assert!(!state.is_open());
+    run(&mut Disclosure, &mut state, [SetDisabled(false), Open]);
+    assert!(state.is_open());
+
+    let closed = DisclosureState::new("Details", "Body").with_size(Size::S);
+    let open = closed.clone().with_open(true);
+    for scale in SCALES {
+        assert_eq!(closed.view(Theme::Light, scale).node_count(), 4);
+        assert_eq!(open.view(Theme::Dark, scale).node_count(), 5);
+    }
+}
+
+#[test]
+fn notification_badge_reducer_and_view_table() {
+    use NotificationBadgeAction::{Increment, SetMax, SetValue};
+    let mut state = NotificationBadgeState::new(None);
+    assert_eq!(state.text(), None);
+    assert_eq!(state.role(), Role::Status);
+    run(&mut NotificationBadge, &mut state, [Increment]);
+    assert_eq!(state.text().as_deref(), Some("1"));
+    run(
+        &mut NotificationBadge,
+        &mut state,
+        [SetMax(9), SetValue(Some(10))],
+    );
+    assert_eq!(state.text().as_deref(), Some("9+"));
+    run(
+        &mut NotificationBadge,
+        &mut state,
+        [SetValue(Some(u32::MAX)), Increment],
+    );
+    assert_eq!(state.value, Some(u32::MAX));
+
+    for variant in [
+        NotificationBadgeVariant::Accent,
+        NotificationBadgeVariant::Informative,
+        NotificationBadgeVariant::Neutral,
+        NotificationBadgeVariant::Negative,
+    ] {
+        for scale in SCALES {
+            let dot = NotificationBadgeState::new(None).with_variant(variant);
+            let badge = NotificationBadgeState::new(Some(3)).with_variant(variant);
+            assert_eq!(dot.view(Theme::Light, scale).node_count(), 2);
+            assert_eq!(badge.view(Theme::Dark, scale).node_count(), 2);
+        }
+    }
+}
+
+#[test]
+fn select_box_group_reducer_and_view_table() {
+    use SelectBoxGroupAction::{Clear, SetDisabled, SetMode, Toggle};
+    let mut state = SelectBoxGroupState::new(SelectBoxMode::Single)
+        .with_item(SelectBoxItem::new("A").with_description("Desc A"))
+        .with_item(SelectBoxItem::new("B").with_disabled(true))
+        .with_item(SelectBoxItem::new("C"));
+    assert_eq!(state.role(), Role::Group);
+    assert!(state.selected().is_empty());
+
+    run(&mut SelectBoxGroup, &mut state, [Toggle(0), Toggle(2)]);
+    assert_eq!(
+        state.selected().iter().copied().collect::<Vec<_>>(),
+        vec![2]
+    );
+
+    run(&mut SelectBoxGroup, &mut state, [Toggle(1), Toggle(99)]);
+    assert_eq!(
+        state.selected().iter().copied().collect::<Vec<_>>(),
+        vec![2]
+    );
+
+    run(
+        &mut SelectBoxGroup,
+        &mut state,
+        [SetMode(SelectBoxMode::Multiple), Toggle(0)],
+    );
+    assert_eq!(
+        state.selected().iter().copied().collect::<Vec<_>>(),
+        vec![0, 2]
+    );
+
+    run(
+        &mut SelectBoxGroup,
+        &mut state,
+        [SetMode(SelectBoxMode::Single)],
+    );
+    assert_eq!(
+        state.selected().iter().copied().collect::<Vec<_>>(),
+        vec![0]
+    );
+
+    run(
+        &mut SelectBoxGroup,
+        &mut state,
+        [SetDisabled(true), Toggle(2)],
+    );
+    assert!(state.is_disabled());
+    assert_eq!(
+        state.selected().iter().copied().collect::<Vec<_>>(),
+        vec![0]
+    );
+
+    run(&mut SelectBoxGroup, &mut state, [Clear]);
+    assert!(state.selected().is_empty());
+
+    let unselected = SelectBoxGroupState::new(SelectBoxMode::Single)
+        .with_item(SelectBoxItem::new("A").with_description("Desc"))
+        .with_item(SelectBoxItem::new("B"));
+    let mut selected = unselected.clone();
+    run(&mut SelectBoxGroup, &mut selected, [Toggle(0)]);
+    for scale in SCALES {
+        assert_eq!(unselected.view(Theme::Light, scale).node_count(), 8);
+        assert_eq!(selected.view(Theme::Dark, scale).node_count(), 9);
     }
 }

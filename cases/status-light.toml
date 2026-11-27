@@ -8,3 +8,129 @@ variant = "positive"
 min_nodes = 3
 texts = ["Status"]
 max_diff = 0.001
+
+[[measure]]
+name = "gap_desktop"
+size = "m"
+variant = "positive"
+scale = "desktop"
+property = "gap"
+token = "text-to-visual-100"
+
+[[measure]]
+name = "dot_width_desktop"
+size = "m"
+variant = "positive"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "status-light-dot-size-medium"
+
+[[measure]]
+name = "dot_height_desktop"
+size = "m"
+variant = "positive"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "status-light-dot-size-medium"
+
+[[measure]]
+name = "label_height_desktop"
+size = "m"
+variant = "positive"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "line-height-font-size-100"
+
+[[measure]]
+name = "label_font_size_desktop"
+size = "m"
+variant = "positive"
+scale = "desktop"
+path = [1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "gap_mobile"
+size = "m"
+variant = "positive"
+scale = "mobile"
+property = "gap"
+token = "text-to-visual-100"
+
+[[measure]]
+name = "dot_width_mobile"
+size = "m"
+variant = "positive"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "status-light-dot-size-medium"
+
+[[measure]]
+name = "dot_height_mobile"
+size = "m"
+variant = "positive"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "status-light-dot-size-medium"
+
+[[measure]]
+name = "label_height_mobile"
+size = "m"
+variant = "positive"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "line-height-font-size-100"
+
+[[measure]]
+name = "label_font_size_mobile"
+size = "m"
+variant = "positive"
+scale = "mobile"
+path = [1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "dot_fill_light"
+size = "m"
+variant = "positive"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "positive-visual-color"
+
+[[measure]]
+name = "label_text_color_light"
+size = "m"
+variant = "positive"
+scale = "desktop"
+path = [1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "dot_fill_dark"
+size = "m"
+variant = "positive"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "positive-visual-color"
+
+[[measure]]
+name = "label_text_color_dark"
+size = "m"
+variant = "positive"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "text_color"
+token = "neutral-content-color-default"

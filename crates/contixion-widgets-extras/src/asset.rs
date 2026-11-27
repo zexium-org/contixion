@@ -3,10 +3,10 @@
 //! アイコンの大きさ 48 px は tokens にない (D7)。選択中は `informative-subtle-background-color-default`
 //! を背景に敷く。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_icons::IconName;
-use crate::tokens::{Scale, Theme};
 
 use crate::common::{Size, token_length};
 use crate::view::{self, View};

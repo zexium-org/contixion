@@ -10,3 +10,70 @@ expected = ["hue=180.0"]
 name = "color_wheel_default"
 size = "m"
 min_nodes = 123
+
+[[measure]]
+name = "width_desktop"
+scale = "desktop"
+property = "width"
+token = "color-wheel-width"
+
+[[measure]]
+name = "height_desktop"
+scale = "desktop"
+property = "height"
+token = "color-wheel-width"
+
+[[measure]]
+name = "handle_width_desktop"
+scale = "desktop"
+path = [121]
+property = "width"
+token = "color-control-track-width"
+
+[[measure]]
+name = "handle_height_desktop"
+scale = "desktop"
+path = [121]
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "width_mobile"
+scale = "mobile"
+property = "width"
+token = "color-wheel-width"
+
+[[measure]]
+name = "height_mobile"
+scale = "mobile"
+property = "height"
+token = "color-wheel-width"
+
+[[measure]]
+name = "handle_width_mobile"
+scale = "mobile"
+path = [121]
+property = "width"
+token = "color-control-track-width"
+
+[[measure]]
+name = "handle_height_mobile"
+scale = "mobile"
+path = [121]
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "handle_border_color_light"
+scale = "desktop"
+path = [121]
+property = "border_color"
+token = "white"
+
+[[measure]]
+name = "handle_border_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [121]
+property = "border_color"
+token = "white"

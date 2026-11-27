@@ -7,3 +7,99 @@ size = "m"
 min_nodes = 3
 texts = ["Label"]
 max_diff = 0.001
+
+[[measure]]
+name = "min_height_desktop"
+size = "m"
+scale = "desktop"
+property = "min_height"
+token = "component-height-75"
+
+[[measure]]
+name = "font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "asterisk_width_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "width"
+token = "asterisk-icon-size-100"
+
+[[measure]]
+name = "asterisk_size_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "icon_size"
+token = "asterisk-icon-size-100"
+
+[[measure]]
+name = "min_height_mobile"
+size = "m"
+scale = "mobile"
+property = "min_height"
+token = "component-height-75"
+
+[[measure]]
+name = "font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "asterisk_width_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "width"
+token = "asterisk-icon-size-100"
+
+[[measure]]
+name = "asterisk_size_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "icon_size"
+token = "asterisk-icon-size-100"
+
+[[measure]]
+name = "text_color_light"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "asterisk_icon_color_light"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "icon_color"
+token = "negative-color-900"
+
+[[measure]]
+name = "text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "asterisk_icon_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "icon_color"
+token = "negative-color-900"

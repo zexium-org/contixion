@@ -8,13 +8,14 @@ use contixion_widgets::{
     DropzoneState, FieldLabelState, HelpTextState, IconName, LinkState, ListViewState, MenuState,
     MeterState, NumberFieldState, PickerState, PopoverState, ProgressBarState, ProgressCircleState,
     RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollViewState,
-    SearchState, SelectionMode, SidenavState, SliderState, StatusLightState, SwatchGroupState,
-    SwatchState, SwitchState, TableState, TabsState, TextFieldState, ToastState, TooltipState,
-    TrayState, TreeViewState,
+    SearchState, SelectBoxGroupState, SelectBoxMode, SelectionMode, SidenavState, SliderState,
+    StatusLightState, SwatchGroupState, SwatchState, SwitchState, TableState, TabsState,
+    TextFieldState, ToastState, TooltipState, TrayState, TreeViewState,
 };
 use contixion_widgets_extras::{
-    ActionMenuState, ColorFieldState, ContextMenuState, IconState, LevelMeterState, MenuBarState,
-    OverlayState, SplitViewState, TopNavState,
+    ActionMenuState, AssetKind, AssetState, ColorFieldState, ContextMenuState, DisclosureState,
+    IconState, LevelMeterState, MenuBarState, NotificationBadgeState, OverlayState, SplitViewState,
+    TopNavState,
 };
 
 use contixion_widgets::{
@@ -51,7 +52,7 @@ pub fn widget_actual_role(component: &str) -> Role {
         "ButtonGroup" => ButtonGroupState::new().role(),
         "ActionBar" => ActionBarState::new().role(),
         "CloseButton" => CloseButtonState::new().role(),
-        "Icon" => IconState::new(IconName::Add)
+        "Icon" | "IconsWorkflow" => IconState::new(IconName::Add)
             .with_label("Label")
             .accesskit_role(),
         "Divider" => DividerState::new().accesskit_role(),
@@ -154,7 +155,7 @@ fn dialog_panel_role(component: &str) -> Role {
     }
 }
 
-/// 「その他」の部品の `accesskit::Role`。未登録は `Role::Unknown`。
+/// 「その他」・M9 第 2 弾部品の `accesskit::Role`。未登録は `Role::Unknown`。
 fn misc_role(component: &str) -> Role {
     match component {
         "FloatingActionButton" => FloatingActionButtonState::new(IconName::Add, "Add").role(),
@@ -166,6 +167,10 @@ fn misc_role(component: &str) -> Role {
         "InFieldProgressCircle" => InFieldProgressCircleState::default().role(),
         "OpacityCheckerboard" => OpacityCheckerboardState::new(CheckerSize::Large, 1, 1).role(),
         "ScrollZoomBar" => ScrollZoomBarState::new().role(),
+        "Asset" => AssetState::new("File", AssetKind::File).role(),
+        "Disclosure" => DisclosureState::new("Title", "Content").role(),
+        "NotificationBadge" => NotificationBadgeState::new(None).role(),
+        "SelectBoxGroup" => SelectBoxGroupState::new(SelectBoxMode::Single).role(),
         _ => Role::Unknown,
     }
 }

@@ -264,6 +264,17 @@ fn m9_components_conformance() -> TestResult {
     ])
 }
 
+/// M9 第 2 弾の 4 部品 (`Asset`, `Disclosure`, `NotificationBadge`, `SelectBoxGroup`) の準拠テスト。
+#[test]
+fn m9_phase2_components_conformance() -> TestResult {
+    assert_cases_conformance(&[
+        "asset.toml",
+        "disclosure.toml",
+        "notification-badge.toml",
+        "select-box-group.toml",
+    ])
+}
+
 /// Extended のうち、`lib.rs` へ配線した 5 部品の準拠テスト。
 #[test]
 fn extended_components_conformance() -> TestResult {

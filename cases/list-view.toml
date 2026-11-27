@@ -37,3 +37,104 @@ name = "list_view_default"
 size = "m"
 min_nodes = 10
 texts = ["Item 1", "Item 2", "Item 3"]
+
+[[measure]]
+name = "row_height_desktop"
+scale = "desktop"
+path = [0, 0, 1]
+property = "height"
+token = "list-view-minimum-height"
+
+[[measure]]
+name = "row_radius_desktop"
+scale = "desktop"
+path = [0, 0, 1]
+property = "radius"
+token = "list-view-item-top-corner-radius"
+
+[[measure]]
+name = "row_padding_right_desktop"
+scale = "desktop"
+path = [0, 0, 1]
+property = "padding_right"
+token = "list-view-end-edge-to-content"
+
+[[measure]]
+name = "row_font_size_desktop"
+scale = "desktop"
+path = [0, 0, 1, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "row_height_mobile"
+scale = "mobile"
+path = [0, 0, 1]
+property = "height"
+token = "list-view-minimum-height"
+
+[[measure]]
+name = "row_radius_mobile"
+scale = "mobile"
+path = [0, 0, 1]
+property = "radius"
+token = "list-view-item-top-corner-radius"
+
+[[measure]]
+name = "row_padding_right_mobile"
+scale = "mobile"
+path = [0, 0, 1]
+property = "padding_right"
+token = "list-view-end-edge-to-content"
+
+[[measure]]
+name = "row_font_size_mobile"
+scale = "mobile"
+path = [0, 0, 1, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "row_text_color_light"
+scale = "desktop"
+path = [0, 0, 1, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "selected_fill_light"
+scale = "desktop"
+path = [0, 0, 2]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "focused_border_color_light"
+scale = "desktop"
+path = [0, 0, 2]
+property = "border_color"
+token = "focus-indicator-color"
+
+[[measure]]
+name = "row_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 1, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "selected_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 2]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "focused_border_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 2]
+property = "border_color"
+token = "focus-indicator-color"

@@ -67,3 +67,61 @@ name = "scroll_view_vertical"
 size = "m"
 min_nodes = 8
 max_diff = 0.001
+
+[[measure]]
+name = "bar_width_desktop"
+scale = "desktop"
+path = [1]
+property = "width"
+token = "scrollbar-thickness"
+
+[[measure]]
+name = "thumb_width_desktop"
+scale = "desktop"
+path = [1, 0]
+property = "width"
+token = "scrollbar-thickness"
+
+[[measure]]
+name = "bar_width_mobile"
+scale = "mobile"
+path = [1]
+property = "width"
+token = "scrollbar-thickness"
+
+[[measure]]
+name = "thumb_width_mobile"
+scale = "mobile"
+path = [1, 0]
+property = "width"
+token = "scrollbar-thickness"
+
+[[measure]]
+name = "item_fill_light"
+scale = "desktop"
+path = [0, 0, 0]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "thumb_fill_light"
+scale = "desktop"
+path = [1, 0]
+property = "fill"
+token = "gray-500"
+
+[[measure]]
+name = "item_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 0]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "thumb_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [1, 0]
+property = "fill"
+token = "gray-500"

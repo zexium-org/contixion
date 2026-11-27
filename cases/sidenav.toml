@@ -11,3 +11,75 @@ name = "sidenav_default"
 size = "m"
 min_nodes = 7
 texts = ["Item 1", "Item 2", "Item 3"]
+
+[[measure]]
+name = "item_min_height_desktop"
+scale = "desktop"
+path = [0]
+property = "min_height"
+token = "component-height-100"
+
+[[measure]]
+name = "item_radius_desktop"
+scale = "desktop"
+path = [0]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "item_font_size_desktop"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "item_min_height_mobile"
+scale = "mobile"
+path = [0]
+property = "min_height"
+token = "component-height-100"
+
+[[measure]]
+name = "item_radius_mobile"
+scale = "mobile"
+path = [0]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "item_font_size_mobile"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "selected_fill_light"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "gray-200"
+
+[[measure]]
+name = "item_text_color_light"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "selected_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "gray-200"
+
+[[measure]]
+name = "item_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"

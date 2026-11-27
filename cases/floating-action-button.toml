@@ -5,3 +5,70 @@ component = "FloatingActionButton"
 name = "fab_default"
 min_nodes = 2
 max_diff = 0.001
+
+[[measure]]
+name = "light_shadow_color"
+scale = "desktop"
+property = "shadow_color"
+token = "floating-action-button-drop-shadow-color"
+
+[[measure]]
+name = "dark_shadow_color"
+scale = "desktop"
+theme = "dark"
+property = "shadow_color"
+token = "floating-action-button-drop-shadow-color"
+
+[[measure]]
+name = "desktop_shadow_blur"
+scale = "desktop"
+property = "shadow_blur"
+token = "floating-action-button-drop-shadow-blur"
+
+[[measure]]
+name = "desktop_shadow_y"
+scale = "desktop"
+property = "shadow_offset_y"
+token = "floating-action-button-drop-shadow-y"
+
+[[measure]]
+name = "mobile_shadow_blur"
+scale = "mobile"
+property = "shadow_blur"
+token = "floating-action-button-drop-shadow-blur"
+
+[[measure]]
+name = "mobile_shadow_y"
+scale = "mobile"
+property = "shadow_offset_y"
+token = "floating-action-button-drop-shadow-y"
+
+[[measure]]
+name = "diameter_width"
+scale = "desktop"
+property = "width"
+pinned = "56px"
+unsourced = true
+
+[[measure]]
+name = "diameter_height"
+scale = "desktop"
+property = "height"
+pinned = "56px"
+unsourced = true
+
+[[measure]]
+name = "icon_width"
+scale = "desktop"
+path = [0]
+property = "width"
+pinned = "24px"
+unsourced = true
+
+[[measure]]
+name = "icon_height"
+scale = "desktop"
+path = [0]
+property = "height"
+pinned = "24px"
+unsourced = true

@@ -8,3 +8,89 @@ variant = "positive"
 min_nodes = 2
 texts = ["Badge"]
 max_diff = 0.001
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+variant = "positive"
+scale = "desktop"
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "radius_desktop"
+size = "m"
+variant = "positive"
+scale = "desktop"
+property = "radius"
+token = "corner-radius-medium-size-medium"
+
+[[measure]]
+name = "font_size_desktop"
+size = "m"
+variant = "positive"
+scale = "desktop"
+path = [0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+variant = "positive"
+scale = "mobile"
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "radius_mobile"
+size = "m"
+variant = "positive"
+scale = "mobile"
+property = "radius"
+token = "corner-radius-medium-size-medium"
+
+[[measure]]
+name = "font_size_mobile"
+size = "m"
+variant = "positive"
+scale = "mobile"
+path = [0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "fill_light"
+size = "m"
+variant = "positive"
+scale = "desktop"
+property = "fill"
+token = "positive-background-color-default"
+
+[[measure]]
+name = "text_color_light"
+size = "m"
+variant = "positive"
+scale = "desktop"
+path = [0]
+property = "text_color"
+token = "white"
+
+[[measure]]
+name = "fill_dark"
+size = "m"
+variant = "positive"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "positive-background-color-default"
+
+[[measure]]
+name = "text_color_dark"
+size = "m"
+variant = "positive"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "text_color"
+token = "white"

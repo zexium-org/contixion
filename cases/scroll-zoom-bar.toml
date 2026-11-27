@@ -11,3 +11,50 @@ name = "scroll_zoom_bar_zoomed"
 variant = "zoomed"
 min_nodes = 2
 max_diff = 0.001
+
+[[measure]]
+name = "bar_height"
+scale = "desktop"
+property = "height"
+pinned = "8px"
+unsourced = true
+
+[[measure]]
+name = "thumb_height"
+scale = "desktop"
+path = [0]
+property = "height"
+pinned = "8px"
+unsourced = true
+
+[[measure]]
+name = "light_track_fill"
+scale = "desktop"
+property = "fill"
+token = "gray-300"
+unsourced = true
+
+[[measure]]
+name = "light_thumb_fill"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "gray-700"
+unsourced = true
+
+[[measure]]
+name = "dark_track_fill"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "gray-300"
+unsourced = true
+
+[[measure]]
+name = "dark_thumb_fill"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "gray-700"
+unsourced = true

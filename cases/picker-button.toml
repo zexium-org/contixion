@@ -47,3 +47,109 @@ size = "m"
 min_nodes = 2
 texts = []
 max_diff = 0.001
+
+[[measure]]
+name = "width_desktop"
+size = "m"
+scale = "desktop"
+property = "width"
+token = "component-height-100"
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "radius_desktop"
+size = "m"
+scale = "desktop"
+property = "radius"
+token = "corner-radius-small-size-medium"
+
+[[measure]]
+name = "icon_width_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "ui-icon-medium"
+
+[[measure]]
+name = "icon_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "icon_size"
+token = "ui-icon-medium"
+
+[[measure]]
+name = "width_mobile"
+size = "m"
+scale = "mobile"
+property = "width"
+token = "component-height-100"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "radius_mobile"
+size = "m"
+scale = "mobile"
+property = "radius"
+token = "corner-radius-small-size-medium"
+
+[[measure]]
+name = "icon_width_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "ui-icon-medium"
+
+[[measure]]
+name = "icon_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "icon_size"
+token = "ui-icon-medium"
+
+[[measure]]
+name = "fill_light"
+size = "m"
+scale = "desktop"
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "icon_color_light"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "icon_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "icon_color"
+token = "neutral-content-color-default"

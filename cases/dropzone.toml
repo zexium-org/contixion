@@ -60,3 +60,100 @@ treatment = "drag-over"
 min_nodes = 80
 texts = ["Drag and drop a file", "or click to browse"]
 max_diff = 0.001
+
+[[measure]]
+name = "width_desktop"
+scale = "desktop"
+property = "width"
+token = "drop-zone-width"
+
+[[measure]]
+name = "height_desktop"
+scale = "desktop"
+property = "height"
+token = "drop-zone-height"
+
+[[measure]]
+name = "dash_width_desktop"
+scale = "desktop"
+path = [1]
+property = "width"
+token = "drop-zone-border-dash-length"
+
+[[measure]]
+name = "dash_height_desktop"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "drop-zone-border-dash-thickness"
+
+[[measure]]
+name = "width_mobile"
+scale = "mobile"
+property = "width"
+token = "drop-zone-width"
+
+[[measure]]
+name = "height_mobile"
+scale = "mobile"
+property = "height"
+token = "drop-zone-height"
+
+[[measure]]
+name = "dash_width_mobile"
+scale = "mobile"
+path = [1]
+property = "width"
+token = "drop-zone-border-dash-length"
+
+[[measure]]
+name = "dash_height_mobile"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "drop-zone-border-dash-thickness"
+
+[[measure]]
+name = "title_text_color_light"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "body_text_color_light"
+scale = "desktop"
+path = [0, 1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "dash_fill_light"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "gray-400"
+
+[[measure]]
+name = "title_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "body_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "dash_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "gray-400"

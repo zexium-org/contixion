@@ -3,9 +3,9 @@
 //! 大きさは tokens にない (D7)。`height` が `Size` ごとの高さを持ち、点の直径は高さの半分。
 //! 件数が `max` を超えると `{max}+` と表示する。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use crate::tokens::{Scale, Theme};
 
 use crate::common::Size;
 use crate::view::{self, View};

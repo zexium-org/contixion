@@ -1,11 +1,14 @@
 //! `InFieldProgressCircleState` (SDD `in-field-progress-circle` 準拠)。欄の内側に置く小さな進捗円。
 //!
 //! 軌道はグレー、進捗はアクセント色の点列。`value` が `None` は不確定で、四分円を描く。
+//!
+//! 径は `in-field-progress-circle-size-*`、太さは `progress-circle-thickness-small` (SDD の関係表は全段階で共通)、
+//! 軌道色は `gray-300`、進捗色は `accent-content-color-default`。
 
 use accesskit::Role;
 
-use crate::common::Size;
-use crate::tokens::{Scale, Theme};
+use crate::common::{Size, color_of, length_of};
+use crate::tokens::{Scale, Theme, TokenName};
 use crate::view::{self, View};
 
 const DOT_COUNT: usize = 12;
@@ -31,13 +34,21 @@ impl InFieldProgressCircleState {
     }
 
     #[must_use]
-    pub fn diameter(&self) -> f32 {
-        self.size.pick([16.0, 20.0, 24.0, 28.0])
+    pub fn diameter(&self, scale: Scale) -> f32 {
+        length_of(
+            self.size.pick([
+                TokenName::InFieldProgressCircleSize75,
+                TokenName::InFieldProgressCircleSize100,
+                TokenName::InFieldProgressCircleSize200,
+                TokenName::InFieldProgressCircleSize300,
+            ]),
+            scale,
+        )
     }
 
     #[must_use]
-    pub fn thickness(&self) -> f32 {
-        self.size.pick([2.0, 2.0, 3.0, 3.0])
+    pub fn thickness(&self, scale: Scale) -> f32 {
+        length_of(TokenName::ProgressCircleThicknessSmall, scale)
     }
 
     #[must_use]
@@ -47,15 +58,15 @@ impl InFieldProgressCircleState {
 
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
-        let (diameter, thickness) = (self.diameter(), self.thickness());
-        let fill = view::accent_color(theme, scale);
+        let (diameter, thickness) = (self.diameter(scale), self.thickness(scale));
+        let fill = color_of(TokenName::AccentContentColorDefault, theme, scale);
         View::boxed()
             .size(diameter, diameter)
             .radius(diameter / 2.0)
             .with(view::ring(
                 diameter,
                 thickness,
-                view::gray(300, theme, scale),
+                color_of(TokenName::Gray300, theme, scale),
             ))
             .with_all(view::arc_dots(
                 diameter,

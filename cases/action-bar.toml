@@ -48,3 +48,200 @@ size = "m"
 min_nodes = 6
 texts = ["2 selected", "Edit", "Delete"]
 max_diff = 0.001
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "action-bar-height"
+
+[[measure]]
+name = "min_width_desktop"
+size = "m"
+scale = "desktop"
+property = "min_width"
+token = "action-bar-minimum-width"
+
+[[measure]]
+name = "radius_desktop"
+size = "m"
+scale = "desktop"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "shadow_blur_desktop"
+size = "m"
+scale = "desktop"
+property = "shadow_blur"
+token = "drop-shadow-blur"
+
+[[measure]]
+name = "shadow_offset_y_desktop"
+size = "m"
+scale = "desktop"
+property = "shadow_offset_y"
+token = "drop-shadow-y"
+
+[[measure]]
+name = "close_width_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "component-height-100"
+
+[[measure]]
+name = "close_icon_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "icon_size"
+token = "cross-icon-size-300"
+
+[[measure]]
+name = "counter_font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "font_size"
+token = "action-bar-counter-font-size"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "action-bar-height"
+
+[[measure]]
+name = "min_width_mobile"
+size = "m"
+scale = "mobile"
+property = "min_width"
+token = "action-bar-minimum-width"
+
+[[measure]]
+name = "radius_mobile"
+size = "m"
+scale = "mobile"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "shadow_blur_mobile"
+size = "m"
+scale = "mobile"
+property = "shadow_blur"
+token = "drop-shadow-blur"
+
+[[measure]]
+name = "shadow_offset_y_mobile"
+size = "m"
+scale = "mobile"
+property = "shadow_offset_y"
+token = "drop-shadow-y"
+
+[[measure]]
+name = "close_width_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "component-height-100"
+
+[[measure]]
+name = "close_icon_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0]
+property = "icon_size"
+token = "cross-icon-size-300"
+
+[[measure]]
+name = "counter_font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "font_size"
+token = "action-bar-counter-font-size"
+
+[[measure]]
+name = "fill_light"
+size = "m"
+scale = "desktop"
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "border_color_light"
+size = "m"
+scale = "desktop"
+property = "border_color"
+token = "action-bar-border-color"
+
+[[measure]]
+name = "shadow_color_light"
+size = "m"
+scale = "desktop"
+property = "shadow_color"
+token = "drop-shadow-color"
+
+[[measure]]
+name = "close_icon_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "counter_text_color_light"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "border_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "action-bar-border-color"
+
+[[measure]]
+name = "shadow_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "shadow_color"
+token = "drop-shadow-color"
+
+[[measure]]
+name = "close_icon_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "counter_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "text_color"
+token = "neutral-content-color-default"

@@ -92,3 +92,46 @@ size = "m"
 min_nodes = 4
 texts = ["File", "Edit"]
 max_diff = 0.001
+
+[[measure]]
+name = "item_min_height_desktop"
+scale = "desktop"
+path = [0]
+property = "min_height"
+token = "component-height-100"
+
+[[measure]]
+name = "item_font_size_desktop"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "item_min_height_mobile"
+scale = "mobile"
+path = [0]
+property = "min_height"
+token = "component-height-100"
+
+[[measure]]
+name = "item_font_size_mobile"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "item_text_color_light"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "item_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"

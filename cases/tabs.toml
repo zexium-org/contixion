@@ -11,3 +11,135 @@ name = "tabs_default"
 size = "m"
 min_nodes = 15
 texts = ["Tab 1", "Tab 2", "Tab 3"]
+
+[[measure]]
+name = "item_min_height_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0]
+property = "min_height"
+token = "tab-item-height-medium"
+
+[[measure]]
+name = "item_font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "indicator_height_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0, 1]
+property = "height"
+token = "tab-selection-indicator-thickness"
+
+[[measure]]
+name = "track_height_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "tab-selection-indicator-thickness"
+
+[[measure]]
+name = "item_min_height_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0, 0]
+property = "min_height"
+token = "tab-item-height-medium"
+
+[[measure]]
+name = "item_font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "indicator_height_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0, 1]
+property = "height"
+token = "tab-selection-indicator-thickness"
+
+[[measure]]
+name = "track_height_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "tab-selection-indicator-thickness"
+
+[[measure]]
+name = "selected_text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "indicator_fill_light"
+size = "m"
+scale = "desktop"
+path = [0, 0, 1]
+property = "fill"
+token = "accent-content-color-default"
+
+[[measure]]
+name = "unselected_text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 1, 0, 0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "track_fill_light"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "gray-200"
+
+[[measure]]
+name = "selected_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "indicator_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 1]
+property = "fill"
+token = "accent-content-color-default"
+
+[[measure]]
+name = "unselected_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 1, 0, 0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "track_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "gray-200"

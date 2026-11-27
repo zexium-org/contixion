@@ -11,3 +11,62 @@ name = "splitview_default"
 size = "m"
 min_nodes = 6
 texts = ["Pane 1", "Pane 2"]
+
+[[measure]]
+name = "divider_height_desktop"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "border-width-200"
+
+[[measure]]
+name = "divider_height_mobile"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "border-width-200"
+
+[[measure]]
+name = "first_fill_light"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "background-layer-1-color"
+
+[[measure]]
+name = "divider_fill_light"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "gray-300"
+
+[[measure]]
+name = "second_fill_light"
+scale = "desktop"
+path = [2]
+property = "fill"
+token = "background-layer-1-color"
+
+[[measure]]
+name = "first_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "background-layer-1-color"
+
+[[measure]]
+name = "divider_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "gray-300"
+
+[[measure]]
+name = "second_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [2]
+property = "fill"
+token = "background-layer-1-color"

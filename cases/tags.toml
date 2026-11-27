@@ -117,3 +117,118 @@ size = "l"
 min_nodes = 7
 texts = ["Design", "Motion", "Audio"]
 max_diff = 0.001
+
+[[measure]]
+name = "item_height_desktop"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "component-height-75"
+
+[[measure]]
+name = "item_border_width_desktop"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "item_radius_desktop"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "item_font_size_desktop"
+size = "s"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "font-size-75"
+
+[[measure]]
+name = "item_height_mobile"
+size = "s"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "component-height-75"
+
+[[measure]]
+name = "item_border_width_mobile"
+size = "s"
+scale = "mobile"
+path = [0]
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "item_radius_mobile"
+size = "s"
+scale = "mobile"
+path = [0]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "item_font_size_mobile"
+size = "s"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "font-size-75"
+
+[[measure]]
+name = "item_fill_light"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "item_border_color_light"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "border_color"
+token = "gray-400"
+
+[[measure]]
+name = "item_text_color_light"
+size = "s"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "item_fill_dark"
+size = "s"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "item_border_color_dark"
+size = "s"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "border_color"
+token = "gray-400"
+
+[[measure]]
+name = "item_text_color_dark"
+size = "s"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"

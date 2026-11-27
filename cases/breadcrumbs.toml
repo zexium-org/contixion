@@ -12,3 +12,59 @@ size = "m"
 min_nodes = 6
 texts = ["Home", "Projects", "Current"]
 icons = ["ChevronRight", "ChevronRight"]
+
+[[measure]]
+name = "min_height_desktop"
+scale = "desktop"
+property = "min_height"
+token = "breadcrumbs-height"
+
+[[measure]]
+name = "item_font_size_desktop"
+scale = "desktop"
+path = [0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "min_height_mobile"
+scale = "mobile"
+property = "min_height"
+token = "breadcrumbs-height"
+
+[[measure]]
+name = "item_font_size_mobile"
+scale = "mobile"
+path = [0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "item_text_color_light"
+scale = "desktop"
+path = [0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "separator_icon_color_light"
+scale = "desktop"
+path = [1]
+property = "icon_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "item_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "separator_icon_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "icon_color"
+token = "neutral-subdued-content-color-default"

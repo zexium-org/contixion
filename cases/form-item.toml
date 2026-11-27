@@ -6,3 +6,59 @@ name = "form_item_default"
 min_nodes = 3
 texts = ["Item label", "Help text"]
 max_diff = 0.001
+
+[[measure]]
+name = "s_desktop_gap"
+size = "s"
+scale = "desktop"
+property = "margin_bottom"
+token = "form-item-gap-small"
+
+[[measure]]
+name = "s_mobile_gap"
+size = "s"
+scale = "mobile"
+property = "margin_bottom"
+token = "form-item-gap-small"
+
+[[measure]]
+name = "m_desktop_gap"
+size = "m"
+scale = "desktop"
+property = "margin_bottom"
+token = "form-item-gap-medium"
+
+[[measure]]
+name = "m_mobile_gap"
+size = "m"
+scale = "mobile"
+property = "margin_bottom"
+token = "form-item-gap-medium"
+
+[[measure]]
+name = "l_desktop_gap"
+size = "l"
+scale = "desktop"
+property = "margin_bottom"
+token = "form-item-gap-large"
+
+[[measure]]
+name = "l_mobile_gap"
+size = "l"
+scale = "mobile"
+property = "margin_bottom"
+token = "form-item-gap-large"
+
+[[measure]]
+name = "xl_desktop_gap"
+size = "xl"
+scale = "desktop"
+property = "margin_bottom"
+token = "form-item-gap-extra-large"
+
+[[measure]]
+name = "xl_mobile_gap"
+size = "xl"
+scale = "mobile"
+property = "margin_bottom"
+token = "form-item-gap-extra-large"

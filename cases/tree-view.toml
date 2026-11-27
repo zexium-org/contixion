@@ -37,3 +37,75 @@ name = "tree_view_default"
 size = "m"
 min_nodes = 15
 texts = ["Node 1", "Node 2", "Node 3"]
+
+[[measure]]
+name = "row_height_desktop"
+scale = "desktop"
+path = [0, 0, 1]
+property = "height"
+token = "tree-view-minimum-height"
+
+[[measure]]
+name = "disclosure_width_desktop"
+scale = "desktop"
+path = [0, 0, 1, 0]
+property = "width"
+token = "tree-view-disclosure-indicator-width"
+
+[[measure]]
+name = "label_font_size_desktop"
+scale = "desktop"
+path = [0, 0, 1, 1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "row_height_mobile"
+scale = "mobile"
+path = [0, 0, 1]
+property = "height"
+token = "tree-view-minimum-height"
+
+[[measure]]
+name = "disclosure_width_mobile"
+scale = "mobile"
+path = [0, 0, 1, 0]
+property = "width"
+token = "tree-view-disclosure-indicator-width"
+
+[[measure]]
+name = "label_font_size_mobile"
+scale = "mobile"
+path = [0, 0, 1, 1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "disclosure_icon_color_light"
+scale = "desktop"
+path = [0, 0, 1, 0, 0]
+property = "icon_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "label_text_color_light"
+scale = "desktop"
+path = [0, 0, 1, 1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "disclosure_icon_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 1, 0, 0]
+property = "icon_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "label_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 1, 1]
+property = "text_color"
+token = "neutral-content-color-default"

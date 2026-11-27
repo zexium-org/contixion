@@ -11,3 +11,103 @@ name = "top_nav_default"
 size = "m"
 min_nodes = 13
 texts = ["Home", "Docs", "Blog"]
+
+[[measure]]
+name = "item_min_height_desktop"
+scale = "desktop"
+path = [0, 0]
+property = "min_height"
+token = "tab-item-height-medium"
+
+[[measure]]
+name = "item_font_size_desktop"
+scale = "desktop"
+path = [0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "indicator_height_desktop"
+scale = "desktop"
+path = [0, 1]
+property = "height"
+token = "tab-selection-indicator-thickness"
+
+[[measure]]
+name = "item_min_height_mobile"
+scale = "mobile"
+path = [0, 0]
+property = "min_height"
+token = "tab-item-height-medium"
+
+[[measure]]
+name = "item_font_size_mobile"
+scale = "mobile"
+path = [0, 0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "indicator_height_mobile"
+scale = "mobile"
+path = [0, 1]
+property = "height"
+token = "tab-selection-indicator-thickness"
+
+[[measure]]
+name = "border_color_light"
+scale = "desktop"
+property = "border_color"
+token = "gray-200"
+
+[[measure]]
+name = "selected_text_color_light"
+scale = "desktop"
+path = [0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "indicator_fill_light"
+scale = "desktop"
+path = [0, 1]
+property = "fill"
+token = "accent-content-color-default"
+
+[[measure]]
+name = "unselected_text_color_light"
+scale = "desktop"
+path = [1, 0, 0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "border_color_dark"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "gray-200"
+
+[[measure]]
+name = "selected_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "indicator_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 1]
+property = "fill"
+token = "accent-content-color-default"
+
+[[measure]]
+name = "unselected_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1, 0, 0]
+property = "text_color"
+token = "neutral-subdued-content-color-default"

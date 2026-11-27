@@ -11,3 +11,239 @@ name = "in_field_progress_determinate"
 variant = "determinate"
 min_nodes = 2
 max_diff = 0.001
+
+[[measure]]
+name = "s_desktop_width"
+size = "s"
+scale = "desktop"
+property = "width"
+token = "in-field-progress-circle-size-75"
+
+[[measure]]
+name = "s_desktop_height"
+size = "s"
+scale = "desktop"
+property = "height"
+token = "in-field-progress-circle-size-75"
+
+[[measure]]
+name = "s_desktop_thickness"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-small"
+
+[[measure]]
+name = "s_mobile_width"
+size = "s"
+scale = "mobile"
+property = "width"
+token = "in-field-progress-circle-size-75"
+
+[[measure]]
+name = "s_mobile_height"
+size = "s"
+scale = "mobile"
+property = "height"
+token = "in-field-progress-circle-size-75"
+
+[[measure]]
+name = "s_mobile_thickness"
+size = "s"
+scale = "mobile"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-small"
+
+[[measure]]
+name = "m_desktop_width"
+size = "m"
+scale = "desktop"
+property = "width"
+token = "in-field-progress-circle-size-100"
+
+[[measure]]
+name = "m_desktop_height"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "in-field-progress-circle-size-100"
+
+[[measure]]
+name = "m_desktop_thickness"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-small"
+
+[[measure]]
+name = "m_mobile_width"
+size = "m"
+scale = "mobile"
+property = "width"
+token = "in-field-progress-circle-size-100"
+
+[[measure]]
+name = "m_mobile_height"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "in-field-progress-circle-size-100"
+
+[[measure]]
+name = "m_mobile_thickness"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-small"
+
+[[measure]]
+name = "l_desktop_width"
+size = "l"
+scale = "desktop"
+property = "width"
+token = "in-field-progress-circle-size-200"
+
+[[measure]]
+name = "l_desktop_height"
+size = "l"
+scale = "desktop"
+property = "height"
+token = "in-field-progress-circle-size-200"
+
+[[measure]]
+name = "l_desktop_thickness"
+size = "l"
+scale = "desktop"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-small"
+
+[[measure]]
+name = "l_mobile_width"
+size = "l"
+scale = "mobile"
+property = "width"
+token = "in-field-progress-circle-size-200"
+
+[[measure]]
+name = "l_mobile_height"
+size = "l"
+scale = "mobile"
+property = "height"
+token = "in-field-progress-circle-size-200"
+
+[[measure]]
+name = "l_mobile_thickness"
+size = "l"
+scale = "mobile"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-small"
+
+[[measure]]
+name = "xl_desktop_width"
+size = "xl"
+scale = "desktop"
+property = "width"
+token = "in-field-progress-circle-size-300"
+
+[[measure]]
+name = "xl_desktop_height"
+size = "xl"
+scale = "desktop"
+property = "height"
+token = "in-field-progress-circle-size-300"
+
+[[measure]]
+name = "xl_desktop_thickness"
+size = "xl"
+scale = "desktop"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-small"
+
+[[measure]]
+name = "xl_mobile_width"
+size = "xl"
+scale = "mobile"
+property = "width"
+token = "in-field-progress-circle-size-300"
+
+[[measure]]
+name = "xl_mobile_height"
+size = "xl"
+scale = "mobile"
+property = "height"
+token = "in-field-progress-circle-size-300"
+
+[[measure]]
+name = "xl_mobile_thickness"
+size = "xl"
+scale = "mobile"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-small"
+
+[[measure]]
+name = "m_desktop_light_track"
+scale = "desktop"
+path = [0]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "m_desktop_light_fill"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "accent-content-color-default"
+
+[[measure]]
+name = "m_desktop_dark_track"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "m_desktop_dark_fill"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "accent-content-color-default"
+
+[[measure]]
+name = "m_mobile_light_track"
+scale = "mobile"
+path = [0]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "m_mobile_light_fill"
+scale = "mobile"
+path = [1]
+property = "fill"
+token = "accent-content-color-default"
+
+[[measure]]
+name = "m_mobile_dark_track"
+scale = "mobile"
+theme = "dark"
+path = [0]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "m_mobile_dark_fill"
+scale = "mobile"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "accent-content-color-default"

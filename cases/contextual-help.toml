@@ -55,3 +55,178 @@ treatment = "open"
 min_nodes = 6
 texts = ["Permission required", "Ask an admin for access."]
 max_diff = 0.001
+
+[[measure]]
+name = "trigger_width_desktop"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "component-height-100"
+
+[[measure]]
+name = "trigger_height_desktop"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "popover_min_width_desktop"
+treatment = "open"
+scale = "desktop"
+path = [1]
+property = "min_width"
+token = "contextual-help-minimum-width"
+
+[[measure]]
+name = "popover_border_width_desktop"
+treatment = "open"
+scale = "desktop"
+path = [1]
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "title_font_size_desktop"
+treatment = "open"
+scale = "desktop"
+path = [1, 0]
+property = "font_size"
+token = "contextual-help-title-font-size"
+
+[[measure]]
+name = "body_font_size_desktop"
+treatment = "open"
+scale = "desktop"
+path = [1, 1]
+property = "font_size"
+token = "contextual-help-body-font-size"
+
+[[measure]]
+name = "trigger_width_mobile"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "component-height-100"
+
+[[measure]]
+name = "trigger_height_mobile"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "popover_min_width_mobile"
+treatment = "open"
+scale = "mobile"
+path = [1]
+property = "min_width"
+token = "contextual-help-minimum-width"
+
+[[measure]]
+name = "popover_border_width_mobile"
+treatment = "open"
+scale = "mobile"
+path = [1]
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "title_font_size_mobile"
+treatment = "open"
+scale = "mobile"
+path = [1, 0]
+property = "font_size"
+token = "contextual-help-title-font-size"
+
+[[measure]]
+name = "body_font_size_mobile"
+treatment = "open"
+scale = "mobile"
+path = [1, 1]
+property = "font_size"
+token = "contextual-help-body-font-size"
+
+[[measure]]
+name = "trigger_icon_color_light"
+scale = "desktop"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "popover_fill_light"
+treatment = "open"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "popover_border_color_light"
+treatment = "open"
+scale = "desktop"
+path = [1]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "popover_shadow_color_light"
+treatment = "open"
+scale = "desktop"
+path = [1]
+property = "shadow_color"
+token = "drop-shadow-elevated-color"
+
+[[measure]]
+name = "title_text_color_light"
+treatment = "open"
+scale = "desktop"
+path = [1, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "trigger_icon_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "popover_fill_dark"
+treatment = "open"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "popover_border_color_dark"
+treatment = "open"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "popover_shadow_color_dark"
+treatment = "open"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "shadow_color"
+token = "drop-shadow-elevated-color"
+
+[[measure]]
+name = "title_text_color_dark"
+treatment = "open"
+scale = "desktop"
+theme = "dark"
+path = [1, 0]
+property = "text_color"
+token = "neutral-content-color-default"

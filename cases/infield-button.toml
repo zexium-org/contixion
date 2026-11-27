@@ -68,3 +68,109 @@ size = "xl"
 min_nodes = 2
 texts = []
 max_diff = 0.001
+
+[[measure]]
+name = "width_desktop"
+size = "s"
+scale = "desktop"
+property = "width"
+token = "component-height-75"
+
+[[measure]]
+name = "height_desktop"
+size = "s"
+scale = "desktop"
+property = "height"
+token = "component-height-75"
+
+[[measure]]
+name = "radius_desktop"
+size = "s"
+scale = "desktop"
+property = "radius"
+token = "corner-radius-small-size-small"
+
+[[measure]]
+name = "icon_width_desktop"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "workflow-icon-size-75"
+
+[[measure]]
+name = "icon_size_desktop"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "icon_size"
+token = "workflow-icon-size-75"
+
+[[measure]]
+name = "width_mobile"
+size = "s"
+scale = "mobile"
+property = "width"
+token = "component-height-75"
+
+[[measure]]
+name = "height_mobile"
+size = "s"
+scale = "mobile"
+property = "height"
+token = "component-height-75"
+
+[[measure]]
+name = "radius_mobile"
+size = "s"
+scale = "mobile"
+property = "radius"
+token = "corner-radius-small-size-small"
+
+[[measure]]
+name = "icon_width_mobile"
+size = "s"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "workflow-icon-size-75"
+
+[[measure]]
+name = "icon_size_mobile"
+size = "s"
+scale = "mobile"
+path = [0]
+property = "icon_size"
+token = "workflow-icon-size-75"
+
+[[measure]]
+name = "fill_light"
+size = "s"
+scale = "desktop"
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "icon_color_light"
+size = "s"
+scale = "desktop"
+path = [0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "fill_dark"
+size = "s"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "icon_color_dark"
+size = "s"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "icon_color"
+token = "neutral-content-color-default"

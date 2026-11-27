@@ -13,3 +13,65 @@ treatment = "second"
 min_nodes = 8
 texts = ["Home", "Search", "Settings"]
 max_diff = 0.001
+
+[[measure]]
+name = "bar_height"
+scale = "desktop"
+property = "height"
+pinned = "80px"
+unsourced = true
+
+[[measure]]
+name = "light_bar_fill"
+scale = "desktop"
+property = "fill"
+token = "gray-50"
+unsourced = true
+
+[[measure]]
+name = "dark_bar_fill"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "gray-50"
+unsourced = true
+
+[[measure]]
+name = "indicator_width"
+scale = "desktop"
+path = [0, 0]
+property = "width"
+pinned = "64px"
+unsourced = true
+
+[[measure]]
+name = "indicator_height"
+scale = "desktop"
+path = [0, 0]
+property = "height"
+pinned = "32px"
+unsourced = true
+
+[[measure]]
+name = "icon_width"
+scale = "desktop"
+path = [0, 0, 0]
+property = "width"
+pinned = "24px"
+unsourced = true
+
+[[measure]]
+name = "icon_height"
+scale = "desktop"
+path = [0, 0, 0]
+property = "height"
+pinned = "24px"
+unsourced = true
+
+[[measure]]
+name = "label_font_size"
+scale = "desktop"
+path = [0, 1]
+property = "font_size"
+pinned = "12px"
+unsourced = true

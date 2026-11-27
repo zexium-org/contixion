@@ -2,10 +2,10 @@
 //!
 //! 無効のとき `Toggle` と `Open` は無視する。`Close` と `SetDisabled` は常に効く。
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_icons::IconName;
-use crate::tokens::{Scale, Theme};
 
 use crate::common::Size;
 use crate::view::{self, View};
@@ -73,17 +73,18 @@ impl DisclosureState {
         } else {
             IconName::ChevronRight
         };
+        let icon_size = font * 1.2;
         let header = View::row()
             .gap(8.0)
             .align_center()
-            .with(View::icon(arrow, font * 1.2, color))
+            .with(View::icon(arrow, icon_size, color))
             .with(View::text(self.title.as_str(), font, 700.0, color));
         View::column()
             .gap(4.0)
             .with(header)
             .with_all(self.open.then(|| {
                 View::text(self.content.as_str(), font, 400.0, color).margin(
-                    font * 1.2 + 8.0,
+                    icon_size + 8.0,
                     0.0,
                     0.0,
                     0.0,

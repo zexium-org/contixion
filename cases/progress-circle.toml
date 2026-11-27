@@ -11,3 +11,81 @@ name = "progress_circle_m"
 size = "m"
 min_nodes = 49
 max_diff = 0.001
+
+[[measure]]
+name = "width_desktop"
+size = "m"
+scale = "desktop"
+property = "width"
+token = "progress-circle-size-medium"
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "progress-circle-size-medium"
+
+[[measure]]
+name = "track_border_width_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-medium"
+
+[[measure]]
+name = "width_mobile"
+size = "m"
+scale = "mobile"
+property = "width"
+token = "progress-circle-size-medium"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "progress-circle-size-medium"
+
+[[measure]]
+name = "track_border_width_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "border_width"
+token = "progress-circle-thickness-medium"
+
+[[measure]]
+name = "track_border_color_light"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "fill_color_light"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "accent-content-color-default"
+
+[[measure]]
+name = "track_border_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "fill_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "accent-content-color-default"

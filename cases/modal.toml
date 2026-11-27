@@ -52,3 +52,93 @@ treatment = "takeover"
 min_nodes = 3
 texts = ["Modal content"]
 max_diff = 0.001
+
+[[measure]]
+name = "panel_border_width_desktop"
+scale = "desktop"
+path = [1]
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "panel_radius_desktop"
+scale = "desktop"
+path = [1]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "panel_border_width_mobile"
+scale = "mobile"
+path = [1]
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "panel_radius_mobile"
+scale = "mobile"
+path = [1]
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "underlay_fill_light"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "overlay-color"
+opacity = "overlay-opacity"
+
+[[measure]]
+name = "panel_fill_light"
+scale = "desktop"
+path = [1]
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "panel_border_color_light"
+scale = "desktop"
+path = [1]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "panel_shadow_color_light"
+scale = "desktop"
+path = [1]
+property = "shadow_color"
+token = "drop-shadow-elevated-color"
+
+[[measure]]
+name = "underlay_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "overlay-color"
+opacity = "overlay-opacity"
+
+[[measure]]
+name = "panel_fill_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "panel_border_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "panel_shadow_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "shadow_color"
+token = "drop-shadow-elevated-color"

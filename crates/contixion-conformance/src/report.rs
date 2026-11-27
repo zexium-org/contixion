@@ -13,6 +13,7 @@ use crate::derived::{
 };
 use crate::error::ConformanceError;
 use crate::load::read_toml;
+use crate::measure::run_measure_tests;
 use crate::schema::Spec;
 use crate::token::{run_color_tests, run_dimension_tests, run_dimensions_for_spec};
 
@@ -25,7 +26,16 @@ pub struct ComponentResult {
     pub behaviors: (usize, usize),
     pub appearance: (usize, usize),
     pub accessibility: (usize, usize),
+    /// SDD に根拠がない測定行 (合格数, 総数)。
+    pub unsourced: (usize, usize),
+    /// 寸法・色が `derived` 宣言のみで、測定行に照合されていない。
+    pub unverified: bool,
     pub all_passed: bool,
+}
+
+/// 2 組の (合格数, 総数) の和。
+const fn merge(left: (usize, usize), right: (usize, usize)) -> (usize, usize) {
+    (left.0 + right.0, left.1 + right.1)
 }
 
 /// # Errors
@@ -54,19 +64,24 @@ pub fn run_spec_conformance(spec_path: &Path) -> Result<ComponentResult, Conform
     let total_a11y: usize = usize::from(spec.accessibility.is_some());
     let passed_a11y = total_a11y.saturating_sub(a11y_failures.len());
 
+    let measured = run_measure_tests(&spec);
+
     let all_passed = dim_failures.is_empty()
         && col_failures.is_empty()
+        && measured.failures.is_empty()
         && beh_failures.is_empty()
         && app_failures.is_empty()
         && a11y_failures.is_empty();
 
     Ok(ComponentResult {
         name: spec.meta.component,
-        dimensions: (passed_dim, total_dim),
-        colors: (passed_col, total_col),
+        dimensions: merge((passed_dim, total_dim), measured.dimensions),
+        colors: merge((passed_col, total_col), measured.colors),
         behaviors: (passed_beh, total_beh),
         appearance: (passed_app, total_app),
         accessibility: (passed_a11y, total_a11y),
+        unsourced: measured.unsourced,
+        unverified: false,
         all_passed,
     })
 }
@@ -94,23 +109,35 @@ pub fn run_cases_conformance(
     let total_app = spec.appearance.len();
     let passed_app = total_app.saturating_sub(app_failures.len());
 
+    let measured = run_measure_tests(&spec);
+
     let has_derived_dim = derived.iter().any(|d| d == "dimensions");
     let (passed_dim, total_dim) = if has_derived_dim {
-        (1, 1)
+        measured.dimensions
     } else {
         let dim_failures = run_dimensions_for_spec(&spec);
         let total = spec.dimensions.len();
-        (total.saturating_sub(dim_failures.len()), total)
+        merge(
+            (total.saturating_sub(dim_failures.len()), total),
+            measured.dimensions,
+        )
     };
 
     let has_derived_col = derived.iter().any(|d| d == "colors");
     let (passed_col, total_col) = if has_derived_col {
-        (1, 1)
+        measured.colors
     } else {
         let col_failures = run_color_tests(&spec);
         let total = spec.colors.len();
-        (total.saturating_sub(col_failures.len()), total)
+        merge(
+            (total.saturating_sub(col_failures.len()), total),
+            measured.colors,
+        )
     };
+
+    let missing_dim = has_derived_dim && measured.dimensions.1 == 0;
+    let missing_col = has_derived_col && measured.colors.1 == 0;
+    let unverified = missing_dim || missing_col;
 
     let has_derived_a11y = derived.iter().any(|d| d == "a11y" || d == "accessibility");
     let (passed_a11y, total_a11y) = if has_derived_a11y {
@@ -125,7 +152,10 @@ pub fn run_cases_conformance(
     };
 
     let all_passed = beh_failures.is_empty()
+        && measured.failures.is_empty()
         && app_failures.is_empty()
+        && !missing_dim
+        && !missing_col
         && passed_dim == total_dim
         && passed_col == total_col
         && passed_a11y == total_a11y;
@@ -137,8 +167,56 @@ pub fn run_cases_conformance(
         behaviors: (passed_beh, total_beh),
         appearance: (passed_app, total_app),
         accessibility: (passed_a11y, total_a11y),
+        unsourced: measured.unsourced,
+        unverified,
         all_passed,
     })
+}
+
+/// SDD との結び付きの集計。
+#[derive(Debug, Default)]
+pub struct BindingSummary {
+    /// 寸法・色が `derived` 宣言のみで、測定行に照合されていない部品。
+    pub unverified: Vec<String>,
+    /// SDD に根拠がない測定行の総数。
+    pub unsourced_rows: usize,
+}
+
+/// 全部品の `cases` を実行し、SDD との結び付きを集計する。
+///
+/// # Errors
+///
+/// manifest または cases を読み込めない、もしくは導出違反がある場合 `ConformanceError` を返す。
+pub fn binding_summary(root_dir: &Path) -> Result<BindingSummary, ConformanceError> {
+    let manifest = read_manifest(root_dir)?;
+    let mut summary = BindingSummary::default();
+    for entry in &manifest.components {
+        let Some(path) = entry
+            .cases
+            .as_deref()
+            .map(|cases| root_dir.join(cases))
+            .filter(|path| path.exists())
+        else {
+            continue;
+        };
+        let result = if entry.derived.is_empty() {
+            run_spec_conformance(&path)?
+        } else {
+            run_cases_conformance(
+                &path,
+                &entry.name,
+                entry.sdd.as_deref().unwrap_or(""),
+                entry.source.as_deref().unwrap_or("sdd"),
+                &entry.derived,
+                root_dir,
+            )?
+        };
+        summary.unsourced_rows += result.unsourced.1;
+        if result.unverified {
+            summary.unverified.push(result.name);
+        }
+    }
+    Ok(summary)
 }
 
 /// # Errors
@@ -193,6 +271,24 @@ pub struct ManifestComponent {
 /// SDD との API 差分の件数。解析できない部品は `—`。
 fn api_diff_cell(count: Option<u32>) -> String {
     count.map_or_else(|| "—".to_owned(), |count| format!("{count}"))
+}
+
+/// 寸法・色の欄。`derived` 宣言のみで照合されていない部品は `宣言のみ`。
+fn count_cell((passed, total): (usize, usize), unverified: bool) -> String {
+    if unverified {
+        "宣言のみ".to_owned()
+    } else {
+        format!("{passed}/{total} 合格")
+    }
+}
+
+/// SDD に根拠がない測定行の欄。なければ `—`。
+fn unsourced_cell((passed, total): (usize, usize)) -> String {
+    if total == 0 {
+        "—".to_owned()
+    } else {
+        format!("{passed}/{total} 固定")
+    }
 }
 
 /// SDD 部品名の表示。宣言がない場合は `—`。
@@ -250,9 +346,9 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
         );
     }
     out.push_str(
-        "| コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | 挙動 | 外観 | アクセシビリティ | 判定 |\n",
+        "| コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | SDD 根拠なし | 挙動 | 外観 | アクセシビリティ | 判定 |\n",
     );
-    out.push_str("|---|---|---|---|---|---|---|---|---|---|\n");
+    out.push_str("|---|---|---|---|---|---|---|---|---|---|---|\n");
 
     for entry in &manifest.components {
         let file_path = entry
@@ -284,15 +380,14 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
             };
             let _ = writeln!(
                 out,
-                "| {} | {} | {} | {} | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | **{}** |",
+                "| {} | {} | {} | {} | {} | {} | {} | {}/{} 合格 | {}/{} 合格 | {}/{} 合格 | **{}** |",
                 res.name,
                 entry.stage,
                 sdd_cell(entry.sdd.as_deref()),
                 api_diff_cell(entry.api_diff),
-                res.dimensions.0,
-                res.dimensions.1,
-                res.colors.0,
-                res.colors.1,
+                count_cell(res.dimensions, res.unverified),
+                count_cell(res.colors, res.unverified),
+                unsourced_cell(res.unsourced),
                 res.behaviors.0,
                 res.behaviors.1,
                 res.appearance.0,
@@ -304,7 +399,7 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
         } else {
             let _ = writeln!(
                 out,
-                "| {} | {} | {} | {} | - | - | - | - | - | 未実装 |",
+                "| {} | {} | {} | {} | - | - | - | - | - | - | 未実装 |",
                 entry.name,
                 entry.stage,
                 sdd_cell(entry.sdd.as_deref()),
@@ -314,4 +409,57 @@ pub fn generate_conformance_md(root_dir: &Path) -> Result<String, ConformanceErr
     }
 
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::error::Error;
+    use std::fs;
+    use std::path::PathBuf;
+
+    use super::*;
+
+    type TestResult = Result<(), Box<dyn Error>>;
+
+    fn temp_cases(name: &str, content: &str) -> Result<PathBuf, std::io::Error> {
+        let dir = std::env::temp_dir().join(format!("contixion_test_{}", std::process::id()));
+        fs::create_dir_all(&dir)?;
+        let path = dir.join(format!("{name}.toml"));
+        fs::write(&path, content)?;
+        Ok(path)
+    }
+
+    fn workspace_root() -> Result<PathBuf, Box<dyn Error>> {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .ancestors()
+            .nth(2)
+            .map(PathBuf::from)
+            .ok_or_else(|| "ワークスペースルートを特定できない".into())
+    }
+
+    fn assert_missing_derived_fails(name: &str, dimension: &str) -> TestResult {
+        let cases = temp_cases(
+            name,
+            r#"[meta]
+component = "TestComp"
+"#,
+        )?;
+        let root = workspace_root()?;
+        let derived = vec![dimension.to_owned()];
+        let res = run_cases_conformance(&cases, "TestComp", "test-comp", "sdd", &derived, &root)?;
+        let _ = fs::remove_file(&cases);
+        assert!(res.unverified);
+        assert!(!res.all_passed);
+        Ok(())
+    }
+
+    #[test]
+    fn missing_derived_dimension_fails_conformance() -> TestResult {
+        assert_missing_derived_fails("missing_dim", "dimensions")
+    }
+
+    #[test]
+    fn missing_derived_color_fails_conformance() -> TestResult {
+        assert_missing_derived_fails("missing_col", "colors")
+    }
 }

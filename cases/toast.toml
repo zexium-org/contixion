@@ -13,3 +13,84 @@ min_nodes = 3
 texts = ["Toast message"]
 icons = ["Close"]
 max_diff = 0.001
+
+[[measure]]
+name = "min_height_desktop"
+scale = "desktop"
+property = "min_height"
+token = "toast-height"
+
+[[measure]]
+name = "radius_desktop"
+scale = "desktop"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "font_size_desktop"
+scale = "desktop"
+path = [0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "min_height_mobile"
+scale = "mobile"
+property = "min_height"
+token = "toast-height"
+
+[[measure]]
+name = "radius_mobile"
+scale = "mobile"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "font_size_mobile"
+scale = "mobile"
+path = [0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "fill_light"
+scale = "desktop"
+property = "fill"
+token = "gray-800"
+
+[[measure]]
+name = "text_color_light"
+scale = "desktop"
+path = [0]
+property = "text_color"
+token = "gray-50"
+
+[[measure]]
+name = "icon_color_light"
+scale = "desktop"
+path = [1]
+property = "icon_color"
+token = "gray-50"
+
+[[measure]]
+name = "fill_dark"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "gray-800"
+
+[[measure]]
+name = "text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "text_color"
+token = "gray-50"
+
+[[measure]]
+name = "icon_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "icon_color"
+token = "gray-50"

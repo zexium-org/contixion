@@ -6,3 +6,60 @@ name = "icons_workflow_all"
 min_nodes = 393
 min_icons = 393
 max_diff = 0.001
+
+[[measure]]
+name = "icon_width_desktop"
+scale = "desktop"
+path = [0, 0]
+property = "width"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_height_desktop"
+scale = "desktop"
+path = [0, 0]
+property = "height"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_size_desktop"
+scale = "desktop"
+path = [0, 0]
+property = "icon_size"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_width_mobile"
+scale = "mobile"
+path = [0, 0]
+property = "width"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_height_mobile"
+scale = "mobile"
+path = [0, 0]
+property = "height"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_size_mobile"
+scale = "mobile"
+path = [0, 0]
+property = "icon_size"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_color_light"
+scale = "desktop"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "icon_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "icon_color"
+token = "neutral-content-color-default"

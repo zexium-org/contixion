@@ -81,6 +81,7 @@ mod radio_group;
 mod rating;
 mod segmented_control;
 mod select_box;
+mod select_box_group;
 mod tag_field;
 mod text_area;
 mod time_field;
@@ -205,6 +206,9 @@ pub use segmented_control::{
 };
 pub use segmented_field::{Precision, Segment, SegmentAction, SegmentedField};
 pub use select_box::{SelectBox, SelectBoxAction, SelectBoxState};
+pub use select_box_group::{
+    SelectBoxGroup, SelectBoxGroupAction, SelectBoxGroupState, SelectBoxItem, SelectBoxMode,
+};
 pub use tag_field::{TagField, TagFieldAction, TagFieldState};
 pub use text_area::{TextArea, TextAreaAction, TextAreaState};
 pub use time_field::{TimeField, TimeFieldAction, TimeFieldState};

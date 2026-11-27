@@ -3,7 +3,7 @@ component = "CoachIndicator"
 
 [[appearance]]
 name = "coach_indicator_default"
-min_nodes = 1
+min_nodes = 2
 max_diff = 0.001
 
 [[appearance]]
@@ -11,3 +11,171 @@ name = "coach_indicator_expanded"
 variant = "expanded"
 min_nodes = 2
 max_diff = 0.001
+
+[[measure]]
+name = "collapsed_desktop_thickness"
+scale = "desktop"
+property = "border_width"
+token = "coach-indicator-collapsed-ring-thickness"
+
+[[measure]]
+name = "collapsed_desktop_gap"
+scale = "desktop"
+property = "padding_left"
+token = "coach-indicator-collapsed-gap"
+
+[[measure]]
+name = "collapsed_desktop_rounding"
+scale = "desktop"
+property = "radius"
+token = "coach-indicator-collapsed-ring-rounding-increment"
+
+[[measure]]
+name = "collapsed_desktop_target_width"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "size-1000"
+
+[[measure]]
+name = "collapsed_desktop_target_height"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "size-600"
+
+[[measure]]
+name = "collapsed_mobile_thickness"
+scale = "mobile"
+property = "border_width"
+token = "coach-indicator-collapsed-ring-thickness"
+
+[[measure]]
+name = "collapsed_mobile_gap"
+scale = "mobile"
+property = "padding_left"
+token = "coach-indicator-collapsed-gap"
+
+[[measure]]
+name = "collapsed_mobile_rounding"
+scale = "mobile"
+property = "radius"
+token = "coach-indicator-collapsed-ring-rounding-increment"
+
+[[measure]]
+name = "collapsed_mobile_target_width"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "size-1000"
+
+[[measure]]
+name = "collapsed_mobile_target_height"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "size-600"
+
+[[measure]]
+name = "expanded_desktop_thickness"
+variant = "expanded"
+scale = "desktop"
+property = "border_width"
+token = "coach-indicator-expanded-ring-thickness"
+
+[[measure]]
+name = "expanded_desktop_gap"
+variant = "expanded"
+scale = "desktop"
+property = "padding_left"
+token = "coach-indicator-expanded-gap"
+
+[[measure]]
+name = "expanded_desktop_rounding"
+variant = "expanded"
+scale = "desktop"
+property = "radius"
+token = "coach-indicator-expanded-ring-rounding-increment"
+
+[[measure]]
+name = "expanded_desktop_target_width"
+variant = "expanded"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "size-1000"
+
+[[measure]]
+name = "expanded_desktop_target_height"
+variant = "expanded"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "size-600"
+
+[[measure]]
+name = "expanded_mobile_thickness"
+variant = "expanded"
+scale = "mobile"
+property = "border_width"
+token = "coach-indicator-expanded-ring-thickness"
+
+[[measure]]
+name = "expanded_mobile_gap"
+variant = "expanded"
+scale = "mobile"
+property = "padding_left"
+token = "coach-indicator-expanded-gap"
+
+[[measure]]
+name = "expanded_mobile_rounding"
+variant = "expanded"
+scale = "mobile"
+property = "radius"
+token = "coach-indicator-expanded-ring-rounding-increment"
+
+[[measure]]
+name = "expanded_mobile_target_width"
+variant = "expanded"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "size-1000"
+
+[[measure]]
+name = "expanded_mobile_target_height"
+variant = "expanded"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "size-600"
+
+[[measure]]
+name = "collapsed_light_color"
+scale = "desktop"
+property = "border_color"
+token = "coach-indicator-color"
+
+[[measure]]
+name = "expanded_light_color"
+variant = "expanded"
+scale = "desktop"
+property = "border_color"
+token = "coach-indicator-color"
+opacity = "coach-indicator-opacity"
+
+[[measure]]
+name = "collapsed_dark_color"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "coach-indicator-color"
+
+[[measure]]
+name = "expanded_dark_color"
+variant = "expanded"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "coach-indicator-color"
+opacity = "coach-indicator-opacity"

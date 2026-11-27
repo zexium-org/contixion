@@ -5,3 +5,47 @@ component = "ColorControl"
 name = "color_control_default"
 min_nodes = 1
 max_diff = 0.001
+
+[[measure]]
+name = "desktop_width"
+scale = "desktop"
+property = "width"
+token = "color-control-track-width"
+
+[[measure]]
+name = "desktop_height"
+scale = "desktop"
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "mobile_width"
+scale = "mobile"
+property = "width"
+token = "color-control-track-width"
+
+[[measure]]
+name = "mobile_height"
+scale = "mobile"
+property = "height"
+token = "color-control-track-width"
+
+[[measure]]
+name = "light_border_color"
+scale = "desktop"
+property = "border_color"
+token = "white"
+
+[[measure]]
+name = "dark_border_color"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "white"
+
+[[measure]]
+name = "border_width"
+scale = "desktop"
+property = "border_width"
+pinned = "2px"
+unsourced = true

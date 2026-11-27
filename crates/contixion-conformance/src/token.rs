@@ -9,7 +9,7 @@ use crate::load::read_toml;
 use crate::schema::{ColorFailure, DimensionFailure, Spec};
 
 /// 期待値文字列を `TokenValue` に変換する。
-fn parse_expected_value(text: &str) -> Option<TokenValue> {
+pub fn parse_expected_value(text: &str) -> Option<TokenValue> {
     if text.is_empty() || text == "null" {
         return None;
     }

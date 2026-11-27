@@ -5,10 +5,10 @@
 
 use std::collections::BTreeSet;
 
+use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_icons::IconName;
-use crate::tokens::{Scale, Theme};
 
 use crate::common::{Size, token_length};
 use crate::view::{self, View};
@@ -109,12 +109,18 @@ impl SelectBoxGroupState {
                 .gap(8.0)
                 .align_center()
                 .with(View::text(item.label.as_str(), font, 700.0, color))
-                .with_all(
-                    selected.then(|| View::icon(IconName::Checkmark, font * 1.2, color)),
-                );
+                .with_all(selected.then(|| View::icon(IconName::Checkmark, font * 1.2, color)));
             View::column()
-                .min_width(token_length("select-box-horizontal-minimum-width", scale, 188.0))
-                .min_height(token_length("select-box-horizontal-minimum-height", scale, 80.0))
+                .min_width(token_length(
+                    "select-box-horizontal-minimum-width",
+                    scale,
+                    188.0,
+                ))
+                .min_height(token_length(
+                    "select-box-horizontal-minimum-height",
+                    scale,
+                    80.0,
+                ))
                 .pad(
                     token_length("select-box-horizontal-start-to-content", scale, 24.0),
                     token_length("select-box-horizontal-top-to-content", scale, 16.0),
@@ -136,9 +142,12 @@ impl SelectBoxGroupState {
                         .map(|text| View::text(text, font, 400.0, color)),
                 )
         };
-        View::row()
-            .gap(BOX_GAP)
-            .with_all(self.items.iter().enumerate().map(|(i, item)| boxed(i, item)))
+        View::row().gap(BOX_GAP).with_all(
+            self.items
+                .iter()
+                .enumerate()
+                .map(|(i, item)| boxed(i, item)),
+        )
     }
 }
 
@@ -162,7 +171,8 @@ impl Reducer for SelectBoxGroup {
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             SelectBoxGroupAction::Toggle(index) => {
-                let enabled = !state.disabled && state.items.get(index).is_some_and(|i| !i.disabled);
+                let enabled =
+                    !state.disabled && state.items.get(index).is_some_and(|i| !i.disabled);
                 if enabled {
                     match state.mode {
                         SelectBoxMode::Single => state.selected = BTreeSet::from([index]),

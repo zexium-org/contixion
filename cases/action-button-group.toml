@@ -20,3 +20,132 @@ size = "m"
 min_nodes = 5
 texts = ["One", "Two", "Three"]
 max_diff = 0.001
+
+[[measure]]
+name = "gap_desktop"
+size = "m"
+scale = "desktop"
+property = "gap"
+token = "spacing-100"
+
+[[measure]]
+name = "item_height_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "item_border_width_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "item_radius_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "radius"
+token = "corner-radius-medium-size-medium"
+
+[[measure]]
+name = "item_font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "gap_mobile"
+size = "m"
+scale = "mobile"
+property = "gap"
+token = "spacing-100"
+
+[[measure]]
+name = "item_height_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "height"
+token = "component-height-100"
+
+[[measure]]
+name = "item_border_width_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "item_radius_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "radius"
+token = "corner-radius-medium-size-medium"
+
+[[measure]]
+name = "item_font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "item_fill_light"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "item_border_color_light"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "border_color"
+token = "gray-400"
+
+[[measure]]
+name = "item_text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "item_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "fill"
+token = "gray-100"
+
+[[measure]]
+name = "item_border_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "border_color"
+token = "gray-400"
+
+[[measure]]
+name = "item_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"

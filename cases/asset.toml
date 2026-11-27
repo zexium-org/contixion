@@ -1,0 +1,107 @@
+[meta]
+component = "Asset"
+
+[[behaviors]]
+name = "default_unselected"
+sequence = []
+expected = ["selected=false"]
+
+[[behaviors]]
+name = "set_selected"
+sequence = ["SetSelected(true)"]
+expected = ["selected=true"]
+
+[[behaviors]]
+name = "toggle"
+sequence = ["Toggle", "Toggle"]
+expected = ["selected=false"]
+
+[[appearance]]
+name = "asset_file"
+min_nodes = 3
+texts = ["File"]
+icons = ["File"]
+max_diff = 0.001
+
+[[appearance]]
+name = "asset_folder_selected"
+variant = "folder"
+treatment = "selected"
+min_nodes = 3
+texts = ["Folder"]
+icons = ["Folder"]
+max_diff = 0.001
+
+[[measure]]
+name = "radius_desktop"
+scale = "desktop"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "radius_mobile"
+scale = "mobile"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "font_size_desktop"
+scale = "desktop"
+path = [1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "font_size_mobile"
+scale = "mobile"
+path = [1]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "fill_selected_light"
+treatment = "selected"
+scale = "desktop"
+theme = "light"
+property = "fill"
+token = "informative-subtle-background-color-default"
+
+[[measure]]
+name = "fill_selected_dark"
+treatment = "selected"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "informative-subtle-background-color-default"
+
+[[measure]]
+name = "text_color_light"
+scale = "desktop"
+theme = "light"
+path = [1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "icon_color_light"
+scale = "desktop"
+theme = "light"
+path = [0]
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "icon_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "icon_color"
+token = "neutral-content-color-default"

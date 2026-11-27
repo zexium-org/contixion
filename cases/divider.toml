@@ -6,3 +6,32 @@ name = "divider_m_horizontal"
 size = "m"
 min_nodes = 1
 max_diff = 0.001
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "bar-thickness-extra-small"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "bar-thickness-extra-small"
+
+[[measure]]
+name = "fill_light"
+size = "m"
+scale = "desktop"
+property = "fill"
+token = "gray-200"
+
+[[measure]]
+name = "fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "gray-200"

@@ -10,3 +10,18 @@ expected = ["open=true"]
 name = "overlay_default"
 min_nodes = 1
 max_diff = 0.001
+
+[[measure]]
+name = "fill_light"
+scale = "desktop"
+property = "fill"
+token = "overlay-color"
+opacity = "overlay-opacity"
+
+[[measure]]
+name = "fill_dark"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "overlay-color"
+opacity = "overlay-opacity"

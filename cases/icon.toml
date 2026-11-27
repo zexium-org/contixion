@@ -7,3 +7,60 @@ size = "m"
 min_nodes = 1
 icons = ["Add"]
 max_diff = 0.001
+
+[[measure]]
+name = "width_desktop"
+size = "m"
+scale = "desktop"
+property = "width"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_size_desktop"
+size = "m"
+scale = "desktop"
+property = "icon_size"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "width_mobile"
+size = "m"
+scale = "mobile"
+property = "width"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_size_mobile"
+size = "m"
+scale = "mobile"
+property = "icon_size"
+token = "workflow-icon-size-100"
+
+[[measure]]
+name = "icon_color_light"
+size = "m"
+scale = "desktop"
+property = "icon_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "icon_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+property = "icon_color"
+token = "neutral-content-color-default"

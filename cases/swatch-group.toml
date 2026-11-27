@@ -10,3 +10,99 @@ expected = ["selected=#00ff00"]
 name = "swatch_group_default"
 size = "m"
 min_nodes = 4
+
+[[measure]]
+name = "height_desktop"
+size = "m"
+scale = "desktop"
+property = "height"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "selected_width_desktop"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "width"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "item_width_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "width"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "item_height_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "height_mobile"
+size = "m"
+scale = "mobile"
+property = "height"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "selected_width_mobile"
+size = "m"
+scale = "mobile"
+path = [0]
+property = "width"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "item_width_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "width"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "item_height_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "swatch-size-medium"
+
+[[measure]]
+name = "selected_border_color_light"
+size = "m"
+scale = "desktop"
+path = [0]
+property = "border_color"
+token = "gray-900"
+
+[[measure]]
+name = "item_border_color_light"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "border_color"
+token = "swatch-border-color"
+
+[[measure]]
+name = "selected_border_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0]
+property = "border_color"
+token = "gray-900"
+
+[[measure]]
+name = "item_border_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "border_color"
+token = "swatch-border-color"

@@ -12,3 +12,184 @@ size = "m"
 min_nodes = 8
 texts = ["Slider", "40"]
 max_diff = 0.001
+
+[[measure]]
+name = "label_font_size_desktop"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "control_height_desktop"
+size = "m"
+scale = "desktop"
+path = [1]
+property = "height"
+token = "slider-control-height-medium"
+
+[[measure]]
+name = "track_height_desktop"
+size = "m"
+scale = "desktop"
+path = [1, 0]
+property = "height"
+token = "slider-track-thickness"
+
+[[measure]]
+name = "handle_width_desktop"
+size = "m"
+scale = "desktop"
+path = [1, 2]
+property = "width"
+token = "slider-handle-size-medium"
+
+[[measure]]
+name = "handle_height_desktop"
+size = "m"
+scale = "desktop"
+path = [1, 2]
+property = "height"
+token = "slider-handle-size-medium"
+
+[[measure]]
+name = "handle_border_width_desktop"
+size = "m"
+scale = "desktop"
+path = [1, 2]
+property = "border_width"
+token = "slider-track-thickness"
+
+[[measure]]
+name = "label_font_size_mobile"
+size = "m"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "control_height_mobile"
+size = "m"
+scale = "mobile"
+path = [1]
+property = "height"
+token = "slider-control-height-medium"
+
+[[measure]]
+name = "track_height_mobile"
+size = "m"
+scale = "mobile"
+path = [1, 0]
+property = "height"
+token = "slider-track-thickness"
+
+[[measure]]
+name = "handle_width_mobile"
+size = "m"
+scale = "mobile"
+path = [1, 2]
+property = "width"
+token = "slider-handle-size-medium"
+
+[[measure]]
+name = "handle_height_mobile"
+size = "m"
+scale = "mobile"
+path = [1, 2]
+property = "height"
+token = "slider-handle-size-medium"
+
+[[measure]]
+name = "handle_border_width_mobile"
+size = "m"
+scale = "mobile"
+path = [1, 2]
+property = "border_width"
+token = "slider-track-thickness"
+
+[[measure]]
+name = "label_text_color_light"
+size = "m"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "track_fill_light"
+size = "m"
+scale = "desktop"
+path = [1, 0]
+property = "fill"
+token = "gray-300"
+
+[[measure]]
+name = "fill_fill_light"
+size = "m"
+scale = "desktop"
+path = [1, 1]
+property = "fill"
+token = "accent-color-900"
+
+[[measure]]
+name = "handle_fill_light"
+size = "m"
+scale = "desktop"
+path = [1, 2]
+property = "fill"
+token = "gray-50"
+
+[[measure]]
+name = "handle_border_color_light"
+size = "m"
+scale = "desktop"
+path = [1, 2]
+property = "border_color"
+token = "accent-color-900"
+
+[[measure]]
+name = "label_text_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "track_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1, 0]
+property = "fill"
+token = "gray-300"
+
+[[measure]]
+name = "fill_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1, 1]
+property = "fill"
+token = "accent-color-900"
+
+[[measure]]
+name = "handle_fill_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1, 2]
+property = "fill"
+token = "gray-50"
+
+[[measure]]
+name = "handle_border_color_dark"
+size = "m"
+scale = "desktop"
+theme = "dark"
+path = [1, 2]
+property = "border_color"
+token = "accent-color-900"

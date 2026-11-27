@@ -11,3 +11,123 @@ name = "card_default"
 size = "m"
 min_nodes = 4
 texts = ["Card title", "Subtitle"]
+
+[[measure]]
+name = "min_width_desktop"
+scale = "desktop"
+property = "min_width"
+token = "card-minimum-width"
+
+[[measure]]
+name = "border_width_desktop"
+scale = "desktop"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "radius_desktop"
+scale = "desktop"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "title_font_size_desktop"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "subtitle_font_size_desktop"
+scale = "desktop"
+path = [0, 1]
+property = "font_size"
+token = "font-size-75"
+
+[[measure]]
+name = "min_width_mobile"
+scale = "mobile"
+property = "min_width"
+token = "card-minimum-width"
+
+[[measure]]
+name = "border_width_mobile"
+scale = "mobile"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "radius_mobile"
+scale = "mobile"
+property = "radius"
+token = "corner-radius-100"
+
+[[measure]]
+name = "title_font_size_mobile"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "font-size-100"
+
+[[measure]]
+name = "subtitle_font_size_mobile"
+scale = "mobile"
+path = [0, 1]
+property = "font_size"
+token = "font-size-75"
+
+[[measure]]
+name = "fill_light"
+scale = "desktop"
+property = "fill"
+token = "background-base-color"
+
+[[measure]]
+name = "border_color_light"
+scale = "desktop"
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "title_text_color_light"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "subtitle_text_color_light"
+scale = "desktop"
+path = [0, 1]
+property = "text_color"
+token = "neutral-subdued-content-color-default"
+
+[[measure]]
+name = "fill_dark"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "background-base-color"
+
+[[measure]]
+name = "border_color_dark"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "title_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "subtitle_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 1]
+property = "text_color"
+token = "neutral-subdued-content-color-default"

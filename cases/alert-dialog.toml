@@ -57,3 +57,136 @@ variant = "warning"
 min_nodes = 9
 texts = ["Discard changes?", "Discard", "Cancel"]
 max_diff = 0.001
+
+[[measure]]
+name = "min_width_desktop"
+scale = "desktop"
+property = "min_width"
+token = "alert-dialog-minimum-width"
+
+[[measure]]
+name = "max_width_desktop"
+scale = "desktop"
+property = "max_width"
+token = "alert-dialog-maximum-width"
+
+[[measure]]
+name = "border_width_desktop"
+scale = "desktop"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "title_font_size_desktop"
+scale = "desktop"
+path = [0, 0]
+property = "font_size"
+token = "alert-dialog-title-font-size"
+
+[[measure]]
+name = "description_font_size_desktop"
+scale = "desktop"
+path = [1]
+property = "font_size"
+token = "alert-dialog-description-font-size"
+
+[[measure]]
+name = "min_width_mobile"
+scale = "mobile"
+property = "min_width"
+token = "alert-dialog-minimum-width"
+
+[[measure]]
+name = "max_width_mobile"
+scale = "mobile"
+property = "max_width"
+token = "alert-dialog-maximum-width"
+
+[[measure]]
+name = "border_width_mobile"
+scale = "mobile"
+property = "border_width"
+token = "border-width-100"
+
+[[measure]]
+name = "title_font_size_mobile"
+scale = "mobile"
+path = [0, 0]
+property = "font_size"
+token = "alert-dialog-title-font-size"
+
+[[measure]]
+name = "description_font_size_mobile"
+scale = "mobile"
+path = [1]
+property = "font_size"
+token = "alert-dialog-description-font-size"
+
+[[measure]]
+name = "fill_light"
+scale = "desktop"
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "border_color_light"
+scale = "desktop"
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "shadow_color_light"
+scale = "desktop"
+property = "shadow_color"
+token = "drop-shadow-elevated-color"
+
+[[measure]]
+name = "title_text_color_light"
+scale = "desktop"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "description_text_color_light"
+scale = "desktop"
+path = [1]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "fill_dark"
+scale = "desktop"
+theme = "dark"
+property = "fill"
+token = "background-layer-2-color"
+
+[[measure]]
+name = "border_color_dark"
+scale = "desktop"
+theme = "dark"
+property = "border_color"
+token = "gray-300"
+
+[[measure]]
+name = "shadow_color_dark"
+scale = "desktop"
+theme = "dark"
+property = "shadow_color"
+token = "drop-shadow-elevated-color"
+
+[[measure]]
+name = "title_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [0, 0]
+property = "text_color"
+token = "neutral-content-color-default"
+
+[[measure]]
+name = "description_text_color_dark"
+scale = "desktop"
+theme = "dark"
+path = [1]
+property = "text_color"
+token = "neutral-content-color-default"

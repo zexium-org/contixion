@@ -67,6 +67,25 @@ impl TextEdit for ColorFieldState {
     }
 }
 
+/// `x` に最も近い境界。`boundaries` は `text` のバイト位置、`width` は接頭辞の幅、`origin` は本文の左端。
+#[must_use]
+pub fn caret_boundary(
+    text: &str,
+    boundaries: impl IntoIterator<Item = usize>,
+    origin: f32,
+    x: f32,
+    mut width: impl FnMut(&str) -> f32,
+) -> usize {
+    boundaries
+        .into_iter()
+        .filter_map(|index| {
+            let prefix = text.get(..index)?;
+            Some((index, (origin + width(prefix) - x).abs()))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map_or(0, |(index, _)| index)
+}
+
 /// 欄内のスクロール量。キャレットが見えるように追従する。
 #[derive(Debug, Default)]
 pub struct EditScroll {

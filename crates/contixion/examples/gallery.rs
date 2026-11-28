@@ -2,48 +2,46 @@
 //! `cargo run -p contixion --example gallery --features gpu,platform`
 
 use contixion::app::{Clock, Drawn, Gfx, Page, Typesetter, settle, window_tree};
-use contixion::core::Reducer;
 use contixion::layout::{Layout, LayoutRect, Tree};
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
 use contixion::overlay::OverlayHost;
 use contixion::platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion::platform::blink::caret_visible;
 use contixion::platform::{
-    Handler, ImeEvent, Input, Key, PointerButton, SystemClipboard, TextInputAction, TextInputState,
-    Waker, Window, WindowConfig, action_for, clipboard_command, run, run_command,
+    Handler, ImeEvent, Input, Key, PointerButton, SystemClipboard, TextInputAction, Waker, Window,
+    WindowConfig, action_for, clipboard_command, run, run_command,
 };
-use contixion::pointer::{
-    Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress, fraction,
-};
+use contixion::pointer::fraction;
 use contixion::text::{FontSystem, Scene, TextStyle};
-use contixion::text_edit::{AreaLines, EditScroll, TextEdit, ime_area};
+use contixion::text_edit::{AreaLines, EditScroll, TextEdit, caret_boundary, ime_area};
 use contixion::tokens::{Scale, Theme};
 use contixion::virtual_list::{Release, RowDrag, VirtualScroll, flatten_tree, reorder};
+use contixion::widget::{
+    Capability, Dispatch, Hit as Located, ScrollHost, SlotKey, WidgetId, Widgets, along, demo_item,
+    scroll_item, space_key,
+};
+use contixion::widgets::Palette;
 use contixion::widgets::host::{DRAG_THRESHOLD, PointerCapture, Target, edge_scroll, hit_test};
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
-    AccordionItem, AccordionState, ActionBar, ActionBarAction, ActionBarState, ActionButton,
-    ActionButtonAction, ActionButtonState, ActionGroup, ActionGroupAction, ActionGroupState,
-    ActionMenu, ActionMenuAction, ActionMenuState, AvatarState, BadgeState, BreadcrumbItem,
-    BreadcrumbsState, Button, ButtonAction, ButtonGroup, ButtonGroupAction, ButtonGroupState,
+    AccordionItem, AccordionState, ActionBarAction, ActionBarState, ActionButtonAction,
+    ActionButtonState, ActionGroupAction, ActionGroupState, ActionMenuAction, ActionMenuState,
+    AvatarState, BadgeState, BreadcrumbItem, BreadcrumbsState, ButtonAction, ButtonGroupState,
     ButtonState, CardState, CheckboxState, CloseButtonAction, CloseButtonState, ColorAreaState,
-    ColorFieldState, ColorSliderState, ColorWheelState, Combobox, ComboboxAction, ComboboxState,
-    ContextMenu, ContextMenuAction, ContextMenuState, DialogState, DividerState, Dropzone,
-    DropzoneAction, DropzoneState, FILES, FieldLabelState, FocusMove, HelpTextState, IconName,
-    IconState, LevelMeter, LevelMeterAction, LevelMeterState, Link, LinkAction, LinkState,
-    ListView, ListViewAction, ListViewPart, ListViewState, Menu, MenuAction, MenuBar,
-    MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuSite, MenuState, MeterState,
-    Modifiers, NumberFieldState, OverlayState, Picker, PickerAction, PickerState, PopoverPlacement,
-    PopoverState, ProgressBarState, ProgressCircleState, RadioState, RangeSlider,
+    ColorFieldState, ColorSliderState, ColorWheelState, ComboboxAction, ComboboxState,
+    ContextMenuAction, ContextMenuState, DialogState, DividerState, DropzoneAction, DropzoneState,
+    FILES, FieldLabelState, FocusMove, HelpTextState, IconName, IconState, LevelMeterAction,
+    LevelMeterState, LinkAction, LinkState, ListViewAction, ListViewPart, ListViewState,
+    MenuAction, MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuSite, MenuState,
+    MeterState, Modifiers, NumberFieldState, OverlayState, PickerAction, PickerState,
+    PopoverPlacement, PopoverState, ProgressBarState, ProgressCircleState, RadioState,
     RangeSliderAction, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir,
-    ScrollPart, ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode,
-    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitViewState,
-    StatusLightState, SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState,
-    SwatchState, SwitchState, TabItem, Table, TableAction, TablePart, TableState, TabsState,
-    TextFieldState, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeView,
-    TreeViewAction, TreeViewPart, TreeViewState, View,
+    ScrollPart, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
+    SidenavState, Size, SliderAction, SliderState, SplitViewState, StatusLightState,
+    SwatchGroupAction, SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem,
+    TableAction, TablePart, TableState, TabsState, TextFieldState, ToastState, TooltipState,
+    TopNavItem, TopNavState, TrayState, TreeViewAction, TreeViewPart, TreeViewState, View,
 };
-use contixion::widgets::{Interactive, Palette};
 use std::collections::HashMap;
 use std::f32::consts::TAU;
 use std::path::PathBuf;
@@ -67,27 +65,6 @@ const ROW_KIND: u32 = 1;
 const EDGE_SPEED_MAX: f32 = 900.0;
 /// `LevelMeter` を進める間隔。
 const LEVEL_FRAME: Duration = Duration::from_millis(16);
-/// ポインタが乗ったとき、ホバー状態を受け取るウィジェット。
-const HOVERABLE: [Slot; 17] = [
-    Slot::ScrollView,
-    Slot::Button,
-    Slot::ActionButton,
-    Slot::Link,
-    Slot::Card,
-    Slot::CloseButton,
-    Slot::TextField,
-    Slot::TextArea,
-    Slot::Checkbox,
-    Slot::Radio,
-    Slot::Switch,
-    Slot::Slider,
-    Slot::RangeSlider,
-    Slot::NumberField,
-    Slot::Search,
-    Slot::Picker,
-    Slot::Combobox,
-];
-
 /// `(スロット, 見出し, 説明, view)` の一覧を、`状態 => (説明の書式)` の宣言から作る。
 /// `@view 式` は、`状態.view(テーマ, スケール)` 以外で view を作る項目。
 macro_rules! catalog {
@@ -105,12 +82,6 @@ macro_rules! catalog {
         $items.push((Slot::$slot, $role, format!($($info)*), $state.view($app.theme, $app.scale)));
         catalog!(@push $app, $items; $($rest)*);
     };
-}
-
-macro_rules! send {
-    ($reducer:expr, $state:expr, $action:expr) => {{
-        let _ = $reducer.reduce(&mut $state, $action);
-    }};
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -291,11 +262,20 @@ impl Slot {
 
     /// ウィジェットが宣言する性質。IME は文字入力欄のうち、数値・色コード (ASCII のみ) を除く。
     const fn capabilities(self) -> &'static [Capability] {
-        use Capability::{Card, Group, Ime, List, Text, Virtual};
+        use Capability::{Card, Drag, Group, Ime, List, Text, Virtual};
         match self {
             Self::TextField | Self::TextArea | Self::Search | Self::Combobox => &[Text, Ime],
             Self::NumberField | Self::ColorField => &[Text],
             Self::ActionGroup | Self::ToggleButtonGroup | Self::ActionButtonGroup => &[Group],
+            Self::ProgressBar
+            | Self::ProgressCircle
+            | Self::Meter
+            | Self::Slider
+            | Self::RangeSlider
+            | Self::ColorArea
+            | Self::ColorSlider
+            | Self::ColorWheel
+            | Self::SplitView => &[Drag],
             Self::ListView | Self::TreeView => &[List, Virtual],
             Self::VirtualTable => &[Virtual],
             Self::Overlay
@@ -307,69 +287,13 @@ impl Slot {
             _ => &[],
         }
     }
-
-    fn can(self, capability: Capability) -> bool {
-        self.capabilities().contains(&capability)
-    }
 }
 
-/// `Slot::capabilities` の要素。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Capability {
-    /// IME を有効にする文字入力欄。
-    Ime,
-    /// 文字入力欄。
-    Text,
-    /// roving focus を持つ選択グループ。
-    Group,
-    /// キー操作のためフォーカスを持つ仮想化リスト。
-    List,
-    /// 仮想化された行を持つウィジェット。
-    Virtual,
-    /// 閉じた状態で寸法を持たないため、カード全体を操作対象にする。
-    Card,
-}
+impl SlotKey for Slot {
+    const ALL: &'static [Self] = &Self::ALL;
 
-/// ヒット対象の識別子。`View::target` の `tag` に符号化される。
-/// スロットの序数 + 1 を上位 8 bit、項目の序数 + 1 を下位 24 bit に持ち、項目部 0 はウィジェット全体を指す。
-/// 項目が `None` のとき、`Capability::Card` のウィジェットはカード全体、他はウィジェット全体を指す。
-/// 上位 8 bit が 0 の `tag` はウィジェット内部の部位 (`*Part as u32`) であり、ホストの対象ではない。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct WidgetId(u32);
-
-impl WidgetId {
-    /// 項目部の最大値 (24 bit)。
-    const ITEM_MAX: u32 = 0x00FF_FFFF;
-
-    fn new(slot: Slot, item: Option<usize>) -> Self {
-        let item = item.map_or(0, |i| {
-            u32::try_from(i + 1).map_or(Self::ITEM_MAX, |n| n.min(Self::ITEM_MAX))
-        });
-        Self(((slot as u32 + 1) << 24) | item)
-    }
-
-    /// `tag` がホストの対象なら、その識別子。
-    const fn from_tag(tag: u32) -> Option<Self> {
-        if tag >> 24 == 0 {
-            None
-        } else {
-            Some(Self(tag))
-        }
-    }
-
-    const fn tag(self) -> u32 {
-        self.0
-    }
-
-    fn slot(self) -> Option<Slot> {
-        let ordinal = usize::try_from((self.0 >> 24).checked_sub(1)?).ok()?;
-        Slot::ALL.get(ordinal).copied()
-    }
-
-    fn item(self) -> Option<usize> {
-        (self.0 & Self::ITEM_MAX)
-            .checked_sub(1)
-            .and_then(|n| usize::try_from(n).ok())
+    fn capabilities(self) -> &'static [Capability] {
+        Self::capabilities(self)
     }
 }
 
@@ -400,42 +324,9 @@ fn virtual_scroll_tag(slot: Slot, part: ScrollPart) -> u32 {
     tag(slot, Some(VIRTUAL_SCROLL + demo_item(part)))
 }
 
-/// `ScrollView` の部位の `WidgetId` の項目。窓は `None`。
-const fn scroll_item(part: ScrollPart) -> Option<usize> {
-    match part {
-        ScrollPart::Viewport => None,
-        ScrollPart::Content => Some(0),
-        ScrollPart::Track(ScrollAxis::Vertical) => Some(1),
-        ScrollPart::Thumb(ScrollAxis::Vertical) => Some(2),
-        ScrollPart::Track(ScrollAxis::Horizontal) => Some(3),
-        ScrollPart::Thumb(ScrollAxis::Horizontal) => Some(4),
-    }
-}
-
-/// 見本の `ScrollView` の部位の `WidgetId` の項目。
-const fn demo_item(part: ScrollPart) -> usize {
-    match part {
-        ScrollPart::Viewport => 0,
-        ScrollPart::Content => 1,
-        ScrollPart::Track(ScrollAxis::Vertical) => 2,
-        ScrollPart::Thumb(ScrollAxis::Vertical) => 3,
-        ScrollPart::Track(ScrollAxis::Horizontal) => 4,
-        ScrollPart::Thumb(ScrollAxis::Horizontal) => 5,
-    }
-}
-
 fn demo_tag(part: ScrollPart) -> u32 {
     tag(Slot::ScrollView, Some(demo_item(part)))
 }
-
-const SCROLL_PARTS: [ScrollPart; 6] = [
-    ScrollPart::Viewport,
-    ScrollPart::Content,
-    ScrollPart::Track(ScrollAxis::Vertical),
-    ScrollPart::Thumb(ScrollAxis::Vertical),
-    ScrollPart::Track(ScrollAxis::Horizontal),
-    ScrollPart::Thumb(ScrollAxis::Horizontal),
-];
 
 /// メニューの面の部位の `tag`。`ScrollView` の部位はこの画面では現れない。
 fn menu_tag(slot: Slot, part: MenuPart) -> u32 {
@@ -510,58 +401,6 @@ fn scroll_tag(part: ScrollPart) -> u32 {
     tag(Slot::Scroll, scroll_item(part))
 }
 
-/// つまみとトラックを持つ `ScrollViewState` の持ち主。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ScrollHost {
-    /// ページ全体。
-    Page,
-    /// M1 の見本。
-    Demo,
-    /// 仮想化リストの窓。
-    Virtual(Slot),
-}
-
-const SCROLL_HOSTS: [ScrollHost; 5] = [
-    ScrollHost::Page,
-    ScrollHost::Demo,
-    ScrollHost::Virtual(Slot::ListView),
-    ScrollHost::Virtual(Slot::TreeView),
-    ScrollHost::Virtual(Slot::VirtualTable),
-];
-
-impl ScrollHost {
-    const fn slot(self) -> Slot {
-        match self {
-            Self::Page => Slot::Scroll,
-            Self::Demo => Slot::ScrollView,
-            Self::Virtual(slot) => slot,
-        }
-    }
-
-    /// `part` の `WidgetId` の項目。
-    const fn item(self, part: ScrollPart) -> Option<usize> {
-        match self {
-            Self::Page => scroll_item(part),
-            Self::Demo => Some(demo_item(part)),
-            Self::Virtual(_) => Some(VIRTUAL_SCROLL + demo_item(part)),
-        }
-    }
-
-    /// `slot` の `item` が指す持ち主と部位。
-    fn of(slot: Slot, item: Option<usize>) -> Option<(Self, ScrollPart)> {
-        let host = match slot {
-            Slot::Scroll => Self::Page,
-            Slot::ScrollView => Self::Demo,
-            slot if slot.can(Capability::Virtual) => Self::Virtual(slot),
-            _ => return None,
-        };
-        SCROLL_PARTS
-            .into_iter()
-            .find(|&part| host.item(part) == item)
-            .map(|part| (host, part))
-    }
-}
-
 /// `WidgetId` の項目 がメニューの面の項目なら、その [階層, 添字]。
 fn popup_item(item: Option<usize>) -> Option<(usize, usize)> {
     item.and_then(|item| item.checked_sub(POPUP))
@@ -603,23 +442,17 @@ fn dropdown_popups(
     menu.levels(theme, scale, measure, place, |part| menu_tag(slot, part))
 }
 
-/// `[x, y]` の `axis` 方向の成分。
-const fn along(axis: ScrollAxis, [x, y]: [f32; 2]) -> f32 {
-    match axis {
-        ScrollAxis::Horizontal => x,
-        ScrollAxis::Vertical => y,
-    }
-}
+/// 直前のフレームのヒット判定の結果。`on_card` のウィジェットでは、`widget` はカードの `Tree` 添字。
+type Hit = Located<Slot>;
 
-/// 直前のフレームのヒット判定の結果。`widget` はウィジェットの根の `Tree` 添字。
-/// `on_card` のウィジェットでは、カードの `Tree` 添字。
-#[derive(Debug, Clone, Copy)]
-struct Hit {
-    slot: Slot,
-    item: Option<usize>,
-    widget: usize,
-    target: Target,
-}
+/// スクロール部品の持ち主。ページ全体、M1 の見本、仮想化リストの窓。
+const SCROLL_HOSTS: [ScrollHost<Slot>; 5] = [
+    ScrollHost::page(Slot::Scroll),
+    ScrollHost::offset(Slot::ScrollView, 0),
+    ScrollHost::offset(Slot::ListView, VIRTUAL_SCROLL),
+    ScrollHost::offset(Slot::TreeView, VIRTUAL_SCROLL),
+    ScrollHost::offset(Slot::VirtualTable, VIRTUAL_SCROLL),
+];
 
 /// M1 の段階では、見本の `ScrollView` の寸法を測って状態へ送る。
 fn measure_demo(demo: &mut ScrollViewState, stage: Stage, built: &Built, layout: &Layout, sf: f32) {
@@ -629,7 +462,7 @@ fn measure_demo(demo: &mut ScrollViewState, stage: Stage, built: &Built, layout:
     if let Some(action) =
         ScrollViewAction::measured(&built.tree, layout, &built.targets, demo_tag, sf)
     {
-        send!(ScrollView, *demo, action);
+        demo.send(action);
     }
 }
 
@@ -685,7 +518,7 @@ impl Page for GalleryPage<'_> {
         if let Some(action) =
             ScrollViewAction::measured(&built.tree, layout, &built.targets, scroll_tag, self.sf)
         {
-            send!(ScrollView, *self.scroll, action);
+            self.scroll.send(action);
         }
         measure_demo(self.demo, self.stage, built, layout, self.sf);
         if self.stage == Stage::M5 {
@@ -1049,6 +882,59 @@ struct GalleryApp {
     colors: Colors,
 }
 
+contixion::widget_table!(GalleryApp, Slot {
+    Button => basics.button,
+    ActionButton => basics.action_button,
+    Link => basics.link,
+    ProgressBar => basics.progress_bar,
+    ProgressCircle => basics.progress_circle,
+    Meter => basics.meter,
+    TextField => text_field,
+    TextArea => text_area,
+    Checkbox => forms.checkbox,
+    Radio => forms.radio,
+    Switch => forms.switch,
+    Slider => forms.slider,
+    RangeSlider => forms.range_slider,
+    NumberField => forms.number_field,
+    Search => forms.search,
+    Overlay => overlays.overlay,
+    Popover => overlays.popover,
+    Tooltip => overlays.tooltip,
+    Menu => overlays.menu,
+    Picker => overlays.picker,
+    Combobox => overlays.combobox,
+    Dialog => overlays.dialog,
+    Toast => overlays.toast,
+    Tray => overlays.tray,
+    Accordion => layouts.accordion,
+    Breadcrumbs => layouts.breadcrumbs,
+    Card => layouts.card,
+    Sidenav => layouts.sidenav,
+    SplitView => layouts.split_view,
+    Table => layouts.table,
+    Tabs => layouts.tabs,
+    TopNav => layouts.top_nav,
+    ColorArea => colors.color_area,
+    ColorSlider => colors.color_slider,
+    ColorWheel => colors.color_wheel,
+    ColorField => colors.color_field,
+    Swatch => colors.swatch,
+    ScrollView => demo,
+    ActionGroup => groups.action_group,
+    ToggleButtonGroup => groups.toggle_group,
+    ActionButtonGroup => groups.action_button_group,
+    ButtonGroup => groups.button_group,
+    ActionBar => groups.action_bar,
+    CloseButton => groups.close_button,
+    ContextMenu => context_menu,
+    ActionMenu => action_menu,
+    MenuBar => menu_bar,
+} menus {
+    Picker => overlays.picker_menu,
+    Combobox => overlays.combobox_menu,
+});
+
 type StageItem = (Slot, &'static str, String, View);
 
 impl GalleryApp {
@@ -1084,7 +970,7 @@ impl GalleryApp {
         app.layouts.top_nav.selected_index = Some(0);
         app.forms.slider.value = Some(40.0);
         app.layouts.table.row_count = 4;
-        let _ = Table.reduce(&mut app.layouts.table, TableAction::SelectRow(1));
+        app.layouts.table.send(TableAction::SelectRow(1));
         app.layouts.tree_view.expanded.insert(0);
         app.reflow_tree();
         app.colors.swatch_group.selected = Some("#e00".into());
@@ -1107,11 +993,7 @@ impl GalleryApp {
         }
         self.layers = OverlayHost::new();
         self.stage = stage;
-        send!(
-            ScrollView,
-            self.scroll,
-            ScrollViewAction::ScrollTo([0.0, 0.0])
-        );
+        self.scroll.send(ScrollViewAction::ScrollTo([0.0, 0.0]));
     }
 
     fn sample_accordion() -> AccordionState {
@@ -1349,11 +1231,7 @@ impl GalleryApp {
 
     fn reflow_tree(&mut self) {
         let rows = flatten_tree(&self.layouts.tree_view.expanded, TREE_NODES, 4);
-        send!(
-            TreeView,
-            self.layouts.tree_view,
-            TreeViewAction::SetRows(rows)
-        );
+        self.layouts.tree_view.send(TreeViewAction::SetRows(rows));
     }
 
     fn scroll_virtual(&mut self, slot: Slot, action: ScrollViewAction) {
@@ -1372,24 +1250,16 @@ impl GalleryApp {
         };
         match hit.slot {
             Slot::ListView => {
-                send!(
-                    ListView,
-                    self.layouts.list_view,
-                    ListViewAction::Click {
-                        index: item,
-                        modifiers
-                    }
-                );
+                self.layouts.list_view.send(ListViewAction::Click {
+                    index: item,
+                    modifiers,
+                });
                 self.begin_row_drag(item);
             }
-            Slot::VirtualTable => send!(
-                Table,
-                self.layouts.big_table,
-                TableAction::Click {
-                    row: item,
-                    modifiers
-                }
-            ),
+            Slot::VirtualTable => self.layouts.big_table.send(TableAction::Click {
+                row: item,
+                modifiers,
+            }),
             Slot::TreeView => {
                 let (id, toggle) = item
                     .checked_sub(DISCLOSURE)
@@ -1398,14 +1268,12 @@ impl GalleryApp {
                     return;
                 };
                 if toggle {
-                    send!(TreeView, self.layouts.tree_view, TreeViewAction::Toggle(id));
+                    self.layouts.tree_view.send(TreeViewAction::Toggle(id));
                     self.reflow_tree();
                 } else {
-                    send!(
-                        TreeView,
-                        self.layouts.tree_view,
-                        TreeViewAction::Click { id, modifiers }
-                    );
+                    self.layouts
+                        .tree_view
+                        .send(TreeViewAction::Click { id, modifiers });
                 }
             }
             _ => {}
@@ -1414,10 +1282,8 @@ impl GalleryApp {
 
     /// フォーカス中の `ListView` と `TreeView` へキーを送る。消費したら `true`。
     fn list_key(&mut self, input: &Input) -> bool {
-        let key = match input {
-            Input::Key { key, .. } => *key,
-            Input::Text(text) if text == " " => Key::Character(' '),
-            _ => return false,
+        let Some(key) = space_key(input) else {
+            return false;
         };
         let step = match key {
             Key::ArrowUp => Some(FocusMove::Up),
@@ -1430,14 +1296,10 @@ impl GalleryApp {
         match self.focus {
             Some(Slot::ListView) => {
                 if let Some(step) = step {
-                    send!(
-                        ListView,
-                        self.layouts.list_view,
-                        ListViewAction::Focus(step)
-                    );
+                    self.layouts.list_view.send(ListViewAction::Focus(step));
                     self.layouts.list_view.reveal_focused(self.scale);
                 } else if activate {
-                    send!(ListView, self.layouts.list_view, ListViewAction::Activate);
+                    self.layouts.list_view.send(ListViewAction::Activate);
                 } else {
                     return false;
                 }
@@ -1451,7 +1313,7 @@ impl GalleryApp {
                     _ if activate => TreeViewAction::Activate,
                     _ => return false,
                 };
-                send!(TreeView, self.layouts.tree_view, action);
+                self.layouts.tree_view.send(action);
                 self.reflow_tree();
                 self.layouts.tree_view.reveal_focused(self.scale);
                 true
@@ -1614,49 +1476,36 @@ impl GalleryApp {
                 .flatten()
         });
         let (theme, scale, viewport, stage) = (self.theme, self.scale, [lw, lh], self.stage);
-        let result = {
-            let Self {
-                typesetter,
-                scroll,
-                demo,
-                layouts,
-                context_menu,
-                action_menu,
-                menu_bar,
-                overlays,
-                ..
-            } = &mut *self;
-            typesetter.measuring(|measure| {
-                let site = PopupSite {
-                    theme,
-                    scale,
-                    measure,
-                    viewport,
-                };
-                let menus = (&*context_menu, &*action_menu, &*menu_bar);
-                let mut popups = menu_popups(&site, menus, (anchor_action, anchor_bar));
-                let dropdown_menus = [&overlays.picker_menu, &overlays.combobox_menu];
-                popups.extend(dropdown_layers(&site, dropdown_menus, dropdown_anchors));
-                let mut page = GalleryPage {
-                    scroll,
-                    demo,
-                    layouts,
-                    stage,
-                    theme,
-                    scale,
-                    viewport,
-                    window,
-                    sf,
-                    bg,
-                    content: &content,
-                    header: &header,
-                    footer: &footer,
-                    popups: &popups,
-                    drag_image: drag_image.as_ref(),
-                };
-                settle(&mut page, [win_w, win_h], measure)
-            })
-        };
+        let result = self.typesetter.measuring(|measure| {
+            let site = PopupSite {
+                theme,
+                scale,
+                measure,
+                viewport,
+            };
+            let menus = (&self.context_menu, &self.action_menu, &self.menu_bar);
+            let mut popups = menu_popups(&site, menus, (anchor_action, anchor_bar));
+            let dropdown_menus = [&self.overlays.picker_menu, &self.overlays.combobox_menu];
+            popups.extend(dropdown_layers(&site, dropdown_menus, dropdown_anchors));
+            let mut page = GalleryPage {
+                scroll: &mut self.scroll,
+                demo: &mut self.demo,
+                layouts: &mut self.layouts,
+                stage,
+                theme,
+                scale,
+                viewport,
+                window,
+                sf,
+                bg,
+                content: &content,
+                header: &header,
+                footer: &footer,
+                popups: &popups,
+                drag_image: drag_image.as_ref(),
+            };
+            settle(&mut page, [win_w, win_h], measure)
+        });
         let (
             Built {
                 tree,
@@ -1919,33 +1768,6 @@ impl GalleryApp {
         )
     }
 
-    /// ドロップダウンの面が開いているか。
-    const fn dropdown_open(&self, slot: Slot) -> bool {
-        match slot {
-            Slot::Picker => self.overlays.picker.open,
-            Slot::Combobox => self.overlays.combobox.open,
-            _ => false,
-        }
-    }
-
-    fn toggle_dropdown(&mut self, slot: Slot) {
-        match slot {
-            Slot::Picker => send!(Picker, self.overlays.picker, PickerAction::ToggleOpen),
-            Slot::Combobox => send!(Combobox, self.overlays.combobox, ComboboxAction::ToggleOpen),
-            _ => {}
-        }
-    }
-
-    /// 開いている候補のメニューのうち、押した対象の外にあるものを閉じる。
-    fn dismiss_dropdowns(&mut self, hit: Option<Hit>) {
-        let inside = hit.map(|hit| hit.slot);
-        for slot in DROPDOWNS {
-            if self.dropdown_open(slot) && inside != Some(slot) {
-                self.toggle_dropdown(slot);
-            }
-        }
-    }
-
     /// 候補 `index` を選び、メニューを閉じる。
     fn select_dropdown(&mut self, slot: Slot, index: usize) {
         let menu = match slot {
@@ -1953,19 +1775,15 @@ impl GalleryApp {
             Slot::Combobox => &mut self.overlays.combobox_menu,
             _ => return,
         };
-        send!(Menu, *menu, MenuAction::Activate { level: 0, index });
+        menu.send(MenuAction::Activate { level: 0, index });
         let Some(label) = take_label(menu) else {
             return;
         };
         if slot == Slot::Picker {
-            send!(Picker, self.overlays.picker, PickerAction::Select(label));
+            self.overlays.picker.send(PickerAction::Select(label));
             return;
         }
-        send!(
-            Combobox,
-            self.overlays.combobox,
-            ComboboxAction::SetValue(label)
-        );
+        self.overlays.combobox.send(ComboboxAction::SetValue(label));
         self.toggle_dropdown(slot);
     }
 
@@ -2042,22 +1860,10 @@ impl GalleryApp {
                 }
             }
             None if slot == Slot::MenuBar => {
-                send!(MenuBar, self.menu_bar, MenuBarAction::Hover(item));
+                self.menu_bar.send(MenuBarAction::Hover(item));
             }
             None => {}
         }
-    }
-
-    fn surface_mut(&mut self, slot: Slot) -> Option<&mut dyn MenuSurface> {
-        let surface: &mut dyn MenuSurface = match slot {
-            Slot::Picker => &mut self.overlays.picker_menu,
-            Slot::Combobox => &mut self.overlays.combobox_menu,
-            Slot::ContextMenu => &mut self.context_menu,
-            Slot::ActionMenu => &mut self.action_menu,
-            Slot::MenuBar => &mut self.menu_bar,
-            _ => return None,
-        };
-        Some(surface)
     }
 
     /// 層 `id` の面。
@@ -2076,13 +1882,11 @@ impl GalleryApp {
                     surface.activate(level, index);
                 }
             }
-            (None, Slot::ActionMenu, _) => send!(
-                ActionMenu,
-                self.action_menu,
-                ActionMenuAction::Button(ActionButtonAction::Click)
-            ),
+            (None, Slot::ActionMenu, _) => self
+                .action_menu
+                .send(ActionMenuAction::Button(ActionButtonAction::Click)),
             (None, Slot::MenuBar, Some(index)) => {
-                send!(MenuBar, self.menu_bar, MenuBarAction::Open(index));
+                self.menu_bar.send(MenuBarAction::Open(index));
             }
             _ => {}
         }
@@ -2094,11 +1898,7 @@ impl GalleryApp {
         self.dismiss_outside(hit);
         if hit.is_some_and(|hit| hit.slot == Slot::ContextMenu && hit.item.is_none()) {
             let at = [self.pointer[0] / self.dpi, self.pointer[1] / self.dpi];
-            send!(
-                ContextMenu,
-                self.context_menu,
-                ContextMenuAction::Open { at }
-            );
+            self.context_menu.send(ContextMenuAction::Open { at });
         }
         self.sync_layers();
     }
@@ -2170,46 +1970,12 @@ impl GalleryApp {
         self.layout.rects.get(self.node_of(slot, item)?).copied()
     }
 
-    /// 状態の種類によらず `Interactive` で操作できるウィジェット。
-    fn interactive_mut(&mut self, slot: Slot) -> Option<&mut dyn Interactive> {
-        let widget: &mut dyn Interactive = match slot {
-            Slot::ScrollView => &mut self.demo,
-            Slot::Button => &mut self.basics.button,
-            Slot::ActionButton => &mut self.basics.action_button,
-            Slot::Link => &mut self.basics.link,
-            Slot::Card => &mut self.layouts.card,
-            Slot::SplitView => &mut self.layouts.split_view,
-            Slot::CloseButton => &mut self.groups.close_button,
-            Slot::TextField => &mut self.text_field,
-            Slot::TextArea => &mut self.text_area,
-            Slot::Checkbox => &mut self.forms.checkbox,
-            Slot::Radio => &mut self.forms.radio,
-            Slot::Switch => &mut self.forms.switch,
-            Slot::Slider => &mut self.forms.slider,
-            Slot::RangeSlider => &mut self.forms.range_slider,
-            Slot::NumberField => &mut self.forms.number_field,
-            Slot::Search => &mut self.forms.search,
-            Slot::Picker => &mut self.overlays.picker,
-            Slot::Combobox => &mut self.overlays.combobox,
-            Slot::ColorArea => &mut self.colors.color_area,
-            Slot::ColorSlider => &mut self.colors.color_slider,
-            Slot::ColorWheel => &mut self.colors.color_wheel,
-            Slot::ColorField => &mut self.colors.color_field,
-            _ => return None,
-        };
-        Some(widget)
-    }
-
     fn set_hot(&mut self, hot: Option<Slot>) {
         if self.hot == hot {
             return;
         }
         self.hot = hot;
-        for slot in HOVERABLE {
-            if let Some(widget) = self.interactive_mut(slot) {
-                widget.set_hovered(hot == Some(slot));
-            }
-        }
+        self.hover_all(hot);
     }
 
     fn dispatch_focus(&mut self, slot: Slot, on: bool) {
@@ -2258,42 +2024,6 @@ impl GalleryApp {
         }
     }
 
-    fn text_edit(&self, slot: Slot) -> Option<&dyn TextEdit> {
-        let edit: &dyn TextEdit = match slot {
-            Slot::TextField => &self.text_field,
-            Slot::TextArea => &self.text_area,
-            Slot::Search => &self.forms.search,
-            Slot::Combobox => &self.overlays.combobox,
-            Slot::NumberField => &self.forms.number_field,
-            Slot::ColorField => &self.colors.color_field,
-            _ => return None,
-        };
-        Some(edit)
-    }
-
-    fn text_edit_mut(&mut self, slot: Slot) -> Option<&mut dyn TextEdit> {
-        let edit: &mut dyn TextEdit = match slot {
-            Slot::TextField => &mut self.text_field,
-            Slot::TextArea => &mut self.text_area,
-            Slot::Search => &mut self.forms.search,
-            Slot::Combobox => &mut self.overlays.combobox,
-            Slot::NumberField => &mut self.forms.number_field,
-            Slot::ColorField => &mut self.colors.color_field,
-            _ => return None,
-        };
-        Some(edit)
-    }
-
-    fn text_input(&self, slot: Slot) -> Option<&TextInputState> {
-        self.text_edit(slot).map(TextEdit::input)
-    }
-
-    fn send_text(&mut self, slot: Slot, action: TextInputAction) {
-        if let Some(edit) = self.text_edit_mut(slot) {
-            edit.dispatch(action);
-        }
-    }
-
     fn composing(&self) -> bool {
         self.focus
             .and_then(|slot| self.text_input(slot))
@@ -2337,31 +2067,17 @@ impl GalleryApp {
             size: view::font(self.text_size(slot), self.scale) * self.dpi,
             weight: 400.0,
         };
-        let mut best = (f32::MAX, 0);
-        for index in text
+        let (fonts, shaper) = self.typesetter.parts();
+        let boundaries = text
             .grapheme_indices(true)
             .map(|(index, _)| index)
-            .chain([text.len()])
-        {
-            let Some(prefix) = text.get(..index) else {
-                continue;
-            };
-            let (fonts, shaper) = self.typesetter.parts();
-            let width = shaper
+            .chain([text.len()]);
+        let index = caret_boundary(&text, boundaries, origin, x, |prefix| {
+            shaper
                 .shape(fonts, prefix, &style)
-                .map_or(0.0, |line| line.width);
-            let distance = (origin + width - x).abs();
-            if distance < best.0 {
-                best = (distance, index);
-            }
-        }
-        self.send_text(
-            slot,
-            TextInputAction::SetCursor {
-                index: best.1,
-                extend,
-            },
-        );
+                .map_or(0.0, |line| line.width)
+        });
+        self.send_text(slot, TextInputAction::SetCursor { index, extend });
     }
 
     /// `[x, y]` (物理 px) の行と、行内で最も近い書記素境界へカーソルを移す。変換中は動かさない。
@@ -2432,17 +2148,13 @@ impl GalleryApp {
             return;
         }
         let t = lap.since_start.as_secs_f32();
-        send!(
-            LevelMeter,
-            self.basics.level_meter,
-            LevelMeterAction::Update {
-                levels: vec![
-                    swing(-30.0, 24.0, 0.5, 0.0, t),
-                    swing(-24.0, 20.0, 0.35, 1.0, t)
-                ],
-                elapsed_ms: u32::try_from(lap.elapsed.as_millis()).unwrap_or(u32::MAX),
-            }
-        );
+        self.basics.level_meter.send(LevelMeterAction::Update {
+            levels: vec![
+                swing(-30.0, 24.0, 0.5, 0.0, t),
+                swing(-24.0, 20.0, 0.35, 1.0, t),
+            ],
+            elapsed_ms: u32::try_from(lap.elapsed.as_millis()).unwrap_or(u32::MAX),
+        });
     }
 
     /// ドラッグ中のポインタが `ListView` の上端・下端から 24 px 以内なら、一覧をスクロールする。
@@ -2481,7 +2193,7 @@ impl GalleryApp {
         } else {
             DropzoneAction::DragLeave
         };
-        send!(Dropzone, self.dropzone, action);
+        self.dropzone.send(action);
     }
 
     /// 解放時にドラッグを終える。`Dropzone` の上なら名前を記録し、`ListView` の上なら行を並び替える。
@@ -2491,7 +2203,7 @@ impl GalleryApp {
         };
         if let Release::Dropped(payload) = release {
             if self.hot == Some(Slot::Dropzone) && self.dropzone.can_accept(payload.kind) {
-                send!(Dropzone, self.dropzone, DropzoneAction::Drop(payload.kind));
+                self.dropzone.send(DropzoneAction::Drop(payload.kind));
                 if let Some(row) = usize::try_from(payload.tag)
                     .ok()
                     .and_then(|index| self.order.get(index))
@@ -2505,7 +2217,7 @@ impl GalleryApp {
                 }
             }
         }
-        send!(Dropzone, self.dropzone, DropzoneAction::DragLeave);
+        self.dropzone.send(DropzoneAction::DragLeave);
     }
 
     /// OS のファイルがウィンドウの上に入った (`true`) か、出た (`false`)。
@@ -2515,7 +2227,7 @@ impl GalleryApp {
         } else {
             DropzoneAction::DragLeave
         };
-        send!(Dropzone, self.dropzone, action);
+        self.dropzone.send(action);
     }
 
     /// OS のファイルが落とされた。受理するなら名前を記録する。
@@ -2528,7 +2240,7 @@ impl GalleryApp {
                 )
             }));
         }
-        send!(Dropzone, self.dropzone, DropzoneAction::Drop(FILES));
+        self.dropzone.send(DropzoneAction::Drop(FILES));
     }
 
     /// ドラッグ中の行を示す像。ポインタの右下に置く。
@@ -2579,49 +2291,10 @@ impl GalleryApp {
 
     /// `hit` の押下状態を、押下中は `on`、離したら `!on` で各ウィジェットへ送る。項目を持つウィジェットは押した項目だけ。
     fn hold(&mut self, hit: Hit, on: bool) {
-        let item = hit.item;
-        match hit.slot {
-            Slot::Button
-            | Slot::ActionButton
-            | Slot::Link
-            | Slot::Slider
-            | Slot::Search
-            | Slot::CloseButton
-            | Slot::Card => {
-                if let Some(widget) = self.interactive_mut(hit.slot) {
-                    widget.set_active(on);
-                }
-            }
-            Slot::ColorArea | Slot::ColorSlider | Slot::ColorWheel | Slot::SplitView => {
-                if let Some(widget) = self.interactive_mut(hit.slot) {
-                    widget.set_focused(on);
-                }
-            }
-            Slot::RangeSlider => {
-                if !on {
-                    send!(
-                        RangeSlider,
-                        self.forms.range_slider,
-                        RangeSliderAction::Release
-                    );
-                }
-            }
-            Slot::ActionBar if item == Some(0) => send!(
-                ActionBar,
-                self.groups.action_bar,
-                ActionBarAction::CloseButton(CloseButtonAction::SetActive(on))
-            ),
-            Slot::Accordion | Slot::Breadcrumbs | Slot::Sidenav => {
-                if let Some(widget) = self.item_mut(hit.slot) {
-                    widget.set_item_active(item.filter(|_| on));
-                }
-            }
-            Slot::TreeView => send!(
-                TreeView,
-                self.layouts.tree_view,
-                TreeViewAction::SetActive(item.and_then(tree_row).filter(|_| on))
-            ),
-            _ => {}
+        self.hold_widget(hit.slot, hit.item, on);
+        if hit.slot == Slot::TreeView {
+            let row = hit.item.and_then(tree_row).filter(|_| on);
+            self.layouts.tree_view.send(TreeViewAction::SetActive(row));
         }
     }
 
@@ -2631,11 +2304,7 @@ impl GalleryApp {
         }
         let band = Self::band(window);
         let inside = self.pointer[1] >= band[0] && self.pointer[1] < band[1];
-        send!(
-            ScrollView,
-            self.scroll,
-            ScrollViewAction::SetHovered(inside)
-        );
+        self.scroll.send(ScrollViewAction::SetHovered(inside));
         let hit = self.hit_at(self.pointer, band);
         self.set_hot(hit.map(|hit| hit.slot));
         self.hot_item = hit.and_then(|hit| hit.item);
@@ -2644,88 +2313,18 @@ impl GalleryApp {
         self.advance_drag();
     }
 
-    /// `hot` のグループの `hot_item` だけを hover にし、他の項目の hover を外す。
+    /// `hot` の項目だけを hover にし、他の項目の hover を外す。
     fn sync_item_hover(&mut self) {
         let (hot, item) = (self.hot, self.hot_item);
-        let at = |slot: Slot| if hot == Some(slot) { item } else { None };
-        for (slot, group) in [
-            (Slot::ActionGroup, &mut self.groups.action_group),
-            (Slot::ToggleButtonGroup, &mut self.groups.toggle_group),
-            (
-                Slot::ActionButtonGroup,
-                &mut self.groups.action_button_group,
-            ),
-        ] {
-            let on = at(slot);
-            for index in 0..group.items.len() {
-                let action = ActionButtonAction::SetHovered(on == Some(index));
-                send!(
-                    ActionGroup,
-                    *group,
-                    ActionGroupAction::Item { index, action }
-                );
-            }
-        }
-        let on = at(Slot::ButtonGroup);
-        for index in 0..self.groups.button_group.items.len() {
-            let action = ButtonAction::SetHovered(on == Some(index));
-            send!(
-                ButtonGroup,
-                self.groups.button_group,
-                ButtonGroupAction::Item { index, action }
-            );
-        }
-        let close = CloseButtonAction::SetHovered(at(Slot::ActionBar) == Some(0));
-        send!(
-            ActionBar,
-            self.groups.action_bar,
-            ActionBarAction::CloseButton(close)
-        );
-        for slot in [Slot::Accordion, Slot::Breadcrumbs, Slot::Sidenav] {
-            let ordinal = at(slot);
-            if let Some(widget) = self.item_mut(slot) {
-                widget.set_item_hovered(ordinal);
-            }
-        }
-        send!(
-            TreeView,
-            self.layouts.tree_view,
-            TreeViewAction::SetHovered(at(Slot::TreeView).and_then(tree_row))
-        );
-    }
-
-    const fn group_mut(&mut self, slot: Slot) -> Option<&mut ActionGroupState> {
-        match slot {
-            Slot::ActionGroup => Some(&mut self.groups.action_group),
-            Slot::ToggleButtonGroup => Some(&mut self.groups.toggle_group),
-            Slot::ActionButtonGroup => Some(&mut self.groups.action_button_group),
-            _ => None,
-        }
-    }
-
-    /// フォーカス中の選択グループへ roving focus のキーを送る。消費したら `true`。
-    fn group_key(&mut self, input: &Input) -> bool {
-        let key = match input {
-            Input::Key { key, .. } => *key,
-            Input::Text(text) if text == " " => Key::Character(' '),
-            _ => return false,
+        self.hover_items(hot, item);
+        let row = if hot == Some(Slot::TreeView) {
+            item
+        } else {
+            None
         };
-        if !matches!(
-            key,
-            Key::ArrowLeft
-                | Key::ArrowRight
-                | Key::Home
-                | Key::End
-                | Key::Enter
-                | Key::Character(' ')
-        ) {
-            return false;
-        }
-        let Some(group) = self.focus.and_then(|slot| self.group_mut(slot)) else {
-            return false;
-        };
-        send!(ActionGroup, *group, ActionGroupAction::Key(key));
-        true
+        self.layouts
+            .tree_view
+            .send(TreeViewAction::SetHovered(row.and_then(tree_row)));
     }
 
     fn on_press(&mut self, window: &Window) {
@@ -2752,12 +2351,8 @@ impl GalleryApp {
         }
         let hit = self.hit_at(self.pointer, Self::band(window));
         self.dismiss_outside(hit);
-        self.dismiss_dropdowns(hit);
-        if hit.is_none_or(|hit| {
-            !hit.slot.can(Capability::Text)
-                && !hit.slot.can(Capability::Group)
-                && !hit.slot.can(Capability::List)
-        }) {
+        self.dismiss_dropdowns(hit.map(|hit| hit.slot));
+        if hit.is_none_or(|hit| !hit.slot.takes_focus()) {
             self.set_focus(window, None);
         }
         if let Some(hit) = hit {
@@ -2772,7 +2367,7 @@ impl GalleryApp {
         let at = self.pointer;
         self.pressed.begin(hit.target);
         self.hold(hit, true);
-        if let Some((host, part)) = ScrollHost::of(hit.slot, hit.item) {
+        if let Some((host, part)) = ScrollHost::of(&SCROLL_HOSTS, hit.slot, hit.item) {
             self.press_scroll(host, part, at);
             return;
         }
@@ -2783,45 +2378,32 @@ impl GalleryApp {
             return;
         }
         match hit.slot {
-            Slot::ProgressBar
-            | Slot::ProgressCircle
-            | Slot::Meter
-            | Slot::Slider
-            | Slot::RangeSlider
-            | Slot::ColorArea
-            | Slot::ColorSlider
-            | Slot::ColorWheel
-            | Slot::SplitView => self.drag(hit, at),
-            Slot::TextField
-            | Slot::TextArea
-            | Slot::Search
-            | Slot::NumberField
-            | Slot::Combobox
-            | Slot::ColorField => self.press_field(window, hit, at),
+            slot if slot.can(Capability::Drag) => self.drag(hit, at),
+            slot if slot.can(Capability::Text) => self.press_field(window, hit, at),
             _ => self.activate(hit),
         }
     }
 
-    fn send_scroll(&mut self, host: ScrollHost, action: ScrollViewAction) {
-        match host {
-            ScrollHost::Page => send!(ScrollView, self.scroll, action),
-            ScrollHost::Demo => send!(ScrollView, self.demo, action),
-            ScrollHost::Virtual(slot) => self.scroll_virtual(slot, action),
+    fn send_scroll(&mut self, host: ScrollHost<Slot>, action: ScrollViewAction) {
+        match host.slot {
+            Slot::Scroll => self.scroll.send(action),
+            Slot::ScrollView => self.demo.send(action),
+            slot => self.scroll_virtual(slot, action),
         }
     }
 
     /// つまみは押した位置を記録し、トラックは 1 ページ動かす。
-    fn press_scroll(&mut self, host: ScrollHost, part: ScrollPart, pointer: [f32; 2]) {
+    fn press_scroll(&mut self, host: ScrollHost<Slot>, part: ScrollPart, pointer: [f32; 2]) {
         match part {
             ScrollPart::Thumb(axis) => {
-                let Some(r) = self.rect_of(host.slot(), host.item(part)) else {
+                let Some(r) = self.rect_of(host.slot, host.item(part)) else {
                     return;
                 };
                 let grab = (along(axis, pointer) - along(axis, [r.x, r.y])) / self.dpi;
                 self.send_scroll(host, ScrollViewAction::ThumbPress { axis, grab });
             }
             ScrollPart::Track(axis) => {
-                let Some(r) = self.rect_of(host.slot(), host.item(ScrollPart::Thumb(axis))) else {
+                let Some(r) = self.rect_of(host.slot, host.item(ScrollPart::Thumb(axis))) else {
                     return;
                 };
                 let dir = if along(axis, pointer) < along(axis, [r.x, r.y]) {
@@ -2835,11 +2417,11 @@ impl GalleryApp {
         }
     }
 
-    fn drag_scroll(&mut self, host: ScrollHost, part: ScrollPart, pointer: [f32; 2]) {
+    fn drag_scroll(&mut self, host: ScrollHost<Slot>, part: ScrollPart, pointer: [f32; 2]) {
         let ScrollPart::Thumb(axis) = part else {
             return;
         };
-        let Some(r) = self.rect_of(host.slot(), host.item(ScrollPart::Track(axis))) else {
+        let Some(r) = self.rect_of(host.slot, host.item(ScrollPart::Track(axis))) else {
             return;
         };
         let pos = (along(axis, pointer) - along(axis, [r.x, r.y])) / self.dpi;
@@ -2859,9 +2441,7 @@ impl GalleryApp {
                     self.toggle_dropdown(Slot::Combobox);
                     true
                 }
-                Slot::Search => self.forms.search.press_side(upper),
-                Slot::NumberField => self.forms.number_field.press_side(upper),
-                _ => false,
+                slot => self.press_side(slot, upper),
             };
         if consumed {
             return;
@@ -2872,30 +2452,9 @@ impl GalleryApp {
         }
     }
 
-    fn activate_slot(&mut self, slot: Slot) {
-        if let Some(widget) = self.activatable_mut(slot) {
-            widget.activate();
-        }
-    }
-
     fn activate(&mut self, hit: Hit) {
         match hit.slot {
             Slot::Picker => self.toggle_dropdown(Slot::Picker),
-            Slot::CloseButton => {
-                self.clicks.close += 1;
-                self.activate_slot(hit.slot);
-            }
-            Slot::Checkbox
-            | Slot::Radio
-            | Slot::Switch
-            | Slot::Overlay
-            | Slot::Popover
-            | Slot::Tooltip
-            | Slot::Dialog
-            | Slot::Toast
-            | Slot::Tray
-            | Slot::Card
-            | Slot::Swatch => self.activate_slot(hit.slot),
             Slot::Menu
             | Slot::Accordion
             | Slot::Breadcrumbs
@@ -2911,7 +2470,12 @@ impl GalleryApp {
             | Slot::ActionBar => self.activate_item(hit),
             Slot::ContextMenu | Slot::ActionMenu | Slot::MenuBar => self.activate_menu(hit),
             Slot::ListView | Slot::TreeView | Slot::VirtualTable => self.activate_virtual(hit),
-            _ => {}
+            slot => {
+                if slot == Slot::CloseButton {
+                    self.clicks.close += 1;
+                }
+                self.activate_widget(slot);
+            }
         }
     }
 
@@ -2925,9 +2489,9 @@ impl GalleryApp {
             },
         };
         match slot {
-            Slot::ActionGroup => send!(ActionGroup, self.groups.action_group, action),
-            Slot::ToggleButtonGroup => send!(ActionGroup, self.groups.toggle_group, action),
-            _ => send!(ActionGroup, self.groups.action_button_group, action),
+            Slot::ActionGroup => self.groups.action_group.send(action),
+            Slot::ToggleButtonGroup => self.groups.toggle_group.send(action),
+            _ => self.groups.action_button_group.send(action),
         }
     }
 
@@ -2941,76 +2505,18 @@ impl GalleryApp {
             Some(value) => SwatchGroupAction::Select(value),
             None => return,
         };
-        send!(SwatchGroup, *group, action);
-    }
-
-    fn item_mut(&mut self, slot: Slot) -> Option<&mut dyn ItemInteractive> {
-        let widget: &mut dyn ItemInteractive = match slot {
-            Slot::Accordion => &mut self.layouts.accordion,
-            Slot::Breadcrumbs => &mut self.layouts.breadcrumbs,
-            Slot::Sidenav => &mut self.layouts.sidenav,
-            _ => return None,
-        };
-        Some(widget)
-    }
-
-    fn ordinal_mut(&mut self, slot: Slot) -> Option<&mut dyn Ordinal> {
-        let widget: &mut dyn Ordinal = match slot {
-            Slot::Menu => &mut self.overlays.menu,
-            Slot::Accordion => &mut self.layouts.accordion,
-            Slot::Breadcrumbs => &mut self.layouts.breadcrumbs,
-            Slot::Sidenav => &mut self.layouts.sidenav,
-            Slot::Table => &mut self.layouts.table,
-            Slot::Tabs => &mut self.layouts.tabs,
-            Slot::TopNav => &mut self.layouts.top_nav,
-            _ => return None,
-        };
-        Some(widget)
-    }
-
-    fn activatable_mut(&mut self, slot: Slot) -> Option<&mut dyn Activatable> {
-        let widget: &mut dyn Activatable = match slot {
-            Slot::Checkbox => &mut self.forms.checkbox,
-            Slot::Radio => &mut self.forms.radio,
-            Slot::Switch => &mut self.forms.switch,
-            Slot::Overlay => &mut self.overlays.overlay,
-            Slot::Popover => &mut self.overlays.popover,
-            Slot::Tooltip => &mut self.overlays.tooltip,
-            Slot::Dialog => &mut self.overlays.dialog,
-            Slot::Toast => &mut self.overlays.toast,
-            Slot::Tray => &mut self.overlays.tray,
-            Slot::Card => &mut self.layouts.card,
-            Slot::Swatch => &mut self.colors.swatch,
-            Slot::CloseButton => &mut self.groups.close_button,
-            _ => return None,
-        };
-        Some(widget)
-    }
-
-    fn draggable_mut(&mut self, slot: Slot) -> Option<&mut dyn Draggable> {
-        let widget: &mut dyn Draggable = match slot {
-            Slot::ProgressBar => &mut self.basics.progress_bar,
-            Slot::ProgressCircle => &mut self.basics.progress_circle,
-            Slot::Meter => &mut self.basics.meter,
-            Slot::ColorArea => &mut self.colors.color_area,
-            Slot::ColorSlider => &mut self.colors.color_slider,
-            Slot::ColorWheel => &mut self.colors.color_wheel,
-            Slot::SplitView => &mut self.layouts.split_view,
-            _ => return None,
-        };
-        Some(widget)
+        group.send(action);
     }
 
     fn activate_item(&mut self, hit: Hit) {
         if hit.slot == Slot::ActionBar && hit.item.is_none() {
-            send!(ActionBar, self.groups.action_bar, ActionBarAction::Open);
+            self.groups.action_bar.send(ActionBarAction::Open);
             return;
         }
         let Some(ordinal) = hit.item else {
             return;
         };
-        if let Some(widget) = self.ordinal_mut(hit.slot) {
-            widget.select_ordinal(ordinal);
+        if self.select_ordinal(hit.slot, ordinal) {
             return;
         }
         match hit.slot {
@@ -3024,11 +2530,9 @@ impl GalleryApp {
             }
             Slot::ActionBar if ordinal == 0 => {
                 self.clicks.close += 1;
-                send!(
-                    ActionBar,
-                    self.groups.action_bar,
-                    ActionBarAction::CloseButton(CloseButtonAction::Click)
-                );
+                self.groups
+                    .action_bar
+                    .send(ActionBarAction::CloseButton(CloseButtonAction::Click));
             }
             Slot::SwatchGroup => self.toggle_swatch(ordinal),
             _ => {}
@@ -3036,7 +2540,7 @@ impl GalleryApp {
     }
 
     fn drag(&mut self, hit: Hit, [x, y]: [f32; 2]) {
-        if let Some((host, part)) = ScrollHost::of(hit.slot, hit.item) {
+        if let Some((host, part)) = ScrollHost::of(&SCROLL_HOSTS, hit.slot, hit.item) {
             self.drag_scroll(host, part, [x, y]);
             return;
         }
@@ -3076,7 +2580,7 @@ impl GalleryApp {
         } else {
             raw
         };
-        send!(Slider, self.forms.slider, SliderAction::SetValue(value));
+        self.forms.slider.send(SliderAction::SetValue(value));
     }
 
     /// 範囲スライダーの子の 2 番目 (序数 1) が軌道。押下位置に近いつまみを選び、解放まで固定する。
@@ -3088,16 +2592,12 @@ impl GalleryApp {
         let ratio = state.ratio_at(fraction(x, track.x, track.width), self.scale);
         let handle = state.active.unwrap_or_else(|| state.handle_near(ratio));
         let value = state.value_at(ratio);
-        send!(
-            RangeSlider,
-            self.forms.range_slider,
-            RangeSliderAction::Press(handle)
-        );
-        send!(
-            RangeSlider,
-            self.forms.range_slider,
-            RangeSliderAction::set(handle, value)
-        );
+        self.forms
+            .range_slider
+            .send(RangeSliderAction::Press(handle));
+        self.forms
+            .range_slider
+            .send(RangeSliderAction::set(handle, value));
     }
 
     fn release(&mut self) {
@@ -3116,23 +2616,17 @@ impl GalleryApp {
         }
         match hit.slot {
             Slot::Button if self.basics.button.accepts_activation() => {
-                send!(Button, self.basics.button, ButtonAction::Click);
+                self.basics.button.send(ButtonAction::Click);
                 self.clicks.button += 1;
             }
             Slot::ActionButton if self.basics.action_button.accepts_activation() => {
-                send!(
-                    ActionButton,
-                    self.basics.action_button,
-                    ActionButtonAction::ToggleSelected
-                );
-                send!(
-                    ActionButton,
-                    self.basics.action_button,
-                    ActionButtonAction::Click
-                );
+                self.basics
+                    .action_button
+                    .send(ActionButtonAction::ToggleSelected);
+                self.basics.action_button.send(ActionButtonAction::Click);
             }
             Slot::Link => {
-                send!(Link, self.basics.link, LinkAction::Click);
+                self.basics.link.send(LinkAction::Click);
                 self.clicks.link += 1;
             }
             _ => {}
@@ -3231,7 +2725,7 @@ impl GalleryApp {
             },
             _ => return,
         };
-        send!(ScrollView, self.scroll, action);
+        self.scroll.send(action);
     }
 
     fn shortcut(&mut self, window: &Window, text: &str) {
@@ -3299,7 +2793,7 @@ impl Handler for GalleryApp {
             window.request_redraw();
             return;
         }
-        if self.focus.is_some_and(|slot| slot.can(Capability::Group)) && self.group_key(&input) {
+        if self.group_key(self.focus, &input) {
             window.request_redraw();
             return;
         }
@@ -3347,13 +2841,13 @@ impl Handler for GalleryApp {
                     && self.focus == Some(Slot::TextArea)
                     && self.edit.scrolls_vertically();
                 if in_area {
-                    send!(ScrollView, self.edit.scroll, action);
+                    self.edit.scroll.send(action);
                 } else if self.hot == Some(Slot::ScrollView) {
-                    send!(ScrollView, self.demo, action);
+                    self.demo.send(action);
                 } else if let Some(slot) = self.hot.filter(|slot| slot.can(Capability::Virtual)) {
                     self.scroll_virtual(slot, action);
                 } else {
-                    send!(ScrollView, self.scroll, action);
+                    self.scroll.send(action);
                 }
             }
             Input::Key {

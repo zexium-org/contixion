@@ -16,7 +16,7 @@ mod test_support;
 
 pub use error::RendererError;
 use glyphs::{CLIP_CHUNK, GLYPH_CHUNK, SLOT_CHUNK, upload_changed};
-pub use glyphs::{GlyphPack, GlyphRaw, pack_glyphs};
+pub use glyphs::{GlyphRaw, pack_glyphs};
 
 const TILE: u32 = 16;
 const FRAME_STRIDE: usize = 256;

@@ -16,5 +16,5 @@ mod renderer;
 pub use context::{Gpu, GpuError};
 pub use present::Presenter;
 #[cfg(feature = "test")]
-pub use renderer::{GlyphPack, GlyphRaw, STAGES, pack_glyphs};
+pub use renderer::{GlyphRaw, STAGES, pack_glyphs};
 pub use renderer::{Renderer, RendererError};

@@ -14,6 +14,7 @@ pub mod overlay;
 pub mod pointer;
 pub mod text_edit;
 pub mod virtual_list;
+pub mod widget;
 pub use contixion_widgets::{num, tokens};
 
 /// SDD 定義の部品 (`contixion_widgets`) と SDD 定義外の部品 (`contixion_widgets_extras`) をまとめて公開する。

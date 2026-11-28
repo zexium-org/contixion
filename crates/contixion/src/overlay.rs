@@ -10,7 +10,7 @@ pub struct OverlayHost {
 
 impl OverlayHost {
     #[must_use]
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self {
             stack: OverlayStackState::new(),
         }
@@ -31,12 +31,10 @@ impl OverlayHost {
 
     /// 層 `inside` の外側が押された。重なりの規則で閉じた層の id を返す。
     pub fn dismiss_outside(&mut self, inside: Option<u32>) -> Vec<u32> {
-        let before: Vec<u32> = self.stack.layers().iter().map(|layer| layer.id).collect();
+        let mut closed: Vec<u32> = self.stack.layers().iter().map(|layer| layer.id).collect();
         let _ = OverlayStack.reduce(&mut self.stack, OverlayStackAction::OutsidePress { inside });
-        before
-            .into_iter()
-            .filter(|&id| !self.stack.contains(id))
-            .collect()
+        closed.retain(|&id| !self.stack.contains(id));
+        closed
     }
 
     /// 最前面の層の id。

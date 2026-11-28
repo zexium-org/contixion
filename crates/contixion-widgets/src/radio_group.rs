@@ -232,7 +232,7 @@ impl Reducer for RadioGroup {
                 }
             }
             RadioGroupAction::SetFocused(index) => {
-                state.focus(index.filter(|&i| i < state.items.len()))
+                state.focus(index.filter(|&i| i < state.items.len()));
             }
             RadioGroupAction::Key(key) => {
                 let mirrored = state.is_arrow_order_mirrored();

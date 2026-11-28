@@ -1,0 +1,418 @@
+//! ポインタ操作を、ウィジェットの種類によらず同じ呼び出しで扱う。
+
+use std::f32::consts::TAU;
+
+use contixion_core::Reducer;
+use contixion_input::Key;
+use contixion_layout::LayoutRect;
+
+use crate::widgets::{
+    Accordion, AccordionAction, AccordionState, ActionMenu, ActionMenuAction, ActionMenuState,
+    Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, Card, CardAction, CardState, Checkbox,
+    CheckboxAction, CheckboxState, CloseButton, CloseButtonAction, CloseButtonState, ColorArea,
+    ColorAreaAction, ColorAreaState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
+    ColorWheelAction, ColorWheelState, ContextMenu, ContextMenuAction, ContextMenuState, Dialog,
+    DialogAction, DialogState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuState,
+    Meter, MeterAction, MeterState, NumberField, NumberFieldAction, NumberFieldState, Overlay,
+    OverlayAction, OverlayState, Popover, PopoverAction, PopoverState, ProgressBar,
+    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
+    Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Sidenav, SidenavAction,
+    SidenavState, SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction, SwatchState,
+    Switch, SwitchAction, SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState,
+    Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction,
+    TopNavState, Tray, TrayAction, TrayState,
+};
+
+/// `start` から `extent` の区間での `value` の位置。0 から 1 に収める。
+#[must_use]
+pub const fn fraction(value: f32, start: f32, extent: f32) -> f32 {
+    if extent > 0.0 {
+        ((value - start) / extent).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
+/// 矩形の中心から見た (`x`, `y`) の向き。真上が 0、時計回りに 1 周で 1。
+#[must_use]
+pub fn turn_at(r: &LayoutRect, x: f32, y: f32) -> f32 {
+    let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
+    ((x - cx).atan2(cy - y) / TAU).rem_euclid(1.0)
+}
+
+/// `Breadcrumbs` の子 (項目と区切りの交互) の `ordinal` が指す項目。区切りは `None`。
+#[must_use]
+pub const fn crumb_index(ordinal: usize) -> Option<usize> {
+    let item = ordinal / 2;
+    if ordinal == item * 2 {
+        Some(item)
+    } else {
+        None
+    }
+}
+
+/// `Accordion` の子 (見出しと、開いた項目の本文 2 つ) の `ordinal` が指す項目。本文は `None`。
+#[must_use]
+pub fn accordion_item(state: &AccordionState, ordinal: usize) -> Option<usize> {
+    let mut at = 0;
+    for item in 0..state.items.len() {
+        if at == ordinal {
+            return Some(item);
+        }
+        at += if state.open_indexes.contains(&item) {
+            3
+        } else {
+            2
+        };
+    }
+    None
+}
+
+/// 子の序数で項目を選ぶウィジェット。
+pub trait Ordinal {
+    fn select_ordinal(&mut self, ordinal: usize);
+}
+
+impl Ordinal for MenuState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let _ = Menu.reduce(self, MenuAction::Select(ordinal));
+    }
+}
+
+impl Ordinal for SidenavState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let _ = Sidenav.reduce(self, SidenavAction::Select(ordinal));
+    }
+}
+
+impl Ordinal for TopNavState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let _ = TopNav.reduce(self, TopNavAction::Select(ordinal));
+    }
+}
+
+impl Ordinal for AccordionState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if let Some(item) = accordion_item(self, ordinal) {
+            let _ = Accordion.reduce(self, AccordionAction::Toggle(item));
+        }
+    }
+}
+
+impl Ordinal for BreadcrumbsState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if let Some(item) = crumb_index(ordinal) {
+            let _ = Breadcrumbs.reduce(self, BreadcrumbsAction::Select(item));
+        }
+    }
+}
+
+impl Ordinal for TableState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if ordinal < self.row_count {
+            let action = if self.selection.contains(&ordinal) {
+                TableAction::DeselectRow(ordinal)
+            } else {
+                TableAction::SelectRow(ordinal)
+            };
+            let _ = Table.reduce(self, action);
+        }
+    }
+}
+
+impl Ordinal for TabsState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if self.items.get(ordinal).is_some_and(|tab| !tab.disabled) {
+            let _ = Tabs.reduce(self, TabsAction::SelectTab(ordinal));
+        }
+    }
+}
+
+/// 子の序数で、項目単位のホバーと押下を受けるウィジェット。`None` は解除。
+pub trait ItemInteractive {
+    fn set_item_hovered(&mut self, ordinal: Option<usize>);
+    fn set_item_active(&mut self, ordinal: Option<usize>);
+}
+
+impl ItemInteractive for AccordionState {
+    fn set_item_hovered(&mut self, ordinal: Option<usize>) {
+        let item = ordinal.and_then(|ordinal| accordion_item(self, ordinal));
+        let _ = Accordion.reduce(self, AccordionAction::SetHovered(item));
+    }
+
+    fn set_item_active(&mut self, ordinal: Option<usize>) {
+        let item = ordinal.and_then(|ordinal| accordion_item(self, ordinal));
+        let _ = Accordion.reduce(self, AccordionAction::SetActive(item));
+    }
+}
+
+impl ItemInteractive for BreadcrumbsState {
+    fn set_item_hovered(&mut self, ordinal: Option<usize>) {
+        let item = ordinal.and_then(crumb_index);
+        let _ = Breadcrumbs.reduce(self, BreadcrumbsAction::SetHovered(item));
+    }
+
+    fn set_item_active(&mut self, ordinal: Option<usize>) {
+        let item = ordinal.and_then(crumb_index);
+        let _ = Breadcrumbs.reduce(self, BreadcrumbsAction::SetActive(item));
+    }
+}
+
+impl ItemInteractive for SidenavState {
+    fn set_item_hovered(&mut self, ordinal: Option<usize>) {
+        let _ = Sidenav.reduce(self, SidenavAction::SetHovered(ordinal));
+    }
+
+    fn set_item_active(&mut self, ordinal: Option<usize>) {
+        let _ = Sidenav.reduce(self, SidenavAction::SetActive(ordinal));
+    }
+}
+
+/// 階層メニューを持つ面。`level` は階層、`index` はその階層の項目。
+pub trait MenuSurface {
+    fn hover(&mut self, level: usize, index: usize);
+    fn activate(&mut self, level: usize, index: usize);
+    fn key(&mut self, key: Key);
+    /// 面を閉じる。閉じる概念を持たない面では何もしない。
+    fn close(&mut self);
+}
+
+impl MenuSurface for MenuState {
+    fn hover(&mut self, level: usize, index: usize) {
+        let _ = Menu.reduce(self, MenuAction::Hover { level, index });
+    }
+
+    fn activate(&mut self, level: usize, index: usize) {
+        let _ = Menu.reduce(self, MenuAction::Activate { level, index });
+    }
+
+    fn key(&mut self, key: Key) {
+        let _ = Menu.reduce(self, MenuAction::Key(key));
+    }
+
+    fn close(&mut self) {}
+}
+
+impl MenuSurface for ContextMenuState {
+    fn hover(&mut self, level: usize, index: usize) {
+        let action = ContextMenuAction::Menu(MenuAction::Hover { level, index });
+        let _ = ContextMenu.reduce(self, action);
+    }
+
+    fn activate(&mut self, level: usize, index: usize) {
+        let action = ContextMenuAction::Menu(MenuAction::Activate { level, index });
+        let _ = ContextMenu.reduce(self, action);
+    }
+
+    fn key(&mut self, key: Key) {
+        let _ = ContextMenu.reduce(self, ContextMenuAction::Menu(MenuAction::Key(key)));
+    }
+
+    fn close(&mut self) {
+        let _ = ContextMenu.reduce(self, ContextMenuAction::Close);
+    }
+}
+
+impl MenuSurface for ActionMenuState {
+    fn hover(&mut self, level: usize, index: usize) {
+        let action = ActionMenuAction::Menu(MenuAction::Hover { level, index });
+        let _ = ActionMenu.reduce(self, action);
+    }
+
+    fn activate(&mut self, level: usize, index: usize) {
+        let action = ActionMenuAction::Menu(MenuAction::Activate { level, index });
+        let _ = ActionMenu.reduce(self, action);
+    }
+
+    fn key(&mut self, key: Key) {
+        let _ = ActionMenu.reduce(self, ActionMenuAction::Key(key));
+    }
+
+    fn close(&mut self) {
+        let _ = ActionMenu.reduce(self, ActionMenuAction::Popover(PopoverAction::Close));
+    }
+}
+
+impl MenuSurface for MenuBarState {
+    fn hover(&mut self, level: usize, index: usize) {
+        let action = MenuBarAction::Menu(MenuAction::Hover { level, index });
+        let _ = MenuBar.reduce(self, action);
+    }
+
+    fn activate(&mut self, level: usize, index: usize) {
+        let action = MenuBarAction::Menu(MenuAction::Activate { level, index });
+        let _ = MenuBar.reduce(self, action);
+    }
+
+    fn key(&mut self, key: Key) {
+        let _ = MenuBar.reduce(self, MenuBarAction::Key(key));
+    }
+
+    fn close(&mut self) {
+        let _ = MenuBar.reduce(self, MenuBarAction::Close);
+    }
+}
+
+/// 右端の操作ボタンを押せる文字入力欄。
+pub trait SidePress {
+    /// 端のボタンが押された。`upper` は上半分。押下を消費したら `true`。
+    fn press_side(&mut self, upper: bool) -> bool;
+}
+
+impl SidePress for SearchState {
+    fn press_side(&mut self, _upper: bool) -> bool {
+        let clearable = !self.input.text.is_empty();
+        if clearable {
+            let _ = Search.reduce(self, SearchAction::Clear);
+        }
+        clearable
+    }
+}
+
+impl SidePress for NumberFieldState {
+    fn press_side(&mut self, upper: bool) -> bool {
+        let action = if upper {
+            NumberFieldAction::StepUp
+        } else {
+            NumberFieldAction::StepDown
+        };
+        let _ = NumberField.reduce(self, action);
+        true
+    }
+}
+
+/// 押下の解放で状態が切り替わるウィジェット。
+pub trait Activatable {
+    fn activate(&mut self);
+}
+
+/// 領域内のポインタ位置から値が決まるウィジェット。
+pub trait Draggable {
+    /// `area` はウィジェットの矩形、`[x, y]` はポインタ位置 (同じ単位)。
+    fn drag_to(&mut self, area: LayoutRect, point: [f32; 2]);
+}
+
+macro_rules! impl_activatable {
+    ($state:ty, $reducer:ident, $action:expr) => {
+        impl Activatable for $state {
+            fn activate(&mut self) {
+                let _ = $reducer.reduce(self, $action);
+            }
+        }
+    };
+    ($state:ty, $reducer:ident, $action:ident, $open:ident => $on:ident, $off:ident) => {
+        impl Activatable for $state {
+            fn activate(&mut self) {
+                let action = if self.$open {
+                    $action::$on
+                } else {
+                    $action::$off
+                };
+                let _ = $reducer.reduce(self, action);
+            }
+        }
+    };
+}
+
+impl_activatable!(CheckboxState, Checkbox, CheckboxAction::Toggle);
+impl_activatable!(RadioState, Radio, RadioAction::Select);
+impl_activatable!(SwitchState, Switch, SwitchAction::Toggle);
+impl_activatable!(OverlayState, Overlay, OverlayAction::Toggle);
+impl_activatable!(PopoverState, Popover, PopoverAction::Toggle);
+impl_activatable!(TooltipState, Tooltip, TooltipAction::Toggle);
+impl_activatable!(CardState, Card, CardAction::ToggleSelected);
+impl_activatable!(SwatchState, Swatch, SwatchAction::ToggleSelected);
+impl_activatable!(CloseButtonState, CloseButton, CloseButtonAction::Click);
+impl_activatable!(DialogState, Dialog, DialogAction, open => Dismiss, Open);
+impl_activatable!(ToastState, Toast, ToastAction, open => Close, Open);
+impl_activatable!(TrayState, Tray, TrayAction, open => Close, Open);
+
+impl Draggable for ProgressBarState {
+    fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2]) {
+        let (min, max) = (self.min_value, self.max_value);
+        let value = f64::from(fraction(x, area.x, area.width)).mul_add(max - min, min);
+        let _ = ProgressBar.reduce(self, ProgressBarAction::SetValue(Some(value)));
+    }
+}
+
+impl Draggable for ProgressCircleState {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+        let value = f64::from(turn_at(&area, x, y));
+        let _ = ProgressCircle.reduce(self, ProgressCircleAction::SetValue(Some(value)));
+    }
+}
+
+impl Draggable for MeterState {
+    fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2]) {
+        let _ = Meter.reduce(
+            self,
+            MeterAction::SetProgress(fraction(x, area.x, area.width) * 100.0),
+        );
+    }
+}
+
+impl Draggable for ColorAreaState {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+        let action = ColorAreaAction::SetCoordinates(
+            fraction(x, area.x, area.width),
+            1.0 - fraction(y, area.y, area.height),
+        );
+        let _ = ColorArea.reduce(self, action);
+    }
+}
+
+impl Draggable for ColorSliderState {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+        let value = if self.is_vertical() {
+            fraction(y, area.y, area.height)
+        } else {
+            fraction(x, area.x, area.width)
+        };
+        let _ = ColorSlider.reduce(self, ColorSliderAction::SetValue(value));
+    }
+}
+
+impl Draggable for ColorWheelState {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+        let _ = ColorWheel.reduce(self, ColorWheelAction::SetHue(turn_at(&area, x, y) * 360.0));
+    }
+}
+
+impl Draggable for SplitViewState {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+        let position = if self.horizontal {
+            fraction(y, area.y, area.height)
+        } else {
+            fraction(x, area.x, area.width)
+        };
+        let _ = SplitView.reduce(self, SplitViewAction::SetPosition(position));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AREA: LayoutRect = LayoutRect {
+        x: 10.0,
+        y: 20.0,
+        width: 100.0,
+        height: 50.0,
+    };
+
+    #[test]
+    fn fraction_is_clamped_and_safe_for_empty_extent() {
+        assert_eq!(fraction(60.0, 10.0, 100.0), 0.5);
+        assert_eq!(fraction(-5.0, 10.0, 100.0), 0.0);
+        assert_eq!(fraction(500.0, 10.0, 100.0), 1.0);
+        assert_eq!(fraction(5.0, 0.0, 0.0), 0.0);
+    }
+
+    #[test]
+    fn turn_runs_clockwise_from_the_top() {
+        let (cx, cy) = (AREA.x + 50.0, AREA.y + 25.0);
+        assert!((turn_at(&AREA, cx, cy - 10.0)).abs() < 1e-6);
+        assert!((turn_at(&AREA, cx + 10.0, cy) - 0.25).abs() < 1e-6);
+        assert!((turn_at(&AREA, cx, cy + 10.0) - 0.5).abs() < 1e-6);
+    }
+}

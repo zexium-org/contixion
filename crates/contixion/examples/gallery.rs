@@ -12,6 +12,9 @@ use contixion::platform::{
     Handler, ImeEvent, Input, Key, PointerButton, SystemClipboard, TextInputAction, TextInputState,
     Waker, Window, WindowConfig, action_for, clipboard_command, run, run_command,
 };
+use contixion::pointer::{
+    Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress, fraction,
+};
 use contixion::text::{FontSystem, Scene, TextStyle};
 use contixion::text_edit::{AreaLines, EditScroll, TextEdit, ime_area};
 use contixion::tokens::{Scale, Theme};
@@ -19,33 +22,26 @@ use contixion::virtual_list::{Release, RowDrag, VirtualScroll, flatten_tree, reo
 use contixion::widgets::host::{DRAG_THRESHOLD, PointerCapture, Target, edge_scroll, hit_test};
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
-    Accordion, AccordionAction, AccordionItem, AccordionState, ActionBar, ActionBarAction,
-    ActionBarState, ActionButton, ActionButtonAction, ActionButtonState, ActionGroup,
-    ActionGroupAction, ActionGroupState, ActionMenu, ActionMenuAction, ActionMenuState,
-    AvatarState, BadgeState, BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState,
-    Button, ButtonAction, ButtonGroup, ButtonGroupAction, ButtonGroupState, ButtonState, Card,
-    CardAction, CardState, Checkbox, CheckboxAction, CheckboxState, CloseButton, CloseButtonAction,
-    CloseButtonState, ColorArea, ColorAreaAction, ColorAreaState, ColorFieldState, ColorSlider,
-    ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction, ColorWheelState, Combobox,
-    ComboboxAction, ComboboxState, ContextMenu, ContextMenuAction, ContextMenuState, Dialog,
-    DialogAction, DialogState, DividerState, Dropzone, DropzoneAction, DropzoneState, FILES,
-    FieldLabelState, FocusMove, HelpTextState, IconName, IconState, LevelMeter, LevelMeterAction,
-    LevelMeterState, Link, LinkAction, LinkState, ListView, ListViewAction, ListViewPart,
-    ListViewState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuItemData, MenuPart,
-    MenuSite, MenuState, Meter, MeterAction, MeterState, Modifiers, NumberField, NumberFieldAction,
-    NumberFieldState, Overlay, OverlayAction, OverlayState, Picker, PickerAction, PickerState,
-    Popover, PopoverAction, PopoverPlacement, PopoverState, ProgressBar, ProgressBarAction,
-    ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio,
-    RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, ScrollAxes,
-    ScrollAxis, ScrollBarState, ScrollDir, ScrollPart, ScrollView, ScrollViewAction,
-    ScrollViewState, Search, SearchAction, SearchState, SelectionMode, Sidenav, SidenavAction,
-    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
-    SplitViewState, StatusLightState, Swatch, SwatchAction, SwatchGroup, SwatchGroupAction,
-    SwatchGroupItem, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, TabItem,
-    Table, TableAction, TablePart, TableState, Tabs, TabsAction, TabsState, TextFieldState, Toast,
-    ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction,
-    TopNavItem, TopNavState, Tray, TrayAction, TrayState, TreeView, TreeViewAction, TreeViewPart,
-    TreeViewState, View,
+    AccordionItem, AccordionState, ActionBar, ActionBarAction, ActionBarState, ActionButton,
+    ActionButtonAction, ActionButtonState, ActionGroup, ActionGroupAction, ActionGroupState,
+    ActionMenu, ActionMenuAction, ActionMenuState, AvatarState, BadgeState, BreadcrumbItem,
+    BreadcrumbsState, Button, ButtonAction, ButtonGroup, ButtonGroupAction, ButtonGroupState,
+    ButtonState, CardState, CheckboxState, CloseButtonAction, CloseButtonState, ColorAreaState,
+    ColorFieldState, ColorSliderState, ColorWheelState, Combobox, ComboboxAction, ComboboxState,
+    ContextMenu, ContextMenuAction, ContextMenuState, DialogState, DividerState, Dropzone,
+    DropzoneAction, DropzoneState, FILES, FieldLabelState, FocusMove, HelpTextState, IconName,
+    IconState, LevelMeter, LevelMeterAction, LevelMeterState, Link, LinkAction, LinkState,
+    ListView, ListViewAction, ListViewPart, ListViewState, Menu, MenuAction, MenuBar,
+    MenuBarAction, MenuBarState, MenuItemData, MenuPart, MenuSite, MenuState, MeterState,
+    Modifiers, NumberFieldState, OverlayState, Picker, PickerAction, PickerState, PopoverPlacement,
+    PopoverState, ProgressBarState, ProgressCircleState, RadioState, RangeSlider,
+    RangeSliderAction, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir,
+    ScrollPart, ScrollView, ScrollViewAction, ScrollViewState, SearchState, SelectionMode,
+    SidenavItem, SidenavState, Size, Slider, SliderAction, SliderState, SplitViewState,
+    StatusLightState, SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState,
+    SwatchState, SwitchState, TabItem, Table, TableAction, TablePart, TableState, TabsState,
+    TextFieldState, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeView,
+    TreeViewAction, TreeViewPart, TreeViewState, View,
 };
 use contixion::widgets::{Interactive, Palette};
 use std::collections::HashMap;
@@ -386,16 +382,6 @@ fn tag(slot: Slot, item: Option<usize>) -> u32 {
 /// `ScrollView` の部位は `VIRTUAL_SCROLL + demo_item`。
 const DISCLOSURE: usize = 1 << 21;
 const VIRTUAL_SCROLL: usize = 1 << 22;
-
-/// `Breadcrumbs` の子 (項目と区切りの交互) の `ordinal` が指す項目。区切りは `None`。
-const fn crumb_index(ordinal: usize) -> Option<usize> {
-    let item = ordinal / 2;
-    if ordinal == item * 2 {
-        Some(item)
-    } else {
-        None
-    }
-}
 
 /// `TreeView` の項目番号が属する行の id。スクロール部品は `None`。
 fn tree_row(item: usize) -> Option<u64> {
@@ -1933,20 +1919,12 @@ impl GalleryApp {
         )
     }
 
-    /// 直前のフレームの `slot` / `item` の矩形 (論理 px の [x, y, 幅, 高さ])。
+    /// ドロップダウンの面が開いているか。
     const fn dropdown_open(&self, slot: Slot) -> bool {
         match slot {
             Slot::Picker => self.overlays.picker.open,
             Slot::Combobox => self.overlays.combobox.open,
             _ => false,
-        }
-    }
-
-    const fn dropdown_menu(&self, slot: Slot) -> Option<&MenuState> {
-        match slot {
-            Slot::Picker => Some(&self.overlays.picker_menu),
-            Slot::Combobox => Some(&self.overlays.combobox_menu),
-            _ => None,
         }
     }
 
@@ -2008,14 +1986,8 @@ impl GalleryApp {
     }
 
     fn close_layer(&mut self, id: u32) {
-        match id {
-            LAYER_CONTEXT => send!(ContextMenu, self.context_menu, ContextMenuAction::Close),
-            LAYER_ACTION => send!(
-                ActionMenu,
-                self.action_menu,
-                ActionMenuAction::Popover(PopoverAction::Close)
-            ),
-            _ => send!(MenuBar, self.menu_bar, MenuBarAction::Close),
+        if let Some(surface) = self.surface_mut(Self::layer_slot(id)) {
+            surface.close();
         }
     }
 
@@ -2063,62 +2035,53 @@ impl GalleryApp {
         else {
             return;
         };
-        let popup = popup_item(Some(item));
-        match (slot, popup) {
-            (Slot::Picker, Some((level, index))) => send!(
-                Menu,
-                self.overlays.picker_menu,
-                MenuAction::Hover { level, index }
-            ),
-            (Slot::Combobox, Some((level, index))) => send!(
-                Menu,
-                self.overlays.combobox_menu,
-                MenuAction::Hover { level, index }
-            ),
-            (Slot::ContextMenu, Some((level, index))) => send!(
-                ContextMenu,
-                self.context_menu,
-                ContextMenuAction::Menu(MenuAction::Hover { level, index })
-            ),
-            (Slot::ActionMenu, Some((level, index))) => send!(
-                ActionMenu,
-                self.action_menu,
-                ActionMenuAction::Menu(MenuAction::Hover { level, index })
-            ),
-            (Slot::MenuBar, Some((level, index))) => send!(
-                MenuBar,
-                self.menu_bar,
-                MenuBarAction::Menu(MenuAction::Hover { level, index })
-            ),
-            (Slot::MenuBar, None) => send!(MenuBar, self.menu_bar, MenuBarAction::Hover(item)),
-            _ => {}
+        match popup_item(Some(item)) {
+            Some((level, index)) => {
+                if let Some(surface) = self.surface_mut(slot) {
+                    surface.hover(level, index);
+                }
+            }
+            None if slot == Slot::MenuBar => {
+                send!(MenuBar, self.menu_bar, MenuBarAction::Hover(item));
+            }
+            None => {}
+        }
+    }
+
+    fn surface_mut(&mut self, slot: Slot) -> Option<&mut dyn MenuSurface> {
+        let surface: &mut dyn MenuSurface = match slot {
+            Slot::Picker => &mut self.overlays.picker_menu,
+            Slot::Combobox => &mut self.overlays.combobox_menu,
+            Slot::ContextMenu => &mut self.context_menu,
+            Slot::ActionMenu => &mut self.action_menu,
+            Slot::MenuBar => &mut self.menu_bar,
+            _ => return None,
+        };
+        Some(surface)
+    }
+
+    /// 層 `id` の面。
+    const fn layer_slot(id: u32) -> Slot {
+        match id {
+            LAYER_CONTEXT => Slot::ContextMenu,
+            LAYER_ACTION => Slot::ActionMenu,
+            _ => Slot::MenuBar,
         }
     }
 
     fn activate_menu(&mut self, hit: Hit) {
-        let popup = popup_item(hit.item);
-        match (hit.slot, popup, hit.item) {
-            (Slot::ContextMenu, Some((level, index)), _) => send!(
-                ContextMenu,
-                self.context_menu,
-                ContextMenuAction::Menu(MenuAction::Activate { level, index })
-            ),
-            (Slot::ActionMenu, Some((level, index)), _) => send!(
-                ActionMenu,
-                self.action_menu,
-                ActionMenuAction::Menu(MenuAction::Activate { level, index })
-            ),
-            (Slot::ActionMenu, None, _) => send!(
+        match (popup_item(hit.item), hit.slot, hit.item) {
+            (Some((level, index)), slot, _) => {
+                if let Some(surface) = self.surface_mut(slot) {
+                    surface.activate(level, index);
+                }
+            }
+            (None, Slot::ActionMenu, _) => send!(
                 ActionMenu,
                 self.action_menu,
                 ActionMenuAction::Button(ActionButtonAction::Click)
             ),
-            (Slot::MenuBar, Some((level, index)), _) => send!(
-                MenuBar,
-                self.menu_bar,
-                MenuBarAction::Menu(MenuAction::Activate { level, index })
-            ),
-            (Slot::MenuBar, None, Some(index)) => {
+            (None, Slot::MenuBar, Some(index)) => {
                 send!(MenuBar, self.menu_bar, MenuBarAction::Open(index));
             }
             _ => {}
@@ -2154,20 +2117,13 @@ impl GalleryApp {
         let Some(id) = front.or_else(|| self.bar_active.then_some(LAYER_BAR)) else {
             return false;
         };
-        match id {
-            LAYER_CONTEXT => send!(
-                ContextMenu,
-                self.context_menu,
-                ContextMenuAction::Menu(MenuAction::Key(key))
-            ),
-            LAYER_ACTION => send!(ActionMenu, self.action_menu, ActionMenuAction::Key(key)),
-            _ => {
-                send!(MenuBar, self.menu_bar, MenuBarAction::Key(key));
-                if self.menu_bar.open.is_none() && key == Key::Escape {
-                    self.bar_active = false;
-                    self.menu_bar.focused = None;
-                }
-            }
+        let slot = Self::layer_slot(id);
+        if let Some(surface) = self.surface_mut(slot) {
+            surface.key(key);
+        }
+        if slot == Slot::MenuBar && self.menu_bar.open.is_none() && key == Key::Escape {
+            self.bar_active = false;
+            self.menu_bar.focused = None;
         }
         self.after_menu();
         true
@@ -2209,6 +2165,7 @@ impl GalleryApp {
         self.nodes.get(&tag(slot, item)).copied()
     }
 
+    /// 直前のフレームの `slot` / `item` の矩形。
     fn rect_of(&self, slot: Slot, item: Option<usize>) -> Option<LayoutRect> {
         self.layout.rects.get(self.node_of(slot, item)?).copied()
     }
@@ -2654,26 +2611,11 @@ impl GalleryApp {
                 self.groups.action_bar,
                 ActionBarAction::CloseButton(CloseButtonAction::SetActive(on))
             ),
-            Slot::Accordion => {
-                let section = item
-                    .and_then(|ordinal| self.accordion_item(ordinal))
-                    .filter(|_| on);
-                send!(
-                    Accordion,
-                    self.layouts.accordion,
-                    AccordionAction::SetActive(section)
-                );
+            Slot::Accordion | Slot::Breadcrumbs | Slot::Sidenav => {
+                if let Some(widget) = self.item_mut(hit.slot) {
+                    widget.set_item_active(item.filter(|_| on));
+                }
             }
-            Slot::Breadcrumbs => send!(
-                Breadcrumbs,
-                self.layouts.breadcrumbs,
-                BreadcrumbsAction::SetActive(item.and_then(crumb_index).filter(|_| on))
-            ),
-            Slot::Sidenav => send!(
-                Sidenav,
-                self.layouts.sidenav,
-                SidenavAction::SetActive(item.filter(|_| on))
-            ),
             Slot::TreeView => send!(
                 TreeView,
                 self.layouts.tree_view,
@@ -2739,22 +2681,12 @@ impl GalleryApp {
             self.groups.action_bar,
             ActionBarAction::CloseButton(close)
         );
-        let section = at(Slot::Accordion).and_then(|ordinal| self.accordion_item(ordinal));
-        send!(
-            Accordion,
-            self.layouts.accordion,
-            AccordionAction::SetHovered(section)
-        );
-        send!(
-            Breadcrumbs,
-            self.layouts.breadcrumbs,
-            BreadcrumbsAction::SetHovered(at(Slot::Breadcrumbs).and_then(crumb_index))
-        );
-        send!(
-            Sidenav,
-            self.layouts.sidenav,
-            SidenavAction::SetHovered(at(Slot::Sidenav))
-        );
+        for slot in [Slot::Accordion, Slot::Breadcrumbs, Slot::Sidenav] {
+            let ordinal = at(slot);
+            if let Some(widget) = self.item_mut(slot) {
+                widget.set_item_hovered(ordinal);
+            }
+        }
         send!(
             TreeView,
             self.layouts.tree_view,
@@ -2920,82 +2852,50 @@ impl GalleryApp {
             return;
         };
         let side = x >= 28.0f32.mul_add(-self.dpi, field.x + field.width);
-        match hit.slot {
-            Slot::TextField | Slot::ColorField => self.place_caret(hit, x, self.shift),
-            Slot::TextArea => self.place_caret_area(hit, [x, y], self.shift),
-            Slot::Search => {
-                if side && !self.forms.search.input.text.is_empty() {
-                    send!(Search, self.forms.search, SearchAction::Clear);
-                } else {
-                    self.place_caret(hit, x, self.shift);
-                }
-            }
-            Slot::NumberField => {
-                if side {
-                    let action = if y < field.y + field.height / 2.0 {
-                        NumberFieldAction::StepUp
-                    } else {
-                        NumberFieldAction::StepDown
-                    };
-                    send!(NumberField, self.forms.number_field, action);
-                } else {
-                    self.place_caret(hit, x, self.shift);
-                }
-            }
-            Slot::Combobox => {
-                if side {
+        let upper = y < field.y + field.height / 2.0;
+        let consumed = side
+            && match hit.slot {
+                Slot::Combobox => {
                     self.toggle_dropdown(Slot::Combobox);
-                } else {
-                    self.place_caret(hit, x, self.shift);
+                    true
                 }
-            }
-            _ => {}
+                Slot::Search => self.forms.search.press_side(upper),
+                Slot::NumberField => self.forms.number_field.press_side(upper),
+                _ => false,
+            };
+        if consumed {
+            return;
+        }
+        match hit.slot {
+            Slot::TextArea => self.place_caret_area(hit, [x, y], self.shift),
+            _ => self.place_caret(hit, x, self.shift),
+        }
+    }
+
+    fn activate_slot(&mut self, slot: Slot) {
+        if let Some(widget) = self.activatable_mut(slot) {
+            widget.activate();
         }
     }
 
     fn activate(&mut self, hit: Hit) {
         match hit.slot {
-            Slot::Checkbox => send!(Checkbox, self.forms.checkbox, CheckboxAction::Toggle),
-            Slot::Radio => send!(Radio, self.forms.radio, RadioAction::Select),
-            Slot::Switch => send!(Switch, self.forms.switch, SwitchAction::Toggle),
-            Slot::Overlay => send!(Overlay, self.overlays.overlay, OverlayAction::Toggle),
-            Slot::Popover => send!(Popover, self.overlays.popover, PopoverAction::Toggle),
-            Slot::Tooltip => send!(Tooltip, self.overlays.tooltip, TooltipAction::Toggle),
-            Slot::Dialog => {
-                let action = if self.overlays.dialog.open {
-                    DialogAction::Dismiss
-                } else {
-                    DialogAction::Open
-                };
-                send!(Dialog, self.overlays.dialog, action);
-            }
-            Slot::Toast => {
-                let action = if self.overlays.toast.open {
-                    ToastAction::Close
-                } else {
-                    ToastAction::Open
-                };
-                send!(Toast, self.overlays.toast, action);
-            }
-            Slot::Tray => {
-                let action = if self.overlays.tray.open {
-                    TrayAction::Close
-                } else {
-                    TrayAction::Open
-                };
-                send!(Tray, self.overlays.tray, action);
-            }
             Slot::Picker => self.toggle_dropdown(Slot::Picker),
             Slot::CloseButton => {
                 self.clicks.close += 1;
-                send!(
-                    CloseButton,
-                    self.groups.close_button,
-                    CloseButtonAction::Click
-                );
+                self.activate_slot(hit.slot);
             }
-            Slot::Card => send!(Card, self.layouts.card, CardAction::ToggleSelected),
-            Slot::Swatch => send!(Swatch, self.colors.swatch, SwatchAction::ToggleSelected),
+            Slot::Checkbox
+            | Slot::Radio
+            | Slot::Switch
+            | Slot::Overlay
+            | Slot::Popover
+            | Slot::Tooltip
+            | Slot::Dialog
+            | Slot::Toast
+            | Slot::Tray
+            | Slot::Card
+            | Slot::Swatch => self.activate_slot(hit.slot),
             Slot::Menu
             | Slot::Accordion
             | Slot::Breadcrumbs
@@ -3044,6 +2944,63 @@ impl GalleryApp {
         send!(SwatchGroup, *group, action);
     }
 
+    fn item_mut(&mut self, slot: Slot) -> Option<&mut dyn ItemInteractive> {
+        let widget: &mut dyn ItemInteractive = match slot {
+            Slot::Accordion => &mut self.layouts.accordion,
+            Slot::Breadcrumbs => &mut self.layouts.breadcrumbs,
+            Slot::Sidenav => &mut self.layouts.sidenav,
+            _ => return None,
+        };
+        Some(widget)
+    }
+
+    fn ordinal_mut(&mut self, slot: Slot) -> Option<&mut dyn Ordinal> {
+        let widget: &mut dyn Ordinal = match slot {
+            Slot::Menu => &mut self.overlays.menu,
+            Slot::Accordion => &mut self.layouts.accordion,
+            Slot::Breadcrumbs => &mut self.layouts.breadcrumbs,
+            Slot::Sidenav => &mut self.layouts.sidenav,
+            Slot::Table => &mut self.layouts.table,
+            Slot::Tabs => &mut self.layouts.tabs,
+            Slot::TopNav => &mut self.layouts.top_nav,
+            _ => return None,
+        };
+        Some(widget)
+    }
+
+    fn activatable_mut(&mut self, slot: Slot) -> Option<&mut dyn Activatable> {
+        let widget: &mut dyn Activatable = match slot {
+            Slot::Checkbox => &mut self.forms.checkbox,
+            Slot::Radio => &mut self.forms.radio,
+            Slot::Switch => &mut self.forms.switch,
+            Slot::Overlay => &mut self.overlays.overlay,
+            Slot::Popover => &mut self.overlays.popover,
+            Slot::Tooltip => &mut self.overlays.tooltip,
+            Slot::Dialog => &mut self.overlays.dialog,
+            Slot::Toast => &mut self.overlays.toast,
+            Slot::Tray => &mut self.overlays.tray,
+            Slot::Card => &mut self.layouts.card,
+            Slot::Swatch => &mut self.colors.swatch,
+            Slot::CloseButton => &mut self.groups.close_button,
+            _ => return None,
+        };
+        Some(widget)
+    }
+
+    fn draggable_mut(&mut self, slot: Slot) -> Option<&mut dyn Draggable> {
+        let widget: &mut dyn Draggable = match slot {
+            Slot::ProgressBar => &mut self.basics.progress_bar,
+            Slot::ProgressCircle => &mut self.basics.progress_circle,
+            Slot::Meter => &mut self.basics.meter,
+            Slot::ColorArea => &mut self.colors.color_area,
+            Slot::ColorSlider => &mut self.colors.color_slider,
+            Slot::ColorWheel => &mut self.colors.color_wheel,
+            Slot::SplitView => &mut self.layouts.split_view,
+            _ => return None,
+        };
+        Some(widget)
+    }
+
     fn activate_item(&mut self, hit: Hit) {
         if hit.slot == Slot::ActionBar && hit.item.is_none() {
             send!(ActionBar, self.groups.action_bar, ActionBarAction::Open);
@@ -3052,53 +3009,11 @@ impl GalleryApp {
         let Some(ordinal) = hit.item else {
             return;
         };
+        if let Some(widget) = self.ordinal_mut(hit.slot) {
+            widget.select_ordinal(ordinal);
+            return;
+        }
         match hit.slot {
-            Slot::Menu => send!(Menu, self.overlays.menu, MenuAction::Select(ordinal)),
-            Slot::Accordion => {
-                if let Some(item) = self.accordion_item(ordinal) {
-                    send!(
-                        Accordion,
-                        self.layouts.accordion,
-                        AccordionAction::Toggle(item)
-                    );
-                }
-            }
-            Slot::Breadcrumbs => {
-                if let Some(item) = crumb_index(ordinal) {
-                    send!(
-                        Breadcrumbs,
-                        self.layouts.breadcrumbs,
-                        BreadcrumbsAction::Select(item)
-                    );
-                }
-            }
-            Slot::Sidenav => send!(
-                Sidenav,
-                self.layouts.sidenav,
-                SidenavAction::Select(ordinal)
-            ),
-            Slot::Table => {
-                if ordinal < self.layouts.table.row_count {
-                    let action = if self.layouts.table.selection.contains(&ordinal) {
-                        TableAction::DeselectRow(ordinal)
-                    } else {
-                        TableAction::SelectRow(ordinal)
-                    };
-                    send!(Table, self.layouts.table, action);
-                }
-            }
-            Slot::Tabs => {
-                if self
-                    .layouts
-                    .tabs
-                    .items
-                    .get(ordinal)
-                    .is_some_and(|tab| !tab.disabled)
-                {
-                    send!(Tabs, self.layouts.tabs, TabsAction::SelectTab(ordinal));
-                }
-            }
-            Slot::TopNav => send!(TopNav, self.layouts.top_nav, TopNavAction::Select(ordinal)),
             Slot::ActionGroup | Slot::ToggleButtonGroup | Slot::ActionButtonGroup => {
                 self.select_in_group(hit.slot, ordinal);
             }
@@ -3120,22 +3035,6 @@ impl GalleryApp {
         }
     }
 
-    /// 子の並びは、項目ごとに見出し、開いていれば内容、区切り線の順。
-    fn accordion_item(&self, ordinal: usize) -> Option<usize> {
-        let mut at = 0;
-        for item in 0..self.layouts.accordion.items.len() {
-            if at == ordinal {
-                return Some(item);
-            }
-            at += if self.layouts.accordion.open_indexes.contains(&item) {
-                3
-            } else {
-                2
-            };
-        }
-        None
-    }
-
     fn drag(&mut self, hit: Hit, [x, y]: [f32; 2]) {
         if let Some((host, part)) = ScrollHost::of(hit.slot, hit.item) {
             self.drag_scroll(host, part, [x, y]);
@@ -3145,28 +3044,6 @@ impl GalleryApp {
             return;
         };
         match hit.slot {
-            Slot::ProgressBar => {
-                let (min, max) = (
-                    self.basics.progress_bar.min_value,
-                    self.basics.progress_bar.max_value,
-                );
-                let value = f64::from(fraction(x, r.x, r.width)).mul_add(max - min, min);
-                send!(
-                    ProgressBar,
-                    self.basics.progress_bar,
-                    ProgressBarAction::SetValue(Some(value))
-                );
-            }
-            Slot::ProgressCircle => send!(
-                ProgressCircle,
-                self.basics.progress_circle,
-                ProgressCircleAction::SetValue(Some(f64::from(turn_at(&r, x, y))))
-            ),
-            Slot::Meter => send!(
-                Meter,
-                self.basics.meter,
-                MeterAction::SetProgress(fraction(x, r.x, r.width) * 100.0)
-            ),
             Slot::TextArea => self.place_caret_area(hit, [x, y], true),
             Slot::TextField
             | Slot::Search
@@ -3175,44 +3052,11 @@ impl GalleryApp {
             | Slot::ColorField => self.place_caret(hit, x, true),
             Slot::Slider => self.drag_slider(x),
             Slot::RangeSlider => self.drag_range_slider(x),
-            Slot::ColorArea => send!(
-                ColorArea,
-                self.colors.color_area,
-                ColorAreaAction::SetCoordinates(
-                    fraction(x, r.x, r.width),
-                    1.0 - fraction(y, r.y, r.height)
-                )
-            ),
-            Slot::ColorSlider => {
-                let value = if self.colors.color_slider.is_vertical() {
-                    fraction(y, r.y, r.height)
-                } else {
-                    fraction(x, r.x, r.width)
-                };
-                send!(
-                    ColorSlider,
-                    self.colors.color_slider,
-                    ColorSliderAction::SetValue(value)
-                );
+            _ => {
+                if let Some(widget) = self.draggable_mut(hit.slot) {
+                    widget.drag_to(r, [x, y]);
+                }
             }
-            Slot::ColorWheel => send!(
-                ColorWheel,
-                self.colors.color_wheel,
-                ColorWheelAction::SetHue(turn_at(&r, x, y) * 360.0)
-            ),
-            Slot::SplitView => {
-                let position = if self.layouts.split_view.horizontal {
-                    fraction(y, r.y, r.height)
-                } else {
-                    fraction(x, r.x, r.width)
-                };
-                send!(
-                    SplitView,
-                    self.layouts.split_view,
-                    SplitViewAction::SetPosition(position)
-                );
-            }
-            _ => {}
         }
     }
 
@@ -3539,21 +3383,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let fonts = FontSystem::system()?;
     run(config, move |_waker: Waker| GalleryApp::new(fonts))?;
     Ok(())
-}
-
-/// `start` から `extent` の区間での `value` の位置。0 から 1 に収める。
-const fn fraction(value: f32, start: f32, extent: f32) -> f32 {
-    if extent > 0.0 {
-        ((value - start) / extent).clamp(0.0, 1.0)
-    } else {
-        0.0
-    }
-}
-
-/// 矩形の中心から見た (`x`, `y`) の向き。真上が 0、時計回りに 1 周で 1。
-fn turn_at(r: &LayoutRect, x: f32, y: f32) -> f32 {
-    let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
-    ((x - cx).atan2(cy - y) / TAU).rem_euclid(1.0)
 }
 
 #[cfg(test)]

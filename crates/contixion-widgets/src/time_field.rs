@@ -195,7 +195,7 @@ impl Reducer for TimeField {
                 }
             }
             TimeFieldAction::SetFocused(false) => {
-                state.field.reduce(SegmentAction::SetFocused(None))
+                state.field.reduce(SegmentAction::SetFocused(None));
             }
         }
         Effect::none()

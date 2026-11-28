@@ -11,6 +11,7 @@ pub use contixion_macros::{Lens, Prism};
 pub use contixion_runtime as runtime;
 pub use contixion_text as text;
 pub mod overlay;
+pub mod pointer;
 pub mod text_edit;
 pub mod virtual_list;
 pub use contixion_widgets::{num, tokens};

@@ -56,7 +56,7 @@ pub fn flatten_tree(expanded: &BTreeSet<u64>, nodes: u64, fanout: u64) -> Vec<Tr
 }
 
 /// 行ドラッグの解放結果。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Release {
     /// 閾値を超えずに離した。
     Click,
@@ -116,7 +116,7 @@ impl RowDrag {
 }
 
 /// 行 `from` を、行 `target` の位置へ移す。下へ運ぶときは、その行の後ろへ入れる。
-pub fn reorder<T>(order: &mut Vec<T>, from: u64, target: usize) {
+pub fn reorder<T>(order: &mut [T], from: u64, target: usize) {
     let Ok(from) = usize::try_from(from) else {
         return;
     };

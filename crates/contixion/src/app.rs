@@ -42,7 +42,7 @@ impl Gfx {
     pub fn present(&mut self, tree: &Tree, size: [u32; 2], scene: &Scene) {
         self.renderer.load_with_text(tree, size, Some(scene));
         if self.renderer.draw().is_ok() {
-            self.presenter.present(&mut self.renderer);
+            self.presenter.present(&self.renderer);
         }
     }
 }

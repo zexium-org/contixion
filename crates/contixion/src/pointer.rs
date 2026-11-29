@@ -13,12 +13,12 @@ use crate::tokens::Scale;
 use crate::widgets::{
     Accordion, AccordionAction, AccordionState, ActionBar, ActionBarAction, ActionBarState,
     ActionButtonAction, ActionMenu, ActionMenuAction, ActionMenuState, Breadcrumbs,
-    BreadcrumbsAction, BreadcrumbsState, Card, CardAction, CardState, Checkbox, CheckboxAction,
-    CheckboxState, CloseButton, CloseButtonAction, CloseButtonState, ColorArea, ColorAreaAction,
-    ColorAreaState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction,
-    ColorWheelState, ContextMenu, ContextMenuAction, ContextMenuState, Dialog, DialogAction,
-    DialogState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuState, Meter,
-    MeterAction, MeterState, NumberField, NumberFieldAction, NumberFieldState, Overlay,
+    BreadcrumbsAction, BreadcrumbsState, ButtonGroupState, Card, CardAction, CardState, Checkbox,
+    CheckboxAction, CheckboxState, CloseButton, CloseButtonAction, CloseButtonState, ColorArea,
+    ColorAreaAction, ColorAreaState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
+    ColorWheelAction, ColorWheelState, ContextMenu, ContextMenuAction, ContextMenuState, Dialog,
+    DialogAction, DialogState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuState,
+    Meter, MeterAction, MeterState, NumberField, NumberFieldAction, NumberFieldState, Overlay,
     OverlayAction, OverlayState, Popover, PopoverAction, PopoverState, ProgressBar,
     ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
     Radio, RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, Search,
@@ -93,6 +93,15 @@ pub trait Ordinal {
 impl Ordinal for MenuState {
     fn select_ordinal(&mut self, ordinal: usize) {
         let _ = Menu.reduce(self, MenuAction::Select(ordinal));
+    }
+}
+
+impl Ordinal for ButtonGroupState {
+    /// 範囲内の項目を、最後に押された項目として記録する。
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if ordinal < self.items.len() {
+            self.clicked = Some(ordinal);
+        }
     }
 }
 

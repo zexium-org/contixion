@@ -65,6 +65,30 @@ impl Editing {
     }
 }
 
+/// `Editor` の 4 つの取得子を、アプリのフィールド名 `editing` (`Editing`)、`chrome` (`Chrome`)、`scale` (`Scale`) から作る。
+#[macro_export]
+macro_rules! editor_fields {
+    ($app:ty, $editing:ident, $chrome:ident, $scale:ident) => {
+        impl $crate::editing::Editor for $app {
+            fn editing(&self) -> &$crate::editing::Editing {
+                &self.$editing
+            }
+
+            fn editing_mut(&mut self) -> &mut $crate::editing::Editing {
+                &mut self.$editing
+            }
+
+            fn chrome_mut(&mut self) -> &mut $crate::shell::Chrome {
+                &mut self.$chrome
+            }
+
+            fn scale(&self) -> $crate::tokens::Scale {
+                self.$scale
+            }
+        }
+    };
+}
+
 /// 文字入力欄を編集できるホスト。
 pub trait Editor: Widgets {
     fn editing(&self) -> &Editing;
@@ -265,14 +289,14 @@ pub trait Editor: Widgets {
         dropped.into_iter().chain(clicked).collect()
     }
 
-    /// キー入力を消費する部品へ送る。開いているメニュー、選択グループ、フォーカス中のリスト、文字入力欄の順。
+    /// キー入力を消費する部品へ送る。開いているメニュー、選択グループ、フォーカス中のリスト、文字入力欄、ページのスクロールの順。
     /// リストの操作で木が変わったときは、行を表示する前に `reflow` を呼ぶ。消費したら `true`。
     fn route_key(&mut self, window: &Window, input: &Input, reflow: fn(&mut Self)) -> bool {
         if self.menu_key(input) || self.group_key(self.ui().focus, input) {
             return true;
         }
         let Some(slot) = self.ui().focus else {
-            return false;
+            return self.scroll_page_key(input);
         };
         if slot.can(Capability::List)
             && let Some(follow) = self.key_rows(slot, input)
@@ -283,7 +307,7 @@ pub trait Editor: Widgets {
             self.reveal_rows(slot, self.scale());
             return true;
         }
-        self.edit(window, input)
+        self.edit(window, input) || self.scroll_page_key(input)
     }
 
     /// 入力状態を初期化する。フォーカス・ホバー・押下・層を解く。押下の解放で生じた出来事を返す。
@@ -320,12 +344,7 @@ pub trait Editor: Widgets {
         let hosts = self.scroll_hosts();
         let target = hot
             .filter(|&slot| hosts.iter().any(|host| host.slot == slot))
-            .or_else(|| {
-                hosts
-                    .iter()
-                    .find(|host| host.is_page())
-                    .map(|host| host.slot)
-            });
+            .or_else(|| self.page_slot());
         if let Some(slot) = target {
             self.send_scroll(slot, action);
         }

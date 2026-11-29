@@ -1,19 +1,20 @@
 //! アプリ殻の駆動: フレーム (blink・tick・compose・present) と、`Handler` への入力配送。
-//! アプリが渡すのは `Shell` の固有部分 (事前計算 `Plan`、画面 `Page`、出来事の結線) だけ。
+//! アプリが渡すのは `Shell` の固有部分 (1 フレームの部品 `Parts`、出来事の結線) だけ。
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use contixion_layout::Tree;
+use contixion_layout::{Tree, compute};
 use contixion_platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion_platform::{
     Handler, Input, PlatformError, PointerButton, Waker, Window, WindowConfig,
 };
 use contixion_text::{FontSystem, Scene};
 use contixion_widgets::num::{f64_f32, u32_f32};
-use contixion_widgets::view::Built;
+use contixion_widgets::tokens::Theme;
+use contixion_widgets::view::{Built, View};
 
-use crate::app::{Clock, Drawn, Gfx, Lap, Page, Typesetter, settle, window_tree};
+use crate::app::{Clock, Drawn, Gfx, Lap, Typesetter, window_tree};
 use crate::editing::Editor;
 use crate::widget::{Capability, PointerEvent, SlotKey};
 
@@ -58,23 +59,31 @@ impl Chrome {
     }
 }
 
+/// アプリが `Shell::parts` で渡す、1 フレームの部品。殻が、ヘッダ・スクロールする本文・フッタ・
+/// メニューの面・ドラッグ像の順に重ねて画面にする。
+pub struct Parts {
+    pub theme: Theme,
+    /// 背景色。
+    pub bg: [f32; 4],
+    /// 画面の上端に置く。高さは `header_h`。
+    pub header: View,
+    pub header_h: f32,
+    /// ページ全体のスクロール部品の中身。
+    pub content: View,
+    /// 位置は `footer` 自身が持つ。高さは `footer_h`。
+    pub footer: View,
+    pub footer_h: f32,
+    /// 内部ドラッグ中の像。最前面に置く。
+    pub drag_image: Option<View>,
+}
+
 /// 殻が駆動するアプリ。固有部分だけを実装し、`run` へ渡す。
 pub trait Shell: Editor + 'static {
-    /// 1 フレームの事前計算。`plan` が作り、`split` が借りる。
-    type Plan;
-    /// `Plan` と状態の借用から成る 1 フレームの画面。
-    type Screen<'a>: Page
-    where
-        Self: 'a;
-
     /// アクセシビリティ根のラベル。
     const LABEL: &'static str;
 
-    /// `viewport` (論理 px) の事前計算を作る。`Ui::dpi` は設定済み。
-    fn plan(&mut self, viewport: [f32; 2]) -> Self::Plan;
-
-    /// 殻の部品と、`plan` を使う画面を、重ならない借用で返す。
-    fn split<'a>(&'a mut self, plan: &'a Self::Plan) -> (&'a mut Chrome, Self::Screen<'a>);
+    /// `viewport` (論理 px) の 1 フレームの部品を作る。`Ui::dpi` は設定済み。
+    fn parts(&mut self, viewport: [f32; 2]) -> Parts;
 
     /// フレームの先頭で、前回からの経過を状態へ進める。
     fn tick(&mut self, _lap: Lap) {}
@@ -105,16 +114,46 @@ pub trait Shell: Editor + 'static {
     fn unhandled(&mut self, _window: &Window, _input: &Input) {}
 }
 
-/// 事前計算・構築・配置・場面の積み込みを行い、結果を `Ui` へ取り込む。
+/// 部品・メニューの面・画面の構築、配置、スクロール寸法の測定、場面の積み込みを行い、結果を `Ui` へ取り込む。
+/// 測定が状態を変えたら、1 回だけ部品から作り直す。
 fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
     app.ui_mut().dpi = sf;
-    let viewport = size.map(|side| u32_f32(side) / sf);
-    let plan = app.plan(viewport);
-    let (built, layout, band) = {
-        let (chrome, mut screen) = app.split(&plan);
-        let (built, layout) = chrome
-            .typesetter
-            .measuring(|measure| settle(&mut screen, size, measure))?;
+    let viewport @ [lw, lh] = size.map(|side| u32_f32(side) / sf);
+    let extent = size.map(u32_f32);
+    let scale = app.scale();
+    let mut retry = true;
+    loop {
+        let Parts {
+            theme,
+            bg,
+            header,
+            header_h,
+            content,
+            footer,
+            footer_h,
+            drag_image,
+        } = app.parts(viewport);
+        let popups = app.popups();
+        let body = app.page_body(theme, scale, [lw, lh - header_h - footer_h], content)?;
+        let (built, layout) = app.chrome_mut().typesetter.measuring(|measure| {
+            let screen = View::boxed()
+                .size(lw, lh)
+                .fill(bg)
+                .with(body.at(0.0, header_h))
+                .with(header)
+                .with(footer)
+                .with_all(popups.views(theme, scale, measure, viewport))
+                .with_all(drag_image)
+                .scaled(sf);
+            let built = screen.build(measure).ok()?;
+            let layout = compute(&built.tree, extent);
+            Some((built, layout))
+        })?;
+        if app.measure_scrolls(&built, &layout) && retry {
+            retry = false;
+            continue;
+        }
+        let chrome = app.chrome_mut();
         chrome.scene.clear();
         let drawn = Drawn {
             tree: &built.tree,
@@ -123,11 +162,11 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
             icons: &built.icons,
         };
         chrome.typesetter.push_scene(&mut chrome.scene, &drawn);
-        (built, layout, screen.band(size))
-    };
-    let Built { tree, targets, .. } = built;
-    app.ui_mut().install(tree, layout, targets, band);
-    Some(())
+        let band = [header_h * sf, footer_h.mul_add(-sf, u32_f32(size[1]))];
+        let Built { tree, targets, .. } = built;
+        app.ui_mut().install(tree, layout, targets, band);
+        return Some(());
+    }
 }
 
 /// 1 フレーム: 点滅、時間の進行、構成、欄のスクロール追従、IME 位置、表示。

@@ -19,6 +19,8 @@ use crate::view::View;
 pub struct ButtonGroupState {
     pub options: ButtonGroupOptions,
     pub items: Vec<ButtonState>,
+    /// 最後に押された項目の序数。
+    pub clicked: Option<usize>,
 }
 
 impl Deref for ButtonGroupState {

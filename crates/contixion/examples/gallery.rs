@@ -1,25 +1,23 @@
 //! 全 42 ウィジェットを一覧・操作できるギャラリー例。
 //! `cargo run -p contixion --example gallery --features gpu,platform`
 
-use contixion::app::{Lap, Page};
+use contixion::app::Lap;
 use contixion::editing::{Editing, Editor};
 use contixion::host::{MenuLayers, Ui};
 use contixion::item::{DISCLOSURE, POPUP, VIRTUAL_SCROLL, virtual_scroll_tag};
-use contixion::layout::Layout;
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
 use contixion::platform::{Input, Key, Window, WindowConfig};
 use contixion::pointer::equal_cell;
-use contixion::popup::Popups;
-use contixion::shell::{Chrome, Shell, run};
+use contixion::shell::{Chrome, Parts, Shell, run};
 use contixion::text::FontSystem;
 use contixion::tokens::{Scale, Theme};
-use contixion::virtual_list::{Followup, VirtualScroll, flatten_tree, measure_rows, reorder};
+use contixion::virtual_list::{Followup, flatten_tree, reorder};
 use contixion::widget::{
     Capability, Dispatch, DragEnd, Hit as Located, PointerEvent, ScrollHost, SlotKey, WidgetId,
-    Widgets, demo_item, scroll_item, scroll_key_action,
+    Widgets, demo_item,
 };
 use contixion::widgets::Palette;
-use contixion::widgets::view::{self, Built, Measure};
+use contixion::widgets::view;
 use contixion::widgets::{
     AccordionItem, AccordionState, ActionBarState, ActionButtonState, ActionGroupState,
     ActionMenuState, AvatarState, BadgeState, BreadcrumbItem, BreadcrumbsState, ButtonGroupState,
@@ -281,10 +279,6 @@ fn sample_menu_items() -> MenuState {
     menu
 }
 
-fn scroll_tag(part: ScrollPart) -> u32 {
-    tag(Slot::Scroll, scroll_item(part))
-}
-
 const COMBOBOX_OPTIONS: [&str; 3] = ["Spectrum", "Adobe", "Contixion"];
 
 fn option_menu(options: &[&str]) -> MenuState {
@@ -298,100 +292,6 @@ fn option_menu(options: &[&str]) -> MenuState {
 
 /// 直前のフレームのヒット判定の結果。`on_card` のウィジェットでは、`widget` はカードの `Tree` 添字。
 type Hit = Located<Slot>;
-
-/// M1 の段階では、見本の `ScrollView` の寸法を測って状態へ送る。
-fn measure_demo(demo: &mut ScrollViewState, stage: Stage, built: &Built, layout: &Layout, sf: f32) {
-    if stage != Stage::M1 {
-        return;
-    }
-    if let Some(action) =
-        ScrollViewAction::measured(&built.tree, layout, &built.targets, demo_tag, sf)
-    {
-        demo.send(action);
-    }
-}
-
-/// `settle` が繰り返し構築する、1 フレーム分の画面。ウィジェットの寸法計測を状態へ戻す。
-struct GalleryPage<'a> {
-    plan: &'a Plan,
-    scroll: &'a mut ScrollViewState,
-    demo: &'a mut ScrollViewState,
-    layouts: &'a mut Layouts,
-    stage: Stage,
-    theme: Theme,
-    scale: Scale,
-}
-
-impl Page for GalleryPage<'_> {
-    fn view(&self, measure: Measure<'_>) -> View {
-        let plan = self.plan;
-        let [lw, lh] = plan.viewport;
-        let popups = plan
-            .popups
-            .views(self.theme, self.scale, measure, plan.viewport);
-        View::boxed()
-            .size(lw, lh)
-            .fill(plan.bg)
-            .with(
-                self.scroll
-                    .view_with(
-                        self.theme,
-                        self.scale,
-                        plan.window,
-                        plan.content.clone(),
-                        scroll_tag,
-                    )
-                    .at(0.0, HEADER_H),
-            )
-            .with(plan.header.clone())
-            .with(plan.footer.clone())
-            .with_all(popups)
-            .with_all(plan.drag_image.iter().cloned())
-            .scaled(plan.sf)
-    }
-
-    fn absorb(&mut self, built: &Built, layout: &Layout) -> bool {
-        let sf = self.plan.sf;
-        let before = (
-            self.scroll.clone(),
-            self.demo.clone(),
-            self.layouts.virtual_scrolls(),
-        );
-        if let Some(action) =
-            ScrollViewAction::measured(&built.tree, layout, &built.targets, scroll_tag, sf)
-        {
-            self.scroll.send(action);
-        }
-        measure_demo(self.demo, self.stage, built, layout, sf);
-        if self.stage == Stage::M5 {
-            self.layouts.measure_virtual_rows(built, layout, sf);
-        }
-        before
-            != (
-                self.scroll.clone(),
-                self.demo.clone(),
-                self.layouts.virtual_scrolls(),
-            )
-    }
-
-    fn band(&self, [_, height]: [u32; 2]) -> [f32; 2] {
-        let sf = self.plan.sf;
-        [HEADER_H * sf, FOOTER_H.mul_add(-sf, u32_f32(height))]
-    }
-}
-
-/// `Shell::plan` の事前計算結果。`GalleryPage` が借りる。
-struct Plan {
-    header: View,
-    content: View,
-    footer: View,
-    window: [f32; 2],
-    viewport: [f32; 2],
-    sf: f32,
-    bg: [f32; 4],
-    popups: Popups<Slot>,
-    drag_image: Option<View>,
-}
 
 /// 操作回数のカウンタ群。
 #[derive(Default)]
@@ -531,25 +431,6 @@ impl Layouts {
             top_nav: GalleryApp::sample_top_nav(),
         }
     }
-
-    /// 仮想化リストのスクロール状態の写し。
-    fn virtual_scrolls(&self) -> [ScrollViewState; 3] {
-        [
-            self.list_view.scroll.clone(),
-            self.tree_view.scroll.clone(),
-            self.big_table.scroll.clone(),
-        ]
-    }
-
-    /// 仮想化リストの窓と内容の寸法を測って状態へ送る。
-    fn measure_virtual_rows(&mut self, built: &Built, layout: &Layout, sf: f32) {
-        let lists: [(Slot, &mut dyn VirtualScroll); 3] = [
-            (Slot::ListView, &mut self.list_view),
-            (Slot::TreeView, &mut self.tree_view),
-            (Slot::VirtualTable, &mut self.big_table),
-        ];
-        measure_rows(lists, built, layout, sf);
-    }
 }
 
 /// 色部品 (W5) の見本の状態。
@@ -618,7 +499,6 @@ struct GalleryApp {
     demo: ScrollViewState,
 
     clicks: Clicks,
-    button_group_clicked: Option<usize>,
     groups: Groups,
     context_menu: ContextMenuState,
     action_menu: ActionMenuState,
@@ -642,23 +522,7 @@ struct GalleryApp {
     colors: Colors,
 }
 
-impl Editor for GalleryApp {
-    fn editing(&self) -> &Editing {
-        &self.editing
-    }
-
-    fn editing_mut(&mut self) -> &mut Editing {
-        &mut self.editing
-    }
-
-    fn chrome_mut(&mut self) -> &mut Chrome {
-        &mut self.chrome
-    }
-
-    fn scale(&self) -> Scale {
-        self.scale
-    }
-}
+contixion::editor_fields!(GalleryApp, editing, chrome, scale);
 
 type StageItem = (Slot, &'static str, String, View);
 
@@ -808,7 +672,6 @@ impl GalleryApp {
             demo: ScrollViewState::new(ScrollAxes::Vertical),
 
             clicks: Clicks::default(),
-            button_group_clicked: None,
             groups: Groups::new(),
 
             basics: Basics::new(),
@@ -1155,7 +1018,7 @@ impl GalleryApp {
             ActionGroup, "Toolbar", self.groups.action_group => ("multiple, Shift: 範囲, ←→ Home End Enter: {}", selected(&self.groups.action_group));
             ToggleButtonGroup, "RadioGroup", self.groups.toggle_group => ("selects: single, {}", selected(&self.groups.toggle_group));
             ActionButtonGroup, "Toolbar", self.groups.action_button_group => ("{}", "selects: none".to_owned());
-            ButtonGroup, "Group", self.groups.button_group => ("Clicked: {:?}", self.button_group_clicked);
+            ButtonGroup, "Group", self.groups.button_group => ("Clicked: {:?}", self.groups.button_group.clicked);
             ActionBar, "Group", @view bar => ("Count: {}, 左端の × で閉じる", self.groups.action_bar.count);
             CloseButton, "Button", self.groups.close_button => ("Clicks: {}", self.clicks.close);
         )
@@ -1243,14 +1106,6 @@ impl GalleryApp {
         )
     }
 
-    fn scroll_key(&mut self, input: &Input) {
-        if let Input::Key { key, .. } = input
-            && let Some(action) = scroll_key_action(*key, ScrollAxis::Vertical)
-        {
-            self.scroll.send(action);
-        }
-    }
-
     fn shortcut(&mut self, window: &Window, text: &str) {
         if let Some(stage) = Stage::from_shortcut(text) {
             self.set_stage(window, stage);
@@ -1275,12 +1130,9 @@ fn swing(center: f32, amplitude: f32, hz: f32, phase: f32, t: f32) -> f32 {
 }
 
 impl Shell for GalleryApp {
-    type Plan = Plan;
-    type Screen<'a> = GalleryPage<'a>;
-
     const LABEL: &'static str = "contixion Gallery";
 
-    fn plan(&mut self, [lw, lh]: [f32; 2]) -> Plan {
+    fn parts(&mut self, [lw, lh]: [f32; 2]) -> Parts {
         let Palette {
             bg,
             bar_bg,
@@ -1298,32 +1150,16 @@ impl Shell for GalleryApp {
 
         let footer = Self::footer(lw, lh, bar_bg, sub);
 
-        Plan {
+        Parts {
+            theme: self.theme,
+            bg,
             header,
+            header_h: HEADER_H,
             content,
             footer,
-            window: [lw, lh - HEADER_H - FOOTER_H],
-            viewport: [lw, lh],
-            sf: self.ui.dpi,
-            bg,
-            popups: self.popups(),
+            footer_h: FOOTER_H,
             drag_image: self.drag_image(),
         }
-    }
-
-    fn split<'a>(&'a mut self, plan: &'a Plan) -> (&'a mut Chrome, GalleryPage<'a>) {
-        (
-            &mut self.chrome,
-            GalleryPage {
-                plan,
-                scroll: &mut self.scroll,
-                demo: &mut self.demo,
-                layouts: &mut self.layouts,
-                stage: self.stage,
-                theme: self.theme,
-                scale: self.scale,
-            },
-        )
     }
 
     /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
@@ -1381,12 +1217,6 @@ impl Shell for GalleryApp {
             } => self.clicks.close += 1,
             PointerEvent::Clicked(Slot::Button) => self.clicks.button += 1,
             PointerEvent::Clicked(Slot::Link) => self.clicks.link += 1,
-            PointerEvent::Item {
-                slot: Slot::ButtonGroup,
-                item: Some(ordinal),
-            } if ordinal < self.groups.button_group.items.len() => {
-                self.button_group_clicked = Some(ordinal);
-            }
             PointerEvent::Dropped(end) => self.drop_row(end),
             _ => {}
         }
@@ -1403,10 +1233,6 @@ impl Shell for GalleryApp {
 
     fn unhandled(&mut self, window: &Window, input: &Input) {
         match input {
-            Input::Key {
-                key: Key::ArrowUp | Key::ArrowDown | Key::PageUp | Key::PageDown,
-                ..
-            } => self.scroll_key(input),
             Input::Text(text) => self.shortcut(window, text),
             Input::Key {
                 key: Key::ArrowRight,

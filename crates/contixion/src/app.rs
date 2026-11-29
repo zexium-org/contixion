@@ -1,16 +1,15 @@
-//! アプリ殻: GPU 初期化と表示、文字の測定と描画の積み込み、計測後の再レイアウト、アクセシビリティ根。
+//! アプリ殻: GPU 初期化と表示、文字の測定と描画の積み込み、アクセシビリティ根。
 
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
 use contixion_gpu::{Gpu, Presenter, Renderer};
-use contixion_layout::{Layout, Tree, compute};
+use contixion_layout::{Layout, Tree};
 use contixion_platform::Window;
 use contixion_platform::accesskit::{Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
 use contixion_platform::blink::until_toggle;
 use contixion_text::{FontSystem, Scene, Shaper, TextStyle};
-use contixion_widgets::num::u32_f32;
-use contixion_widgets::view::{Built, Measure, Placed, PlacedIcon, TextRun, View};
+use contixion_widgets::view::{Measure, Placed, PlacedIcon, TextRun};
 
 /// ウィンドウの描画面。
 pub struct Gfx {
@@ -133,39 +132,6 @@ pub struct Drawn<'a> {
     pub layout: &'a Layout,
     pub placed: &'a [Placed],
     pub icons: &'a [PlacedIcon],
-}
-
-/// `settle` が繰り返し構築する画面。
-pub trait Page {
-    /// `measure` で文字を測って画面を作る。
-    fn view(&self, measure: Measure<'_>) -> View;
-
-    /// `layout` から得た寸法を状態へ送る。状態が変わったら真。
-    fn absorb(&mut self, built: &Built, layout: &Layout) -> bool;
-
-    /// 操作を受ける帯 (物理 px の [上, 下])。`size` はウィンドウの物理 px。既定は全面。
-    fn band(&self, _size: [u32; 2]) -> [f32; 2] {
-        [0.0, f32::INFINITY]
-    }
-}
-
-/// `page` を構築して配置する。`absorb` が状態を変えたら、1 回だけ構築し直す。
-pub fn settle(
-    page: &mut impl Page,
-    size: [u32; 2],
-    measure: Measure<'_>,
-) -> Option<(Built, Layout)> {
-    let extent = size.map(u32_f32);
-    let mut retry = true;
-    loop {
-        let built = page.view(measure).build(measure).ok()?;
-        let layout = compute(&built.tree, extent);
-        if page.absorb(&built, &layout) && retry {
-            retry = false;
-            continue;
-        }
-        return Some((built, layout));
-    }
 }
 
 /// ラベルだけを持つ `Window` 根のアクセシビリティ木。

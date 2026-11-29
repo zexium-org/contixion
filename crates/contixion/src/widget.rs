@@ -5,15 +5,18 @@ use std::path::PathBuf;
 
 use contixion_core::Reducer;
 use contixion_input::{ImeEvent, Input, Key, TextInputAction, TextInputState};
+use contixion_layout::Layout;
 
 use crate::host::Ui;
 use crate::item::{VIRTUAL_SCROLL, is_disclosure, popup_item, row_of};
 use crate::pointer::{Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress};
 use crate::popup::Popups;
 use crate::text_edit::TextEdit;
+use crate::tokens::{Scale, Theme};
 use crate::virtual_list::{Followup, Release, Rows, VirtualScroll};
 use crate::widgets::FILES;
 use crate::widgets::host::{DRAG_THRESHOLD, DragPayload, Target, edge_scroll};
+use crate::widgets::view::Built;
 use crate::widgets::{
     AccordionState, BreadcrumbsState, CardState, CheckboxState, CloseButtonState, ColorAreaState,
     ColorFieldState, ColorSliderState, ColorWheelState, DialogState, MeterState, NumberFieldState,
@@ -363,7 +366,6 @@ pub enum PointerEvent<S> {
     /// 行を持つ部品の押下。行の選択と内部ドラッグの開始は、アプリが `click_row` と `begin_row_drag` で行う。
     Rows(Hit<S>),
     /// 項目 `item` (`None` は部品全体) の押下。ライブラリが状態へ反映した後の通知。
-    /// `ButtonGroup` のようにライブラリが状態を持たない部品は、アプリが反映する。
     Item { slot: S, item: Option<usize> },
     /// 押下で `slot` の切替状態が変わった。
     Activated(S),
@@ -687,6 +689,7 @@ impl Widget for ActionGroupState {
 
 impl Widget for ButtonGroupState {
     impl_widget!(@ item_children);
+    impl_widget!(@ ordinal);
 
     fn hover_item(&mut self, item: Option<usize>) {
         for index in 0..self.items.len() {
@@ -1112,6 +1115,63 @@ pub trait Widgets {
             }
             Some(_) => None,
         }
+    }
+
+    /// ページ全体をスクロールする部品の種類。
+    fn page_slot(&self) -> Option<Self::Slot> {
+        self.scroll_hosts()
+            .iter()
+            .find(|host| host.is_page())
+            .map(|host| host.slot)
+    }
+
+    /// ページ全体のスクロール部品の窓へ `content` を入れた画面。`window` は窓の寸法 (論理 px)。
+    fn page_body(
+        &mut self,
+        theme: Theme,
+        scale: Scale,
+        window: [f32; 2],
+        content: View,
+    ) -> Option<View> {
+        let host = *self.scroll_hosts().iter().find(|host| host.is_page())?;
+        let scroll = self.widget_mut(host.slot)?.scrollable()?.scroll_state();
+        Some(scroll.view_with(theme, scale, window, content, |part| {
+            WidgetId::new(host.slot, host.item(part)).tag()
+        }))
+    }
+
+    /// 全てのスクロール部品の窓と内容の寸法を、直前の配置から測って状態へ送る。状態が変わったら `true`。
+    fn measure_scrolls(&mut self, built: &Built, layout: &Layout) -> bool {
+        let sf = self.ui().dpi;
+        self.scroll_hosts().iter().fold(false, |changed, host| {
+            let tag = |part| WidgetId::new(host.slot, host.item(part)).tag();
+            let Some(action) =
+                ScrollViewAction::measured(&built.tree, layout, &built.targets, tag, sf)
+            else {
+                return changed;
+            };
+            let Some(scroll) = self.widget_mut(host.slot).and_then(Widget::scrollable) else {
+                return changed;
+            };
+            let before = scroll.scroll_state().clone();
+            scroll.scroll(action);
+            changed || *scroll.scroll_state() != before
+        })
+    }
+
+    /// 矢印・Page キーでページ全体を縦にスクロールする。消費したら `true`。
+    fn scroll_page_key(&mut self, input: &Input) -> bool {
+        let Input::Key { key, .. } = input else {
+            return false;
+        };
+        let (Some(action), Some(slot)) = (
+            scroll_key_action(*key, ScrollAxis::Vertical),
+            self.page_slot(),
+        ) else {
+            return false;
+        };
+        self.send_scroll(slot, action);
+        true
     }
 
     fn send_scroll(&mut self, slot: Self::Slot, action: ScrollViewAction) {

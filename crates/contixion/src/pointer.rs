@@ -7,20 +7,20 @@ use contixion_input::Key;
 use contixion_layout::LayoutRect;
 
 use crate::widgets::{
-    Accordion, AccordionAction, AccordionState, ActionMenu, ActionMenuAction, ActionMenuState,
-    Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, Card, CardAction, CardState, Checkbox,
-    CheckboxAction, CheckboxState, CloseButton, CloseButtonAction, CloseButtonState, ColorArea,
-    ColorAreaAction, ColorAreaState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
-    ColorWheelAction, ColorWheelState, ContextMenu, ContextMenuAction, ContextMenuState, Dialog,
-    DialogAction, DialogState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuState,
-    Meter, MeterAction, MeterState, NumberField, NumberFieldAction, NumberFieldState, Overlay,
-    OverlayAction, OverlayState, Popover, PopoverAction, PopoverState, ProgressBar,
-    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
-    Radio, RadioAction, RadioState, Search, SearchAction, SearchState, Sidenav, SidenavAction,
-    SidenavState, SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction, SwatchState,
-    Switch, SwitchAction, SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState,
-    Toast, ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction,
-    TopNavState, Tray, TrayAction, TrayState,
+    Accordion, AccordionAction, AccordionState, ActionButtonAction, ActionMenu, ActionMenuAction,
+    ActionMenuState, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, Card, CardAction, CardState,
+    Checkbox, CheckboxAction, CheckboxState, CloseButton, CloseButtonAction, CloseButtonState,
+    ColorArea, ColorAreaAction, ColorAreaState, ColorSlider, ColorSliderAction, ColorSliderState,
+    ColorWheel, ColorWheelAction, ColorWheelState, ContextMenu, ContextMenuAction,
+    ContextMenuState, Dialog, DialogAction, DialogState, Menu, MenuAction, MenuBar, MenuBarAction,
+    MenuBarState, MenuState, Meter, MeterAction, MeterState, NumberField, NumberFieldAction,
+    NumberFieldState, Overlay, OverlayAction, OverlayState, Popover, PopoverAction, PopoverState,
+    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
+    ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState,
+    Sidenav, SidenavAction, SidenavState, SplitView, SplitViewAction, SplitViewState, Swatch,
+    SwatchAction, SwatchState, Switch, SwitchAction, SwitchState, Table, TableAction, TableState,
+    Tabs, TabsAction, TabsState, Toast, ToastAction, ToastState, Tooltip, TooltipAction,
+    TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState,
 };
 
 /// `start` から `extent` の区間での `value` の位置。0 から 1 に収める。
@@ -175,6 +175,36 @@ pub trait MenuSurface {
     fn key(&mut self, key: Key);
     /// 面を閉じる。閉じる概念を持たない面では何もしない。
     fn close(&mut self);
+    /// 面が開いているか。開く概念を持たない面は `false`。
+    fn is_open(&self) -> bool {
+        false
+    }
+    /// 押下が面の一部として扱われる `item` か。外側の押下で閉じる判定に使う。
+    fn owns(&self, _item: Option<usize>) -> bool {
+        true
+    }
+    /// 面の外にある引き金の項目 `item` へのホバー。
+    fn hover_trigger(&mut self, _item: usize) {}
+    /// 面の外にある引き金の押下。`item` は押した項目。
+    fn press_trigger(&mut self, _item: Option<usize>) {}
+    /// 論理 px の位置 `at` で開く。位置で開く概念を持たない面では何もしない。
+    fn open_at(&mut self, _at: [f32; 2]) {}
+    /// 実行された項目のラベルを取り出す。
+    fn take_label(&mut self) -> Option<String> {
+        None
+    }
+    /// キー操作を受ける先頭の項目へフォーカスを置く。
+    fn focus_first(&mut self) {}
+    /// キー操作のフォーカスを外す。
+    fn release_key(&mut self) {}
+}
+
+fn label_of(menu: &mut MenuState) -> Option<String> {
+    let path = menu.take_activated()?;
+    Some(
+        menu.item(&path)
+            .map_or_else(String::new, |item| item.label.clone()),
+    )
 }
 
 impl MenuSurface for MenuState {
@@ -191,6 +221,10 @@ impl MenuSurface for MenuState {
     }
 
     fn close(&mut self) {}
+
+    fn take_label(&mut self) -> Option<String> {
+        label_of(self)
+    }
 }
 
 impl MenuSurface for ContextMenuState {
@@ -210,6 +244,22 @@ impl MenuSurface for ContextMenuState {
 
     fn close(&mut self) {
         let _ = ContextMenu.reduce(self, ContextMenuAction::Close);
+    }
+
+    fn is_open(&self) -> bool {
+        self.open
+    }
+
+    fn owns(&self, item: Option<usize>) -> bool {
+        item.is_some()
+    }
+
+    fn open_at(&mut self, at: [f32; 2]) {
+        let _ = ContextMenu.reduce(self, ContextMenuAction::Open { at });
+    }
+
+    fn take_label(&mut self) -> Option<String> {
+        label_of(&mut self.menu)
     }
 }
 
@@ -231,6 +281,19 @@ impl MenuSurface for ActionMenuState {
     fn close(&mut self) {
         let _ = ActionMenu.reduce(self, ActionMenuAction::Popover(PopoverAction::Close));
     }
+
+    fn is_open(&self) -> bool {
+        self.popover.open
+    }
+
+    fn press_trigger(&mut self, _item: Option<usize>) {
+        let action = ActionMenuAction::Button(ActionButtonAction::Click);
+        let _ = ActionMenu.reduce(self, action);
+    }
+
+    fn take_label(&mut self) -> Option<String> {
+        label_of(&mut self.menu)
+    }
 }
 
 impl MenuSurface for MenuBarState {
@@ -250,6 +313,32 @@ impl MenuSurface for MenuBarState {
 
     fn close(&mut self) {
         let _ = MenuBar.reduce(self, MenuBarAction::Close);
+    }
+
+    fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
+    fn hover_trigger(&mut self, item: usize) {
+        let _ = MenuBar.reduce(self, MenuBarAction::Hover(item));
+    }
+
+    fn press_trigger(&mut self, item: Option<usize>) {
+        if let Some(index) = item {
+            let _ = MenuBar.reduce(self, MenuBarAction::Open(index));
+        }
+    }
+
+    fn take_label(&mut self) -> Option<String> {
+        self.menus.iter_mut().find_map(|(_, menu)| label_of(menu))
+    }
+
+    fn focus_first(&mut self) {
+        self.focused = Some(0);
+    }
+
+    fn release_key(&mut self) {
+        self.focused = None;
     }
 }
 

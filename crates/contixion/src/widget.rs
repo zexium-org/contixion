@@ -3,11 +3,15 @@
 use std::fmt::Debug;
 
 use contixion_core::Reducer;
-use contixion_input::{Input, Key, TextInputAction, TextInputState};
+use contixion_input::{ImeEvent, Input, Key, TextInputAction, TextInputState};
 
+use crate::host::Ui;
+use crate::item::{VIRTUAL_SCROLL, is_disclosure, popup_item, row_of};
 use crate::pointer::{Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress};
 use crate::text_edit::TextEdit;
+use crate::virtual_list::{Followup, Rows, VirtualScroll};
 use crate::widgets::host::Target;
+use crate::widgets::host::edge_scroll;
 use crate::widgets::{
     AccordionState, BreadcrumbsState, CardState, CheckboxState, CloseButtonState, ColorAreaState,
     ColorFieldState, ColorSliderState, ColorWheelState, DialogState, MeterState, NumberFieldState,
@@ -23,10 +27,11 @@ use crate::widgets::{
     ContextMenu, ContextMenuAction, ContextMenuState, Dropzone, DropzoneAction, DropzoneState,
     Interactive, LevelMeter, LevelMeterAction, LevelMeterState, Link, LinkAction, LinkState,
     ListView, ListViewAction, ListViewState, Menu, MenuAction, MenuBar, MenuBarAction,
-    MenuBarState, MenuState, Picker, PickerAction, PickerState, RangeSlider, RangeSliderAction,
-    RangeSliderState, ScrollAxis, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState,
-    Slider, SliderAction, SliderState, SwatchGroup, SwatchGroupAction, SwatchGroupState, Table,
-    TableAction, TableState, TreeView, TreeViewAction, TreeViewState,
+    MenuBarState, MenuState, Modifiers, Picker, PickerAction, PickerState, RangeSlider,
+    RangeSliderAction, RangeSliderState, ScrollAxis, ScrollDir, ScrollPart, ScrollView,
+    ScrollViewAction, ScrollViewState, Slider, SliderAction, SliderState, SwatchGroup,
+    SwatchGroupAction, SwatchGroupState, Table, TableAction, TableState, TreeView, TreeViewAction,
+    TreeViewState,
 };
 
 /// スロットの性質。
@@ -326,6 +331,16 @@ pub trait Widget {
     fn group(&mut self) -> Option<&mut ActionGroupState> {
         None
     }
+    fn scrollable(&mut self) -> Option<&mut dyn VirtualScroll> {
+        None
+    }
+    fn rows(&mut self) -> Option<&mut dyn Rows> {
+        None
+    }
+    /// 押下の解放が、ポインタの上で起きた。操作として受理したら `true`。
+    fn clicked(&mut self) -> bool {
+        false
+    }
     /// ポインタが乗った (`true`) か、外れた (`false`)。
     fn hover(&mut self, _on: bool) {}
     /// 押下中 (`true`) か、解放した (`false`)。`item` は押した項目。
@@ -392,6 +407,41 @@ macro_rules! impl_widget {
             Some(self)
         }
     };
+    (@ scrollable) => {
+        fn scrollable(&mut self) -> Option<&mut dyn VirtualScroll> {
+            Some(self)
+        }
+    };
+    (@ rows) => {
+        fn rows(&mut self) -> Option<&mut dyn Rows> {
+            Some(self)
+        }
+    };
+    (@ click_button) => {
+        fn clicked(&mut self) -> bool {
+            let accepts = self.accepts_activation();
+            if accepts {
+                self.send(ButtonAction::Click);
+            }
+            accepts
+        }
+    };
+    (@ click_action_button) => {
+        fn clicked(&mut self) -> bool {
+            let accepts = self.accepts_activation();
+            if accepts {
+                self.send(ActionButtonAction::ToggleSelected);
+                self.send(ActionButtonAction::Click);
+            }
+            accepts
+        }
+    };
+    (@ click_link) => {
+        fn clicked(&mut self) -> bool {
+            self.send(LinkAction::Click);
+            true
+        }
+    };
     (@ hover) => {
         fn hover(&mut self, on: bool) {
             Interactive::set_hovered(self, on);
@@ -417,14 +467,14 @@ macro_rules! impl_widget {
 }
 
 impl_widget! {
-    ButtonState { interactive, hover, hold_active }
-    ActionButtonState { interactive, hover, hold_active }
-    LinkState { interactive, hover, hold_active }
+    ButtonState { interactive, hover, hold_active, click_button }
+    ActionButtonState { interactive, hover, hold_active, click_action_button }
+    LinkState { interactive, hover, hold_active, click_link }
     CardState { interactive, activatable, hover, hold_active }
     CloseButtonState { interactive, activatable, hover, hold_active }
     SliderState { interactive, hover, hold_active }
     SearchState { interactive, hover, hold_active, text_edit, side_press }
-    ScrollViewState { interactive, hover }
+    ScrollViewState { interactive, hover, scrollable }
     TextFieldState { interactive, hover, text_edit }
     CheckboxState { interactive, activatable, hover }
     RadioState { interactive, activatable, hover }
@@ -451,12 +501,40 @@ impl_widget! {
     AccordionState { ordinal, item_interactive }
     BreadcrumbsState { ordinal, item_interactive }
     SidenavState { ordinal, item_interactive }
-    TableState { ordinal }
+    TableState { ordinal, scrollable, rows }
     TabsState { ordinal }
     TopNavState { ordinal }
     ContextMenuState { menu_surface }
     ActionMenuState { menu_surface }
     MenuBarState { menu_surface }
+}
+
+impl Widget for ListViewState {
+    fn scrollable(&mut self) -> Option<&mut dyn VirtualScroll> {
+        Some(self)
+    }
+
+    fn rows(&mut self) -> Option<&mut dyn Rows> {
+        Some(self)
+    }
+}
+
+impl Widget for TreeViewState {
+    fn scrollable(&mut self) -> Option<&mut dyn VirtualScroll> {
+        Some(self)
+    }
+
+    fn rows(&mut self) -> Option<&mut dyn Rows> {
+        Some(self)
+    }
+
+    fn hover_item(&mut self, item: Option<usize>) {
+        Rows::hover(self, item.and_then(row_of));
+    }
+
+    fn hold(&mut self, item: Option<usize>, on: bool) {
+        Rows::press(self, item.and_then(row_of).filter(|_| on));
+    }
 }
 
 impl Widget for RangeSliderState {
@@ -538,6 +616,10 @@ pub trait Widgets {
     fn widget(&self, slot: Self::Slot) -> Option<&dyn Widget>;
 
     fn widget_mut(&mut self, slot: Self::Slot) -> Option<&mut dyn Widget>;
+
+    fn ui(&self) -> &Ui<Self::Slot>;
+
+    fn ui_mut(&mut self) -> &mut Ui<Self::Slot>;
 
     /// 欄とは別の状態が持つ候補のメニュー。
     fn menu_mut(&mut self, _slot: Self::Slot) -> Option<&mut dyn MenuSurface> {
@@ -661,6 +743,335 @@ pub trait Widgets {
         }
     }
 
+    /// ポインタの下のヒット対象を反映する。種類と項目のホバーを揃える。
+    fn track(&mut self, hit: Option<Hit<Self::Slot>>) {
+        let hot = hit.map(|hit| hit.slot);
+        let item = hit.and_then(|hit| hit.item);
+        let changed = self.ui().hot != hot;
+        let ui = self.ui_mut();
+        ui.hot = hot;
+        ui.hot_item = item;
+        if changed {
+            self.hover_all(hot);
+        }
+        self.hover_items(hot, item);
+    }
+
+    /// 押下を捕捉して、押下状態を各ウィジェットへ送る。
+    fn begin_press(&mut self, hit: Hit<Self::Slot>) {
+        self.ui_mut().pressed.begin(hit.target);
+        self.hold_widget(hit.slot, hit.item, true);
+    }
+
+    /// 捕捉を解いて、押下状態を戻す。捕捉していた対象と、ポインタが同じ種類の上に残っているか。
+    fn end_press(&mut self) -> Option<(Hit<Self::Slot>, bool)> {
+        let hit = self.ui().captured();
+        let _ = self.ui_mut().pressed.end();
+        let hit = hit?;
+        self.hold_widget(hit.slot, hit.item, false);
+        let inside = self.ui().hot == Some(hit.slot);
+        Some((hit, inside))
+    }
+
+    /// 押下の解放がポインタの上で起きた。ウィジェットが受理したら `true`。
+    fn clicked(&mut self, slot: Self::Slot) -> bool {
+        self.widget_mut(slot).is_some_and(Widget::clicked)
+    }
+
+    /// フォーカスを `next` へ移す。変わったら `true`。
+    fn set_focus(&mut self, next: Option<Self::Slot>) -> bool {
+        let old = self.ui().focus;
+        if old == next {
+            return false;
+        }
+        if let Some(slot) = old {
+            self.focus_widget(slot, false);
+        }
+        if let Some(slot) = next {
+            self.focus_widget(slot, true);
+        }
+        self.ui_mut().focus = next;
+        true
+    }
+
+    fn focus_widget(&mut self, slot: Self::Slot, on: bool) {
+        if !on && slot.can(Capability::Ime) {
+            self.send_text(slot, TextInputAction::Ime(ImeEvent::Disabled));
+        }
+        if let Some(group) = self.group_mut(slot) {
+            if !on {
+                group.focused_index = None;
+            }
+        } else if slot.can(Capability::Text)
+            && let Some(widget) = self.interactive_mut(slot)
+        {
+            widget.set_focused(on);
+        }
+    }
+
+    /// 押下の対象に応じた、フォーカスの移し先。フォーカスを変えない対象は `None`。
+    fn press_focus_target(&self, hit: Option<Hit<Self::Slot>>) -> Option<Option<Self::Slot>> {
+        match hit.filter(|hit| hit.slot.takes_focus()) {
+            None => Some(None),
+            Some(hit) if hit.slot.can(Capability::Group) || hit.slot.can(Capability::List) => {
+                Some(Some(hit.slot))
+            }
+            Some(_) => None,
+        }
+    }
+
+    fn send_scroll(&mut self, slot: Self::Slot, action: ScrollViewAction) {
+        if let Some(scroll) = self.widget_mut(slot).and_then(Widget::scrollable) {
+            scroll.scroll(action);
+        }
+    }
+
+    /// `hit` がスクロール部品なら、押下を処理して `true`。つまみは押した位置を記録し、トラックは 1 ページ動かす。
+    fn press_scroll(&mut self, hosts: &[ScrollHost<Self::Slot>], hit: Hit<Self::Slot>) -> bool {
+        let Some((host, part)) = ScrollHost::of(hosts, hit.slot, hit.item) else {
+            return false;
+        };
+        let (pointer, dpi) = (self.ui().pointer, self.ui().dpi);
+        let origin =
+            |ui: &Ui<Self::Slot>, part| ui.rect_of(host.slot, host.item(part)).map(|r| [r.x, r.y]);
+        match part {
+            ScrollPart::Thumb(axis) => {
+                if let Some(at) = origin(self.ui(), part) {
+                    let grab = (along(axis, pointer) - along(axis, at)) / dpi;
+                    self.send_scroll(host.slot, ScrollViewAction::ThumbPress { axis, grab });
+                }
+            }
+            ScrollPart::Track(axis) => {
+                if let Some(at) = origin(self.ui(), ScrollPart::Thumb(axis)) {
+                    let dir = if along(axis, pointer) < along(axis, at) {
+                        ScrollDir::Backward
+                    } else {
+                        ScrollDir::Forward
+                    };
+                    self.send_scroll(host.slot, ScrollViewAction::Page { axis, dir });
+                }
+            }
+            ScrollPart::Viewport | ScrollPart::Content => {}
+        }
+        true
+    }
+
+    /// 押下中の `hit` がスクロールのつまみなら、ポインタ位置へ動かして `true`。
+    fn drag_scroll(
+        &mut self,
+        hosts: &[ScrollHost<Self::Slot>],
+        hit: Hit<Self::Slot>,
+        pointer: [f32; 2],
+    ) -> bool {
+        let Some((host, part)) = ScrollHost::of(hosts, hit.slot, hit.item) else {
+            return false;
+        };
+        if let ScrollPart::Thumb(axis) = part
+            && let Some(r) = self
+                .ui()
+                .rect_of(host.slot, host.item(ScrollPart::Track(axis)))
+        {
+            let pos = (along(axis, pointer) - along(axis, [r.x, r.y])) / self.ui().dpi;
+            self.send_scroll(host.slot, ScrollViewAction::ThumbDrag { axis, pos });
+        }
+        true
+    }
+
+    fn release_scrolls(&mut self, hosts: &[ScrollHost<Self::Slot>]) {
+        for host in hosts {
+            self.send_scroll(host.slot, ScrollViewAction::ThumbRelease);
+        }
+    }
+
+    /// 行 (または開閉記号) の押下。行を持たない `hit` は何もしない。
+    fn click_row(&mut self, hit: Hit<Self::Slot>, modifiers: Modifiers) -> Followup {
+        let Some(item) = hit.item.filter(|&item| item < VIRTUAL_SCROLL) else {
+            return Followup::None;
+        };
+        let (Some(id), Some(rows)) = (
+            row_of(item),
+            self.widget_mut(hit.slot).and_then(Widget::rows),
+        ) else {
+            return Followup::None;
+        };
+        if is_disclosure(item) {
+            rows.toggle(id)
+        } else {
+            rows.click(id, modifiers)
+        }
+    }
+
+    /// フォーカス中のリストへキーを送る。消費しなければ `None`。
+    fn key_rows(&mut self, slot: Self::Slot, input: &Input) -> Option<Followup> {
+        let key = space_key(input)?;
+        self.widget_mut(slot)?.rows()?.key(key)
+    }
+
+    fn reveal_rows(&mut self, slot: Self::Slot, scale: crate::tokens::Scale) {
+        if let Some(rows) = self.widget_mut(slot).and_then(Widget::rows) {
+            rows.reveal(scale);
+        }
+    }
+
+    /// ドラッグ中のポインタが `slot` の上端・下端から 24 px 以内なら、一覧をスクロールする。
+    fn edge_scroll_rows(&mut self, slot: Self::Slot, seconds: f32, max_speed: f32) {
+        let ui = self.ui();
+        let Some(rect) = ui.rect_of(slot, None) else {
+            return;
+        };
+        let (y, dpi) = (ui.pointer[1], ui.dpi);
+        let top = (y - rect.y) / dpi;
+        let bottom = (rect.y + rect.height - y) / dpi;
+        let speed = edge_scroll(top, max_speed) - edge_scroll(bottom, max_speed);
+        self.send_scroll(
+            slot,
+            ScrollViewAction::Wheel {
+                dx: 0.0,
+                dy: speed * seconds,
+            },
+        );
+    }
+
+    /// 開閉の状態を、層へ反映する。新しく開いた面は最前面へ置く。
+    fn sync_layers(&mut self) {
+        let slots = self.ui().layers.slots().to_vec();
+        let states: Vec<(u32, bool)> = slots
+            .into_iter()
+            .filter_map(|slot| {
+                let id = self.ui().layers.id_of(slot)?;
+                Some((id, self.surface_mut(slot).is_some_and(|s| s.is_open())))
+            })
+            .collect();
+        self.ui_mut().layers.host.sync(states);
+    }
+
+    /// `hit` が属する層。トリガー自身も含める (押下で開閉を切り替えるため)。
+    fn layer_of(&mut self, hit: Hit<Self::Slot>) -> Option<u32> {
+        let id = self.ui().layers.id_of(hit.slot)?;
+        self.surface_mut(hit.slot)
+            .filter(|surface| surface.owns(hit.item))
+            .map(|_| id)
+    }
+
+    fn close_surface(&mut self, slot: Self::Slot) {
+        if let Some(surface) = self.surface_mut(slot) {
+            surface.close();
+        }
+    }
+
+    /// 外側の押下で、重なりの規則が閉じた層の面を閉じる。
+    fn dismiss_outside(&mut self, hit: Option<Hit<Self::Slot>>) {
+        let inside = hit.and_then(|hit| self.layer_of(hit));
+        let closed = self.ui_mut().layers.host.dismiss_outside(inside);
+        for id in closed {
+            if let Some(slot) = self.ui().layers.slot_of(id) {
+                self.close_surface(slot);
+            }
+        }
+    }
+
+    /// メニューの操作の後始末。実行された項目のラベルを控え、層を同期する。
+    fn after_menu(&mut self) {
+        let slots = self.ui().layers.slots().to_vec();
+        let label = slots
+            .into_iter()
+            .find_map(|slot| self.surface_mut(slot).and_then(MenuSurface::take_label));
+        if let Some(label) = label {
+            self.ui_mut().layers.log = label;
+        }
+        self.sync_layers();
+    }
+
+    /// 開いているメニュー、またはキー操作中の面へキーを送る。消費したら `true`。
+    fn menu_key(&mut self, input: &Input) -> bool {
+        let key = match input {
+            Input::Key { key, .. } => *key,
+            Input::Text(text) => match (text.chars().next(), text.chars().count()) {
+                (Some(c), 1) => Key::Character(c.to_ascii_lowercase()),
+                _ => return false,
+            },
+            _ => return false,
+        };
+        let layers = &self.ui().layers;
+        let front = layers.host.frontmost().and_then(|id| layers.slot_of(id));
+        let keyboard = layers.keyboard().filter(|_| layers.armed);
+        let Some(slot) = front.or(keyboard) else {
+            return false;
+        };
+        if let Some(surface) = self.surface_mut(slot) {
+            surface.key(key);
+        }
+        let closed = !self.surface_mut(slot).is_some_and(|s| s.is_open());
+        if self.ui().layers.keyboard() == Some(slot) && closed && key == Key::Escape {
+            self.ui_mut().layers.armed = false;
+            if let Some(surface) = self.surface_mut(slot) {
+                surface.release_key();
+            }
+        }
+        self.after_menu();
+        true
+    }
+
+    /// メニューの面の項目へのホバー。引き金の項目は面へ伝える。
+    fn hover_menus(&mut self, hit: Option<Hit<Self::Slot>>) {
+        let Some(Hit {
+            slot,
+            item: Some(item),
+            ..
+        }) = hit
+        else {
+            return;
+        };
+        if let Some(surface) = self.surface_mut(slot) {
+            match popup_item(Some(item)) {
+                Some((level, index)) => surface.hover(level, index),
+                None => surface.hover_trigger(item),
+            }
+        }
+    }
+
+    fn activate_menu(&mut self, hit: Hit<Self::Slot>) {
+        if let Some(surface) = self.surface_mut(hit.slot) {
+            match popup_item(hit.item) {
+                Some((level, index)) => surface.activate(level, index),
+                None => surface.press_trigger(hit.item),
+            }
+        }
+        self.after_menu();
+    }
+
+    /// 副ボタンの押下。外側を閉じ、ポインタの位置で開く面があれば開く。
+    fn press_secondary(&mut self, hit: Option<Hit<Self::Slot>>) {
+        self.dismiss_outside(hit);
+        if let Some(hit) = hit.filter(|hit| hit.item.is_none()) {
+            let ui = self.ui();
+            let at = [ui.pointer[0] / ui.dpi, ui.pointer[1] / ui.dpi];
+            if let Some(surface) = self.surface_mut(hit.slot) {
+                surface.open_at(at);
+            }
+        }
+        self.sync_layers();
+    }
+
+    /// 全ての層の面を閉じ、キー操作を解除する。
+    fn close_layers(&mut self) {
+        for slot in self.ui().layers.slots().to_vec() {
+            self.close_surface(slot);
+        }
+        self.ui_mut().layers.reset();
+    }
+
+    /// キー操作で受ける面へ、キーを送り始める。
+    fn arm_keyboard(&mut self) {
+        let Some(slot) = self.ui().layers.keyboard() else {
+            return;
+        };
+        self.ui_mut().layers.armed = true;
+        if let Some(surface) = self.surface_mut(slot) {
+            surface.focus_first();
+        }
+    }
+
     /// フォーカス中の選択グループへ roving focus のキーを送る。消費したら `true`。
     fn group_key(&mut self, focus: Option<Self::Slot>, input: &Input) -> bool {
         let Some(key) = space_key(input) else {
@@ -690,13 +1101,21 @@ pub trait Widgets {
 #[macro_export]
 macro_rules! widget_table {
     (
-        $app:ty, $slot:ident {
+        $app:ty, $slot:ident, $ui:ident {
             $($variant:ident => $($path:ident).+),+ $(,)?
         }
         $(menus { $($menu:ident => $($menu_path:ident).+),+ $(,)? })?
     ) => {
         impl $crate::widget::Widgets for $app {
             type Slot = $slot;
+
+            fn ui(&self) -> &$crate::host::Ui<$slot> {
+                &self.$ui
+            }
+
+            fn ui_mut(&mut self) -> &mut $crate::host::Ui<$slot> {
+                &mut self.$ui
+            }
 
             fn widget(&self, slot: $slot) -> Option<&dyn $crate::widget::Widget> {
                 let widget: &dyn $crate::widget::Widget = match slot {

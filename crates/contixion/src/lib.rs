@@ -10,6 +10,8 @@ pub use contixion_layout as layout;
 pub use contixion_macros::{Lens, Prism};
 pub use contixion_runtime as runtime;
 pub use contixion_text as text;
+pub mod host;
+pub mod item;
 pub mod overlay;
 pub mod pointer;
 pub mod text_edit;
@@ -31,3 +33,6 @@ pub use contixion_platform as platform;
 
 #[cfg(all(feature = "gpu", feature = "platform"))]
 pub mod app;
+
+#[cfg(all(feature = "gpu", feature = "platform"))]
+pub mod editing;

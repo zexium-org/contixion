@@ -1,0 +1,171 @@
+//! ホストが持つ入力状態: 直前のフレームのヒット索引、ポインタ・ホバー・押下・フォーカス、メニューの層。
+
+use std::collections::HashMap;
+
+use contixion_layout::{Layout, LayoutRect, Tree};
+
+use crate::overlay::OverlayHost;
+use crate::widget::{Hit, SlotKey, WidgetId};
+use crate::widgets::host::{PointerCapture, Target, hit_test};
+
+/// メニューの層。層 id は、宣言順の添字 + 1。
+pub struct MenuLayers<S> {
+    pub host: OverlayHost,
+    slots: Vec<S>,
+    keyboard: Option<S>,
+    /// キー操作中の面 (`keyboard`) がキーを受けるか。
+    pub armed: bool,
+    /// 最後に実行された項目のラベル。
+    pub log: String,
+}
+
+impl<S: SlotKey> MenuLayers<S> {
+    /// `slots` が層を持つ種類。`keyboard` は、閉じていてもキー操作で受けられる面。
+    #[must_use]
+    pub fn new(slots: impl IntoIterator<Item = S>, keyboard: Option<S>) -> Self {
+        Self {
+            host: OverlayHost::new(),
+            slots: slots.into_iter().collect(),
+            keyboard,
+            armed: false,
+            log: String::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn slots(&self) -> &[S] {
+        &self.slots
+    }
+
+    #[must_use]
+    pub const fn keyboard(&self) -> Option<S> {
+        self.keyboard
+    }
+
+    /// `slot` の層 id。
+    #[must_use]
+    pub fn id_of(&self, slot: S) -> Option<u32> {
+        self.slots
+            .iter()
+            .position(|&candidate| candidate == slot)
+            .and_then(|at| u32::try_from(at + 1).ok())
+    }
+
+    /// 層 `id` の種類。
+    #[must_use]
+    pub fn slot_of(&self, id: u32) -> Option<S> {
+        let at = usize::try_from(id.checked_sub(1)?).ok()?;
+        self.slots.get(at).copied()
+    }
+
+    /// 全ての層を空にし、キー操作を解除する。
+    pub fn reset(&mut self) {
+        self.host = OverlayHost::new();
+        self.armed = false;
+    }
+}
+
+/// 直前のフレームのヒット索引と、ポインタ・ホバー・押下・フォーカスの状態。
+/// フィールドは、ホストの入力経路 (`Widgets` の既定メソッド) とアプリが直接読み書きする。
+pub struct Ui<S> {
+    pub tree: Option<Tree>,
+    pub layout: Layout,
+    pub targets: Vec<Target>,
+    nodes: HashMap<u32, usize>,
+    /// ポインタの物理 px の位置。
+    pub pointer: [f32; 2],
+    /// 論理 px あたりの物理 px。
+    pub dpi: f32,
+    pub shift: bool,
+    pub hot: Option<S>,
+    pub hot_item: Option<usize>,
+    pub pressed: PointerCapture,
+    pub focus: Option<S>,
+    pub layers: MenuLayers<S>,
+}
+
+impl<S: SlotKey> Ui<S> {
+    #[must_use]
+    pub fn new(layers: MenuLayers<S>) -> Self {
+        Self {
+            tree: None,
+            layout: Layout {
+                rects: Vec::new(),
+                clips: Vec::new(),
+            },
+            targets: Vec::new(),
+            nodes: HashMap::new(),
+            pointer: [0.0, 0.0],
+            dpi: 1.0,
+            shift: false,
+            hot: None,
+            hot_item: None,
+            pressed: PointerCapture::default(),
+            focus: None,
+            layers,
+        }
+    }
+
+    /// 1 フレームの結果を取り込む。ホストの対象でない `tag` は索引に入れない。
+    pub fn install(&mut self, tree: Tree, layout: Layout, targets: Vec<Target>) {
+        self.targets = targets
+            .into_iter()
+            .filter(|target| WidgetId::from_tag(target.tag).is_some())
+            .collect();
+        self.nodes = self
+            .targets
+            .iter()
+            .map(|target| (target.tag, tree.index(target.node)))
+            .collect();
+        self.layout = layout;
+        self.tree = Some(tree);
+    }
+
+    /// `slot` の `item` (`None` は全体) の `Tree` 添字。
+    #[must_use]
+    pub fn node_of(&self, slot: S, item: Option<usize>) -> Option<usize> {
+        self.nodes.get(&WidgetId::new(slot, item).tag()).copied()
+    }
+
+    /// 直前のフレームの `slot` / `item` の矩形 (物理 px)。
+    #[must_use]
+    pub fn rect_of(&self, slot: S, item: Option<usize>) -> Option<LayoutRect> {
+        self.layout.rects.get(self.node_of(slot, item)?).copied()
+    }
+
+    /// 直前のフレームの `slot` / `item` の矩形 `[x, y, 幅, 高さ]` (論理 px)。
+    #[must_use]
+    pub fn anchor_of(&self, slot: S, item: Option<usize>) -> Option<[f32; 4]> {
+        let r = self.rect_of(slot, item)?;
+        let k = self.dpi;
+        Some([r.x / k, r.y / k, r.width / k, r.height / k])
+    }
+
+    #[must_use]
+    pub fn hit_of(&self, target: Target) -> Option<Hit<S>> {
+        let id = WidgetId::from_tag(target.tag)?;
+        let slot = id.slot::<S>()?;
+        Some(Hit {
+            slot,
+            item: id.item(),
+            widget: self.node_of(slot, None)?,
+            target,
+        })
+    }
+
+    /// `band` (物理 px の [上, 下]) 内で、`point` にある最前面のヒット対象。
+    #[must_use]
+    pub fn hit_at(&self, point @ [_, y]: [f32; 2], [top, bottom]: [f32; 2]) -> Option<Hit<S>> {
+        if y < top || y >= bottom {
+            return None;
+        }
+        let target = hit_test(self.tree.as_ref()?, &self.layout, &self.targets, point)?;
+        self.hit_of(target)
+    }
+
+    /// 押下中の対象。押下していなければ `None`。
+    #[must_use]
+    pub fn captured(&self) -> Option<Hit<S>> {
+        self.hit_of(self.pressed.resolve(&self.targets, None)?)
+    }
+}

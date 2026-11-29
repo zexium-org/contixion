@@ -12,6 +12,7 @@ use contixion_widgets::{
     SearchState, Size, TextField, TextFieldAction, TextFieldState,
 };
 use contixion_widgets_extras::{ColorField, ColorFieldAction, ColorFieldState};
+use unicode_segmentation::UnicodeSegmentation;
 
 /// 文字入力欄の状態。
 pub trait TextEdit {
@@ -20,6 +21,18 @@ pub trait TextEdit {
     fn size(&self) -> Size;
     /// 欄の根からの前順距離 (本文, キャレット)。
     fn nodes(&self) -> (usize, Option<usize>);
+    /// 複数行欄の折り返し `lines` を使う `nodes`。複数行でなければ `nodes` と同じ。
+    fn nodes_in(&self, _lines: &[Range<usize>]) -> (usize, Option<usize>) {
+        self.nodes()
+    }
+    /// 折り返した `line` 行目の row までの前順距離。複数行でなければ `None`。
+    fn line_node(&self, _lines: &[Range<usize>], _line: usize) -> Option<usize> {
+        None
+    }
+    /// 複数行入力か。
+    fn multiline(&self) -> bool {
+        false
+    }
 }
 
 macro_rules! impl_text_edit {
@@ -44,7 +57,35 @@ macro_rules! impl_text_edit {
     };
 }
 
-impl_text_edit!(TextFieldState, TextField, TextFieldAction);
+impl TextEdit for TextFieldState {
+    fn input(&self) -> &TextInputState {
+        &self.input
+    }
+
+    fn dispatch(&mut self, action: TextInputAction) {
+        let _ = TextField.reduce(self, TextFieldAction::Input(action));
+    }
+
+    fn size(&self) -> Size {
+        Size::from(self.size)
+    }
+
+    fn nodes(&self) -> (usize, Option<usize>) {
+        (Self::text_node(), self.caret_node())
+    }
+
+    fn nodes_in(&self, lines: &[Range<usize>]) -> (usize, Option<usize>) {
+        (Self::text_node(), self.caret_node_in(lines))
+    }
+
+    fn line_node(&self, lines: &[Range<usize>], line: usize) -> Option<usize> {
+        Self::line_node(self, lines, line)
+    }
+
+    fn multiline(&self) -> bool {
+        self.multiline
+    }
+}
 impl_text_edit!(SearchState, Search, SearchAction);
 impl_text_edit!(ComboboxState, Combobox, ComboboxAction);
 impl_text_edit!(NumberFieldState, NumberField, NumberFieldAction);
@@ -67,17 +108,17 @@ impl TextEdit for ColorFieldState {
     }
 }
 
-/// `x` に最も近い境界。`boundaries` は `text` のバイト位置、`width` は接頭辞の幅、`origin` は本文の左端。
+/// 本文 `text` の、`x` (物理 px) に最も近い書記素境界のバイト位置。`origin` は本文の左端、`width` は接頭辞の幅。
 #[must_use]
 pub fn caret_boundary(
     text: &str,
-    boundaries: impl IntoIterator<Item = usize>,
     origin: f32,
     x: f32,
     mut width: impl FnMut(&str) -> f32,
 ) -> usize {
-    boundaries
-        .into_iter()
+    text.grapheme_indices(true)
+        .map(|(index, _)| index)
+        .chain([text.len()])
         .filter_map(|index| {
             let prefix = text.get(..index)?;
             Some((index, (origin + width(prefix) - x).abs()))

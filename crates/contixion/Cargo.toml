@@ -18,6 +18,7 @@ contixion-macros.workspace = true
 contixion-runtime.workspace = true
 contixion-text.workspace = true
 contixion-widgets.workspace = true
+unicode-segmentation.workspace = true
 
 [features]
 default = []
@@ -35,9 +36,6 @@ optional = true
 [dependencies.contixion-platform]
 workspace = true
 optional = true
-
-[dev-dependencies]
-unicode-segmentation.workspace = true
 
 [[example]]
 name = "textfield"

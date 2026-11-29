@@ -22,7 +22,7 @@ DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックへ�
 
 を統合したピュア Rust アーキテクチャを採用しています。
 
-デフォルトの UI デザインシステムには **Adobe Spectrum Design Data (SDD) 4.6.0** を採用し、コンポーネントの API・トークン・寸法・状態・アクセシビリティを SDD の宣言から生成・導出します。適合状況は [CONFORMANCE.md](CONFORMANCE.md) に記録しています。
+デフォルトの UI デザインシステムには **Adobe Spectrum Design Data (SDD) 4.12.0** を採用し、コンポーネントの API・トークン・寸法・状態・アクセシビリティを SDD の宣言から生成・導出します。適合状況は [CONFORMANCE.md](CONFORMANCE.md) に記録しています。
 
 ## 主な特徴
 

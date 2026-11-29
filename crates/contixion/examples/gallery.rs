@@ -4,42 +4,36 @@
 use contixion::app::{Clock, Drawn, Gfx, Page, Typesetter, settle, window_tree};
 use contixion::editing::{Editing, Editor};
 use contixion::host::{MenuLayers, Ui};
-use contixion::item::{
-    DISCLOSURE, POPUP, VIRTUAL_SCROLL, menu_tag, virtual_scroll_tag,
-};
+use contixion::item::{DISCLOSURE, POPUP, VIRTUAL_SCROLL, menu_tag, virtual_scroll_tag};
 use contixion::layout::Layout;
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
 use contixion::platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion::platform::{Handler, Input, Key, PointerButton, Waker, Window, WindowConfig, run};
 use contixion::pointer::equal_cell;
 use contixion::text::{FontSystem, Scene};
-use contixion::text_edit::TextEdit;
 use contixion::tokens::{Scale, Theme};
 use contixion::virtual_list::{Followup, VirtualScroll, flatten_tree, measure_rows, reorder};
 use contixion::widget::{
     Capability, Dispatch, DragEnd, Hit as Located, PointerEvent, ScrollHost, SlotKey, WidgetId,
-    Widgets,
-    demo_item, scroll_item,
+    Widgets, demo_item, scroll_item, scroll_key_action,
 };
 use contixion::widgets::Palette;
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
     AccordionItem, AccordionState, ActionBarAction, ActionBarState, ActionButtonState,
-    ActionGroupState, ActionMenuState, AvatarState, BadgeState, BreadcrumbItem,
-    BreadcrumbsState, ButtonGroupState, ButtonState, CardState, CheckboxState, CloseButtonAction,
-    CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
-    ComboboxState, ContextMenuState, DialogState, DividerState, DropzoneAction,
-    DropzoneState, FILES, FieldLabelState, HelpTextState, IconName, IconState, LevelMeterAction,
-    LevelMeterState, LinkState, ListViewPart, ListViewState, MenuBarState,
-    MenuItemData, MenuSite, MenuState, MeterState, Modifiers, NumberFieldState, OverlayState,
-    PickerState, PopoverPlacement, PopoverState, ProgressBarState,
-    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis,
-    ScrollBarState, ScrollDir, ScrollPart, ScrollViewAction, ScrollViewState, SearchState,
-    SelectionMode, SidenavItem, SidenavState, SliderState, SplitViewState,
-    StatusLightState, SwatchGroupItem, SwatchGroupState, SwatchState,
-    SwitchState, TabItem, TableAction, TablePart, TableState, TabsState, TextFieldState,
-    ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeViewAction, TreeViewPart,
-    TreeViewState, View,
+    ActionGroupState, ActionMenuState, AvatarState, BadgeState, BreadcrumbItem, BreadcrumbsState,
+    ButtonGroupState, ButtonState, CardState, CheckboxState, CloseButtonAction, CloseButtonState,
+    ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState, ComboboxState,
+    ContextMenuState, DialogState, DividerState, DropzoneState, FILES, FieldLabelState,
+    HelpTextState, IconName, IconState, LevelMeterAction, LevelMeterState, LinkState, ListViewPart,
+    ListViewState, MenuBarState, MenuItemData, MenuSite, MenuState, MeterState, Modifiers,
+    NumberFieldState, OverlayState, PickerState, PopoverPlacement, PopoverState, ProgressBarState,
+    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
+    ScrollPart, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
+    SidenavState, SliderState, SplitViewState, StatusLightState, SwatchGroupItem, SwatchGroupState,
+    SwatchState, SwitchState, TabItem, TableAction, TablePart, TableState, TabsState,
+    TextFieldState, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeViewAction,
+    TreeViewPart, TreeViewState, View,
 };
 use std::f32::consts::TAU;
 use std::path::PathBuf;
@@ -119,32 +113,30 @@ impl Stage {
         }
     }
 
-    const fn next(self) -> Self {
-        match self {
-            Self::W1 => Self::W2,
-            Self::W2 => Self::W3,
-            Self::W3 => Self::W4,
-            Self::W4 => Self::W5,
-            Self::W5 => Self::M1,
-            Self::M1 => Self::M3,
-            Self::M3 => Self::M4,
-            Self::M4 => Self::M5,
-            Self::M5 => Self::W1,
-        }
+    /// 数字キー `1` から始まる、`ALL` の添字の段階。
+    fn from_shortcut(text: &str) -> Option<Self> {
+        let digit = text.parse::<u8>().ok().filter(|_| text.len() == 1)?;
+        Self::ALL.get(usize::from(digit.checked_sub(1)?)).copied()
     }
 
-    const fn prev(self) -> Self {
-        match self {
-            Self::W1 => Self::M5,
-            Self::M5 => Self::M4,
-            Self::M4 => Self::M3,
-            Self::W2 => Self::W1,
-            Self::M3 => Self::M1,
-            Self::W3 => Self::W2,
-            Self::W4 => Self::W3,
-            Self::W5 => Self::W4,
-            Self::M1 => Self::W5,
-        }
+    /// `ALL` の順で `step` 先の段階。末尾の次は先頭。
+    fn shifted(self, step: usize) -> Self {
+        let at = Self::ALL
+            .iter()
+            .position(|&stage| stage == self)
+            .unwrap_or(0);
+        Self::ALL
+            .get((at + step) % Self::ALL.len())
+            .copied()
+            .unwrap_or(self)
+    }
+
+    fn next(self) -> Self {
+        self.shifted(1)
+    }
+
+    fn prev(self) -> Self {
+        self.shifted(Self::ALL.len() - 1)
     }
 }
 
@@ -968,10 +960,9 @@ impl GalleryApp {
     }
 
     fn set_stage(&mut self, window: &Window, stage: Stage) {
-        self.focus(window, None);
-        self.track(None);
-        self.on_release();
-        self.close_layers();
+        for event in self.reset_input(window, &SCROLL_HOSTS) {
+            self.apply(event);
+        }
         self.stage = stage;
         self.scroll.send(ScrollViewAction::ScrollTo([0.0, 0.0]));
     }
@@ -1411,7 +1402,8 @@ impl GalleryApp {
         };
         self.typesetter.push_scene(&mut self.scene, &drawn);
 
-        self.ui.install(tree, layout, targets);
+        let band = [HEADER_H * sf, FOOTER_H.mul_add(-sf, u32_f32(win_h))];
+        self.ui.install(tree, layout, targets, band);
         Some(())
     }
 
@@ -1643,23 +1635,15 @@ impl GalleryApp {
         )
     }
 
-    fn on_secondary(&mut self, window: &Window) {
-        let hit = self.ui.hit_at(self.ui.pointer, Self::band(window));
+    fn on_secondary(&mut self) {
+        let hit = self.ui.hit_at(self.ui.pointer);
         self.press_secondary(hit);
-    }
-
-    fn band(window: &Window) -> [f32; 2] {
-        let sf = f64_f32(window.scale_factor());
-        let [_, height] = window.size();
-        [HEADER_H * sf, FOOTER_H.mul_add(-sf, u32_f32(height))]
     }
 
     /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
     fn tick(&mut self) {
         let lap = self.clock.lap();
-        if self.ui.hot == Some(Slot::ListView) && self.ui.drag.active() {
-            self.edge_scroll_rows(Slot::ListView, lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
-        }
+        self.tick_row_drag(lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
         if self.stage != Stage::W1 {
             return;
         }
@@ -1696,27 +1680,14 @@ impl GalleryApp {
         }
     }
 
-    /// OS のファイルがウィンドウの上に入った (`true`) か、出た (`false`)。
-    fn file_hover(&mut self, on: bool) {
-        let action = if on {
-            DropzoneAction::DragEnter(FILES)
-        } else {
-            DropzoneAction::DragLeave
-        };
-        self.dropzone.send(action);
-    }
-
-    /// OS のファイルが落とされた。受理するなら名前を記録する。
-    fn file_drop(&mut self, paths: &[PathBuf]) {
-        if self.dropzone.can_accept(FILES) {
-            self.dropped.extend(paths.iter().map(|path| {
-                path.file_name().map_or_else(
-                    || path.display().to_string(),
-                    |name| name.to_string_lossy().into_owned(),
-                )
-            }));
-        }
-        self.dropzone.send(DropzoneAction::Drop(FILES));
+    /// 受理したファイルの名前を記録する。
+    fn record_files(&mut self, paths: &[PathBuf]) {
+        self.dropped.extend(paths.iter().map(|path| {
+            path.file_name().map_or_else(
+                || path.display().to_string(),
+                |name| name.to_string_lossy().into_owned(),
+            )
+        }));
     }
 
     /// ドラッグ中の行を示す像。ポインタの右下に置く。
@@ -1745,12 +1716,12 @@ impl GalleryApp {
         )
     }
 
-    fn on_pointer_moved(&mut self, window: &Window) {
+    fn on_pointer_moved(&mut self) {
         let pointer = self.ui.pointer;
-        let band = Self::band(window);
-        let inside = pointer[1] >= band[0] && pointer[1] < band[1];
+        let [top, bottom] = self.ui.band();
+        let inside = pointer[1] >= top && pointer[1] < bottom;
         self.scroll.send(ScrollViewAction::SetHovered(inside));
-        let hit = self.ui.hit_at(pointer, band);
+        let hit = self.ui.hit_at(pointer);
         self.pointer_moved(hit, &SCROLL_HOSTS);
     }
 
@@ -1768,7 +1739,7 @@ impl GalleryApp {
             }
             return;
         }
-        let hit = self.ui.hit_at(self.ui.pointer, Self::band(window));
+        let hit = self.ui.hit_at(self.ui.pointer);
         if let Some(event) = self.pointer_pressed(window, hit, &SCROLL_HOSTS) {
             self.apply(event);
         }
@@ -1812,49 +1783,19 @@ impl GalleryApp {
     }
 
     fn scroll_key(&mut self, input: &Input) {
-        let axis = ScrollAxis::Vertical;
-        let action = match input {
-            Input::Key {
-                key: Key::ArrowUp, ..
-            } => ScrollViewAction::Step {
-                axis,
-                dir: ScrollDir::Backward,
-            },
-            Input::Key {
-                key: Key::ArrowDown,
-                ..
-            } => ScrollViewAction::Step {
-                axis,
-                dir: ScrollDir::Forward,
-            },
-            Input::Key {
-                key: Key::PageUp, ..
-            } => ScrollViewAction::Page {
-                axis,
-                dir: ScrollDir::Backward,
-            },
-            Input::Key {
-                key: Key::PageDown, ..
-            } => ScrollViewAction::Page {
-                axis,
-                dir: ScrollDir::Forward,
-            },
-            _ => return,
-        };
-        self.scroll.send(action);
+        if let Input::Key { key, .. } = input
+            && let Some(action) = scroll_key_action(*key, ScrollAxis::Vertical)
+        {
+            self.scroll.send(action);
+        }
     }
 
     fn shortcut(&mut self, window: &Window, text: &str) {
+        if let Some(stage) = Stage::from_shortcut(text) {
+            self.set_stage(window, stage);
+            return;
+        }
         match text {
-            "1" => self.set_stage(window, Stage::W1),
-            "2" => self.set_stage(window, Stage::W2),
-            "3" => self.set_stage(window, Stage::W3),
-            "4" => self.set_stage(window, Stage::W4),
-            "5" => self.set_stage(window, Stage::W5),
-            "6" => self.set_stage(window, Stage::M1),
-            "7" => self.set_stage(window, Stage::M3),
-            "8" => self.set_stage(window, Stage::M4),
-            "9" => self.set_stage(window, Stage::M5),
             "m" | "M" if self.stage == Stage::M4 => self.arm_keyboard(),
             "t" | "T" => {
                 self.theme = match self.theme {
@@ -1926,10 +1867,13 @@ impl Handler for GalleryApp {
             }
             Input::FileHovered { .. } => self.file_hover(true),
             Input::FileHoverCancelled => self.file_hover(false),
-            Input::FileDropped { paths } => self.file_drop(&paths),
+            Input::FileDropped { paths } => {
+                let accepted = self.file_drop(&paths);
+                self.record_files(accepted);
+            }
             Input::PointerMoved { x, y } => {
                 self.ui.pointer = [x, y];
-                self.on_pointer_moved(window);
+                self.on_pointer_moved();
             }
             Input::PointerButton {
                 button: PointerButton::Primary,
@@ -1947,23 +1891,12 @@ impl Handler for GalleryApp {
                 button: PointerButton::Secondary,
                 pressed: true,
                 ..
-            } => self.on_secondary(window),
+            } => self.on_secondary(),
             Input::Wheel { dx, dy, .. } => {
-                let action = ScrollViewAction::Wheel { dx, dy };
-                let in_area = self.ui.hot.is_some()
-                    && self.ui.hot == self.ui.focus
-                    && self
-                        .ui
-                        .focus
-                        .and_then(|slot| self.text_edit(slot))
-                        .is_some_and(TextEdit::multiline);
-                if !(in_area && self.editing.wheel(action)) {
+                if !self.wheel(dx, dy) {
+                    let action = ScrollViewAction::Wheel { dx, dy };
                     if self.ui.hot == Some(Slot::ScrollView) {
                         self.demo.send(action);
-                    } else if let Some(slot) =
-                        self.ui.hot.filter(|slot| slot.can(Capability::Virtual))
-                    {
-                        self.send_scroll(slot, action);
                     } else {
                         self.scroll.send(action);
                     }

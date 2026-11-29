@@ -78,6 +78,8 @@ pub struct Ui<S> {
     /// 論理 px あたりの物理 px。
     pub dpi: f32,
     pub shift: bool,
+    /// 操作を受ける帯 (物理 px の [上, 下])。`install` が設定する。
+    band: [f32; 2],
     pub hot: Option<S>,
     pub hot_item: Option<usize>,
     pub pressed: PointerCapture,
@@ -101,6 +103,7 @@ impl<S: SlotKey> Ui<S> {
             pointer: [0.0, 0.0],
             dpi: 1.0,
             shift: false,
+            band: [0.0, f32::INFINITY],
             hot: None,
             hot_item: None,
             pressed: PointerCapture::default(),
@@ -110,8 +113,9 @@ impl<S: SlotKey> Ui<S> {
         }
     }
 
-    /// 1 フレームの結果を取り込む。ホストの対象でない `tag` は索引に入れない。
-    pub fn install(&mut self, tree: Tree, layout: Layout, targets: Vec<Target>) {
+    /// 1 フレームの結果と、操作を受ける帯 `band` を取り込む。ホストの対象でない `tag` は索引に入れない。
+    pub fn install(&mut self, tree: Tree, layout: Layout, targets: Vec<Target>, band: [f32; 2]) {
+        self.band = band;
         self.targets = targets
             .into_iter()
             .filter(|target| WidgetId::from_tag(target.tag).is_some())
@@ -157,9 +161,16 @@ impl<S: SlotKey> Ui<S> {
         })
     }
 
-    /// `band` (物理 px の [上, 下]) 内で、`point` にある最前面のヒット対象。
+    /// 操作を受ける帯 (物理 px の [上, 下])。
     #[must_use]
-    pub fn hit_at(&self, point @ [_, y]: [f32; 2], [top, bottom]: [f32; 2]) -> Option<Hit<S>> {
+    pub const fn band(&self) -> [f32; 2] {
+        self.band
+    }
+
+    /// 帯の内で、`point` にある最前面のヒット対象。
+    #[must_use]
+    pub fn hit_at(&self, point @ [_, y]: [f32; 2]) -> Option<Hit<S>> {
+        let [top, bottom] = self.band;
         if y < top || y >= bottom {
             return None;
         }

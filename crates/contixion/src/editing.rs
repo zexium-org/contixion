@@ -272,6 +272,19 @@ pub trait Editor: Widgets {
         dropped.into_iter().chain(clicked).collect()
     }
 
+    /// 入力状態を初期化する。フォーカス・ホバー・押下・層を解く。押下の解放で生じた出来事を返す。
+    fn reset_input(
+        &mut self,
+        window: &Window,
+        hosts: &[ScrollHost<Self::Slot>],
+    ) -> Vec<PointerEvent<Self::Slot>> {
+        self.focus(window, None);
+        self.track(None);
+        let events = self.pointer_released(hosts);
+        self.close_layers();
+        events
+    }
+
     /// ポインタの移動。押下中の対象をドラッグし、`hit` (ポインタの下の対象) をホバーと内部ドラッグへ反映する。
     fn pointer_moved(&mut self, hit: Option<Hit<Self::Slot>>, hosts: &[ScrollHost<Self::Slot>]) {
         if let Some(captured) = self.ui().captured() {
@@ -281,6 +294,24 @@ pub trait Editor: Widgets {
         self.track(hit);
         self.hover_menus(hit);
         self.advance_row_drag();
+    }
+
+    /// ホイール。フォーカス中でスクロールできる複数行入力を優先し、次にポインタの下の仮想化リストへ送る。消費したら `true`。
+    fn wheel(&mut self, dx: f32, dy: f32) -> bool {
+        let action = ScrollViewAction::Wheel { dx, dy };
+        let (hot, focus) = (self.ui().hot, self.ui().focus);
+        if hot.is_some()
+            && hot == focus
+            && hot.is_some_and(|slot| self.text_edit(slot).is_some_and(TextEdit::multiline))
+            && self.editing_mut().wheel(action)
+        {
+            return true;
+        }
+        let Some(slot) = hot.filter(|slot| slot.can(Capability::Virtual)) else {
+            return false;
+        };
+        self.send_scroll(slot, action);
+        true
     }
 
     /// 複数行入力の `ArrowUp` / `ArrowDown` / `Home` / `End`。`LineMap` で添字へ変換して送る。変換中と対象外のキーは `false`。

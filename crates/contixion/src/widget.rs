@@ -1,6 +1,7 @@
 //! スロット (ホストが並べる部品の種類) からウィジェットを引く表と、表を介した共通の操作。
 
 use std::fmt::Debug;
+use std::path::PathBuf;
 
 use contixion_core::Reducer;
 use contixion_input::{ImeEvent, Input, Key, TextInputAction, TextInputState};
@@ -10,6 +11,7 @@ use crate::item::{VIRTUAL_SCROLL, is_disclosure, popup_item, row_of};
 use crate::pointer::{Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress};
 use crate::text_edit::TextEdit;
 use crate::virtual_list::{Followup, Release, Rows, VirtualScroll};
+use crate::widgets::FILES;
 use crate::widgets::host::{DRAG_THRESHOLD, DragPayload, Target, edge_scroll};
 use crate::widgets::{
     AccordionState, BreadcrumbsState, CardState, CheckboxState, CloseButtonState, ColorAreaState,
@@ -684,6 +686,30 @@ pub fn space_key(input: &Input) -> Option<Key> {
     }
 }
 
+/// 矢印・Page キー `key` の、`axis` 方向の `ScrollViewAction`。
+#[must_use]
+pub const fn scroll_key_action(key: Key, axis: ScrollAxis) -> Option<ScrollViewAction> {
+    Some(match key {
+        Key::ArrowUp => ScrollViewAction::Step {
+            axis,
+            dir: ScrollDir::Backward,
+        },
+        Key::ArrowDown => ScrollViewAction::Step {
+            axis,
+            dir: ScrollDir::Forward,
+        },
+        Key::PageUp => ScrollViewAction::Page {
+            axis,
+            dir: ScrollDir::Backward,
+        },
+        Key::PageDown => ScrollViewAction::Page {
+            axis,
+            dir: ScrollDir::Forward,
+        },
+        _ => return None,
+    })
+}
+
 /// `chain` を先頭から順に試し、入力を消費した最初のもので止める。
 pub fn first_consumed<T>(
     host: &mut T,
@@ -840,7 +866,10 @@ pub trait Widgets {
                 item: hit.item,
             });
         }
-        if self.widget(slot).is_some_and(|widget| widget.dropdown().is_some()) {
+        if self
+            .widget(slot)
+            .is_some_and(|widget| widget.dropdown().is_some())
+        {
             self.toggle_dropdown(slot);
             return None;
         }
@@ -1114,6 +1143,36 @@ pub trait Widgets {
                 dy: speed * seconds,
             },
         );
+    }
+
+    /// 内部ドラッグ中、ポインタが一覧の上にあれば、端でその一覧をスクロールする。
+    fn tick_row_drag(&mut self, seconds: f32, max_speed: f32) {
+        if let Some(slot) = self.ui().hot.filter(|slot| slot.can(Capability::Virtual))
+            && self.ui().drag.active()
+        {
+            self.edge_scroll_rows(slot, seconds, max_speed);
+        }
+    }
+
+    /// OS のファイルがウィンドウの上に入った (`true`) か、出た (`false`)。ファイルを受ける全部品へ伝える。
+    fn file_hover(&mut self, on: bool) {
+        visit_drop_targets(self, |_, target| {
+            if on && target.accepts(FILES) {
+                target.drag_enter(FILES);
+            } else {
+                target.drag_leave();
+            }
+        });
+    }
+
+    /// OS のファイルが落とされた。受ける部品が受理したら `paths`、なければ空を返す。
+    fn file_drop<'a>(&mut self, paths: &'a [PathBuf]) -> &'a [PathBuf] {
+        let mut accepted = false;
+        visit_drop_targets(self, |_, target| {
+            accepted |= target.accepts(FILES);
+            target.drop_in(FILES);
+        });
+        if accepted { paths } else { &[] }
     }
 
     /// 行 `hit` の押下で、種類 `kind` の内部ドラッグの候補を作る。行を持たない `hit` は何もしない。

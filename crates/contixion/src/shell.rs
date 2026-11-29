@@ -183,7 +183,6 @@ fn frame<A: Shell>(app: &mut A, window: &Window) {
         return;
     }
     app.place_ime(window);
-    // `Ui` と `Chrome` は同じ `app` の部分なので、木を一時的に取り出して借用を分ける。
     let Some(tree) = app.ui_mut().tree.take() else {
         return;
     };

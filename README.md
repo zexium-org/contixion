@@ -12,18 +12,28 @@
 
 **contixion** は、予測可能性・高速描画・高アクセシビリティを追求した、Rust 製の宣言的 GUI フレームワークです。
 
-DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックを完全に排除** し、The Composable Architecture (TCA)、GPU Compute Shader レイアウト、システムフォント シェーピング、ネイティブ IME、そして AccessKit を統合したピュア Rust アーキテクチャを採用しています。
+DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックへの依存を避け**、
+
+- The Composable Architecture (TCA)
+- GPU Compute Shader レイアウト
+- システムフォント シェーピング
+- ネイティブ IME
+- AccessKit
+
+を統合したピュア Rust アーキテクチャを採用しています。
 
 デフォルトの UI デザインシステムには **Adobe Spectrum Design Data (SDD) 4.6.0** を採用し、コンポーネントの API・トークン・寸法・状態・アクセシビリティを SDD の宣言から生成・導出します。適合状況は [CONFORMANCE.md](CONFORMANCE.md) に記録しています。
 
 ## 主な特徴
 
 ### 1. The Composable Architecture (TCA) による純粋な状態管理
+
 - `State`（不変の状態値）、`Action`（意図を表すイベント列挙型）、`Reducer`（純粋関数による遷移）、`Effect`（副作用）の単方向データフロー。
 - スコープによる状態・アクションの局所化・親子結合。
 - 非同期タスクのデバウンス、キャンセル、逐次・並列実行のランタイム保証。
 
-### 2. Adobe Spectrum 準拠の全 42 ウィジェット
+### 2. Adobe Spectrum 2 準拠の 100 以上のウィジェット
+
 主要な Spectrum コンポーネントをすべて網羅しています。
 詳細は [CONFORMANCE.md](CONFORMANCE.md) をご参照ください。
 
@@ -34,22 +44,26 @@ DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックを�
 - **W5 (Color Widgets)**: `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorField`, `Swatch`, `SwatchGroup`
 
 ### 3. GPU レンダリング & Compute Shader レイアウト
+
 - `wgpu` によるクロスプラットフォームハードウェアアクセラレーション。
 - GPU Compute Shader による高速並列 UI レイアウトツリー評価。
 - 角丸、枠線、ソリッドカラー、テキストクリッピングの単一バッチ描画パイプライン。
 
 ### 4. 高度なテキストパイプライン & システムフォント解決
+
 - `fontique` による OS ネイティブ システムフォントの動的解決とフォールバック。
 - `harfrust` による OpenType テキストシェーピング（合字・カーニング・双方向 BiDi テキスト対応）。
 - UAX #14 準拠の和文禁則・単語境界対応行折り返し。
 - CPU ラスター + R8 動的グリフアトラスキャッシュ。
 
 ### 5. OS ネイティブ IME 入力 & クリップボード
+
 - Windows, macOS, Linux のネイティブ IME プリエディットインライン合成。
 - IME 候補ウィンドウをカーソル位置に追従させる `Window::set_ime_cursor_area`。
 - システムクリップボードとのシームレスな統合。
 
 ### 6. スクリーンリーダー & アクセシビリティ
+
 - すべてのウィジェットが AccessKit 経由のアクセシビリティツリーに対応。
 - OS 標準のスクリーンリーダーから操作可能。
 
@@ -74,7 +88,8 @@ contixion はモジュール化されたクレート群で構成されていま�
 ## サンプルの実行
 
 ### 全ウィジェット Showcase Gallery (`gallery`)
-全 42 種類のウィジェットをカテゴリ（W1〜W5）ごとに一覧表示し、インタラクティブに操作できるギャラリーです。
+
+42 種類のウィジェットをカテゴリ（W1〜W5）ごとに一覧表示し、操作できるギャラリーです。
 
 ```bash
 cargo run -p contixion --example gallery --features gpu,platform
@@ -91,6 +106,7 @@ cargo run -p contixion --example gallery --features gpu,platform
 - **入力解除**: 文字入力中は `Esc` / `Enter`。入力中は `1`〜`5`・`T`・`J`・`K` が文字として入力されます。
 
 ### 日本語 IME 入力テキストフィールド (`textfield`)
+
 ネイティブ IME のインライン変換、カーソル移動、選択範囲、点滅キャレット、AccessKit アクセシビリティのデモです。
 
 ```bash

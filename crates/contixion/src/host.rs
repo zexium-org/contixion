@@ -6,7 +6,7 @@ use contixion_layout::{Layout, LayoutRect, Tree};
 
 use crate::overlay::OverlayHost;
 use crate::virtual_list::RowDrag;
-use crate::widget::{Hit, SlotKey, WidgetId};
+use crate::widget::{Capability, Hit, SlotKey, WidgetId};
 use crate::widgets::host::{PointerCapture, Target, hit_test};
 
 /// メニューの層。層 id は、宣言順の添字 + 1。
@@ -21,13 +21,20 @@ pub struct MenuLayers<S> {
 }
 
 impl<S: SlotKey> MenuLayers<S> {
-    /// `slots` が層を持つ種類。`keyboard` は、閉じていてもキー操作で受けられる面。
+    /// `Capability::Layer` を持つ種類の宣言順を層とする。`Capability::Keyboard` を持つ最初の種類が、キー操作の面。
     #[must_use]
-    pub fn new(slots: impl IntoIterator<Item = S>, keyboard: Option<S>) -> Self {
+    pub fn declared() -> Self {
         Self {
             host: OverlayHost::new(),
-            slots: slots.into_iter().collect(),
-            keyboard,
+            slots: S::ALL
+                .iter()
+                .copied()
+                .filter(|slot| slot.can(Capability::Layer))
+                .collect(),
+            keyboard: S::ALL
+                .iter()
+                .copied()
+                .find(|slot| slot.can(Capability::Keyboard)),
             armed: false,
             log: String::new(),
         }
@@ -188,5 +195,38 @@ impl<S: SlotKey> Ui<S> {
     #[must_use]
     pub fn captured(&self) -> Option<Hit<S>> {
         self.hit_of(self.pressed.resolve(&self.targets, None)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum Probe {
+        Plain,
+        Menu,
+        Bar,
+    }
+
+    impl SlotKey for Probe {
+        const ALL: &'static [Self] = &[Self::Plain, Self::Menu, Self::Bar];
+
+        fn capabilities(self) -> &'static [Capability] {
+            match self {
+                Self::Plain => &[],
+                Self::Menu => &[Capability::Layer],
+                Self::Bar => &[Capability::Layer, Capability::Keyboard],
+            }
+        }
+    }
+
+    #[test]
+    fn declared_layers_follow_capabilities_in_order() {
+        let layers = MenuLayers::<Probe>::declared();
+        assert_eq!(layers.slots(), &[Probe::Menu, Probe::Bar]);
+        assert_eq!(layers.keyboard(), Some(Probe::Bar));
+        assert_eq!(layers.id_of(Probe::Bar), Some(2));
+        assert_eq!(layers.id_of(Probe::Plain), None);
     }
 }

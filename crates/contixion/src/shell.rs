@@ -11,17 +11,23 @@ use contixion_platform::{
 };
 use contixion_text::{FontSystem, Scene};
 use contixion_widgets::num::{f64_f32, u32_f32};
-use contixion_widgets::tokens::Theme;
-use contixion_widgets::view::{Built, View};
+use contixion_widgets::tokens::{Scale, Theme};
+use contixion_widgets::view::{Built, View, token_color};
 
 use crate::app::{Clock, Drawn, Gfx, Lap, Typesetter, window_tree};
 use crate::editing::Editor;
-use crate::widget::{Capability, PointerEvent, SlotKey};
+use crate::virtual_list::Followup;
+use crate::widget::{Capability, Hit, PointerEvent, SlotKey};
+use crate::widgets::ScrollViewAction;
 
 /// 場面の文字・アイコン atlas の一辺 (px)。
 const ATLAS_SIDE: u32 = 2048;
 /// 動きのある間の再描画周期。
 const FRAME_PERIOD: Duration = Duration::from_millis(16);
+/// ドラッグ像の寸法 (論理 px)。
+const DRAG_IMAGE_SIZE: [f32; 2] = [96.0, 28.0];
+/// ポインタからドラッグ像までの、右下への距離 (論理 px)。
+const DRAG_IMAGE_OFFSET: f32 = 8.0;
 
 /// 殻が持つ部品: 描画面、場面、文字の整形、時計。
 pub struct Chrome {
@@ -73,8 +79,26 @@ pub struct Parts {
     /// 位置は `footer` 自身が持つ。高さは `footer_h`。
     pub footer: View,
     pub footer_h: f32,
-    /// 内部ドラッグ中の像。最前面に置く。
-    pub drag_image: Option<View>,
+    /// 内部ドラッグ中の荷のラベル。殻が像にして、ポインタの右下の最前面に置く。
+    pub drag_label: Option<String>,
+}
+
+/// ドラッグ中の荷 `label` の像。`at` はポインタの論理 px の位置。
+fn drag_view(label: String, theme: Theme, scale: Scale, at: [f32; 2]) -> View {
+    let [width, height] = DRAG_IMAGE_SIZE;
+    View::row()
+        .size(width, height)
+        .radius(6.0)
+        .fill(token_color("accent-background-color-default", theme, scale))
+        .align_center()
+        .justify_center()
+        .at(at[0] + DRAG_IMAGE_OFFSET, at[1] + DRAG_IMAGE_OFFSET)
+        .with(View::text(
+            label,
+            13.0,
+            500.0,
+            token_color("static-white-text-color", theme, scale),
+        ))
 }
 
 /// 殻が駆動するアプリ。固有部分だけを実装し、`run` へ渡す。
@@ -96,8 +120,22 @@ pub trait Shell: Editor + 'static {
     /// リストの操作で木が変わったとき、行を表示する前に状態を整える。
     fn reflow(&mut self) {}
 
+    /// `slot` の行を内部ドラッグで運ぶときの荷の種類。運ばない種類は `None`。
+    fn row_drag_kind(&self, _slot: Self::Slot) -> Option<u32> {
+        None
+    }
+
     /// ポインタが操作帯の内か外かをページへ伝える。
-    fn hover_page(&mut self, _inside: bool) {}
+    fn hover_page(&mut self, inside: bool) {
+        self.scroll_page(ScrollViewAction::SetHovered(inside));
+    }
+
+    /// 入力状態を初期化し、押下の解放で生じた出来事を `apply` へ流す。
+    fn reset_and_apply(&mut self, window: &Window) {
+        for event in self.reset_input(window) {
+            self.apply(event);
+        }
+    }
 
     /// 帯の外 (ヘッダなど) の押下。受理したら `true`。
     fn press_chrome(&mut self, _window: &Window, _point: [f32; 2]) -> bool {
@@ -131,8 +169,10 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
             content,
             footer,
             footer_h,
-            drag_image,
+            drag_label,
         } = app.parts(viewport);
+        let at = app.ui().pointer.map(|axis| axis / sf);
+        let drag_image = drag_label.map(|label| drag_view(label, theme, scale, at));
         let popups = app.popups();
         let body = app.page_body(theme, scale, [lw, lh - header_h - footer_h], content)?;
         let (built, layout) = app.chrome_mut().typesetter.measuring(|measure| {
@@ -196,8 +236,20 @@ fn press<A: Shell>(app: &mut A, window: &Window, shift: bool) {
         return;
     }
     let hit = app.ui().hit_at(point);
-    if let Some(event) = app.pointer_pressed(window, hit, shift) {
-        app.apply(event);
+    match app.pointer_pressed(window, hit, shift) {
+        Some(PointerEvent::Rows(hit)) => press_rows(app, hit),
+        Some(event) => app.apply(event),
+        None => {}
+    }
+}
+
+/// 行の押下。選択を更新し、木が変わるなら作り直し、運べる種類なら内部ドラッグを始める。
+fn press_rows<A: Shell>(app: &mut A, hit: Hit<A::Slot>) {
+    if app.click_row(hit) == Followup::Reflow {
+        app.reflow();
+    }
+    if let Some(kind) = app.row_drag_kind(hit.slot) {
+        app.begin_row_drag(hit, kind);
     }
 }
 

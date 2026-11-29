@@ -4,18 +4,15 @@
 use contixion::app::Lap;
 use contixion::editing::{Editing, Editor};
 use contixion::host::{MenuLayers, Ui};
-use contixion::item::{DISCLOSURE, POPUP, VIRTUAL_SCROLL, virtual_scroll_tag};
+use contixion::item::{DISCLOSURE, POPUP, VIRTUAL_SCROLL};
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
 use contixion::platform::{Input, Key, Window, WindowConfig};
 use contixion::pointer::equal_cell;
 use contixion::shell::{Chrome, Parts, Shell, run};
 use contixion::text::FontSystem;
 use contixion::tokens::{Scale, Theme};
-use contixion::virtual_list::{Followup, flatten_tree, reorder};
-use contixion::widget::{
-    Capability, Dispatch, DragEnd, Hit as Located, PointerEvent, ScrollHost, SlotKey, WidgetId,
-    Widgets, demo_item,
-};
+use contixion::virtual_list::{flatten_tree, reorder};
+use contixion::widget::{Dispatch, DragEnd, PointerEvent, ScrollHost, WidgetId, Widgets};
 use contixion::widgets::Palette;
 use contixion::widgets::view;
 use contixion::widgets::{
@@ -27,11 +24,11 @@ use contixion::widgets::{
     LevelMeterState, LinkState, ListViewPart, ListViewState, MenuBarState, MenuItemData, MenuState,
     MeterState, NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
     ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollPart, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
-    SidenavState, SliderState, SplitViewState, StatusLightState, SwatchGroupItem, SwatchGroupState,
-    SwatchState, SwitchState, TabItem, TableAction, TablePart, TableState, TabsState,
-    TextFieldState, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeViewAction,
-    TreeViewPart, TreeViewState, View,
+    ScrollViewState, SearchState, SelectionMode, SidenavItem, SidenavState, SliderState,
+    SplitViewState, StatusLightState, SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState,
+    TabItem, TableAction, TablePart, TableState, TabsState, TextFieldState, ToastState,
+    TooltipState, TopNavItem, TopNavState, TrayState, TreeViewAction, TreeViewPart, TreeViewState,
+    View,
 };
 use std::f32::consts::TAU;
 use std::path::PathBuf;
@@ -159,39 +156,39 @@ contixion::widget_slots!(GalleryApp, ui, enum Slot {
     Overlay => overlays.overlay [Card],
     Popover => overlays.popover [Card],
     Tooltip => overlays.tooltip [Card],
-    Menu => overlays.menu [Item],
+    Menu => overlays.menu,
     Picker => overlays.picker,
     Combobox => overlays.combobox [Text, Ime],
     Dialog => overlays.dialog [Card],
     Toast => overlays.toast [Card],
     Tray => overlays.tray [Card],
-    Accordion => layouts.accordion [Item],
+    Accordion => layouts.accordion,
     Avatar,
-    Breadcrumbs => layouts.breadcrumbs [Item],
+    Breadcrumbs => layouts.breadcrumbs,
     Card => layouts.card,
-    Sidenav => layouts.sidenav [Item],
+    Sidenav => layouts.sidenav,
     SplitView => layouts.split_view [Drag],
-    Table => layouts.table [Item],
-    Tabs => layouts.tabs [Item],
-    TopNav => layouts.top_nav [Item],
+    Table => layouts.table,
+    Tabs => layouts.tabs,
+    TopNav => layouts.top_nav,
     ColorArea => colors.color_area [Drag],
     ColorSlider => colors.color_slider [Drag],
     ColorWheel => colors.color_wheel [Drag],
     ColorField => colors.color_field [Text],
     Swatch => colors.swatch,
-    SwatchGroup => colors.swatch_group [Item],
+    SwatchGroup => colors.swatch_group,
     Scroll => scroll,
     ScrollBar,
     ScrollView => demo,
-    ActionGroup => groups.action_group [Group, Item],
-    ToggleButtonGroup => groups.toggle_group [Group, Item],
-    ActionButtonGroup => groups.action_button_group [Group, Item],
-    ButtonGroup => groups.button_group [Item],
-    ActionBar => groups.action_bar [Item],
+    ActionGroup => groups.action_group,
+    ToggleButtonGroup => groups.toggle_group,
+    ActionButtonGroup => groups.action_button_group,
+    ButtonGroup => groups.button_group,
+    ActionBar => groups.action_bar,
     CloseButton => groups.close_button,
-    ContextMenu => context_menu,
-    ActionMenu => action_menu,
-    MenuBar => menu_bar,
+    ContextMenu => context_menu [Layer],
+    ActionMenu => action_menu [Layer],
+    MenuBar => menu_bar [Layer, Keyboard],
     ListView => layouts.list_view [List, Virtual],
     TreeView => layouts.tree_view [List, Virtual],
     VirtualTable => layouts.big_table [Virtual],
@@ -222,10 +219,6 @@ const TABLE_ROWS: usize = 10_000;
 const VIRTUAL_SIZE: [f32; 2] = [320.0, 240.0];
 /// 見本の木の節点数。id `i` の子は `4i + 1..=4i + 4` (節点数未満)。
 const TREE_NODES: u64 = 100_000;
-
-fn demo_tag(part: ScrollPart) -> u32 {
-    tag(Slot::ScrollView, Some(demo_item(part)))
-}
 
 fn sample_context_menu() -> ContextMenuState {
     ContextMenuState {
@@ -289,9 +282,6 @@ fn option_menu(options: &[&str]) -> MenuState {
         .collect();
     menu
 }
-
-/// 直前のフレームのヒット判定の結果。`on_card` のウィジェットでは、`widget` はカードの `Tree` 添字。
-type Hit = Located<Slot>;
 
 /// 操作回数のカウンタ群。
 #[derive(Default)]
@@ -571,11 +561,9 @@ impl GalleryApp {
     }
 
     fn set_stage(&mut self, window: &Window, stage: Stage) {
-        for event in self.reset_input(window) {
-            self.apply(event);
-        }
+        self.reset_and_apply(window);
         self.stage = stage;
-        self.scroll.send(ScrollViewAction::ScrollTo([0.0, 0.0]));
+        self.scroll_page_to_top();
     }
 
     fn sample_accordion() -> AccordionState {
@@ -663,10 +651,7 @@ impl GalleryApp {
             theme: Theme::Light,
             scale: Scale::Desktop,
             chrome: Chrome::new(fonts),
-            ui: Ui::new(MenuLayers::new(
-                [Slot::ContextMenu, Slot::ActionMenu, Slot::MenuBar],
-                Some(Slot::MenuBar),
-            )),
+            ui: Ui::new(MenuLayers::declared()),
             editing: Editing::new(),
             scroll: ScrollViewState::new(ScrollAxes::Vertical),
             demo: ScrollViewState::new(ScrollAxes::Vertical),
@@ -737,15 +722,6 @@ impl GalleryApp {
         header
     }
 
-    fn press_rows(&mut self, hit: Hit) {
-        if self.click_row(hit) == Followup::Reflow {
-            self.reflow();
-        }
-        if hit.slot == Slot::ListView {
-            self.begin_row_drag(hit, ROW_KIND);
-        }
-    }
-
     fn stage_m5_items(&self) -> Vec<StageItem> {
         let tree_item = |id: u64, base: usize| usize::try_from(id).ok().map(|id| base + id);
         catalog!(
@@ -757,7 +733,7 @@ impl GalleryApp {
                     |index| format!("Row {}", self.order.get(index).copied().unwrap_or(index)),
                     |part| match part {
                         ListViewPart::Row(index) => tag(Slot::ListView, Some(index)),
-                        ListViewPart::Scroll(part) => virtual_scroll_tag(Slot::ListView, part),
+                        ListViewPart::Scroll(part) => self.scroll_tag(Slot::ListView, part),
                     },
                 ) => ("Rows: {VIRTUAL_ROWS}, Selected: {}, Focus: {:?}", self.layouts.list_view.selection.selected().len(), self.layouts.list_view.focused);
             TreeView, "Tree", @view self.layouts.tree_view.view_with(
@@ -770,7 +746,7 @@ impl GalleryApp {
                         TreeViewPart::Disclosure(id) => {
                             tag(Slot::TreeView, tree_item(id, DISCLOSURE))
                         }
-                        TreeViewPart::Scroll(part) => virtual_scroll_tag(Slot::TreeView, part),
+                        TreeViewPart::Scroll(part) => self.scroll_tag(Slot::TreeView, part),
                     },
                 ) => ("Visible: {}, Expanded: {}, Selected: {}, Focus: {:?}", self.layouts.tree_view.rows.len(), self.layouts.tree_view.expanded.len(), self.layouts.tree_view.selection.selected().len(), self.layouts.tree_view.focused);
             VirtualTable, "Table", @view self.layouts.big_table.view_with(
@@ -781,7 +757,7 @@ impl GalleryApp {
                     &self.layouts.big_cells,
                     |part| match part {
                         TablePart::Row(row) => tag(Slot::VirtualTable, Some(row)),
-                        TablePart::Scroll(part) => virtual_scroll_tag(Slot::VirtualTable, part),
+                        TablePart::Scroll(part) => self.scroll_tag(Slot::VirtualTable, part),
                     },
                 ) => ("Rows: {TABLE_ROWS}, Selected: {}", self.layouts.big_table.selection.selected().len());
             Dropzone, "Dropzone", self.dropzone => ("Dropped: {}, Last: {}", self.dropped.len(), self.dropped.last().map_or("-", String::as_str));
@@ -801,7 +777,7 @@ impl GalleryApp {
         for chunk in items.chunks(columns) {
             let mut row = View::row().gap(16.0).stretch();
             for (slot, role, info, widget) in chunk.iter().cloned() {
-                let mut card = View::column()
+                let card = View::column()
                     .width(card_w)
                     .pad_all(16.0)
                     .gap(10.0)
@@ -809,12 +785,7 @@ impl GalleryApp {
                     .border(1.0, card_border)
                     .radius(8.0);
                 let widget = self.scrolled(slot, widget);
-                let widget = if slot.can(Capability::Card) {
-                    card = card.target(tag(slot, None));
-                    widget
-                } else {
-                    self.target_widget(slot, widget)
-                };
+                let (card, widget) = self.target_card(slot, card, widget);
                 row = row.with(
                     card.with(View::text(format!("{slot:?}"), 15.0, 700.0, text))
                         .with(View::text(
@@ -990,7 +961,7 @@ impl GalleryApp {
                     self.scale,
                     [320.0, 120.0],
                     View::column().with_all(rows),
-                    demo_tag,
+                    |part| self.scroll_tag(Slot::ScrollView, part),
                 ) => ("Offset: {:.0}, Wheel: 見本の上", self.demo.offset[1]);
         )
     }
@@ -1080,30 +1051,11 @@ impl GalleryApp {
         }
     }
 
-    /// ドラッグ中の行を示す像。ポインタの右下に置く。
-    fn drag_image(&self) -> Option<View> {
+    /// ドラッグ中の行のラベル。
+    fn drag_label(&self) -> Option<String> {
         let payload = self.ui.drag.payload()?;
         let row = self.order.get(usize::try_from(payload.tag).ok()?)?;
-        let [x, y] = self.ui.pointer;
-        Some(
-            View::row()
-                .size(96.0, 28.0)
-                .radius(6.0)
-                .fill(view::token_color(
-                    "accent-background-color-default",
-                    self.theme,
-                    self.scale,
-                ))
-                .align_center()
-                .justify_center()
-                .at(x / self.ui.dpi + 8.0, y / self.ui.dpi + 8.0)
-                .with(View::text(
-                    format!("Row {row}"),
-                    13.0,
-                    500.0,
-                    view::token_color("static-white-text-color", self.theme, self.scale),
-                )),
-        )
+        Some(format!("Row {row}"))
     }
 
     fn shortcut(&mut self, window: &Window, text: &str) {
@@ -1158,8 +1110,12 @@ impl Shell for GalleryApp {
             content,
             footer,
             footer_h: FOOTER_H,
-            drag_image: self.drag_image(),
+            drag_label: self.drag_label(),
         }
+    }
+
+    fn row_drag_kind(&self, slot: Slot) -> Option<u32> {
+        (slot == Slot::ListView).then_some(ROW_KIND)
     }
 
     /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
@@ -1187,10 +1143,6 @@ impl Shell for GalleryApp {
         self.layouts.tree_view.send(TreeViewAction::SetRows(rows));
     }
 
-    fn hover_page(&mut self, inside: bool) {
-        self.scroll.send(ScrollViewAction::SetHovered(inside));
-    }
-
     fn press_chrome(&mut self, window: &Window, [x, y]: [f32; 2]) -> bool {
         let sf = f64_f32(window.scale_factor());
         if y >= HEADER_H * sf {
@@ -1209,7 +1161,6 @@ impl Shell for GalleryApp {
 
     fn apply(&mut self, event: PointerEvent<Slot>) {
         match event {
-            PointerEvent::Rows(hit) => self.press_rows(hit),
             PointerEvent::Activated(Slot::CloseButton)
             | PointerEvent::Item {
                 slot: Slot::ActionBar,

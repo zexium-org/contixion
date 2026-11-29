@@ -5,7 +5,7 @@
 //! - `Virtual` (仮想化リスト): 行は添字または id、開閉記号は `DISCLOSURE + id`、
 //!   窓のスクロール部品は `VIRTUAL_SCROLL + 部位`。
 
-use crate::widget::{SlotKey, WidgetId, demo_item, scroll_item};
+use crate::widget::{ScrollHost, SlotKey, WidgetId, scroll_item};
 use crate::widgets::{MenuPart, ScrollPart};
 
 /// メニューの面の項目の区分の始点。
@@ -35,7 +35,7 @@ pub fn menu_tag<S: SlotKey>(slot: S, part: MenuPart) -> u32 {
 /// 仮想化リストの窓のスクロール部品の `tag`。
 #[must_use]
 pub fn virtual_scroll_tag<S: SlotKey>(slot: S, part: ScrollPart) -> u32 {
-    WidgetId::new(slot, Some(VIRTUAL_SCROLL + demo_item(part))).tag()
+    ScrollHost::offset(slot, VIRTUAL_SCROLL).tag(part)
 }
 
 /// 仮想化リストの行 `id` の項目。`base` は行なら 0、開閉記号なら `DISCLOSURE`。

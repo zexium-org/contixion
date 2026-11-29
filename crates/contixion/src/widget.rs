@@ -46,8 +46,6 @@ pub enum Capability {
     Ime,
     /// 文字入力欄。
     Text,
-    /// roving focus を持つ選択グループ。
-    Group,
     /// キー操作のためフォーカスを持つ仮想化リスト。
     List,
     /// 仮想化された行を持つウィジェット。
@@ -56,8 +54,10 @@ pub enum Capability {
     Card,
     /// 押下から解放まで、ポインタ位置で値を決める。
     Drag,
-    /// 子の序数で項目を押す部品。
-    Item,
+    /// メニューの層を持つ面。宣言順が層の順になる。
+    Layer,
+    /// 閉じていてもキー操作で受けられる面。`Layer` と併せて宣言する。
+    Keyboard,
 }
 
 /// ホストが並べる部品の種類。宣言順の全種類と性質を持つ。
@@ -70,12 +70,6 @@ pub trait SlotKey: Copy + Eq + Debug + 'static {
     #[must_use]
     fn can(self, capability: Capability) -> bool {
         self.capabilities().contains(&capability)
-    }
-
-    /// 押下でフォーカスを得る種類。
-    #[must_use]
-    fn takes_focus(self) -> bool {
-        self.can(Capability::Text) || self.can(Capability::Group) || self.can(Capability::List)
     }
 }
 
@@ -163,7 +157,7 @@ pub const fn scroll_item(part: ScrollPart) -> Option<usize> {
 
 /// 窓も 0 から数える `ScrollView` の部位の項目。
 #[must_use]
-pub const fn demo_item(part: ScrollPart) -> usize {
+const fn demo_item(part: ScrollPart) -> usize {
     match part {
         ScrollPart::Viewport => 0,
         ScrollPart::Content => 1,
@@ -218,6 +212,12 @@ impl<S: SlotKey> ScrollHost<S> {
             None => scroll_item(part),
             Some(base) => Some(base + demo_item(part)),
         }
+    }
+
+    /// `part` の `tag`。
+    #[must_use]
+    pub fn tag(self, part: ScrollPart) -> u32 {
+        WidgetId::new(self.slot, self.item(part)).tag()
     }
 
     /// `hosts` のうち、`slot` の `item` が指す持ち主と部位。
@@ -410,7 +410,11 @@ pub trait Widget {
     fn dropdown_mut(&mut self) -> Option<&mut dyn Dropdown> {
         None
     }
-    fn group(&mut self) -> Option<&mut ActionGroupState> {
+    /// roving focus を持つ選択グループ。
+    fn group(&self) -> Option<&ActionGroupState> {
+        None
+    }
+    fn group_mut(&mut self) -> Option<&mut ActionGroupState> {
         None
     }
     fn scrollable(&mut self) -> Option<&mut dyn VirtualScroll> {
@@ -675,7 +679,11 @@ impl Widget for RangeSliderState {
 impl Widget for ActionGroupState {
     impl_widget!(@ item_children);
 
-    fn group(&mut self) -> Option<&mut ActionGroupState> {
+    fn group(&self) -> Option<&ActionGroupState> {
+        Some(self)
+    }
+
+    fn group_mut(&mut self) -> Option<&mut ActionGroupState> {
         Some(self)
     }
 
@@ -862,6 +870,16 @@ pub trait Widgets {
         widget
     }
 
+    /// `slot` のカード `card` と、その中のウィジェット `widget` をヒット対象にする。
+    /// `Capability::Card` の種類はカード全体が対象で、それ以外はウィジェットが対象 (`target_widget`)。
+    fn target_card(&self, slot: Self::Slot, card: View, widget: View) -> (View, View) {
+        if slot.can(Capability::Card) {
+            (card.target(WidgetId::new(slot, None).tag()), widget)
+        } else {
+            (card, self.target_widget(slot, widget))
+        }
+    }
+
     /// 開いているメニューの面と候補の面の複製を、基準の矩形とともに集める。基準は直前のフレームの矩形。
     fn popups(&mut self) -> Popups<Self::Slot> {
         <Self::Slot as SlotKey>::ALL
@@ -887,8 +905,12 @@ pub trait Widgets {
         self.widget_mut(slot)?.text_edit_mut()
     }
 
+    fn group(&self, slot: Self::Slot) -> Option<&ActionGroupState> {
+        self.widget(slot)?.group()
+    }
+
     fn group_mut(&mut self, slot: Self::Slot) -> Option<&mut ActionGroupState> {
-        self.widget_mut(slot)?.group()
+        self.widget_mut(slot)?.group_mut()
     }
 
     fn text_input(&self, slot: Self::Slot) -> Option<&TextInputState> {
@@ -928,7 +950,7 @@ pub trait Widgets {
         if slot.can(Capability::Virtual) {
             return Some(PointerEvent::Rows(hit));
         }
-        if slot.can(Capability::Item) {
+        if self.has_items(slot) {
             match hit.item {
                 Some(ordinal) => {
                     let modifiers = self.shift_modifiers();
@@ -963,6 +985,11 @@ pub trait Widgets {
         }
         self.activate_widget(slot)
             .then_some(PointerEvent::Activated(slot))
+    }
+
+    /// `slot` が、子の序数で押す項目を持つか。`ordinal` か選択グループを持つ状態。
+    fn has_items(&mut self, slot: Self::Slot) -> bool {
+        self.ordinal_mut(slot).is_some() || self.group_mut(slot).is_some()
     }
 
     /// `slot` の子の `ordinal` 番目を選ぶ。持たなければ `false`。
@@ -1108,13 +1135,21 @@ pub trait Widgets {
 
     /// 押下の対象に応じた、フォーカスの移し先。フォーカスを変えない対象は `None`。
     fn press_focus_target(&self, hit: Option<Hit<Self::Slot>>) -> Option<Option<Self::Slot>> {
-        match hit.filter(|hit| hit.slot.takes_focus()) {
+        match hit.filter(|hit| self.takes_focus(hit.slot)) {
             None => Some(None),
-            Some(hit) if hit.slot.can(Capability::Group) || hit.slot.can(Capability::List) => {
-                Some(Some(hit.slot))
-            }
+            Some(hit) if self.holds_focus(hit.slot) => Some(Some(hit.slot)),
             Some(_) => None,
         }
+    }
+
+    /// 押下でフォーカスを得る種類か。
+    fn takes_focus(&self, slot: Self::Slot) -> bool {
+        slot.can(Capability::Text) || self.holds_focus(slot)
+    }
+
+    /// 押下でフォーカスを保ち、キーを受ける種類か。選択グループか、仮想化リスト。
+    fn holds_focus(&self, slot: Self::Slot) -> bool {
+        slot.can(Capability::List) || self.group(slot).is_some()
     }
 
     /// ページ全体をスクロールする部品の種類。
@@ -1123,6 +1158,30 @@ pub trait Widgets {
             .iter()
             .find(|host| host.is_page())
             .map(|host| host.slot)
+    }
+
+    /// ページ全体のスクロール部品へ `action` を送る。
+    fn scroll_page(&mut self, action: ScrollViewAction) {
+        if let Some(page) = self
+            .page_slot()
+            .and_then(|slot| self.widget_mut(slot))
+            .and_then(|widget| widget.scrollable())
+        {
+            page.scroll(action);
+        }
+    }
+
+    /// ページ全体を先頭へ戻す。
+    fn scroll_page_to_top(&mut self) {
+        self.scroll_page(ScrollViewAction::ScrollTo([0.0, 0.0]));
+    }
+
+    /// `slot` の持ち主 (`scroll_hosts`) が `part` に付ける `tag`。持ち主でない種類はウィジェット全体の `tag`。
+    fn scroll_tag(&self, slot: Self::Slot, part: ScrollPart) -> u32 {
+        self.scroll_hosts()
+            .iter()
+            .find(|host| host.slot == slot)
+            .map_or_else(|| WidgetId::new(slot, None).tag(), |host| host.tag(part))
     }
 
     /// ページ全体のスクロール部品の窓へ `content` を入れた画面。`window` は窓の寸法 (論理 px)。
@@ -1135,16 +1194,14 @@ pub trait Widgets {
     ) -> Option<View> {
         let host = *self.scroll_hosts().iter().find(|host| host.is_page())?;
         let scroll = self.widget_mut(host.slot)?.scrollable()?.scroll_state();
-        Some(scroll.view_with(theme, scale, window, content, |part| {
-            WidgetId::new(host.slot, host.item(part)).tag()
-        }))
+        Some(scroll.view_with(theme, scale, window, content, |part| host.tag(part)))
     }
 
     /// 全てのスクロール部品の窓と内容の寸法を、直前の配置から測って状態へ送る。状態が変わったら `true`。
     fn measure_scrolls(&mut self, built: &Built, layout: &Layout) -> bool {
         let sf = self.ui().dpi;
         self.scroll_hosts().iter().fold(false, |changed, host| {
-            let tag = |part| WidgetId::new(host.slot, host.item(part)).tag();
+            let tag = |part| host.tag(part);
             let Some(action) =
                 ScrollViewAction::measured(&built.tree, layout, &built.targets, tag, sf)
             else {
@@ -1612,15 +1669,17 @@ macro_rules! widget_slots {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::MenuLayers;
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum Probe {
         A,
         B,
+        C,
     }
 
     impl SlotKey for Probe {
-        const ALL: &'static [Self] = &[Self::A, Self::B];
+        const ALL: &'static [Self] = &[Self::A, Self::B, Self::C];
 
         fn capabilities(self) -> &'static [Capability] {
             &[]
@@ -1655,6 +1714,69 @@ mod tests {
             quiet.item_children(&mut view).map(|items| items.len()),
             Some(1)
         );
+    }
+
+    struct ProbeApp {
+        ui: Ui<Probe>,
+        tabs: TabsState,
+        button: ButtonState,
+        group: ActionGroupState,
+    }
+
+    impl Widgets for ProbeApp {
+        type Slot = Probe;
+
+        fn ui(&self) -> &Ui<Probe> {
+            &self.ui
+        }
+
+        fn ui_mut(&mut self) -> &mut Ui<Probe> {
+            &mut self.ui
+        }
+
+        fn widget(&self, slot: Probe) -> Option<&dyn Widget> {
+            let widget: &dyn Widget = match slot {
+                Probe::A => &self.tabs,
+                Probe::B => &self.button,
+                Probe::C => &self.group,
+            };
+            Some(widget)
+        }
+
+        fn widget_mut(&mut self, slot: Probe) -> Option<&mut dyn Widget> {
+            let widget: &mut dyn Widget = match slot {
+                Probe::A => &mut self.tabs,
+                Probe::B => &mut self.button,
+                Probe::C => &mut self.group,
+            };
+            Some(widget)
+        }
+    }
+
+    #[test]
+    fn items_follow_the_widget_not_a_declaration() {
+        let mut app = ProbeApp {
+            ui: Ui::new(MenuLayers::declared()),
+            tabs: TabsState::new(),
+            button: ButtonState::new("Button"),
+            group: ActionGroupState::action_button_group(),
+        };
+        assert!(app.has_items(Probe::A));
+        assert!(!app.has_items(Probe::B));
+        assert!(app.has_items(Probe::C));
+    }
+
+    #[test]
+    fn focus_is_held_by_groups_only() {
+        let app = ProbeApp {
+            ui: Ui::new(MenuLayers::declared()),
+            tabs: TabsState::new(),
+            button: ButtonState::new("Button"),
+            group: ActionGroupState::action_button_group(),
+        };
+        assert!(!app.holds_focus(Probe::A));
+        assert!(!app.takes_focus(Probe::B));
+        assert!(app.holds_focus(Probe::C));
     }
 
     #[test]

@@ -4,9 +4,11 @@
 //! - `Popup` (メニューの面を持つ種類): 項目は `POPUP + 階層 × 100 + 添字`、面のスクロール部品は `POPUP × 10 + 部位`。
 //! - `Virtual` (仮想化リスト): 行は添字または id、開閉記号は `DISCLOSURE + id`、
 //!   窓のスクロール部品は `VIRTUAL_SCROLL + 部位`。
+//!
+//! ウィジェットの部位 (`Part`) から `tag` への符号化は `Widgets::part_tag` が行う。
 
 use crate::widget::{ScrollHost, SlotKey, WidgetId, scroll_item};
-use crate::widgets::{MenuPart, ScrollPart};
+use crate::widgets::{ListViewPart, MenuPart, ScrollPart, TablePart, TreeViewPart};
 
 /// メニューの面の項目の区分の始点。
 pub const POPUP: usize = 1000;
@@ -32,10 +34,61 @@ pub fn menu_tag<S: SlotKey>(slot: S, part: MenuPart) -> u32 {
     WidgetId::new(slot, Some(item)).tag()
 }
 
+/// 選べない項目。スクロール部品の持ち主でない種類の、スクロール部位に付ける。
+pub(crate) const INERT_ITEM: usize = POPUP;
+
 /// 仮想化リストの窓のスクロール部品の `tag`。
 #[must_use]
-pub fn virtual_scroll_tag<S: SlotKey>(slot: S, part: ScrollPart) -> u32 {
-    ScrollHost::offset(slot, VIRTUAL_SCROLL).tag(part)
+pub(crate) fn virtual_scroll_tag<S: SlotKey>(slot: S, part: ScrollPart) -> u32 {
+    ScrollHost::window(slot).tag(part)
+}
+
+/// ウィジェットの部位の置き場所。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PartSite {
+    /// `WidgetId` の項目。`None` はウィジェット全体。
+    Item(Option<usize>),
+    /// スクロール部品の部位。
+    Scroll(ScrollPart),
+}
+
+/// `view_with` が `View::target` に付ける部位。`tag` への符号化はホストが `Widgets::part_tag` で行う。
+pub trait Part: Copy {
+    fn site(self) -> PartSite;
+}
+
+impl Part for ScrollPart {
+    fn site(self) -> PartSite {
+        PartSite::Scroll(self)
+    }
+}
+
+impl Part for ListViewPart {
+    fn site(self) -> PartSite {
+        match self {
+            Self::Row(index) => PartSite::Item(Some(index)),
+            Self::Scroll(part) => PartSite::Scroll(part),
+        }
+    }
+}
+
+impl Part for TreeViewPart {
+    fn site(self) -> PartSite {
+        match self {
+            Self::Row(id) => PartSite::Item(row_item(id, 0)),
+            Self::Disclosure(id) => PartSite::Item(row_item(id, DISCLOSURE)),
+            Self::Scroll(part) => PartSite::Scroll(part),
+        }
+    }
+}
+
+impl Part for TablePart {
+    fn site(self) -> PartSite {
+        match self {
+            Self::Row(row) => PartSite::Item(Some(row)),
+            Self::Scroll(part) => PartSite::Scroll(part),
+        }
+    }
 }
 
 /// 仮想化リストの行 `id` の項目。`base` は行なら 0、開閉記号なら `DISCLOSURE`。
@@ -62,6 +115,18 @@ pub const fn is_disclosure(item: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parts_encode_to_sites() {
+        assert_eq!(
+            TreeViewPart::Disclosure(7).site(),
+            PartSite::Item(Some(DISCLOSURE + 7))
+        );
+        assert_eq!(TreeViewPart::Row(7).site(), PartSite::Item(Some(7)));
+        assert_eq!(TablePart::Row(3).site(), PartSite::Item(Some(3)));
+        let part = ScrollPart::Viewport;
+        assert_eq!(ListViewPart::Scroll(part).site(), PartSite::Scroll(part));
+    }
 
     #[test]
     fn popup_items_round_trip() {

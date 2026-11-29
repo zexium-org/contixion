@@ -226,6 +226,11 @@ fn parse_row(item: &Value, whole_file: bool) -> BuildResult<Row> {
 /// - `{colorFamily, property: color, scaleIndex}` → `family-index`、`scaleIndex` なしは `family`
 /// - `{colorRole, property: color, scaleIndex}` → `role-color-index`
 /// - `{from, property: space-between, scaleIndex, to}` → `from-to-to-index`
+/// - `{anatomy | object, property}` → `anatomy-property`
+/// - `{anatomy, property, size}` → `anatomy-property-size` (`size` は `size_word`)
+/// - `{structure, property, size}` → `structure-property-size`
+/// - `{structure, anatomy, property}` → `structure-anatomy-property`
+/// - `{variant | colorRole, object, property, state}` → `variant-object-property-state` (`state` は `-` で連結)
 fn structured_key(name: &serde_json::Map<String, Value>) -> Option<String> {
     let fields: BTreeMap<&str, &Value> = name
         .iter()
@@ -234,6 +239,16 @@ fn structured_key(name: &serde_json::Map<String, Value>) -> Option<String> {
         .collect();
     let text = |field: &str| fields.get(field).and_then(|value| value.as_str());
     let index = |field: &str| fields.get(field).and_then(|value| value.as_u64());
+    let size = || text("size").and_then(size_word);
+    let state = || -> Option<String> {
+        let words: Option<Vec<&str>> = fields
+            .get("state")?
+            .as_array()?
+            .iter()
+            .map(Value::as_str)
+            .collect();
+        Some(words?.join("-"))
+    };
     let property = text("property")?;
     let names: Vec<&str> = fields.keys().copied().collect();
     match (names.as_slice(), property) {
@@ -259,8 +274,50 @@ fn structured_key(name: &serde_json::Map<String, Value>) -> Option<String> {
             text("to")?,
             index("scaleIndex")?
         )),
+        (["anatomy", "property"] | ["object", "property"], _) => Some(format!(
+            "{}-{property}",
+            text("anatomy").or_else(|| text("object"))?
+        )),
+        (["anatomy", "property", "size"], _) => {
+            Some(format!("{}-{property}-{}", text("anatomy")?, size()?))
+        }
+        (["property", "size", "structure"], _) => {
+            Some(format!("{}-{property}-{}", text("structure")?, size()?))
+        }
+        (["anatomy", "property", "structure"], _) => Some(format!(
+            "{}-{}-{property}",
+            text("structure")?,
+            text("anatomy")?
+        )),
+        (
+            ["object", "property", "state", "variant"]
+            | ["colorRole", "object", "property", "state"],
+            _,
+        ) => Some(format!(
+            "{}-{}-{property}-{}",
+            text("variant").or_else(|| text("colorRole"))?,
+            text("object")?,
+            state()?
+        )),
         _ => None,
     }
+}
+
+/// `size` の略称から、旧名の語を返す。
+fn size_word(size: &str) -> Option<&'static str> {
+    Some(match size {
+        "xxxs" => "3x-small",
+        "xxs" => "2x-small",
+        "xs" => "extra-small",
+        "s" => "small",
+        "m" => "medium",
+        "l" => "large",
+        "xl" => "extra-large",
+        "xxl" => "2x-large",
+        "xxxl" => "3x-large",
+        "xxxxl" => "4x-large",
+        _ => return None,
+    })
 }
 
 fn build_index(rows: &[Row]) -> BuildResult<Index<'_>> {

@@ -130,12 +130,12 @@ impl ActionBarState {
 
     #[must_use]
     pub const fn role(&self) -> Role {
-        Role::Group
+        Role::Toolbar
     }
 
     #[must_use]
     pub const fn accesskit_role(&self) -> Role {
-        Role::Group
+        self.role()
     }
 }
 

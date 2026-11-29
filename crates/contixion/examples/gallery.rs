@@ -4,7 +4,6 @@
 use contixion::app::Lap;
 use contixion::editing::{Editing, Editor};
 use contixion::host::{MenuLayers, Ui};
-use contixion::item::{DISCLOSURE, POPUP, VIRTUAL_SCROLL};
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
 use contixion::platform::{Input, Key, Window, WindowConfig};
 use contixion::pointer::equal_cell;
@@ -12,7 +11,7 @@ use contixion::shell::{Chrome, Parts, Shell, run};
 use contixion::text::FontSystem;
 use contixion::tokens::{Scale, Theme};
 use contixion::virtual_list::{flatten_tree, reorder};
-use contixion::widget::{Dispatch, DragEnd, PointerEvent, ScrollHost, WidgetId, Widgets};
+use contixion::widget::{Dispatch, DragEnd, PointerEvent, ScrollHost, Widgets};
 use contixion::widgets::Palette;
 use contixion::widgets::view;
 use contixion::widgets::{
@@ -21,14 +20,13 @@ use contixion::widgets::{
     ButtonState, CardState, CheckboxState, CloseButtonState, ColorAreaState, ColorFieldState,
     ColorSliderState, ColorWheelState, ComboboxState, ContextMenuState, DialogState, DividerState,
     DropzoneState, FILES, FieldLabelState, HelpTextState, IconName, IconState, LevelMeterAction,
-    LevelMeterState, LinkState, ListViewPart, ListViewState, MenuBarState, MenuItemData, MenuState,
-    MeterState, NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
+    LevelMeterState, LinkState, ListViewState, MenuBarState, MenuItemData, MenuState, MeterState,
+    NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
     ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
     ScrollViewState, SearchState, SelectionMode, SidenavItem, SidenavState, SliderState,
     SplitViewState, StatusLightState, SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState,
-    TabItem, TableAction, TablePart, TableState, TabsState, TextFieldState, ToastState,
-    TooltipState, TopNavItem, TopNavState, TrayState, TreeViewAction, TreeViewPart, TreeViewState,
-    View,
+    TabItem, TableAction, TableState, TabsState, TextFieldState, ToastState, TooltipState,
+    TopNavItem, TopNavState, TrayState, TreeViewAction, TreeViewState, View,
 };
 use std::f32::consts::TAU;
 use std::path::PathBuf;
@@ -203,16 +201,11 @@ menus {
 }
 scrolls [
     ScrollHost::page(Slot::Scroll),
-    ScrollHost::offset(Slot::ScrollView, 0),
-    ScrollHost::offset(Slot::ListView, VIRTUAL_SCROLL),
-    ScrollHost::offset(Slot::TreeView, VIRTUAL_SCROLL),
-    ScrollHost::offset(Slot::VirtualTable, VIRTUAL_SCROLL),
+    ScrollHost::embedded(Slot::ScrollView),
+    ScrollHost::window(Slot::ListView),
+    ScrollHost::window(Slot::TreeView),
+    ScrollHost::window(Slot::VirtualTable),
 ]);
-
-/// `View::target` へ渡す `tag`。
-fn tag(slot: Slot, item: Option<usize>) -> u32 {
-    WidgetId::new(slot, item).tag()
-}
 
 const VIRTUAL_ROWS: usize = 100_000;
 const TABLE_ROWS: usize = 10_000;
@@ -723,7 +716,6 @@ impl GalleryApp {
     }
 
     fn stage_m5_items(&self) -> Vec<StageItem> {
-        let tree_item = |id: u64, base: usize| usize::try_from(id).ok().map(|id| base + id);
         catalog!(
             self;
             ListView, "List", @view self.layouts.list_view.view_with(
@@ -731,23 +723,14 @@ impl GalleryApp {
                     self.scale,
                     VIRTUAL_SIZE,
                     |index| format!("Row {}", self.order.get(index).copied().unwrap_or(index)),
-                    |part| match part {
-                        ListViewPart::Row(index) => tag(Slot::ListView, Some(index)),
-                        ListViewPart::Scroll(part) => self.scroll_tag(Slot::ListView, part),
-                    },
+                    |part| self.part_tag(Slot::ListView, part),
                 ) => ("Rows: {VIRTUAL_ROWS}, Selected: {}, Focus: {:?}", self.layouts.list_view.selection.selected().len(), self.layouts.list_view.focused);
             TreeView, "Tree", @view self.layouts.tree_view.view_with(
                     self.theme,
                     self.scale,
                     VIRTUAL_SIZE,
                     |id| format!("Node {id}"),
-                    |part| match part {
-                        TreeViewPart::Row(id) => tag(Slot::TreeView, tree_item(id, 0)),
-                        TreeViewPart::Disclosure(id) => {
-                            tag(Slot::TreeView, tree_item(id, DISCLOSURE))
-                        }
-                        TreeViewPart::Scroll(part) => self.scroll_tag(Slot::TreeView, part),
-                    },
+                    |part| self.part_tag(Slot::TreeView, part),
                 ) => ("Visible: {}, Expanded: {}, Selected: {}, Focus: {:?}", self.layouts.tree_view.rows.len(), self.layouts.tree_view.expanded.len(), self.layouts.tree_view.selection.selected().len(), self.layouts.tree_view.focused);
             VirtualTable, "Table", @view self.layouts.big_table.view_with(
                     self.theme,
@@ -755,10 +738,7 @@ impl GalleryApp {
                     VIRTUAL_SIZE[1],
                     &["Name".to_string(), "Value".to_string()],
                     &self.layouts.big_cells,
-                    |part| match part {
-                        TablePart::Row(row) => tag(Slot::VirtualTable, Some(row)),
-                        TablePart::Scroll(part) => self.scroll_tag(Slot::VirtualTable, part),
-                    },
+                    |part| self.part_tag(Slot::VirtualTable, part),
                 ) => ("Rows: {TABLE_ROWS}, Selected: {}", self.layouts.big_table.selection.selected().len());
             Dropzone, "Dropzone", self.dropzone => ("Dropped: {}, Last: {}", self.dropped.len(), self.dropped.last().map_or("-", String::as_str));
         )
@@ -922,10 +902,7 @@ impl GalleryApp {
                         vec!["Item 3".to_string(), "Value".to_string()],
                         vec!["Item 4".to_string(), "Value".to_string()],
                     ],
-                    |part| match part {
-                        TablePart::Row(row) => tag(Slot::Table, Some(row)),
-                        TablePart::Scroll(_) => tag(Slot::Table, Some(POPUP)),
-                    },
+                    |part| self.part_tag(Slot::Table, part),
                 ) => ("Selected: {:?}", self.layouts.table.selection.selected());
             Tabs, "TabList", self.layouts.tabs => ("Selected: {}", self.layouts.tabs.selected_index);
             TopNav, "Navigation", self.layouts.top_nav => ("Selected: {:?}", self.layouts.top_nav.selected_index);
@@ -961,7 +938,7 @@ impl GalleryApp {
                     self.scale,
                     [320.0, 120.0],
                     View::column().with_all(rows),
-                    |part| self.scroll_tag(Slot::ScrollView, part),
+                    |part| self.part_tag(Slot::ScrollView, part),
                 ) => ("Offset: {:.0}, Wheel: 見本の上", self.demo.offset[1]);
         )
     }
@@ -1007,7 +984,7 @@ impl GalleryApp {
             ContextMenu, "Menu", @view area => ("右クリックで開く。画面端で反転。Last: {}", self.ui.layers.log);
             ActionMenu, "Button", self.action_menu => ("Open: {}", self.action_menu.popover.open);
             MenuBar, "MenuBar", @view self.menu_bar.view(self.theme, self.scale, |index| {
-                    tag(Slot::MenuBar, Some(index))
+                    Self::item_tag(Slot::MenuBar, index)
                 }) => ("{}", "[M] でキー操作: ←→ ↑↓ Enter Esc、文字でタイプアヘッド".to_owned());
         )
     }
@@ -1211,13 +1188,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use contixion::item::POPUP;
+    use contixion::widget::{SlotKey, WidgetId};
 
     #[test]
     fn id_round_trips_every_slot() {
         for (ordinal, &slot) in Slot::ALL.iter().enumerate() {
             assert_eq!(slot as usize, ordinal);
             for item in [None, Some(0), Some(POPUP + 205)] {
-                let id = WidgetId::from_tag(tag(slot, item)).unwrap();
+                let id = WidgetId::from_tag(WidgetId::new(slot, item).tag()).unwrap();
                 assert_eq!((id.slot(), id.item()), (Some(slot), item));
             }
         }

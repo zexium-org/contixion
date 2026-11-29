@@ -4,18 +4,18 @@
 
 | コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | SDD 根拠なし | 挙動 | 外観 | アクセシビリティ | 判定 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Accordion | W4 | accordion | 1 | 6/8 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **不合格** |
-| ActionBar | Extended | action-bar | 0 | 16/16 合格 | 10/10 合格 | — | 6/6 合格 | 2/2 合格 | 0/1 合格 | **不合格** |
+| Accordion | W4 | accordion | 1 | 8/8 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| ActionBar | Extended | action-bar | 0 | 16/16 合格 | 10/10 合格 | — | 6/6 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | ActionButton | W1 | action-button | 0 | 8/8 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| ActionGroup | Extended | action-group | 0 | 10/10 合格 | 8/8 合格 | — | 25/25 合格 | 2/2 合格 | 0/1 合格 | **不合格** |
+| ActionGroup | Extended | action-group | 0 | 10/10 合格 | 8/8 合格 | — | 25/25 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | ActionMenu | Extended | — | — | 8/8 合格 | 6/6 合格 | — | 10/10 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| AlertBanner | Extended | alert-banner | 0 | 10/10 合格 | 2/4 合格 | — | 3/3 合格 | 3/3 合格 | 1/1 合格 | **不合格** |
+| AlertBanner | Extended | alert-banner | 0 | 10/10 合格 | 4/4 合格 | — | 3/3 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | AlertDialog | Extended | alert-dialog | 0 | 10/10 合格 | 10/10 合格 | — | 7/7 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | Asset | Extended | — | — | 4/4 合格 | 6/6 合格 | — | 3/3 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Avatar | W4 | avatar | 0 | 4/4 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| Badge | W1 | badge | 0 | 6/6 合格 | 2/4 合格 | — | 0/0 合格 | 1/1 合格 | 1/1 合格 | **不合格** |
+| Badge | W1 | badge | 0 | 6/6 合格 | 4/4 合格 | — | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Breadcrumbs | W4 | breadcrumbs | 0 | 4/4 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| ButtonGroup | Extended | button-group | 0 | 6/6 合格 | 2/4 合格 | — | 3/3 合格 | 2/2 合格 | 1/1 合格 | **不合格** |
+| ButtonGroup | Extended | button-group | 0 | 6/6 合格 | 4/4 合格 | — | 3/3 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Button | W1 | button | 0 | 4/4 合格 | 4/4 合格 | — | 2/2 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Calendar | Extended | calendar | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Card | W4 | card | 0 | 10/10 合格 | 8/8 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -35,7 +35,7 @@
 | DateField | Extended | date-field | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | DatePicker | Extended | date-picker | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Dialog | W3 | standard-dialog | 0 | 6/6 合格 | 10/10 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| Divider | W1 | divider | 0 | 0/2 合格 | 2/2 合格 | — | 0/0 合格 | 1/1 合格 | 1/1 合格 | **不合格** |
+| Divider | W1 | divider | 0 | 2/2 合格 | 2/2 合格 | — | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | DoubleCalendar | Extended | double-calendar | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Dropzone | Extended | drop-zone | 0 | 8/8 合格 | 6/6 合格 | — | 9/9 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | FieldGroup | Extended | — | — | 6/6 合格 | 2/2 合格 | — | 3/3 合格 | 2/2 合格 | 1/1 合格 | **合格** |
@@ -51,9 +51,9 @@
 | Link | W1 | link | 0 | 4/4 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Menu | W3 | menu | 0 | 10/10 合格 | 8/8 合格 | — | 19/19 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Meter | Extended | meter | 0 | 6/6 合格 | 6/6 合格 | — | 6/6 合格 | 3/3 合格 | 1/1 合格 | **合格** |
-| Modal | Extended | — | — | 4/4 合格 | 6/8 合格 | — | 6/6 合格 | 3/3 合格 | 1/1 合格 | **不合格** |
+| Modal | Extended | — | — | 4/4 合格 | 8/8 合格 | — | 6/6 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | NumberField | W2 | number-field | 0 | 14/14 合格 | 10/10 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| Overlay | W3 | — | — | 0/0 合格 | 0/2 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **不合格** |
+| Overlay | W3 | — | — | 0/0 合格 | 2/2 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | PickerButton | Extended | in-field-button | — | 10/10 合格 | 4/4 合格 | — | 8/8 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Picker | W3 | picker | 1 | 16/16 合格 | 10/10 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Popover | W3 | popover | 0 | 4/4 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -62,7 +62,7 @@
 | Radio | W2 | radio-button | 0 | 8/8 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | RadioGroup | Extended | radio-group | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Rating | Extended | rating | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
-| Search | W2 | search-field | 0 | 6/6 合格 | 8/8 合格 | — | 1/1 合格 | 1/1 合格 | 0/1 合格 | **不合格** |
+| Search | W2 | search-field | 0 | 6/6 合格 | 8/8 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | SegmentedControl | Extended | segmented-control | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | SelectBox | Extended | select-box | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | SingleCalendar | Extended | single-calendar | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
@@ -85,15 +85,15 @@
 | TopNav | W4 | — | — | 6/6 合格 | 8/8 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Tray | W3 | tray | 0 | 4/4 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | TripleCalendar | Extended | triple-calendar | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
-| Underlay | Extended | — | — | 0/0 合格 | 0/2 合格 | — | 3/3 合格 | 1/1 合格 | 1/1 合格 | **不合格** |
+| Underlay | Extended | — | — | 0/0 合格 | 2/2 合格 | — | 3/3 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | SwatchGroup | W5 | swatch-group | 0 | 8/8 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ScrollView | NeoUtl | — | — | 4/4 合格 | 4/4 合格 | — | 10/10 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ScrollBar | NeoUtl | — | — | 4/4 合格 | 2/2 合格 | — | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| ToggleButtonGroup | Extended | action-group | — | 10/10 合格 | 8/8 合格 | — | 3/3 合格 | 1/1 合格 | 0/1 合格 | **不合格** |
-| ActionButtonGroup | Extended | action-group | — | 10/10 合格 | 6/6 合格 | — | 2/2 合格 | 1/1 合格 | 0/1 合格 | **不合格** |
+| ToggleButtonGroup | Extended | action-group | — | 10/10 合格 | 8/8 合格 | — | 3/3 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| ActionButtonGroup | Extended | action-group | — | 10/10 合格 | 6/6 合格 | — | 2/2 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ContextMenu | NeoUtl | — | — | 10/10 合格 | 8/8 合格 | — | 9/9 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | MenuBar | NeoUtl | — | — | 4/4 合格 | 2/2 合格 | — | 17/17 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| ListView | Extended | list-view | 0 | 8/8 合格 | 4/6 合格 | — | 5/5 合格 | 1/1 合格 | 1/1 合格 | **不合格** |
+| ListView | Extended | list-view | 0 | 8/8 合格 | 6/6 合格 | — | 5/5 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | TreeView | Extended | tree-view | 0 | 6/6 合格 | 4/4 合格 | — | 5/5 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | RangeSlider | Extended | slider | 0 | 12/12 合格 | 10/10 合格 | — | 8/8 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | LevelMeter | NeoUtl | — | — | 4/4 合格 | 6/6 合格 | — | 9/9 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -122,5 +122,5 @@
 | OpacityCheckerboard | Extended | opacity-checkerboard | — | 8/8 合格 | 4/4 合格 | — | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | ScrollZoomBar | Extended | scroll-zoom-bar | — | 0/0 合格 | 0/0 合格 | 6/6 固定 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Disclosure | Extended | — | — | 2/2 合格 | 4/4 合格 | — | 5/5 合格 | 2/2 合格 | 1/1 合格 | **合格** |
-| NotificationBadge | Extended | — | — | 0/0 合格 | 4/6 合格 | — | 4/4 合格 | 3/3 合格 | 1/1 合格 | **不合格** |
+| NotificationBadge | Extended | — | — | 0/0 合格 | 6/6 合格 | — | 4/4 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | SelectBoxGroup | Extended | select-box | — | 16/16 合格 | 8/8 合格 | — | 6/6 合格 | 2/2 合格 | 1/1 合格 | **合格** |

@@ -363,7 +363,8 @@ fn generate_conformance_file() -> TestResult {
 
 /// 比較対象外の recipe 部品数の上限 (SD4: 増加を禁止する)。
 /// spectrum-design-data の更新で recipe が 60 件になり (比較済み 6 件)、上限を 54 に再設定し、12 部品の比較で 48 に下げた。
-const MAX_UNCOMPARED_RECIPES: usize = 48;
+/// 4.12.0 で recipe が 75 件になり (比較済み 12 件)、上限を 63 に再設定した。
+const MAX_UNCOMPARED_RECIPES: usize = 63;
 
 /// SD4 完了条件: scene 比較の全行が許容差内。
 #[test]

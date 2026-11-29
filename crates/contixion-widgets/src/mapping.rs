@@ -74,6 +74,7 @@ pub fn sdd_role_to_accesskit(role: &str) -> Option<Role> {
         "alert" => Some(Role::Alert),
 
         "radiogroup" => Some(Role::RadioGroup),
+        "toolbar" => Some(Role::Toolbar),
         "scroll-view" => Some(Role::ScrollView),
         "scroll-bar" => Some(Role::ScrollBar),
         "disclosure-triangle" => Some(Role::DisclosureTriangle),
@@ -96,6 +97,8 @@ pub fn sdd_role_matches_accesskit(role: &str, actual: Role) -> bool {
             actual,
             Role::TextInput | Role::MultilineTextInput | Role::Search
         ),
+        "searchbox" => actual == Role::Search,
+        "toolbar" => matches!(actual, Role::Toolbar | Role::RadioGroup),
         "grid" => actual == Role::Grid || actual == Role::Table,
         "slider" => actual == Role::Slider || actual == Role::Group,
         _ => sdd_role_to_accesskit(role) == Some(actual),
@@ -172,6 +175,15 @@ mod tests {
                 "SDD standard role '{role}' is not mapped to accesskit::Role"
             );
         }
+    }
+
+    #[test]
+    fn toolbar_and_searchbox_roles_match_the_widget_roles() {
+        assert!(sdd_role_matches_accesskit("toolbar", Role::Toolbar));
+        assert!(sdd_role_matches_accesskit("toolbar", Role::RadioGroup));
+        assert!(!sdd_role_matches_accesskit("toolbar", Role::Group));
+        assert!(sdd_role_matches_accesskit("searchbox", Role::Search));
+        assert!(!sdd_role_matches_accesskit("searchbox", Role::Button));
     }
 
     #[test]

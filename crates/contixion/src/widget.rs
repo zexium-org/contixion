@@ -8,7 +8,7 @@ use contixion_input::{ImeEvent, Input, Key, TextInputAction, TextInputState};
 use contixion_layout::Layout;
 
 use crate::host::Ui;
-use crate::item::{VIRTUAL_SCROLL, is_disclosure, popup_item, row_of};
+use crate::item::{INERT_ITEM, Part, PartSite, VIRTUAL_SCROLL, is_disclosure, popup_item, row_of};
 use crate::pointer::{Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress};
 use crate::popup::Popups;
 use crate::text_edit::TextEdit;
@@ -191,12 +191,25 @@ impl<S: SlotKey> ScrollHost<S> {
         Self { slot, base: None }
     }
 
+    /// 項目を `base + demo_item` で数える持ち主。
     #[must_use]
-    pub const fn offset(slot: S, base: usize) -> Self {
+    const fn offset(slot: S, base: usize) -> Self {
         Self {
             slot,
             base: Some(base),
         }
+    }
+
+    /// 部品の中に埋め込んだ `ScrollView` の持ち主。
+    #[must_use]
+    pub const fn embedded(slot: S) -> Self {
+        Self::offset(slot, 0)
+    }
+
+    /// 仮想化リストの窓の持ち主。
+    #[must_use]
+    pub const fn window(slot: S) -> Self {
+        Self::offset(slot, VIRTUAL_SCROLL)
     }
 
     /// ページ全体のスクロール部品か。
@@ -1176,12 +1189,28 @@ pub trait Widgets {
         self.scroll_page(ScrollViewAction::ScrollTo([0.0, 0.0]));
     }
 
-    /// `slot` の持ち主 (`scroll_hosts`) が `part` に付ける `tag`。持ち主でない種類はウィジェット全体の `tag`。
+    /// `slot` の持ち主 (`scroll_hosts`) が `part` に付ける `tag`。持ち主でない種類は、選べない項目の `tag`。
     fn scroll_tag(&self, slot: Self::Slot, part: ScrollPart) -> u32 {
         self.scroll_hosts()
             .iter()
             .find(|host| host.slot == slot)
-            .map_or_else(|| WidgetId::new(slot, None).tag(), |host| host.tag(part))
+            .map_or_else(
+                || WidgetId::new(slot, Some(INERT_ITEM)).tag(),
+                |host| host.tag(part),
+            )
+    }
+
+    /// `slot` のウィジェットの部位 `part` の `tag`。`view_with` の部位の引数へ渡す。
+    fn part_tag<P: Part>(&self, slot: Self::Slot, part: P) -> u32 {
+        match part.site() {
+            PartSite::Item(item) => WidgetId::new(slot, item).tag(),
+            PartSite::Scroll(part) => self.scroll_tag(slot, part),
+        }
+    }
+
+    /// `slot` の `index` 番目の項目の `tag`。
+    fn item_tag(slot: Self::Slot, index: usize) -> u32 {
+        WidgetId::new(slot, Some(index)).tag()
     }
 
     /// ページ全体のスクロール部品の窓へ `content` を入れた画面。`window` は窓の寸法 (論理 px)。

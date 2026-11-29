@@ -9,9 +9,10 @@ use contixion_platform::{SystemClipboard, Window, action_for, clipboard_command,
 use contixion_text::TextStyle;
 
 use crate::app::{Clock, Typesetter};
+use crate::item::popup_item;
 use crate::text_edit::{AreaLines, EditScroll, TextEdit, caret_boundary, ime_area};
 use crate::tokens::Scale;
-use crate::widget::{Capability, Hit, SlotKey, Widget, Widgets};
+use crate::widget::{Capability, Hit, PointerEvent, ScrollHost, SlotKey, Widget, Widgets};
 use crate::widgets::view::{self, View};
 use crate::widgets::{ScrollAxes, ScrollViewAction, Size};
 
@@ -203,6 +204,83 @@ pub trait Editor: Widgets {
         } else {
             self.place_caret(hit, x, extend);
         }
+    }
+
+    /// 押下中の `hit` を、ポインタ位置 `point` へ動かす。スクロールのつまみ、文字入力欄のキャレット、値を決めるウィジェットの順。
+    fn drag_hit(
+        &mut self,
+        hit: Hit<Self::Slot>,
+        point: [f32; 2],
+        hosts: &[ScrollHost<Self::Slot>],
+    ) {
+        if self.drag_scroll(hosts, hit, point) {
+            return;
+        }
+        if hit.slot.can(Capability::Text) {
+            self.drag_caret(hit, point);
+        } else {
+            self.drag_widget(hit.slot, point, self.scale());
+        }
+    }
+
+    /// 主ボタンの押下。外側の層と候補の面を閉じ、フォーカスを移してから、押した対象へ配送する。
+    fn pointer_pressed(
+        &mut self,
+        window: &Window,
+        hit: Option<Hit<Self::Slot>>,
+        hosts: &[ScrollHost<Self::Slot>],
+    ) -> Option<PointerEvent<Self::Slot>> {
+        self.dismiss_outside(hit);
+        self.dismiss_dropdowns(hit.map(|hit| hit.slot));
+        self.focus_on_press(window, hit);
+        let hit = hit?;
+        self.begin_press(hit);
+        if self.press_scroll(hosts, hit) {
+            return None;
+        }
+        if self
+            .widget(hit.slot)
+            .is_some_and(|widget| widget.dropdown().is_some())
+            && let Some((_, index)) = popup_item(hit.item)
+        {
+            self.select_dropdown(hit.slot, index);
+            return None;
+        }
+        if hit.slot.can(Capability::Drag) {
+            let at = self.ui().pointer;
+            self.drag_hit(hit, at, hosts);
+            None
+        } else if hit.slot.can(Capability::Text) {
+            self.press_field(window, hit);
+            None
+        } else {
+            self.press_item(hit)
+        }
+    }
+
+    /// 主ボタンの解放。内部ドラッグの落とし先、押下を受理した対象の順に返す。
+    fn pointer_released(
+        &mut self,
+        hosts: &[ScrollHost<Self::Slot>],
+    ) -> Vec<PointerEvent<Self::Slot>> {
+        let dropped = self.finish_row_drag().map(PointerEvent::Dropped);
+        self.release_scrolls(hosts);
+        let clicked = match self.end_press() {
+            Some((hit, true)) if self.clicked(hit.slot) => Some(PointerEvent::Clicked(hit.slot)),
+            _ => None,
+        };
+        dropped.into_iter().chain(clicked).collect()
+    }
+
+    /// ポインタの移動。押下中の対象をドラッグし、`hit` (ポインタの下の対象) をホバーと内部ドラッグへ反映する。
+    fn pointer_moved(&mut self, hit: Option<Hit<Self::Slot>>, hosts: &[ScrollHost<Self::Slot>]) {
+        if let Some(captured) = self.ui().captured() {
+            let at = self.ui().pointer;
+            self.drag_hit(captured, at, hosts);
+        }
+        self.track(hit);
+        self.hover_menus(hit);
+        self.advance_row_drag();
     }
 
     /// 複数行入力の `ArrowUp` / `ArrowDown` / `Home` / `End`。`LineMap` で添字へ変換して送る。変換中と対象外のキーは `false`。

@@ -7,6 +7,7 @@ use contixion_input::Key;
 use contixion_layout::LayoutRect;
 
 use crate::num::{f32_usize, usize_f32};
+use crate::tokens::Scale;
 
 use crate::widgets::{
     Accordion, AccordionAction, AccordionState, ActionButtonAction, ActionMenu, ActionMenuAction,
@@ -18,11 +19,13 @@ use crate::widgets::{
     MenuBarState, MenuState, Meter, MeterAction, MeterState, NumberField, NumberFieldAction,
     NumberFieldState, Overlay, OverlayAction, OverlayState, Popover, PopoverAction, PopoverState,
     ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
-    ProgressCircleState, Radio, RadioAction, RadioState, Search, SearchAction, SearchState,
-    Sidenav, SidenavAction, SidenavState, SplitView, SplitViewAction, SplitViewState, Swatch,
-    SwatchAction, SwatchState, Switch, SwitchAction, SwitchState, Table, TableAction, TableState,
-    Tabs, TabsAction, TabsState, Toast, ToastAction, ToastState, Tooltip, TooltipAction,
-    TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState,
+    ProgressCircleState, Radio, RadioAction, RadioState, RangeSlider, RangeSliderAction,
+    RangeSliderState, Search, SearchAction, SearchState, Sidenav, SidenavAction, SidenavState,
+    Slider, SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState, Swatch,
+    SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupState, SwatchState, Switch,
+    SwitchAction, SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState, Toast,
+    ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction,
+    TopNavState, Tray, TrayAction, TrayState,
 };
 
 /// `origin` から幅 `extent` を `count` 等分した区画のうち、`position` を含む区画の添字。
@@ -89,6 +92,20 @@ pub trait Ordinal {
 impl Ordinal for MenuState {
     fn select_ordinal(&mut self, ordinal: usize) {
         let _ = Menu.reduce(self, MenuAction::Select(ordinal));
+    }
+}
+
+impl Ordinal for SwatchGroupState {
+    /// 選択済みの色見本なら解除し、そうでなければ選ぶ。
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let action = match self.items.get(ordinal).map(|item| item.value.clone()) {
+            Some(value) if self.selected.as_ref() == Some(&value) => {
+                SwatchGroupAction::ClearSelection
+            }
+            Some(value) => SwatchGroupAction::Select(value),
+            None => return,
+        };
+        let _ = SwatchGroup.reduce(self, action);
     }
 }
 
@@ -390,8 +407,13 @@ pub trait Activatable {
 
 /// 領域内のポインタ位置から値が決まるウィジェット。
 pub trait Draggable {
-    /// `area` はウィジェットの矩形、`[x, y]` はポインタ位置 (同じ単位)。
-    fn drag_to(&mut self, area: LayoutRect, point: [f32; 2]);
+    /// 値を決める領域の項目。`None` はウィジェット全体。
+    fn area_item(&self) -> Option<usize> {
+        None
+    }
+
+    /// `area` は `area_item` が指す矩形、`[x, y]` はポインタ位置 (同じ単位)。
+    fn drag_to(&mut self, area: LayoutRect, point: [f32; 2], scale: Scale);
 }
 
 macro_rules! impl_activatable {
@@ -430,7 +452,7 @@ impl_activatable!(ToastState, Toast, ToastAction, open => Close, Open);
 impl_activatable!(TrayState, Tray, TrayAction, open => Close, Open);
 
 impl Draggable for ProgressBarState {
-    fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2]) {
+    fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2], _scale: Scale) {
         let (min, max) = (self.min_value, self.max_value);
         let value = f64::from(fraction(x, area.x, area.width)).mul_add(max - min, min);
         let _ = ProgressBar.reduce(self, ProgressBarAction::SetValue(Some(value)));
@@ -438,14 +460,14 @@ impl Draggable for ProgressBarState {
 }
 
 impl Draggable for ProgressCircleState {
-    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2], _scale: Scale) {
         let value = f64::from(turn_at(&area, x, y));
         let _ = ProgressCircle.reduce(self, ProgressCircleAction::SetValue(Some(value)));
     }
 }
 
 impl Draggable for MeterState {
-    fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2]) {
+    fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2], _scale: Scale) {
         let _ = Meter.reduce(
             self,
             MeterAction::SetProgress(fraction(x, area.x, area.width) * 100.0),
@@ -454,7 +476,7 @@ impl Draggable for MeterState {
 }
 
 impl Draggable for ColorAreaState {
-    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2], _scale: Scale) {
         let action = ColorAreaAction::SetCoordinates(
             fraction(x, area.x, area.width),
             1.0 - fraction(y, area.y, area.height),
@@ -464,7 +486,7 @@ impl Draggable for ColorAreaState {
 }
 
 impl Draggable for ColorSliderState {
-    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2], _scale: Scale) {
         let value = if self.is_vertical() {
             fraction(y, area.y, area.height)
         } else {
@@ -475,19 +497,52 @@ impl Draggable for ColorSliderState {
 }
 
 impl Draggable for ColorWheelState {
-    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2], _scale: Scale) {
         let _ = ColorWheel.reduce(self, ColorWheelAction::SetHue(turn_at(&area, x, y) * 360.0));
     }
 }
 
 impl Draggable for SplitViewState {
-    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2]) {
+    fn drag_to(&mut self, area: LayoutRect, [x, y]: [f32; 2], _scale: Scale) {
         let position = if self.horizontal {
             fraction(y, area.y, area.height)
         } else {
             fraction(x, area.x, area.width)
         };
         let _ = SplitView.reduce(self, SplitViewAction::SetPosition(position));
+    }
+}
+
+impl Draggable for SliderState {
+    /// 子の 2 番目 (序数 1) がトラック。
+    fn area_item(&self) -> Option<usize> {
+        Some(1)
+    }
+
+    fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2], _scale: Scale) {
+        let (min, max, step) = (self.min_value, self.max_value, self.step);
+        let raw = f64::from(fraction(x, area.x, area.width)).mul_add(max - min, min);
+        let value = if step > 0.0 {
+            ((raw - min) / step).round().mul_add(step, min)
+        } else {
+            raw
+        };
+        let _ = Slider.reduce(self, SliderAction::SetValue(value));
+    }
+}
+
+impl Draggable for RangeSliderState {
+    /// 子の 2 番目 (序数 1) が軌道。押下位置に近いつまみを選び、解放まで固定する。
+    fn area_item(&self) -> Option<usize> {
+        Some(1)
+    }
+
+    fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2], scale: Scale) {
+        let ratio = self.ratio_at(fraction(x, area.x, area.width), scale);
+        let handle = self.active.unwrap_or_else(|| self.handle_near(ratio));
+        let value = self.value_at(ratio);
+        let _ = RangeSlider.reduce(self, RangeSliderAction::Press(handle));
+        let _ = RangeSlider.reduce(self, RangeSliderAction::set(handle, value));
     }
 }
 

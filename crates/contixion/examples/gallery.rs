@@ -5,37 +5,38 @@ use contixion::app::{Clock, Drawn, Gfx, Page, Typesetter, settle, window_tree};
 use contixion::editing::{Editing, Editor};
 use contixion::host::{MenuLayers, Ui};
 use contixion::item::{
-    DISCLOSURE, POPUP, VIRTUAL_SCROLL, menu_tag, popup_item, virtual_scroll_tag,
+    DISCLOSURE, POPUP, VIRTUAL_SCROLL, menu_tag, virtual_scroll_tag,
 };
 use contixion::layout::Layout;
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
 use contixion::platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion::platform::{Handler, Input, Key, PointerButton, Waker, Window, WindowConfig, run};
-use contixion::pointer::{MenuSurface, equal_cell, fraction};
+use contixion::pointer::equal_cell;
 use contixion::text::{FontSystem, Scene};
 use contixion::text_edit::TextEdit;
 use contixion::tokens::{Scale, Theme};
 use contixion::virtual_list::{Followup, VirtualScroll, flatten_tree, measure_rows, reorder};
 use contixion::widget::{
-    Capability, Dispatch, DragEnd, Hit as Located, ScrollHost, SlotKey, WidgetId, Widgets,
+    Capability, Dispatch, DragEnd, Hit as Located, PointerEvent, ScrollHost, SlotKey, WidgetId,
+    Widgets,
     demo_item, scroll_item,
 };
 use contixion::widgets::Palette;
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
     AccordionItem, AccordionState, ActionBarAction, ActionBarState, ActionButtonState,
-    ActionGroupAction, ActionGroupState, ActionMenuState, AvatarState, BadgeState, BreadcrumbItem,
+    ActionGroupState, ActionMenuState, AvatarState, BadgeState, BreadcrumbItem,
     BreadcrumbsState, ButtonGroupState, ButtonState, CardState, CheckboxState, CloseButtonAction,
     CloseButtonState, ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState,
-    ComboboxAction, ComboboxState, ContextMenuState, DialogState, DividerState, DropzoneAction,
+    ComboboxState, ContextMenuState, DialogState, DividerState, DropzoneAction,
     DropzoneState, FILES, FieldLabelState, HelpTextState, IconName, IconState, LevelMeterAction,
-    LevelMeterState, LinkState, ListViewPart, ListViewState, MenuAction, MenuBarState,
+    LevelMeterState, LinkState, ListViewPart, ListViewState, MenuBarState,
     MenuItemData, MenuSite, MenuState, MeterState, Modifiers, NumberFieldState, OverlayState,
-    PickerAction, PickerState, PopoverPlacement, PopoverState, ProgressBarState,
-    ProgressCircleState, RadioState, RangeSliderAction, RangeSliderState, ScrollAxes, ScrollAxis,
+    PickerState, PopoverPlacement, PopoverState, ProgressBarState,
+    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis,
     ScrollBarState, ScrollDir, ScrollPart, ScrollViewAction, ScrollViewState, SearchState,
-    SelectionMode, SidenavItem, SidenavState, SliderAction, SliderState, SplitViewState,
-    StatusLightState, SwatchGroupAction, SwatchGroupItem, SwatchGroupState, SwatchState,
+    SelectionMode, SidenavItem, SidenavState, SliderState, SplitViewState,
+    StatusLightState, SwatchGroupItem, SwatchGroupState, SwatchState,
     SwitchState, TabItem, TableAction, TablePart, TableState, TabsState, TextFieldState,
     ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeViewAction, TreeViewPart,
     TreeViewState, View,
@@ -282,11 +283,21 @@ impl Slot {
 
     /// ウィジェットが宣言する性質。IME は文字入力欄のうち、数値・色コード (ASCII のみ) を除く。
     const fn capabilities(self) -> &'static [Capability] {
-        use Capability::{Card, Drag, Group, Ime, List, Text, Virtual};
+        use Capability::{Card, Drag, Group, Ime, Item, List, Text, Virtual};
         match self {
             Self::TextField | Self::TextArea | Self::Search | Self::Combobox => &[Text, Ime],
             Self::NumberField | Self::ColorField => &[Text],
-            Self::ActionGroup | Self::ToggleButtonGroup | Self::ActionButtonGroup => &[Group],
+            Self::ActionGroup | Self::ToggleButtonGroup | Self::ActionButtonGroup => &[Group, Item],
+            Self::Menu
+            | Self::Accordion
+            | Self::Breadcrumbs
+            | Self::Sidenav
+            | Self::Table
+            | Self::Tabs
+            | Self::TopNav
+            | Self::SwatchGroup
+            | Self::ButtonGroup
+            | Self::ActionBar => &[Item],
             Self::ProgressBar
             | Self::ProgressCircle
             | Self::Meter
@@ -868,6 +879,7 @@ contixion::widget_table!(GalleryApp, Slot, ui {
     ColorWheel => colors.color_wheel,
     ColorField => colors.color_field,
     Swatch => colors.swatch,
+    SwatchGroup => colors.swatch_group,
     ScrollView => demo,
     Scroll => scroll,
     ListView => layouts.list_view,
@@ -958,7 +970,7 @@ impl GalleryApp {
     fn set_stage(&mut self, window: &Window, stage: Stage) {
         self.focus(window, None);
         self.track(None);
-        self.release();
+        self.on_release();
         self.close_layers();
         self.stage = stage;
         self.scroll.send(ScrollViewAction::ScrollTo([0.0, 0.0]));
@@ -1168,7 +1180,7 @@ impl GalleryApp {
         self.layouts.tree_view.send(TreeViewAction::SetRows(rows));
     }
 
-    fn activate_virtual(&mut self, hit: Hit) {
+    fn press_rows(&mut self, hit: Hit) {
         let modifiers = Modifiers {
             shift: self.ui.shift,
             ..Modifiers::default()
@@ -1631,25 +1643,6 @@ impl GalleryApp {
         )
     }
 
-    /// 候補 `index` を選び、メニューを閉じる。
-    fn select_dropdown(&mut self, slot: Slot, index: usize) {
-        let menu = match slot {
-            Slot::Picker => &mut self.overlays.picker_menu,
-            Slot::Combobox => &mut self.overlays.combobox_menu,
-            _ => return,
-        };
-        menu.send(MenuAction::Activate { level: 0, index });
-        let Some(label) = menu.take_label() else {
-            return;
-        };
-        if slot == Slot::Picker {
-            self.overlays.picker.send(PickerAction::Select(label));
-            return;
-        }
-        self.overlays.combobox.send(ComboboxAction::SetValue(label));
-        self.toggle_dropdown(slot);
-    }
-
     fn on_secondary(&mut self, window: &Window) {
         let hit = self.ui.hit_at(self.ui.pointer, Self::band(window));
         self.press_secondary(hit);
@@ -1680,13 +1673,13 @@ impl GalleryApp {
         });
     }
 
-    /// 解放で内部ドラッグを終える。`Dropzone` が受けたなら行の名前を記録し、`ListView` の行の上なら並び替える。
-    fn finish_drag(&mut self) {
-        match self.finish_row_drag() {
-            Some(DragEnd::Accepted {
+    /// `Dropzone` が受けたなら行の名前を記録し、`ListView` の行の上なら並び替える。
+    fn drop_row(&mut self, end: DragEnd<Slot>) {
+        match end {
+            DragEnd::Accepted {
                 slot: Slot::Dropzone,
                 payload,
-            }) => {
+            } => {
                 let row = usize::try_from(payload.tag)
                     .ok()
                     .and_then(|index| self.order.get(index));
@@ -1694,11 +1687,11 @@ impl GalleryApp {
                     self.dropped.push(format!("Row {row}"));
                 }
             }
-            Some(DragEnd::OverRow {
+            DragEnd::OverRow {
                 slot: Slot::ListView,
                 target,
                 payload,
-            }) => reorder(&mut self.order, payload.tag, target),
+            } => reorder(&mut self.order, payload.tag, target),
             _ => {}
         }
     }
@@ -1754,16 +1747,11 @@ impl GalleryApp {
 
     fn on_pointer_moved(&mut self, window: &Window) {
         let pointer = self.ui.pointer;
-        if let Some(hit) = self.ui.captured() {
-            self.drag(hit, pointer);
-        }
         let band = Self::band(window);
         let inside = pointer[1] >= band[0] && pointer[1] < band[1];
         self.scroll.send(ScrollViewAction::SetHovered(inside));
         let hit = self.ui.hit_at(pointer, band);
-        self.track(hit);
-        self.hover_menus(hit);
-        self.advance_row_drag();
+        self.pointer_moved(hit, &SCROLL_HOSTS);
     }
 
     fn on_press(&mut self, window: &Window) {
@@ -1781,187 +1769,45 @@ impl GalleryApp {
             return;
         }
         let hit = self.ui.hit_at(self.ui.pointer, Self::band(window));
-        self.dismiss_outside(hit);
-        self.dismiss_dropdowns(hit.map(|hit| hit.slot));
-        self.focus_on_press(window, hit);
-        if let Some(hit) = hit {
-            self.press(window, hit);
+        if let Some(event) = self.pointer_pressed(window, hit, &SCROLL_HOSTS) {
+            self.apply(event);
         }
     }
 
-    fn press(&mut self, window: &Window, hit: Hit) {
-        let at = self.ui.pointer;
-        self.begin_press(hit);
-        if self.press_scroll(&SCROLL_HOSTS, hit) {
-            return;
-        }
-        if DROPDOWNS.contains(&hit.slot)
-            && let Some((_, index)) = popup_item(hit.item)
-        {
-            self.select_dropdown(hit.slot, index);
-            return;
-        }
-        match hit.slot {
-            slot if slot.can(Capability::Drag) => self.drag(hit, at),
-            slot if slot.can(Capability::Text) => self.press_field(window, hit),
-            _ => self.activate(hit),
+    fn on_release(&mut self) {
+        for event in self.pointer_released(&SCROLL_HOSTS) {
+            self.apply(event);
         }
     }
 
-    fn activate(&mut self, hit: Hit) {
-        match hit.slot {
-            Slot::Picker => self.toggle_dropdown(Slot::Picker),
-            Slot::Menu
-            | Slot::Accordion
-            | Slot::Breadcrumbs
-            | Slot::Sidenav
-            | Slot::Table
-            | Slot::Tabs
-            | Slot::TopNav
-            | Slot::SwatchGroup
-            | Slot::ActionGroup
-            | Slot::ToggleButtonGroup
-            | Slot::ActionButtonGroup
-            | Slot::ButtonGroup
-            | Slot::ActionBar => self.activate_item(hit),
-            Slot::ContextMenu | Slot::ActionMenu | Slot::MenuBar => self.activate_menu(hit),
-            Slot::ListView | Slot::TreeView | Slot::VirtualTable => self.activate_virtual(hit),
-            slot => {
-                if slot == Slot::CloseButton {
-                    self.clicks.close += 1;
-                }
-                self.activate_widget(slot);
+    /// ライブラリが状態へ反映しなかった出来事のうち、アプリの状態へ結ぶもの。
+    fn apply(&mut self, event: PointerEvent<Slot>) {
+        match event {
+            PointerEvent::Rows(hit) => self.press_rows(hit),
+            PointerEvent::Activated(Slot::CloseButton) => self.clicks.close += 1,
+            PointerEvent::Clicked(Slot::Button) => self.clicks.button += 1,
+            PointerEvent::Clicked(Slot::Link) => self.clicks.link += 1,
+            PointerEvent::Item {
+                slot: Slot::ButtonGroup,
+                item: Some(ordinal),
+            } if ordinal < self.groups.button_group.items.len() => {
+                self.button_group_clicked = Some(ordinal);
             }
-        }
-    }
-
-    /// 選択グループ (`slot`) の `ordinal` 番目を、Shift の状態を添えて選ぶ。
-    fn select_in_group(&mut self, slot: Slot, ordinal: usize) {
-        let action = ActionGroupAction::Select {
-            index: ordinal,
-            modifiers: Modifiers {
-                shift: self.ui.shift,
-                ..Modifiers::default()
-            },
-        };
-        match slot {
-            Slot::ActionGroup => self.groups.action_group.send(action),
-            Slot::ToggleButtonGroup => self.groups.toggle_group.send(action),
-            _ => self.groups.action_button_group.send(action),
-        }
-    }
-
-    /// `ordinal` 番目の色見本を選ぶ。選択済みなら解除する。
-    fn toggle_swatch(&mut self, ordinal: usize) {
-        let group = &mut self.colors.swatch_group;
-        let action = match group.items.get(ordinal).map(|item| item.value.clone()) {
-            Some(value) if group.selected.as_ref() == Some(&value) => {
-                SwatchGroupAction::ClearSelection
-            }
-            Some(value) => SwatchGroupAction::Select(value),
-            None => return,
-        };
-        group.send(action);
-    }
-
-    fn activate_item(&mut self, hit: Hit) {
-        if hit.slot == Slot::ActionBar && hit.item.is_none() {
-            self.groups.action_bar.send(ActionBarAction::Open);
-            return;
-        }
-        let Some(ordinal) = hit.item else {
-            return;
-        };
-        if self.select_ordinal(hit.slot, ordinal) {
-            return;
-        }
-        match hit.slot {
-            Slot::ActionGroup | Slot::ToggleButtonGroup | Slot::ActionButtonGroup => {
-                self.select_in_group(hit.slot, ordinal);
-            }
-            Slot::ButtonGroup => {
-                if ordinal < self.groups.button_group.items.len() {
-                    self.button_group_clicked = Some(ordinal);
-                }
-            }
-            Slot::ActionBar if ordinal == 0 => {
+            PointerEvent::Item {
+                slot: Slot::ActionBar,
+                item: None,
+            } => self.groups.action_bar.send(ActionBarAction::Open),
+            PointerEvent::Item {
+                slot: Slot::ActionBar,
+                item: Some(0),
+            } => {
                 self.clicks.close += 1;
                 self.groups
                     .action_bar
                     .send(ActionBarAction::CloseButton(CloseButtonAction::Click));
             }
-            Slot::SwatchGroup => self.toggle_swatch(ordinal),
+            PointerEvent::Dropped(end) => self.drop_row(end),
             _ => {}
-        }
-    }
-
-    fn drag(&mut self, hit: Hit, [x, y]: [f32; 2]) {
-        if self.drag_scroll(&SCROLL_HOSTS, hit, [x, y]) {
-            return;
-        }
-        let Some(r) = self.ui.layout.rects.get(hit.widget).copied() else {
-            return;
-        };
-        match hit.slot {
-            slot if slot.can(Capability::Text) => self.drag_caret(hit, [x, y]),
-            Slot::Slider => self.drag_slider(x),
-            Slot::RangeSlider => self.drag_range_slider(x),
-            _ => {
-                if let Some(widget) = self.draggable_mut(hit.slot) {
-                    widget.drag_to(r, [x, y]);
-                }
-            }
-        }
-    }
-
-    /// スライダーの子の 2 番目 (序数 1) がトラック。
-    fn drag_slider(&mut self, x: f32) {
-        let Some(track) = self.ui.rect_of(Slot::Slider, Some(1)) else {
-            return;
-        };
-        let (min, max, step) = (
-            self.forms.slider.min_value,
-            self.forms.slider.max_value,
-            self.forms.slider.step,
-        );
-        let raw = f64::from(fraction(x, track.x, track.width)).mul_add(max - min, min);
-        let value = if step > 0.0 {
-            ((raw - min) / step).round().mul_add(step, min)
-        } else {
-            raw
-        };
-        self.forms.slider.send(SliderAction::SetValue(value));
-    }
-
-    /// 範囲スライダーの子の 2 番目 (序数 1) が軌道。押下位置に近いつまみを選び、解放まで固定する。
-    fn drag_range_slider(&mut self, x: f32) {
-        let Some(track) = self.ui.rect_of(Slot::RangeSlider, Some(1)) else {
-            return;
-        };
-        let state = &self.forms.range_slider;
-        let ratio = state.ratio_at(fraction(x, track.x, track.width), self.scale);
-        let handle = state.active.unwrap_or_else(|| state.handle_near(ratio));
-        let value = state.value_at(ratio);
-        self.forms
-            .range_slider
-            .send(RangeSliderAction::Press(handle));
-        self.forms
-            .range_slider
-            .send(RangeSliderAction::set(handle, value));
-    }
-
-    fn release(&mut self) {
-        self.finish_drag();
-        self.release_scrolls(&SCROLL_HOSTS);
-        let Some((hit, true)) = self.end_press() else {
-            return;
-        };
-        if self.clicked(hit.slot) {
-            match hit.slot {
-                Slot::Button => self.clicks.button += 1,
-                Slot::Link => self.clicks.link += 1,
-                _ => {}
-            }
         }
     }
 
@@ -2094,7 +1940,7 @@ impl Handler for GalleryApp {
                 if pressed {
                     self.on_press(window);
                 } else {
-                    self.release();
+                    self.on_release();
                 }
             }
             Input::PointerButton {

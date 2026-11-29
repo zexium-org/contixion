@@ -50,6 +50,8 @@ pub enum Capability {
     Card,
     /// 押下から解放まで、ポインタ位置で値を決める。
     Drag,
+    /// 子の序数で項目を押す部品。
+    Item,
 }
 
 /// ホストが並べる部品の種類。宣言順の全種類と性質を持つ。
@@ -225,6 +227,8 @@ impl<S: SlotKey> ScrollHost<S> {
 pub trait Dropdown {
     fn is_open(&self) -> bool;
     fn toggle(&mut self);
+    /// 候補 `label` を選んで確定する。
+    fn commit(&mut self, label: String);
 }
 
 impl Dropdown for PickerState {
@@ -235,6 +239,10 @@ impl Dropdown for PickerState {
     fn toggle(&mut self) {
         let _ = Picker.reduce(self, PickerAction::ToggleOpen);
     }
+
+    fn commit(&mut self, label: String) {
+        let _ = Picker.reduce(self, PickerAction::Select(label));
+    }
 }
 
 impl Dropdown for ComboboxState {
@@ -244,6 +252,11 @@ impl Dropdown for ComboboxState {
 
     fn toggle(&mut self) {
         let _ = Combobox.reduce(self, ComboboxAction::ToggleOpen);
+    }
+
+    fn commit(&mut self, label: String) {
+        let _ = Combobox.reduce(self, ComboboxAction::SetValue(label));
+        self.toggle();
     }
 }
 
@@ -333,6 +346,21 @@ pub enum DragEnd<S> {
         target: usize,
         payload: DragPayload,
     },
+}
+
+/// 押下・解放のうち、アプリだけが意味を持つ出来事。
+#[derive(Debug, Clone, Copy)]
+pub enum PointerEvent<S> {
+    /// 行を持つ部品の押下。行の選択と内部ドラッグの開始は、アプリが `click_row` と `begin_row_drag` で行う。
+    Rows(Hit<S>),
+    /// 項目 `item` (`None` は部品全体) の押下で、ライブラリの状態へ反映されなかったもの。
+    Item { slot: S, item: Option<usize> },
+    /// 押下で `slot` の切替状態が変わった。
+    Activated(S),
+    /// 押下の解放が、`slot` の上で操作として受理された。
+    Clicked(S),
+    /// 内部ドラッグの落とし先。
+    Dropped(DragEnd<S>),
 }
 
 /// 状態の種類によらず、ホストが引く操作の入口。持たない操作は `None` / 何もしない。
@@ -522,7 +550,7 @@ impl_widget! {
     LinkState { interactive, hover, hold_active, click_link }
     CardState { interactive, activatable, hover, hold_active }
     CloseButtonState { interactive, activatable, hover, hold_active }
-    SliderState { interactive, hover, hold_active }
+    SliderState { interactive, draggable, hover, hold_active }
     SearchState { interactive, hover, hold_active, text_edit, side_press }
     ScrollViewState { interactive, hover, scrollable }
     TextFieldState { interactive, hover, text_edit }
@@ -544,6 +572,7 @@ impl_widget! {
     ToastState { activatable }
     TrayState { activatable }
     SwatchState { activatable }
+    SwatchGroupState { ordinal }
     ProgressBarState { draggable }
     ProgressCircleState { draggable }
     MeterState { draggable }
@@ -590,6 +619,10 @@ impl Widget for TreeViewState {
 
 impl Widget for RangeSliderState {
     fn interactive(&mut self) -> Option<&mut dyn Interactive> {
+        Some(self)
+    }
+
+    fn draggable(&mut self) -> Option<&mut dyn Draggable> {
         Some(self)
     }
 
@@ -765,6 +798,60 @@ pub trait Widgets {
             .is_some()
     }
 
+    /// `slot` を、ポインタ位置 `point` の値へ動かす。値を決める領域は `Draggable::area_item` が指す。
+    fn drag_widget(&mut self, slot: Self::Slot, point: [f32; 2], scale: crate::tokens::Scale) {
+        let Some(item) = self.draggable_mut(slot).map(|widget| widget.area_item()) else {
+            return;
+        };
+        let Some(area) = self.ui().rect_of(slot, item) else {
+            return;
+        };
+        if let Some(widget) = self.draggable_mut(slot) {
+            widget.drag_to(area, point, scale);
+        }
+    }
+
+    /// 押下の配送。性質から、候補の欄・項目・メニュー・行・切替の順に振り分ける。
+    /// 状態で完結しない分は、アプリへの出来事として返す。
+    fn press_item(&mut self, hit: Hit<Self::Slot>) -> Option<PointerEvent<Self::Slot>> {
+        let slot = hit.slot;
+        if slot.can(Capability::Virtual) {
+            return Some(PointerEvent::Rows(hit));
+        }
+        if slot.can(Capability::Item) {
+            if let Some(ordinal) = hit.item {
+                if self.select_ordinal(slot, ordinal) {
+                    return None;
+                }
+                let modifiers = Modifiers {
+                    shift: self.ui().shift,
+                    ..Modifiers::default()
+                };
+                if let Some(group) = self.group_mut(slot) {
+                    group.send(ActionGroupAction::Select {
+                        index: ordinal,
+                        modifiers,
+                    });
+                    return None;
+                }
+            }
+            return Some(PointerEvent::Item {
+                slot,
+                item: hit.item,
+            });
+        }
+        if self.widget(slot).is_some_and(|widget| widget.dropdown().is_some()) {
+            self.toggle_dropdown(slot);
+            return None;
+        }
+        if self.surface_mut(slot).is_some() {
+            self.activate_menu(hit);
+            return None;
+        }
+        self.activate_widget(slot)
+            .then_some(PointerEvent::Activated(slot))
+    }
+
     /// `slot` の子の `ordinal` 番目を選ぶ。持たなければ `false`。
     fn select_ordinal(&mut self, slot: Self::Slot, ordinal: usize) -> bool {
         self.ordinal_mut(slot)
@@ -789,6 +876,20 @@ pub trait Widgets {
     fn toggle_dropdown(&mut self, slot: Self::Slot) {
         if let Some(dropdown) = self.widget_mut(slot).and_then(Widget::dropdown_mut) {
             dropdown.toggle();
+        }
+    }
+
+    /// 候補の面の項目 `index` を選び、欄へ確定する。
+    fn select_dropdown(&mut self, slot: Self::Slot, index: usize) {
+        let Some(menu) = self.menu_mut(slot) else {
+            return;
+        };
+        menu.activate(0, index);
+        let Some(label) = menu.take_label() else {
+            return;
+        };
+        if let Some(dropdown) = self.widget_mut(slot).and_then(Widget::dropdown_mut) {
+            dropdown.commit(label);
         }
     }
 

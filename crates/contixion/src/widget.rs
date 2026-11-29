@@ -9,6 +9,7 @@ use contixion_input::{ImeEvent, Input, Key, TextInputAction, TextInputState};
 use crate::host::Ui;
 use crate::item::{VIRTUAL_SCROLL, is_disclosure, popup_item, row_of};
 use crate::pointer::{Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress};
+use crate::popup::Popups;
 use crate::text_edit::TextEdit;
 use crate::virtual_list::{Followup, Release, Rows, VirtualScroll};
 use crate::widgets::FILES;
@@ -18,7 +19,7 @@ use crate::widgets::{
     ColorFieldState, ColorSliderState, ColorWheelState, DialogState, MeterState, NumberFieldState,
     OverlayState, PopoverState, ProgressBarState, ProgressCircleState, RadioState, SearchState,
     SidenavState, SplitViewState, SwatchState, SwitchState, TabsState, TextFieldState, ToastState,
-    TooltipState, TopNavState, TrayState,
+    TooltipState, TopNavState, TrayState, View,
 };
 use crate::widgets::{
     ActionBar, ActionBarAction, ActionBarState, ActionButton, ActionButtonAction,
@@ -429,6 +430,10 @@ pub trait Widget {
     fn hold(&mut self, _item: Option<usize>, _on: bool) {}
     /// 項目単位のホバー。`None` は解除。
     fn hover_item(&mut self, _item: Option<usize>) {}
+    /// この状態が作った `view` のうち、項目ごとにヒット対象とする子の並び。項目を子として持たなければ `None`。
+    fn item_children<'v>(&self, _view: &'v mut View) -> Option<&'v mut Vec<View>> {
+        None
+    }
 }
 
 macro_rules! impl_widget {
@@ -504,6 +509,11 @@ macro_rules! impl_widget {
             Some(self)
         }
     };
+    (@ item_children) => {
+        fn item_children<'v>(&self, view: &'v mut View) -> Option<&'v mut Vec<View>> {
+            Some(&mut view.children)
+        }
+    };
     (@ click_button) => {
         fn clicked(&mut self) -> bool {
             let accepts = self.accepts_activation();
@@ -559,7 +569,7 @@ impl_widget! {
     LinkState { interactive, hover, hold_active, click_link }
     CardState { interactive, activatable, hover, hold_active }
     CloseButtonState { interactive, activatable, hover, hold_active }
-    SliderState { interactive, draggable, hover, hold_active }
+    SliderState { interactive, draggable, hover, hold_active, item_children }
     SearchState { interactive, hover, hold_active, text_edit, side_press }
     ScrollViewState { interactive, hover, scrollable }
     TextFieldState { interactive, hover, text_edit }
@@ -581,21 +591,33 @@ impl_widget! {
     ToastState { activatable }
     TrayState { activatable }
     SwatchState { activatable }
-    SwatchGroupState { ordinal }
+    SwatchGroupState { ordinal, item_children }
     ProgressBarState { draggable }
     ProgressCircleState { draggable }
     MeterState { draggable }
-    MenuState { ordinal, menu_surface }
-    AccordionState { ordinal, item_interactive }
-    BreadcrumbsState { ordinal, item_interactive }
-    SidenavState { ordinal, item_interactive }
+    MenuState { ordinal, menu_surface, item_children }
+    AccordionState { ordinal, item_interactive, item_children }
+    BreadcrumbsState { ordinal, item_interactive, item_children }
+    SidenavState { ordinal, item_interactive, item_children }
     TableState { ordinal, scrollable, rows }
-    TabsState { ordinal }
-    TopNavState { ordinal }
+    TopNavState { ordinal, item_children }
     ContextMenuState { menu_surface }
     ActionMenuState { menu_surface }
-    MenuBarState { menu_surface }
+    MenuBarState { menu_surface, item_children }
     DropzoneState { drop_target }
+}
+
+/// 縦置きと控えめな表示では項目が根の子、それ以外では一覧の子。
+impl Widget for TabsState {
+    impl_widget!(@ ordinal);
+
+    fn item_children<'v>(&self, view: &'v mut View) -> Option<&'v mut Vec<View>> {
+        if self.is_vertical() || self.quiet {
+            Some(&mut view.children)
+        } else {
+            view.children.first_mut().map(|list| &mut list.children)
+        }
+    }
 }
 
 impl Widget for ListViewState {
@@ -627,6 +649,8 @@ impl Widget for TreeViewState {
 }
 
 impl Widget for RangeSliderState {
+    impl_widget!(@ item_children);
+
     fn interactive(&mut self) -> Option<&mut dyn Interactive> {
         Some(self)
     }
@@ -647,6 +671,8 @@ impl Widget for RangeSliderState {
 }
 
 impl Widget for ActionGroupState {
+    impl_widget!(@ item_children);
+
     fn group(&mut self) -> Option<&mut ActionGroupState> {
         Some(self)
     }
@@ -660,6 +686,8 @@ impl Widget for ActionGroupState {
 }
 
 impl Widget for ButtonGroupState {
+    impl_widget!(@ item_children);
+
     fn hover_item(&mut self, item: Option<usize>) {
         for index in 0..self.items.len() {
             let action = ButtonAction::SetHovered(item == Some(index));
@@ -669,6 +697,8 @@ impl Widget for ButtonGroupState {
 }
 
 impl Widget for ActionBarState {
+    impl_widget!(@ item_children);
+
     fn activatable(&mut self) -> Option<&mut dyn Activatable> {
         Some(self)
     }
@@ -813,6 +843,37 @@ pub trait Widgets {
             return self.menu_mut(slot);
         }
         self.widget_mut(slot)?.menu_surface()
+    }
+
+    /// ウィジェット全体と、項目ごとの子 (`Widget::item_children`) をヒット対象にする。
+    fn target_widget(&self, slot: Self::Slot, widget: View) -> View {
+        let mut widget = widget.target(WidgetId::new(slot, None).tag());
+        if let Some(items) = self
+            .widget(slot)
+            .and_then(|state| state.item_children(&mut widget))
+        {
+            for (index, item) in items.iter_mut().enumerate() {
+                item.target = Some(WidgetId::new(slot, Some(index)).tag());
+            }
+        }
+        widget
+    }
+
+    /// 開いているメニューの面と候補の面の複製を、基準の矩形とともに集める。基準は直前のフレームの矩形。
+    fn popups(&mut self) -> Popups<Self::Slot> {
+        <Self::Slot as SlotKey>::ALL
+            .iter()
+            .filter_map(|&slot| {
+                let dropdown = self.dropdown_open(slot);
+                let surface = self.surface_mut(slot)?;
+                if !(dropdown || surface.is_open()) {
+                    return None;
+                }
+                let item = surface.anchor_item();
+                let popup = surface.popup()?;
+                Some((slot, self.ui().anchor_of(slot, item), popup))
+            })
+            .collect()
     }
 
     fn text_edit(&self, slot: Self::Slot) -> Option<&dyn TextEdit> {
@@ -1513,6 +1574,27 @@ mod tests {
         assert_eq!(id.item(), Some(7));
         assert_eq!(WidgetId::new(Probe::A, None).item(), None);
         assert!(WidgetId::from_tag(5).is_none());
+    }
+
+    #[test]
+    fn tabs_items_are_list_children_unless_quiet() {
+        let strip = || View::column().with(View::row().with(View::boxed()).with(View::boxed()));
+        let mut view = strip();
+        assert_eq!(
+            TabsState::new()
+                .item_children(&mut view)
+                .map(|items| items.len()),
+            Some(2)
+        );
+        let quiet = TabsState {
+            quiet: true,
+            ..TabsState::new()
+        };
+        let mut view = strip();
+        assert_eq!(
+            quiet.item_children(&mut view).map(|items| items.len()),
+            Some(1)
+        );
     }
 
     #[test]

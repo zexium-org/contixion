@@ -7,6 +7,7 @@ use contixion_input::Key;
 use contixion_layout::LayoutRect;
 
 use crate::num::{f32_usize, usize_f32};
+use crate::popup::Popup;
 use crate::tokens::Scale;
 
 use crate::widgets::{
@@ -237,6 +238,14 @@ pub trait MenuSurface {
     fn focus_first(&mut self) {}
     /// キー操作のフォーカスを外す。
     fn release_key(&mut self) {}
+    /// 面の基準にする引き金の項目。`None` は引き金の全体。
+    fn anchor_item(&self) -> Option<usize> {
+        None
+    }
+    /// 開いている面の複製。描画を持たない面は `None`。
+    fn popup(&self) -> Option<Popup> {
+        None
+    }
 }
 
 fn label_of(menu: &mut MenuState) -> Option<String> {
@@ -248,6 +257,10 @@ fn label_of(menu: &mut MenuState) -> Option<String> {
 }
 
 impl MenuSurface for MenuState {
+    fn popup(&self) -> Option<Popup> {
+        Some(Popup::Options(self.clone()))
+    }
+
     fn hover(&mut self, level: usize, index: usize) {
         let _ = Menu.reduce(self, MenuAction::Hover { level, index });
     }
@@ -268,6 +281,10 @@ impl MenuSurface for MenuState {
 }
 
 impl MenuSurface for ContextMenuState {
+    fn popup(&self) -> Option<Popup> {
+        Some(Popup::Context(self.clone()))
+    }
+
     fn hover(&mut self, level: usize, index: usize) {
         let action = ContextMenuAction::Menu(MenuAction::Hover { level, index });
         let _ = ContextMenu.reduce(self, action);
@@ -304,6 +321,10 @@ impl MenuSurface for ContextMenuState {
 }
 
 impl MenuSurface for ActionMenuState {
+    fn popup(&self) -> Option<Popup> {
+        Some(Popup::Action(self.clone()))
+    }
+
     fn hover(&mut self, level: usize, index: usize) {
         let action = ActionMenuAction::Menu(MenuAction::Hover { level, index });
         let _ = ActionMenu.reduce(self, action);
@@ -337,6 +358,14 @@ impl MenuSurface for ActionMenuState {
 }
 
 impl MenuSurface for MenuBarState {
+    fn anchor_item(&self) -> Option<usize> {
+        self.open
+    }
+
+    fn popup(&self) -> Option<Popup> {
+        Some(Popup::Bar(self.clone()))
+    }
+
     fn hover(&mut self, level: usize, index: usize) {
         let action = MenuBarAction::Menu(MenuAction::Hover { level, index });
         let _ = MenuBar.reduce(self, action);

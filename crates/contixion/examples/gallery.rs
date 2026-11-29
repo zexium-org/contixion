@@ -4,11 +4,12 @@
 use contixion::app::{Lap, Page};
 use contixion::editing::{Editing, Editor};
 use contixion::host::{MenuLayers, Ui};
-use contixion::item::{DISCLOSURE, POPUP, VIRTUAL_SCROLL, menu_tag, virtual_scroll_tag};
+use contixion::item::{DISCLOSURE, POPUP, VIRTUAL_SCROLL, virtual_scroll_tag};
 use contixion::layout::Layout;
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
 use contixion::platform::{Input, Key, Window, WindowConfig};
 use contixion::pointer::equal_cell;
+use contixion::popup::Popups;
 use contixion::shell::{Chrome, Shell, run};
 use contixion::text::FontSystem;
 use contixion::tokens::{Scale, Theme};
@@ -25,14 +26,14 @@ use contixion::widgets::{
     ButtonState, CardState, CheckboxState, CloseButtonState, ColorAreaState, ColorFieldState,
     ColorSliderState, ColorWheelState, ComboboxState, ContextMenuState, DialogState, DividerState,
     DropzoneState, FILES, FieldLabelState, HelpTextState, IconName, IconState, LevelMeterAction,
-    LevelMeterState, LinkState, ListViewPart, ListViewState, MenuBarState, MenuItemData, MenuSite,
-    MenuState, MeterState, NumberFieldState, OverlayState, PickerState, PopoverPlacement,
-    PopoverState, ProgressBarState, ProgressCircleState, RadioState, RangeSliderState, ScrollAxes,
-    ScrollAxis, ScrollBarState, ScrollPart, ScrollViewAction, ScrollViewState, SearchState,
-    SelectionMode, SidenavItem, SidenavState, SliderState, SplitViewState, StatusLightState,
-    SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem, TableAction, TablePart,
-    TableState, TabsState, TextFieldState, ToastState, TooltipState, TopNavItem, TopNavState,
-    TrayState, TreeViewAction, TreeViewPart, TreeViewState, View,
+    LevelMeterState, LinkState, ListViewPart, ListViewState, MenuBarState, MenuItemData, MenuState,
+    MeterState, NumberFieldState, OverlayState, PickerState, PopoverState, ProgressBarState,
+    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
+    ScrollPart, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
+    SidenavState, SliderState, SplitViewState, StatusLightState, SwatchGroupItem, SwatchGroupState,
+    SwatchState, SwitchState, TabItem, TableAction, TablePart, TableState, TabsState,
+    TextFieldState, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeViewAction,
+    TreeViewPart, TreeViewState, View,
 };
 use std::f32::consts::TAU;
 use std::path::PathBuf;
@@ -284,8 +285,6 @@ fn scroll_tag(part: ScrollPart) -> u32 {
     tag(Slot::Scroll, scroll_item(part))
 }
 
-/// 候補を選ぶ欄。押すと候補のメニューが開く。
-const DROPDOWNS: [Slot; 2] = [Slot::Picker, Slot::Combobox];
 const COMBOBOX_OPTIONS: [&str; 3] = ["Spectrum", "Adobe", "Contixion"];
 
 fn option_menu(options: &[&str]) -> MenuState {
@@ -295,28 +294,6 @@ fn option_menu(options: &[&str]) -> MenuState {
         .map(|label| MenuItemData::new(*label))
         .collect();
     menu
-}
-
-/// `slot` の欄の下に開く候補のメニューの面。
-fn dropdown_popups(
-    site: &PopupSite<'_>,
-    menu: &MenuState,
-    slot: Slot,
-    anchor: [f32; 4],
-) -> Vec<View> {
-    let PopupSite {
-        theme,
-        scale,
-        measure,
-        viewport,
-    } = *site;
-    let place = MenuSite {
-        anchor,
-        placement: PopoverPlacement::Bottom,
-        offset: 4.0,
-        viewport,
-    };
-    menu.levels(theme, scale, measure, place, |part| menu_tag(slot, part))
 }
 
 /// 直前のフレームのヒット判定の結果。`on_card` のウィジェットでは、`widget` はカードの `Tree` 添字。
@@ -340,8 +317,6 @@ struct GalleryPage<'a> {
     scroll: &'a mut ScrollViewState,
     demo: &'a mut ScrollViewState,
     layouts: &'a mut Layouts,
-    menus: (&'a ContextMenuState, &'a ActionMenuState, &'a MenuBarState),
-    dropdowns: [&'a MenuState; 2],
     stage: Stage,
     theme: Theme,
     scale: Scale,
@@ -351,18 +326,9 @@ impl Page for GalleryPage<'_> {
     fn view(&self, measure: Measure<'_>) -> View {
         let plan = self.plan;
         let [lw, lh] = plan.viewport;
-        let site = PopupSite {
-            theme: self.theme,
-            scale: self.scale,
-            measure,
-            viewport: plan.viewport,
-        };
-        let mut popups = menu_popups(&site, self.menus, (plan.anchor_action, plan.anchor_bar));
-        popups.extend(dropdown_layers(
-            &site,
-            self.dropdowns,
-            plan.dropdown_anchors,
-        ));
+        let popups = plan
+            .popups
+            .views(self.theme, self.scale, measure, plan.viewport);
         View::boxed()
             .size(lw, lh)
             .fill(plan.bg)
@@ -423,63 +389,8 @@ struct Plan {
     viewport: [f32; 2],
     sf: f32,
     bg: [f32; 4],
-    anchor_action: Option<[f32; 4]>,
-    anchor_bar: Option<[f32; 4]>,
-    dropdown_anchors: [Option<[f32; 4]>; 2],
+    popups: Popups<Slot>,
     drag_image: Option<View>,
-}
-
-fn dropdown_layers(
-    site: &PopupSite<'_>,
-    menus: [&MenuState; 2],
-    anchors: [Option<[f32; 4]>; 2],
-) -> Vec<View> {
-    DROPDOWNS
-        .into_iter()
-        .zip(menus)
-        .zip(anchors)
-        .filter_map(|((slot, menu), anchor)| Some(dropdown_popups(site, menu, slot, anchor?)))
-        .flatten()
-        .collect()
-}
-
-/// メニュー系オーバーレイの共通描画条件。
-struct PopupSite<'m> {
-    theme: Theme,
-    scale: Scale,
-    measure: Measure<'m>,
-    viewport: [f32; 2],
-}
-
-fn menu_popups(
-    site: &PopupSite<'_>,
-    (context, action, bar): (&ContextMenuState, &ActionMenuState, &MenuBarState),
-    (anchor_action, anchor_bar): (Option<[f32; 4]>, Option<[f32; 4]>),
-) -> Vec<View> {
-    let PopupSite {
-        theme,
-        scale,
-        measure,
-        viewport,
-    } = *site;
-    let mut popups = context.overlays(theme, scale, measure, viewport, |part| {
-        menu_tag(Slot::ContextMenu, part)
-    });
-    if let Some(anchor) = anchor_action {
-        popups.extend(
-            action.overlays(theme, scale, measure, anchor, viewport, |part| {
-                menu_tag(Slot::ActionMenu, part)
-            }),
-        );
-    }
-    if let Some(anchor) = anchor_bar {
-        popups.extend(
-            bar.overlays(theme, scale, measure, anchor, viewport, |part| {
-                menu_tag(Slot::MenuBar, part)
-            }),
-        );
-    }
-    popups
 }
 
 /// 操作回数のカウンタ群。
@@ -963,42 +874,6 @@ impl GalleryApp {
         header
     }
 
-    /// 項目を子として持つウィジェットの項目の並び。
-    fn items_mut<'a>(&self, slot: Slot, widget: &'a mut View) -> Option<&'a mut Vec<View>> {
-        match slot {
-            Slot::Slider
-            | Slot::RangeSlider
-            | Slot::Menu
-            | Slot::Accordion
-            | Slot::Breadcrumbs
-            | Slot::Sidenav
-            | Slot::TopNav
-            | Slot::SwatchGroup
-            | Slot::ActionGroup
-            | Slot::ToggleButtonGroup
-            | Slot::ActionButtonGroup
-            | Slot::ButtonGroup
-            | Slot::ActionBar
-            | Slot::MenuBar => Some(&mut widget.children),
-            Slot::Tabs if self.layouts.tabs.is_vertical() || self.layouts.tabs.quiet => {
-                Some(&mut widget.children)
-            }
-            Slot::Tabs => widget.children.first_mut().map(|list| &mut list.children),
-            _ => None,
-        }
-    }
-
-    /// ウィジェット全体と、項目ごとの子をヒット対象にする。`on_card` のウィジェットは対象にしない。
-    fn target_widget(&self, slot: Slot, widget: View) -> View {
-        let mut widget = widget.target(tag(slot, None));
-        if let Some(items) = self.items_mut(slot, &mut widget) {
-            for (i, item) in items.iter_mut().enumerate() {
-                item.target = Some(tag(slot, Some(i)));
-            }
-        }
-        widget
-    }
-
     fn press_rows(&mut self, hit: Hit) {
         if self.click_row(hit) == Followup::Reflow {
             self.reflow();
@@ -1423,10 +1298,6 @@ impl Shell for GalleryApp {
 
         let footer = Self::footer(lw, lh, bar_bg, sub);
 
-        let anchor_bar = self
-            .menu_bar
-            .open
-            .and_then(|index| self.ui.anchor_of(Slot::MenuBar, Some(index)));
         Plan {
             header,
             content,
@@ -1435,13 +1306,7 @@ impl Shell for GalleryApp {
             viewport: [lw, lh],
             sf: self.ui.dpi,
             bg,
-            anchor_action: self.ui.anchor_of(Slot::ActionMenu, None),
-            anchor_bar,
-            dropdown_anchors: DROPDOWNS.map(|slot| {
-                self.dropdown_open(slot)
-                    .then(|| self.ui.anchor_of(slot, None))
-                    .flatten()
-            }),
+            popups: self.popups(),
             drag_image: self.drag_image(),
         }
     }
@@ -1454,8 +1319,6 @@ impl Shell for GalleryApp {
                 scroll: &mut self.scroll,
                 demo: &mut self.demo,
                 layouts: &mut self.layouts,
-                menus: (&self.context_menu, &self.action_menu, &self.menu_bar),
-                dropdowns: [&self.overlays.picker_menu, &self.overlays.combobox_menu],
                 stage: self.stage,
                 theme: self.theme,
                 scale: self.scale,

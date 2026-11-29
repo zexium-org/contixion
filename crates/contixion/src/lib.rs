@@ -14,6 +14,7 @@ pub mod host;
 pub mod item;
 pub mod overlay;
 pub mod pointer;
+pub mod popup;
 pub mod text_edit;
 pub mod virtual_list;
 pub mod widget;

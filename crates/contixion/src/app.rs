@@ -137,10 +137,16 @@ pub struct Drawn<'a> {
 
 /// `settle` が繰り返し構築する画面。
 pub trait Page {
-    fn view(&self) -> View;
+    /// `measure` で文字を測って画面を作る。
+    fn view(&self, measure: Measure<'_>) -> View;
 
     /// `layout` から得た寸法を状態へ送る。状態が変わったら真。
     fn absorb(&mut self, built: &Built, layout: &Layout) -> bool;
+
+    /// 操作を受ける帯 (物理 px の [上, 下])。`size` はウィンドウの物理 px。既定は全面。
+    fn band(&self, _size: [u32; 2]) -> [f32; 2] {
+        [0.0, f32::INFINITY]
+    }
 }
 
 /// `page` を構築して配置する。`absorb` が状態を変えたら、1 回だけ構築し直す。
@@ -152,7 +158,7 @@ pub fn settle(
     let extent = size.map(u32_f32);
     let mut retry = true;
     loop {
-        let built = page.view().build(measure).ok()?;
+        let built = page.view(measure).build(measure).ok()?;
         let layout = compute(&built.tree, extent);
         if page.absorb(&built, &layout) && retry {
             retry = false;

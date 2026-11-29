@@ -1,0 +1,274 @@
+//! アプリ殻の駆動: フレーム (blink・tick・compose・present) と、`Handler` への入力配送。
+//! アプリが渡すのは `Shell` の固有部分 (事前計算 `Plan`、画面 `Page`、出来事の結線) だけ。
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use contixion_layout::Tree;
+use contixion_platform::accesskit::{ActionRequest, TreeUpdate};
+use contixion_platform::{
+    Handler, Input, PlatformError, PointerButton, Waker, Window, WindowConfig,
+};
+use contixion_text::{FontSystem, Scene};
+use contixion_widgets::num::{f64_f32, u32_f32};
+use contixion_widgets::view::Built;
+
+use crate::app::{Clock, Drawn, Gfx, Lap, Page, Typesetter, settle, window_tree};
+use crate::editing::Editor;
+use crate::widget::{Capability, PointerEvent, SlotKey};
+
+/// 場面の文字・アイコン atlas の一辺 (px)。
+const ATLAS_SIDE: u32 = 2048;
+/// 動きのある間の再描画周期。
+const FRAME_PERIOD: Duration = Duration::from_millis(16);
+
+/// 殻が持つ部品: 描画面、場面、文字の整形、時計。
+pub struct Chrome {
+    gfx: Option<Gfx>,
+    scene: Scene,
+    pub(crate) typesetter: Typesetter,
+    pub(crate) clock: Clock,
+}
+
+impl Chrome {
+    #[must_use]
+    pub fn new(fonts: FontSystem) -> Self {
+        Self {
+            gfx: None,
+            scene: Scene::new(ATLAS_SIDE),
+            typesetter: Typesetter::new(fonts),
+            clock: Clock::new(),
+        }
+    }
+
+    fn open(&mut self, window: &Window) {
+        self.gfx = Gfx::open(window);
+    }
+
+    fn resize(&mut self, size: [u32; 2]) {
+        if let Some(gfx) = &mut self.gfx {
+            gfx.resize(size);
+        }
+    }
+
+    fn present(&mut self, tree: &Tree, size: [u32; 2]) {
+        if let Some(gfx) = &mut self.gfx {
+            gfx.present(tree, size, &self.scene);
+        }
+    }
+}
+
+/// 殻が駆動するアプリ。固有部分だけを実装し、`run` へ渡す。
+pub trait Shell: Editor + 'static {
+    /// 1 フレームの事前計算。`plan` が作り、`split` が借りる。
+    type Plan;
+    /// `Plan` と状態の借用から成る 1 フレームの画面。
+    type Screen<'a>: Page
+    where
+        Self: 'a;
+
+    /// アクセシビリティ根のラベル。
+    const LABEL: &'static str;
+
+    /// `viewport` (論理 px) の事前計算を作る。`Ui::dpi` は設定済み。
+    fn plan(&mut self, viewport: [f32; 2]) -> Self::Plan;
+
+    /// 殻の部品と、`plan` を使う画面を、重ならない借用で返す。
+    fn split<'a>(&'a mut self, plan: &'a Self::Plan) -> (&'a mut Chrome, Self::Screen<'a>);
+
+    /// フレームの先頭で、前回からの経過を状態へ進める。
+    fn tick(&mut self, _lap: Lap) {}
+
+    /// 時間で変わる表示があるか。`true` の間は周期で再描画する。
+    fn animating(&self) -> bool {
+        false
+    }
+
+    /// リストの操作で木が変わったとき、行を表示する前に状態を整える。
+    fn reflow(&mut self) {}
+
+    /// ポインタが操作帯の内か外かをページへ伝える。
+    fn hover_page(&mut self, _inside: bool) {}
+
+    /// 帯の外 (ヘッダなど) の押下。受理したら `true`。
+    fn press_chrome(&mut self, _window: &Window, _point: [f32; 2]) -> bool {
+        false
+    }
+
+    /// ライブラリが状態へ反映しなかった出来事のうち、アプリの状態へ結ぶもの。
+    fn apply(&mut self, _event: PointerEvent<Self::Slot>) {}
+
+    /// 受理されたファイルの落下。
+    fn accept_files(&mut self, _paths: &[PathBuf]) {}
+
+    /// 殻が扱わない入力。
+    fn unhandled(&mut self, _window: &Window, _input: &Input) {}
+}
+
+/// 事前計算・構築・配置・場面の積み込みを行い、結果を `Ui` へ取り込む。
+fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
+    app.ui_mut().dpi = sf;
+    let viewport = size.map(|side| u32_f32(side) / sf);
+    let plan = app.plan(viewport);
+    let (built, layout, band) = {
+        let (chrome, mut screen) = app.split(&plan);
+        let (built, layout) = chrome
+            .typesetter
+            .measuring(|measure| settle(&mut screen, size, measure))?;
+        chrome.scene.clear();
+        let drawn = Drawn {
+            tree: &built.tree,
+            layout: &layout,
+            placed: &built.placed,
+            icons: &built.icons,
+        };
+        chrome.typesetter.push_scene(&mut chrome.scene, &drawn);
+        (built, layout, screen.band(size))
+    };
+    let Built { tree, targets, .. } = built;
+    app.ui_mut().install(tree, layout, targets, band);
+    Some(())
+}
+
+/// 1 フレーム: 点滅、時間の進行、構成、欄のスクロール追従、IME 位置、表示。
+fn frame<A: Shell>(app: &mut A, window: &Window) {
+    app.blink();
+    let lap = app.chrome_mut().clock.lap();
+    app.tick(lap);
+    let size = window.size();
+    let sf = f64_f32(window.scale_factor());
+    if compose(app, size, sf).is_none() {
+        return;
+    }
+    if app.fit_edit_scroll() && compose(app, size, sf).is_none() {
+        return;
+    }
+    app.place_ime(window);
+    // `Ui` と `Chrome` は同じ `app` の部分なので、木を一時的に取り出して借用を分ける。
+    let Some(tree) = app.ui_mut().tree.take() else {
+        return;
+    };
+    app.chrome_mut().present(&tree, size);
+    app.ui_mut().tree = Some(tree);
+}
+
+fn press<A: Shell>(app: &mut A, window: &Window, shift: bool) {
+    let point = app.ui().pointer;
+    if app.press_chrome(window, point) {
+        return;
+    }
+    let hit = app.ui().hit_at(point);
+    if let Some(event) = app.pointer_pressed(window, hit, shift) {
+        app.apply(event);
+    }
+}
+
+fn release<A: Shell>(app: &mut A) {
+    for event in app.pointer_released() {
+        app.apply(event);
+    }
+}
+
+fn moved<A: Shell>(app: &mut A) {
+    let point = app.ui().pointer;
+    let inside = app.ui().in_band(point);
+    app.hover_page(inside);
+    let hit = app.ui().hit_at(point);
+    app.pointer_moved(hit);
+}
+
+fn dispatch<A: Shell>(app: &mut A, window: &Window, input: Input) {
+    match input {
+        Input::Resized { width, height } => app.chrome_mut().resize([width, height]),
+        Input::FileHovered { .. } => app.file_hover(true),
+        Input::FileHoverCancelled => app.file_hover(false),
+        Input::FileDropped { paths } => {
+            let accepted = app.file_drop(&paths);
+            app.accept_files(accepted);
+        }
+        Input::PointerMoved { x, y } => {
+            app.ui_mut().pointer = [x, y];
+            moved(app);
+        }
+        Input::PointerButton {
+            button: PointerButton::Primary,
+            pressed,
+            modifiers,
+        } => {
+            if pressed {
+                press(app, window, modifiers.shift);
+            } else {
+                release(app);
+            }
+        }
+        Input::PointerButton {
+            button: PointerButton::Secondary,
+            pressed: true,
+            ..
+        } => {
+            let hit = app.ui().hit_at(app.ui().pointer);
+            app.press_secondary(hit);
+        }
+        Input::Wheel { dx, dy, .. } => app.wheel(dx, dy),
+        other => app.unhandled(window, &other),
+    }
+}
+
+fn route<A: Shell>(app: &mut A, window: &Window, input: Input) {
+    if !matches!(
+        input,
+        Input::PointerMoved { .. } | Input::Resized { .. } | Input::Focus(_)
+    ) {
+        app.chrome_mut().clock.touch();
+    }
+    if !app.route_key(window, &input, A::reflow) {
+        dispatch(app, window, input);
+    }
+}
+
+struct Hosted<A>(A);
+
+impl<A: Shell> Handler for Hosted<A> {
+    fn ready(&mut self, window: &Window) {
+        self.0.chrome_mut().open(window);
+    }
+
+    fn input(&mut self, window: &Window, input: Input) {
+        route(&mut self.0, window, input);
+        window.request_redraw();
+    }
+
+    fn wake(&mut self, _window: &Window) {}
+
+    fn redraw(&mut self, window: &Window) {
+        frame(&mut self.0, window);
+    }
+
+    fn accessibility_tree(&mut self) -> TreeUpdate {
+        window_tree(A::LABEL)
+    }
+
+    fn access_action(&mut self, _window: &Window, _request: ActionRequest) {}
+
+    fn deadline(&mut self) -> Option<Instant> {
+        let blink = self
+            .0
+            .ui()
+            .focus
+            .is_some_and(|slot| slot.can(Capability::Ime));
+        let animate = (self.0.animating() || self.0.ui().drag.pending()).then_some(FRAME_PERIOD);
+        self.0.chrome_mut().clock.deadline(blink, animate)
+    }
+}
+
+/// `make` が作るアプリをウィンドウで実行する。
+///
+/// # Errors
+///
+/// イベントループまたはウィンドウの作成に失敗した場合 `PlatformError` を返す。
+pub fn run<A: Shell>(
+    config: WindowConfig,
+    make: impl FnOnce(Waker) -> A,
+) -> Result<(), PlatformError> {
+    contixion_platform::run(config, |waker| Hosted(make(waker)))
+}

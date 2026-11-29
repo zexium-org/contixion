@@ -8,8 +8,8 @@ use contixion_platform::blink::caret_visible;
 use contixion_platform::{SystemClipboard, Window, action_for, clipboard_command, run_command};
 use contixion_text::TextStyle;
 
-use crate::app::{Clock, Typesetter};
 use crate::item::popup_item;
+use crate::shell::Chrome;
 use crate::text_edit::{AreaLines, EditScroll, TextEdit, caret_boundary, ime_area};
 use crate::tokens::Scale;
 use crate::virtual_list::Followup;
@@ -69,8 +69,7 @@ impl Editing {
 pub trait Editor: Widgets {
     fn editing(&self) -> &Editing;
     fn editing_mut(&mut self) -> &mut Editing;
-    fn typesetter_mut(&mut self) -> &mut Typesetter;
-    fn clock_mut(&mut self) -> &mut Clock;
+    fn chrome_mut(&mut self) -> &mut Chrome;
     fn scale(&self) -> Scale;
 
     /// 変換中か。
@@ -104,7 +103,7 @@ pub trait Editor: Widgets {
             return;
         }
         if let Some(slot) = next {
-            self.clock_mut().touch();
+            self.chrome_mut().clock.touch();
             if slot.can(Capability::Text) {
                 let axes = if self.text_edit(slot).is_some_and(TextEdit::multiline) {
                     ScrollAxes::Vertical
@@ -145,7 +144,7 @@ pub trait Editor: Widgets {
             return;
         };
         let style = self.text_style(slot);
-        let (fonts, shaper) = self.typesetter_mut().parts();
+        let (fonts, shaper) = self.chrome_mut().typesetter.parts();
         let index = caret_boundary(&text, origin, x, |prefix| {
             shaper
                 .shape(fonts, prefix, &style)
@@ -383,7 +382,7 @@ pub trait Editor: Widgets {
         let style = self.text_style(slot);
         let wrap = (width - 24.0) * self.ui().dpi;
         let mut area = std::mem::take(&mut self.editing_mut().area);
-        let (fonts, shaper) = self.typesetter_mut().parts();
+        let (fonts, shaper) = self.chrome_mut().typesetter.parts();
         area.wrap(shaper, fonts, &text, &style, wrap);
         let editing = self.editing_mut();
         editing.area = area;
@@ -392,7 +391,7 @@ pub trait Editor: Widgets {
 
     fn blink(&mut self) {
         if let Some(slot) = self.ui().focus.filter(|slot| slot.can(Capability::Text)) {
-            let hidden = !caret_visible(self.clock_mut().since_input());
+            let hidden = !caret_visible(self.chrome_mut().clock.since_input());
             self.send_text(slot, TextInputAction::SetCaretHidden(hidden));
         }
     }

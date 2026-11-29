@@ -167,11 +167,17 @@ impl<S: SlotKey> Ui<S> {
         self.band
     }
 
+    /// `point` (物理 px) が操作を受ける帯の内か。
+    #[must_use]
+    pub fn in_band(&self, [_, y]: [f32; 2]) -> bool {
+        let [top, bottom] = self.band;
+        y >= top && y < bottom
+    }
+
     /// 帯の内で、`point` にある最前面のヒット対象。
     #[must_use]
-    pub fn hit_at(&self, point @ [_, y]: [f32; 2]) -> Option<Hit<S>> {
-        let [top, bottom] = self.band;
-        if y < top || y >= bottom {
+    pub fn hit_at(&self, point: [f32; 2]) -> Option<Hit<S>> {
+        if !self.in_band(point) {
             return None;
         }
         let target = hit_test(self.tree.as_ref()?, &self.layout, &self.targets, point)?;

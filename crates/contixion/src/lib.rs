@@ -36,3 +36,6 @@ pub mod app;
 
 #[cfg(all(feature = "gpu", feature = "platform"))]
 pub mod editing;
+
+#[cfg(all(feature = "gpu", feature = "platform"))]
+pub mod shell;

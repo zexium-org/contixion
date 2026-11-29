@@ -1,16 +1,16 @@
 //! 全 42 ウィジェットを一覧・操作できるギャラリー例。
 //! `cargo run -p contixion --example gallery --features gpu,platform`
 
-use contixion::app::{Clock, Drawn, Gfx, Page, Typesetter, settle, window_tree};
+use contixion::app::{Lap, Page};
 use contixion::editing::{Editing, Editor};
 use contixion::host::{MenuLayers, Ui};
 use contixion::item::{DISCLOSURE, POPUP, VIRTUAL_SCROLL, menu_tag, virtual_scroll_tag};
 use contixion::layout::Layout;
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
-use contixion::platform::accesskit::{ActionRequest, TreeUpdate};
-use contixion::platform::{Handler, Input, Key, PointerButton, Waker, Window, WindowConfig, run};
+use contixion::platform::{Input, Key, Window, WindowConfig};
 use contixion::pointer::equal_cell;
-use contixion::text::{FontSystem, Scene};
+use contixion::shell::{Chrome, Shell, run};
+use contixion::text::FontSystem;
 use contixion::tokens::{Scale, Theme};
 use contixion::virtual_list::{Followup, VirtualScroll, flatten_tree, measure_rows, reorder};
 use contixion::widget::{
@@ -36,7 +36,6 @@ use contixion::widgets::{
 };
 use std::f32::consts::TAU;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
 
 const HEADER_H: f32 = 60.0;
 /// ヘッダの左右の余白 (論理 px)。
@@ -51,7 +50,6 @@ const ROW_KIND: u32 = 1;
 /// 端スクロールの最大速度 (論理 px / 秒)。
 const EDGE_SPEED_MAX: f32 = 900.0;
 /// `LevelMeter` を進める間隔。
-const LEVEL_FRAME: Duration = Duration::from_millis(16);
 /// `(スロット, 見出し, 説明, view)` の一覧を、`状態 => (説明の書式)` の宣言から作る。
 /// `@view 式` は、`状態.view(テーマ, スケール)` 以外で view を作る項目。
 macro_rules! catalog {
@@ -336,63 +334,71 @@ fn measure_demo(demo: &mut ScrollViewState, stage: Stage, built: &Built, layout:
     }
 }
 
-/// `compose` が `settle` へ渡す、1 フレーム分の画面。ウィジェットの寸法計測を状態へ戻す。
+/// `settle` が繰り返し構築する、1 フレーム分の画面。ウィジェットの寸法計測を状態へ戻す。
 struct GalleryPage<'a> {
+    plan: &'a Plan,
     scroll: &'a mut ScrollViewState,
     demo: &'a mut ScrollViewState,
     layouts: &'a mut Layouts,
+    menus: (&'a ContextMenuState, &'a ActionMenuState, &'a MenuBarState),
+    dropdowns: [&'a MenuState; 2],
     stage: Stage,
     theme: Theme,
     scale: Scale,
-    viewport: [f32; 2],
-    window: [f32; 2],
-    sf: f32,
-    bg: [f32; 4],
-    content: &'a View,
-    header: &'a View,
-    footer: &'a View,
-    popups: &'a [View],
-    drag_image: Option<&'a View>,
 }
 
 impl Page for GalleryPage<'_> {
-    fn view(&self) -> View {
-        let [lw, lh] = self.viewport;
+    fn view(&self, measure: Measure<'_>) -> View {
+        let plan = self.plan;
+        let [lw, lh] = plan.viewport;
+        let site = PopupSite {
+            theme: self.theme,
+            scale: self.scale,
+            measure,
+            viewport: plan.viewport,
+        };
+        let mut popups = menu_popups(&site, self.menus, (plan.anchor_action, plan.anchor_bar));
+        popups.extend(dropdown_layers(
+            &site,
+            self.dropdowns,
+            plan.dropdown_anchors,
+        ));
         View::boxed()
             .size(lw, lh)
-            .fill(self.bg)
+            .fill(plan.bg)
             .with(
                 self.scroll
                     .view_with(
                         self.theme,
                         self.scale,
-                        self.window,
-                        self.content.clone(),
+                        plan.window,
+                        plan.content.clone(),
                         scroll_tag,
                     )
                     .at(0.0, HEADER_H),
             )
-            .with(self.header.clone())
-            .with(self.footer.clone())
-            .with_all(self.popups.iter().cloned())
-            .with_all(self.drag_image.into_iter().cloned())
-            .scaled(self.sf)
+            .with(plan.header.clone())
+            .with(plan.footer.clone())
+            .with_all(popups)
+            .with_all(plan.drag_image.iter().cloned())
+            .scaled(plan.sf)
     }
 
     fn absorb(&mut self, built: &Built, layout: &Layout) -> bool {
+        let sf = self.plan.sf;
         let before = (
             self.scroll.clone(),
             self.demo.clone(),
             self.layouts.virtual_scrolls(),
         );
         if let Some(action) =
-            ScrollViewAction::measured(&built.tree, layout, &built.targets, scroll_tag, self.sf)
+            ScrollViewAction::measured(&built.tree, layout, &built.targets, scroll_tag, sf)
         {
             self.scroll.send(action);
         }
-        measure_demo(self.demo, self.stage, built, layout, self.sf);
+        measure_demo(self.demo, self.stage, built, layout, sf);
         if self.stage == Stage::M5 {
-            self.layouts.measure_virtual_rows(built, layout, self.sf);
+            self.layouts.measure_virtual_rows(built, layout, sf);
         }
         before
             != (
@@ -401,17 +407,26 @@ impl Page for GalleryPage<'_> {
                 self.layouts.virtual_scrolls(),
             )
     }
+
+    fn band(&self, [_, height]: [u32; 2]) -> [f32; 2] {
+        let sf = self.plan.sf;
+        [HEADER_H * sf, FOOTER_H.mul_add(-sf, u32_f32(height))]
+    }
 }
 
-/// `compose` の事前計算結果。
+/// `Shell::plan` の事前計算結果。`GalleryPage` が借りる。
 struct Plan {
     header: View,
     content: View,
     footer: View,
     window: [f32; 2],
+    viewport: [f32; 2],
+    sf: f32,
     bg: [f32; 4],
     anchor_action: Option<[f32; 4]>,
     anchor_bar: Option<[f32; 4]>,
+    dropdown_anchors: [Option<[f32; 4]>; 2],
+    drag_image: Option<View>,
 }
 
 fn dropdown_layers(
@@ -682,9 +697,8 @@ struct GalleryApp {
     stage: Stage,
     theme: Theme,
     scale: Scale,
-    typesetter: Typesetter,
-    scene: Scene,
-    gfx: Option<Gfx>,
+    /// 描画面、場面、文字の整形、時計。
+    chrome: Chrome,
     /// ヒット索引、ポインタ・ホバー・押下・フォーカス、メニューの層。
     ui: Ui<Slot>,
     /// 文字入力欄の編集状態。
@@ -692,7 +706,6 @@ struct GalleryApp {
     scroll: ScrollViewState,
     demo: ScrollViewState,
 
-    clock: Clock,
     clicks: Clicks,
     button_group_clicked: Option<usize>,
     groups: Groups,
@@ -727,12 +740,8 @@ impl Editor for GalleryApp {
         &mut self.editing
     }
 
-    fn typesetter_mut(&mut self) -> &mut Typesetter {
-        &mut self.typesetter
-    }
-
-    fn clock_mut(&mut self) -> &mut Clock {
-        &mut self.clock
+    fn chrome_mut(&mut self) -> &mut Chrome {
+        &mut self.chrome
     }
 
     fn scale(&self) -> Scale {
@@ -777,7 +786,7 @@ impl GalleryApp {
         app.layouts.table.row_count = 4;
         app.layouts.table.send(TableAction::SelectRow(1));
         app.layouts.tree_view.expanded.insert(0);
-        app.reflow_tree();
+        app.reflow();
         app.colors.swatch_group.selected = Some("#e00".into());
         app.colors.color_field = ColorFieldState::with_value("#3366ff");
         app.colors.color_slider.set_value(0.3);
@@ -878,9 +887,7 @@ impl GalleryApp {
             stage: Stage::W1,
             theme: Theme::Light,
             scale: Scale::Desktop,
-            typesetter: Typesetter::new(fonts),
-            scene: Scene::new(2048),
-            gfx: None,
+            chrome: Chrome::new(fonts),
             ui: Ui::new(MenuLayers::new(
                 [Slot::ContextMenu, Slot::ActionMenu, Slot::MenuBar],
                 Some(Slot::MenuBar),
@@ -889,7 +896,6 @@ impl GalleryApp {
             scroll: ScrollViewState::new(ScrollAxes::Vertical),
             demo: ScrollViewState::new(ScrollAxes::Vertical),
 
-            clock: Clock::new(),
             clicks: Clicks::default(),
             button_group_clicked: None,
             groups: Groups::new(),
@@ -993,14 +999,9 @@ impl GalleryApp {
         widget
     }
 
-    fn reflow_tree(&mut self) {
-        let rows = flatten_tree(&self.layouts.tree_view.expanded, TREE_NODES, 4);
-        self.layouts.tree_view.send(TreeViewAction::SetRows(rows));
-    }
-
     fn press_rows(&mut self, hit: Hit) {
         if self.click_row(hit) == Followup::Reflow {
-            self.reflow_tree();
+            self.reflow();
         }
         if hit.slot == Slot::ListView {
             self.begin_row_drag(hit, ROW_KIND);
@@ -1105,132 +1106,6 @@ impl GalleryApp {
                 500.0,
                 text,
             ))
-    }
-
-    fn plan(&mut self, lw: f32, lh: f32) -> Plan {
-        let Palette {
-            bg,
-            bar_bg,
-            text,
-            sub,
-            ..
-        } = self.theme.palette(self.scale);
-
-        let header = self.header(lw, bar_bg, text);
-
-        let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
-        let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
-        self.update_area(Slot::TextArea, card_w);
-        let content = self.cards(columns, card_w);
-
-        let footer = Self::footer(lw, lh, bar_bg, sub);
-
-        let window = [lw, lh - HEADER_H - FOOTER_H];
-        let anchor_action = self.ui.anchor_of(Slot::ActionMenu, None);
-        let anchor_bar = self
-            .menu_bar
-            .open
-            .and_then(|index| self.ui.anchor_of(Slot::MenuBar, Some(index)));
-        Plan {
-            header,
-            content,
-            footer,
-            window,
-            bg,
-            anchor_action,
-            anchor_bar,
-        }
-    }
-
-    fn compose(&mut self, [win_w, win_h]: [u32; 2], sf: f32) -> Option<()> {
-        self.ui.dpi = sf;
-        let (lw, lh) = (u32_f32(win_w) / sf, u32_f32(win_h) / sf);
-        let Plan {
-            header,
-            content,
-            footer,
-            window,
-            bg,
-            anchor_action,
-            anchor_bar,
-        } = self.plan(lw, lh);
-        let drag_image = self.drag_image();
-        let dropdown_anchors = DROPDOWNS.map(|slot| {
-            self.dropdown_open(slot)
-                .then(|| self.ui.anchor_of(slot, None))
-                .flatten()
-        });
-        let (theme, scale, viewport, stage) = (self.theme, self.scale, [lw, lh], self.stage);
-        let result = self.typesetter.measuring(|measure| {
-            let site = PopupSite {
-                theme,
-                scale,
-                measure,
-                viewport,
-            };
-            let menus = (&self.context_menu, &self.action_menu, &self.menu_bar);
-            let mut popups = menu_popups(&site, menus, (anchor_action, anchor_bar));
-            let dropdown_menus = [&self.overlays.picker_menu, &self.overlays.combobox_menu];
-            popups.extend(dropdown_layers(&site, dropdown_menus, dropdown_anchors));
-            let mut page = GalleryPage {
-                scroll: &mut self.scroll,
-                demo: &mut self.demo,
-                layouts: &mut self.layouts,
-                stage,
-                theme,
-                scale,
-                viewport,
-                window,
-                sf,
-                bg,
-                content: &content,
-                header: &header,
-                footer: &footer,
-                popups: &popups,
-                drag_image: drag_image.as_ref(),
-            };
-            settle(&mut page, [win_w, win_h], measure)
-        });
-        let (
-            Built {
-                tree,
-                placed,
-                icons,
-                targets,
-                ..
-            },
-            layout,
-        ) = result?;
-
-        self.scene.clear();
-        let drawn = Drawn {
-            tree: &tree,
-            layout: &layout,
-            placed: &placed,
-            icons: &icons,
-        };
-        self.typesetter.push_scene(&mut self.scene, &drawn);
-
-        let band = [HEADER_H * sf, FOOTER_H.mul_add(-sf, u32_f32(win_h))];
-        self.ui.install(tree, layout, targets, band);
-        Some(())
-    }
-
-    fn frame(&mut self, window: &Window) {
-        self.blink();
-        self.tick();
-        let size = window.size();
-        let sf = f64_f32(window.scale_factor());
-        if self.compose(size, sf).is_none() {
-            return;
-        }
-        if self.fit_edit_scroll() && self.compose(size, sf).is_none() {
-            return;
-        }
-        self.place_ime(window);
-        if let (Some(gfx), Some(tree)) = (&mut self.gfx, &self.ui.tree) {
-            gfx.present(tree, size, &self.scene);
-        }
     }
 
     fn current_stage_items(&self) -> Vec<StageItem> {
@@ -1444,28 +1319,6 @@ impl GalleryApp {
         )
     }
 
-    fn on_secondary(&mut self) {
-        let hit = self.ui.hit_at(self.ui.pointer);
-        self.press_secondary(hit);
-    }
-
-    /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
-    fn tick(&mut self) {
-        let lap = self.clock.lap();
-        self.tick_row_drag(lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
-        if self.stage != Stage::W1 {
-            return;
-        }
-        let t = lap.since_start.as_secs_f32();
-        self.basics.level_meter.send(LevelMeterAction::Update {
-            levels: vec![
-                swing(-30.0, 24.0, 0.5, 0.0, t),
-                swing(-24.0, 20.0, 0.35, 1.0, t),
-            ],
-            elapsed_ms: u32::try_from(lap.elapsed.as_millis()).unwrap_or(u32::MAX),
-        });
-    }
-
     /// `Dropzone` が受けたなら行の名前を記録し、`ListView` の行の上なら並び替える。
     fn drop_row(&mut self, end: DragEnd<Slot>) {
         match end {
@@ -1487,16 +1340,6 @@ impl GalleryApp {
             } => reorder(&mut self.order, payload.tag, target),
             _ => {}
         }
-    }
-
-    /// 受理したファイルの名前を記録する。
-    fn record_files(&mut self, paths: &[PathBuf]) {
-        self.dropped.extend(paths.iter().map(|path| {
-            path.file_name().map_or_else(
-                || path.display().to_string(),
-                |name| name.to_string_lossy().into_owned(),
-            )
-        }));
     }
 
     /// ドラッグ中の行を示す像。ポインタの右下に置く。
@@ -1523,63 +1366,6 @@ impl GalleryApp {
                     view::token_color("static-white-text-color", self.theme, self.scale),
                 )),
         )
-    }
-
-    fn on_pointer_moved(&mut self) {
-        let pointer = self.ui.pointer;
-        let [top, bottom] = self.ui.band();
-        let inside = pointer[1] >= top && pointer[1] < bottom;
-        self.scroll.send(ScrollViewAction::SetHovered(inside));
-        let hit = self.ui.hit_at(pointer);
-        self.pointer_moved(hit);
-    }
-
-    fn on_press(&mut self, window: &Window, shift: bool) {
-        let [x, y] = self.ui.pointer;
-        let sf = f64_f32(window.scale_factor());
-        if y < HEADER_H * sf {
-            let [width, _] = window.size();
-            let inset = HEADER_INSET * sf;
-            let extent = 2.0f32.mul_add(-inset, u32_f32(width));
-            if let Some(&stage) = equal_cell(x, inset, extent, Stage::ALL.len())
-                .and_then(|index| Stage::ALL.get(index))
-            {
-                self.set_stage(window, stage);
-            }
-            return;
-        }
-        let hit = self.ui.hit_at(self.ui.pointer);
-        if let Some(event) = self.pointer_pressed(window, hit, shift) {
-            self.apply(event);
-        }
-    }
-
-    fn on_release(&mut self) {
-        for event in self.pointer_released() {
-            self.apply(event);
-        }
-    }
-
-    /// ライブラリが状態へ反映しなかった出来事のうち、アプリの状態へ結ぶもの。
-    fn apply(&mut self, event: PointerEvent<Slot>) {
-        match event {
-            PointerEvent::Rows(hit) => self.press_rows(hit),
-            PointerEvent::Activated(Slot::CloseButton)
-            | PointerEvent::Item {
-                slot: Slot::ActionBar,
-                item: Some(0),
-            } => self.clicks.close += 1,
-            PointerEvent::Clicked(Slot::Button) => self.clicks.button += 1,
-            PointerEvent::Clicked(Slot::Link) => self.clicks.link += 1,
-            PointerEvent::Item {
-                slot: Slot::ButtonGroup,
-                item: Some(ordinal),
-            } if ordinal < self.groups.button_group.items.len() => {
-                self.button_group_clicked = Some(ordinal);
-            }
-            PointerEvent::Dropped(end) => self.drop_row(end),
-            _ => {}
-        }
     }
 
     fn scroll_key(&mut self, input: &Input) {
@@ -1613,78 +1399,152 @@ fn swing(center: f32, amplitude: f32, hz: f32, phase: f32, t: f32) -> f32 {
     amplitude.mul_add((TAU * hz).mul_add(t, phase).sin(), center)
 }
 
-impl Handler for GalleryApp {
-    fn ready(&mut self, window: &Window) {
-        self.gfx = Gfx::open(window);
-    }
+impl Shell for GalleryApp {
+    type Plan = Plan;
+    type Screen<'a> = GalleryPage<'a>;
 
-    fn wake(&mut self, _window: &Window) {}
+    const LABEL: &'static str = "contixion Gallery";
 
-    fn redraw(&mut self, window: &Window) {
-        self.frame(window);
-    }
+    fn plan(&mut self, [lw, lh]: [f32; 2]) -> Plan {
+        let Palette {
+            bg,
+            bar_bg,
+            text,
+            sub,
+            ..
+        } = self.theme.palette(self.scale);
 
-    fn accessibility_tree(&mut self) -> TreeUpdate {
-        window_tree("contixion Gallery")
-    }
+        let header = self.header(lw, bar_bg, text);
 
-    fn access_action(&mut self, _window: &Window, _request: ActionRequest) {}
+        let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
+        let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
+        self.update_area(Slot::TextArea, card_w);
+        let content = self.cards(columns, card_w);
 
-    fn deadline(&mut self) -> Option<Instant> {
-        let blink = self.ui.focus.is_some_and(|slot| slot.can(Capability::Ime));
-        let animate = (self.stage == Stage::W1 || self.ui.drag.pending()).then_some(LEVEL_FRAME);
-        self.clock.deadline(blink, animate)
-    }
+        let footer = Self::footer(lw, lh, bar_bg, sub);
 
-    fn input(&mut self, window: &Window, input: Input) {
-        if !matches!(
-            input,
-            Input::PointerMoved { .. } | Input::Resized { .. } | Input::Focus(_)
-        ) {
-            self.clock.touch();
+        let anchor_bar = self
+            .menu_bar
+            .open
+            .and_then(|index| self.ui.anchor_of(Slot::MenuBar, Some(index)));
+        Plan {
+            header,
+            content,
+            footer,
+            window: [lw, lh - HEADER_H - FOOTER_H],
+            viewport: [lw, lh],
+            sf: self.ui.dpi,
+            bg,
+            anchor_action: self.ui.anchor_of(Slot::ActionMenu, None),
+            anchor_bar,
+            dropdown_anchors: DROPDOWNS.map(|slot| {
+                self.dropdown_open(slot)
+                    .then(|| self.ui.anchor_of(slot, None))
+                    .flatten()
+            }),
+            drag_image: self.drag_image(),
         }
-        if self.route_key(window, &input, Self::reflow_tree) {
-            window.request_redraw();
+    }
+
+    fn split<'a>(&'a mut self, plan: &'a Plan) -> (&'a mut Chrome, GalleryPage<'a>) {
+        (
+            &mut self.chrome,
+            GalleryPage {
+                plan,
+                scroll: &mut self.scroll,
+                demo: &mut self.demo,
+                layouts: &mut self.layouts,
+                menus: (&self.context_menu, &self.action_menu, &self.menu_bar),
+                dropdowns: [&self.overlays.picker_menu, &self.overlays.combobox_menu],
+                stage: self.stage,
+                theme: self.theme,
+                scale: self.scale,
+            },
+        )
+    }
+
+    /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
+    fn tick(&mut self, lap: Lap) {
+        self.tick_row_drag(lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
+        if self.stage != Stage::W1 {
             return;
         }
+        let t = lap.since_start.as_secs_f32();
+        self.basics.level_meter.send(LevelMeterAction::Update {
+            levels: vec![
+                swing(-30.0, 24.0, 0.5, 0.0, t),
+                swing(-24.0, 20.0, 0.35, 1.0, t),
+            ],
+            elapsed_ms: u32::try_from(lap.elapsed.as_millis()).unwrap_or(u32::MAX),
+        });
+    }
+
+    fn animating(&self) -> bool {
+        self.stage == Stage::W1
+    }
+
+    fn reflow(&mut self) {
+        let rows = flatten_tree(&self.layouts.tree_view.expanded, TREE_NODES, 4);
+        self.layouts.tree_view.send(TreeViewAction::SetRows(rows));
+    }
+
+    fn hover_page(&mut self, inside: bool) {
+        self.scroll.send(ScrollViewAction::SetHovered(inside));
+    }
+
+    fn press_chrome(&mut self, window: &Window, [x, y]: [f32; 2]) -> bool {
+        let sf = f64_f32(window.scale_factor());
+        if y >= HEADER_H * sf {
+            return false;
+        }
+        let [width, _] = window.size();
+        let inset = HEADER_INSET * sf;
+        let extent = 2.0f32.mul_add(-inset, u32_f32(width));
+        if let Some(&stage) =
+            equal_cell(x, inset, extent, Stage::ALL.len()).and_then(|index| Stage::ALL.get(index))
+        {
+            self.set_stage(window, stage);
+        }
+        true
+    }
+
+    fn apply(&mut self, event: PointerEvent<Slot>) {
+        match event {
+            PointerEvent::Rows(hit) => self.press_rows(hit),
+            PointerEvent::Activated(Slot::CloseButton)
+            | PointerEvent::Item {
+                slot: Slot::ActionBar,
+                item: Some(0),
+            } => self.clicks.close += 1,
+            PointerEvent::Clicked(Slot::Button) => self.clicks.button += 1,
+            PointerEvent::Clicked(Slot::Link) => self.clicks.link += 1,
+            PointerEvent::Item {
+                slot: Slot::ButtonGroup,
+                item: Some(ordinal),
+            } if ordinal < self.groups.button_group.items.len() => {
+                self.button_group_clicked = Some(ordinal);
+            }
+            PointerEvent::Dropped(end) => self.drop_row(end),
+            _ => {}
+        }
+    }
+
+    fn accept_files(&mut self, paths: &[PathBuf]) {
+        self.dropped.extend(paths.iter().map(|path| {
+            path.file_name().map_or_else(
+                || path.display().to_string(),
+                |name| name.to_string_lossy().into_owned(),
+            )
+        }));
+    }
+
+    fn unhandled(&mut self, window: &Window, input: &Input) {
         match input {
-            Input::Resized { width, height } => {
-                if let Some(gfx) = &mut self.gfx {
-                    gfx.resize([width, height]);
-                }
-            }
-            Input::FileHovered { .. } => self.file_hover(true),
-            Input::FileHoverCancelled => self.file_hover(false),
-            Input::FileDropped { paths } => {
-                let accepted = self.file_drop(&paths);
-                self.record_files(accepted);
-            }
-            Input::PointerMoved { x, y } => {
-                self.ui.pointer = [x, y];
-                self.on_pointer_moved();
-            }
-            Input::PointerButton {
-                button: PointerButton::Primary,
-                pressed,
-                modifiers,
-            } => {
-                if pressed {
-                    self.on_press(window, modifiers.shift);
-                } else {
-                    self.on_release();
-                }
-            }
-            Input::PointerButton {
-                button: PointerButton::Secondary,
-                pressed: true,
-                ..
-            } => self.on_secondary(),
-            Input::Wheel { dx, dy, .. } => self.wheel(dx, dy),
             Input::Key {
                 key: Key::ArrowUp | Key::ArrowDown | Key::PageUp | Key::PageDown,
                 ..
-            } => self.scroll_key(&input),
-            Input::Text(text) => self.shortcut(window, &text),
+            } => self.scroll_key(input),
+            Input::Text(text) => self.shortcut(window, text),
             Input::Key {
                 key: Key::ArrowRight,
                 ..
@@ -1695,7 +1555,6 @@ impl Handler for GalleryApp {
             } => self.set_stage(window, self.stage.prev()),
             _ => {}
         }
-        window.request_redraw();
     }
 }
 
@@ -1705,7 +1564,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         size: [1080, 720],
     };
     let fonts = FontSystem::system()?;
-    run(config, move |_waker: Waker| GalleryApp::new(fonts))?;
+    run(config, move |_| GalleryApp::new(fonts))?;
     Ok(())
 }
 

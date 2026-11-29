@@ -6,6 +6,8 @@ use contixion_core::Reducer;
 use contixion_input::Key;
 use contixion_layout::LayoutRect;
 
+use crate::num::{f32_usize, usize_f32};
+
 use crate::widgets::{
     Accordion, AccordionAction, AccordionState, ActionButtonAction, ActionMenu, ActionMenuAction,
     ActionMenuState, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, Card, CardAction, CardState,
@@ -22,6 +24,17 @@ use crate::widgets::{
     Tabs, TabsAction, TabsState, Toast, ToastAction, ToastState, Tooltip, TooltipAction,
     TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState,
 };
+
+/// `origin` から幅 `extent` を `count` 等分した区画のうち、`position` を含む区画の添字。
+/// 区間の外、`count == 0`、空の区間は `None`。
+#[must_use]
+pub fn equal_cell(position: f32, origin: f32, extent: f32, count: usize) -> Option<usize> {
+    let offset = position - origin;
+    if count == 0 || !(0.0..extent).contains(&offset) {
+        return None;
+    }
+    Some(f32_usize(offset / extent * usize_f32(count)).min(count - 1))
+}
 
 /// `start` から `extent` の区間での `value` の位置。0 から 1 に収める。
 #[must_use]
@@ -495,6 +508,18 @@ mod tests {
         assert_eq!(fraction(-5.0, 10.0, 100.0), 0.0);
         assert_eq!(fraction(500.0, 10.0, 100.0), 1.0);
         assert_eq!(fraction(5.0, 0.0, 0.0), 0.0);
+    }
+
+    #[test]
+    fn equal_cell_splits_the_extent_and_rejects_the_outside() {
+        assert_eq!(equal_cell(9.9, 10.0, 100.0, 4), None);
+        assert_eq!(equal_cell(10.0, 10.0, 100.0, 4), Some(0));
+        assert_eq!(equal_cell(34.9, 10.0, 100.0, 4), Some(0));
+        assert_eq!(equal_cell(35.0, 10.0, 100.0, 4), Some(1));
+        assert_eq!(equal_cell(109.9, 10.0, 100.0, 4), Some(3));
+        assert_eq!(equal_cell(110.0, 10.0, 100.0, 4), None);
+        assert_eq!(equal_cell(50.0, 10.0, 100.0, 0), None);
+        assert_eq!(equal_cell(50.0, 10.0, 0.0, 4), None);
     }
 
     #[test]

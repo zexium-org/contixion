@@ -11,19 +11,16 @@ use contixion::layout::Layout;
 use contixion::num::{f32_usize, f64_f32, u32_f32, usize_f32};
 use contixion::platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion::platform::{Handler, Input, Key, PointerButton, Waker, Window, WindowConfig, run};
-use contixion::pointer::{MenuSurface, fraction};
+use contixion::pointer::{MenuSurface, equal_cell, fraction};
 use contixion::text::{FontSystem, Scene};
 use contixion::text_edit::TextEdit;
 use contixion::tokens::{Scale, Theme};
-use contixion::virtual_list::{
-    Followup, Release, RowDrag, VirtualScroll, flatten_tree, measure_rows, reorder,
-};
+use contixion::virtual_list::{Followup, VirtualScroll, flatten_tree, measure_rows, reorder};
 use contixion::widget::{
-    Capability, Dispatch, Hit as Located, ScrollHost, SlotKey, WidgetId, Widgets, demo_item,
-    scroll_item,
+    Capability, Dispatch, DragEnd, Hit as Located, ScrollHost, SlotKey, WidgetId, Widgets,
+    demo_item, scroll_item,
 };
 use contixion::widgets::Palette;
-use contixion::widgets::host::DRAG_THRESHOLD;
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
     AccordionItem, AccordionState, ActionBarAction, ActionBarState, ActionButtonState,
@@ -48,6 +45,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 const HEADER_H: f32 = 60.0;
+/// ヘッダの左右の余白 (論理 px)。
+const HEADER_INSET: f32 = 20.0;
 const FOOTER_H: f32 = 40.0;
 
 /// 見本の `Table` の全高 (論理 px)。
@@ -92,6 +91,33 @@ enum Stage {
 }
 
 impl Stage {
+    /// ヘッダの並び順。
+    const ALL: [Self; 9] = [
+        Self::W1,
+        Self::W2,
+        Self::W3,
+        Self::W4,
+        Self::W5,
+        Self::M1,
+        Self::M3,
+        Self::M4,
+        Self::M5,
+    ];
+
+    const fn label(self) -> &'static str {
+        match self {
+            Self::W1 => "W1: 基本",
+            Self::W2 => "W2: フォーム",
+            Self::W3 => "W3: オーバーレイ",
+            Self::W4 => "W4: ナビゲーション",
+            Self::W5 => "W5: カラー",
+            Self::M1 => "M1: スクロール",
+            Self::M3 => "M3: 選択",
+            Self::M4 => "M4: メニュー",
+            Self::M5 => "M5: 仮想化・DnD",
+        }
+    }
+
     const fn next(self) -> Self {
         match self {
             Self::W1 => Self::W2,
@@ -791,7 +817,6 @@ struct GalleryApp {
     dropped: Vec<String>,
     /// `ListView` の表示順。添字は表示位置、値は行の番号。
     order: Vec<usize>,
-    drag: RowDrag,
 
     text_field: TextFieldState,
     text_area: TextFieldState,
@@ -811,6 +836,7 @@ contixion::widget_table!(GalleryApp, Slot, ui {
     ProgressBar => basics.progress_bar,
     ProgressCircle => basics.progress_circle,
     Meter => basics.meter,
+    Dropzone => dropzone,
     TextField => text_field,
     TextArea => text_area,
     Checkbox => forms.checkbox,
@@ -1042,7 +1068,6 @@ impl GalleryApp {
             dropzone: Self::sample_dropzone(),
             dropped: Vec::new(),
             order: (0..VIRTUAL_ROWS).collect(),
-            drag: RowDrag::default(),
 
             text_field: TextFieldState::new("Contixion UI"),
             text_area: TextFieldState::default(),
@@ -1069,26 +1094,13 @@ impl GalleryApp {
     }
 
     fn header(&self, lw: f32, bar_bg: [f32; 4], text: [f32; 4]) -> View {
-        let tab_w = (lw - 40.0) / 9.0;
+        let tab_w = 2.0f32.mul_add(-HEADER_INSET, lw) / usize_f32(Stage::ALL.len());
         let mut header = View::row()
             .size(lw, HEADER_H)
-            .pad(20.0, 10.0, 20.0, 10.0)
+            .pad(HEADER_INSET, 10.0, HEADER_INSET, 10.0)
             .fill(bar_bg);
-        for (i, label) in [
-            "W1: 基本",
-            "W2: フォーム",
-            "W3: オーバーレイ",
-            "W4: ナビゲーション",
-            "W5: カラー",
-            "M1: スクロール",
-            "M3: 選択",
-            "M4: メニュー",
-            "M5: 仮想化・DnD",
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let active = i == self.stage as usize;
+        for stage in Stage::ALL {
+            let active = stage == self.stage;
             header = header.with(
                 View::row()
                     .size(tab_w, 40.0)
@@ -1101,7 +1113,7 @@ impl GalleryApp {
                     .align_center()
                     .justify_center()
                     .with(View::text(
-                        label,
+                        stage.label(),
                         13.0,
                         if active { 700.0 } else { 500.0 },
                         if active {
@@ -1164,10 +1176,8 @@ impl GalleryApp {
         if self.click_row(hit, modifiers) == Followup::Reflow {
             self.reflow_tree();
         }
-        if hit.slot == Slot::ListView
-            && let Some(item) = hit.item.filter(|&item| item < VIRTUAL_SCROLL)
-        {
-            self.begin_row_drag(item);
+        if hit.slot == Slot::ListView {
+            self.begin_row_drag(hit, ROW_KIND);
         }
     }
 
@@ -1654,7 +1664,7 @@ impl GalleryApp {
     /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
     fn tick(&mut self) {
         let lap = self.clock.lap();
-        if self.ui.hot == Some(Slot::ListView) && self.drag.active() {
+        if self.ui.hot == Some(Slot::ListView) && self.ui.drag.active() {
             self.edge_scroll_rows(Slot::ListView, lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
         }
         if self.stage != Stage::W1 {
@@ -1670,52 +1680,27 @@ impl GalleryApp {
         });
     }
 
-    /// 行 `item` の押下で内部ドラッグの候補を作る。開始は `advance_drag` が移動量で決める。
-    fn begin_row_drag(&mut self, item: usize) {
-        self.drag.begin(
-            ROW_KIND,
-            item,
-            self.ui.pointer,
-            DRAG_THRESHOLD * self.ui.dpi,
-        );
-    }
-
-    /// ポインタの移動をドラッグへ伝え、`Dropzone` の上にある間だけ `drag_over` にする。
-    fn advance_drag(&mut self) {
-        let Some(kind) = self.drag.moved(self.ui.pointer) else {
-            return;
-        };
-        let over = self.ui.hot == Some(Slot::Dropzone) && self.dropzone.can_accept(kind);
-        let action = if over {
-            DropzoneAction::DragEnter(kind)
-        } else {
-            DropzoneAction::DragLeave
-        };
-        self.dropzone.send(action);
-    }
-
-    /// 解放時にドラッグを終える。`Dropzone` の上なら名前を記録し、`ListView` の上なら行を並び替える。
+    /// 解放で内部ドラッグを終える。`Dropzone` が受けたなら行の名前を記録し、`ListView` の行の上なら並び替える。
     fn finish_drag(&mut self) {
-        let Some(release) = self.drag.finish() else {
-            return;
-        };
-        if let Release::Dropped(payload) = release {
-            if self.ui.hot == Some(Slot::Dropzone) && self.dropzone.can_accept(payload.kind) {
-                self.dropzone.send(DropzoneAction::Drop(payload.kind));
-                if let Some(row) = usize::try_from(payload.tag)
+        match self.finish_row_drag() {
+            Some(DragEnd::Accepted {
+                slot: Slot::Dropzone,
+                payload,
+            }) => {
+                let row = usize::try_from(payload.tag)
                     .ok()
-                    .and_then(|index| self.order.get(index))
-                {
+                    .and_then(|index| self.order.get(index));
+                if let Some(row) = row {
                     self.dropped.push(format!("Row {row}"));
                 }
-            } else if self.ui.hot == Some(Slot::ListView) {
-                let target = self.ui.hot_item.filter(|&item| item < VIRTUAL_SCROLL);
-                if let Some(target) = target {
-                    reorder(&mut self.order, payload.tag, target);
-                }
             }
+            Some(DragEnd::OverRow {
+                slot: Slot::ListView,
+                target,
+                payload,
+            }) => reorder(&mut self.order, payload.tag, target),
+            _ => {}
         }
-        self.dropzone.send(DropzoneAction::DragLeave);
     }
 
     /// OS のファイルがウィンドウの上に入った (`true`) か、出た (`false`)。
@@ -1743,7 +1728,7 @@ impl GalleryApp {
 
     /// ドラッグ中の行を示す像。ポインタの右下に置く。
     fn drag_image(&self) -> Option<View> {
-        let payload = self.drag.payload()?;
+        let payload = self.ui.drag.payload()?;
         let row = self.order.get(usize::try_from(payload.tag).ok()?)?;
         let [x, y] = self.ui.pointer;
         Some(
@@ -1778,27 +1763,19 @@ impl GalleryApp {
         let hit = self.ui.hit_at(pointer, band);
         self.track(hit);
         self.hover_menus(hit);
-        self.advance_drag();
+        self.advance_row_drag();
     }
 
     fn on_press(&mut self, window: &Window) {
         let [x, y] = self.ui.pointer;
         let sf = f64_f32(window.scale_factor());
         if y < HEADER_H * sf {
-            let [win_w, _] = window.size();
-            let tab_w = 40.0f32.mul_add(-sf, u32_f32(win_w)) / 9.0;
-            if x >= 20.0 * sf && x < 20.0f32.mul_add(sf, tab_w * 9.0) {
-                let stage = match f32_usize(20.0f32.mul_add(-sf, x) / tab_w) {
-                    0 => Stage::W1,
-                    1 => Stage::W2,
-                    2 => Stage::W3,
-                    3 => Stage::W4,
-                    4 => Stage::W5,
-                    5 => Stage::M1,
-                    6 => Stage::M3,
-                    7 => Stage::M4,
-                    _ => Stage::M5,
-                };
+            let [width, _] = window.size();
+            let inset = HEADER_INSET * sf;
+            let extent = 2.0f32.mul_add(-inset, u32_f32(width));
+            if let Some(&stage) = equal_cell(x, inset, extent, Stage::ALL.len())
+                .and_then(|index| Stage::ALL.get(index))
+            {
                 self.set_stage(window, stage);
             }
             return;
@@ -2068,7 +2045,7 @@ impl Handler for GalleryApp {
 
     fn deadline(&mut self) -> Option<Instant> {
         let blink = self.ui.focus.is_some_and(|slot| slot.can(Capability::Ime));
-        let animate = (self.stage == Stage::W1 || self.drag.pending()).then_some(LEVEL_FRAME);
+        let animate = (self.stage == Stage::W1 || self.ui.drag.pending()).then_some(LEVEL_FRAME);
         self.clock.deadline(blink, animate)
     }
 

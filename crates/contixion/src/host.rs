@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use contixion_layout::{Layout, LayoutRect, Tree};
 
 use crate::overlay::OverlayHost;
+use crate::virtual_list::RowDrag;
 use crate::widget::{Hit, SlotKey, WidgetId};
 use crate::widgets::host::{PointerCapture, Target, hit_test};
 
@@ -82,6 +83,8 @@ pub struct Ui<S> {
     pub pressed: PointerCapture,
     pub focus: Option<S>,
     pub layers: MenuLayers<S>,
+    /// 行の押下から解放までの内部ドラッグ。
+    pub drag: RowDrag,
 }
 
 impl<S: SlotKey> Ui<S> {
@@ -103,6 +106,7 @@ impl<S: SlotKey> Ui<S> {
             pressed: PointerCapture::default(),
             focus: None,
             layers,
+            drag: RowDrag::default(),
         }
     }
 

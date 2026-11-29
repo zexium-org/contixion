@@ -9,9 +9,8 @@ use crate::host::Ui;
 use crate::item::{VIRTUAL_SCROLL, is_disclosure, popup_item, row_of};
 use crate::pointer::{Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress};
 use crate::text_edit::TextEdit;
-use crate::virtual_list::{Followup, Rows, VirtualScroll};
-use crate::widgets::host::Target;
-use crate::widgets::host::edge_scroll;
+use crate::virtual_list::{Followup, Release, Rows, VirtualScroll};
+use crate::widgets::host::{DRAG_THRESHOLD, DragPayload, Target, edge_scroll};
 use crate::widgets::{
     AccordionState, BreadcrumbsState, CardState, CheckboxState, CloseButtonState, ColorAreaState,
     ColorFieldState, ColorSliderState, ColorWheelState, DialogState, MeterState, NumberFieldState,
@@ -293,6 +292,49 @@ impl_dispatch! {
     TreeViewState => TreeView, TreeViewAction;
 }
 
+/// 内部ドラッグの荷を受ける部品。
+pub trait DropTarget {
+    /// 種類 `kind` の荷を受けるか。
+    fn accepts(&self, kind: u32) -> bool;
+    /// 種類 `kind` の荷が上へ入った。
+    fn drag_enter(&mut self, kind: u32);
+    /// 荷が上から外れた。
+    fn drag_leave(&mut self);
+    /// 種類 `kind` の荷が落とされた。
+    fn drop_in(&mut self, kind: u32);
+}
+
+impl DropTarget for DropzoneState {
+    fn accepts(&self, kind: u32) -> bool {
+        self.can_accept(kind)
+    }
+
+    fn drag_enter(&mut self, kind: u32) {
+        self.send(DropzoneAction::DragEnter(kind));
+    }
+
+    fn drag_leave(&mut self) {
+        self.send(DropzoneAction::DragLeave);
+    }
+
+    fn drop_in(&mut self, kind: u32) {
+        self.send(DropzoneAction::Drop(kind));
+    }
+}
+
+/// 内部ドラッグの落とし先。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DragEnd<S> {
+    /// 荷を受ける部品 `slot` が受理した。
+    Accepted { slot: S, payload: DragPayload },
+    /// 行を持つ部品 `slot` の行 `target` の上で離した。
+    OverRow {
+        slot: S,
+        target: usize,
+        payload: DragPayload,
+    },
+}
+
 /// 状態の種類によらず、ホストが引く操作の入口。持たない操作は `None` / 何もしない。
 pub trait Widget {
     fn interactive(&mut self) -> Option<&mut dyn Interactive> {
@@ -335,6 +377,9 @@ pub trait Widget {
         None
     }
     fn rows(&mut self) -> Option<&mut dyn Rows> {
+        None
+    }
+    fn drop_target(&mut self) -> Option<&mut dyn DropTarget> {
         None
     }
     /// 押下の解放が、ポインタの上で起きた。操作として受理したら `true`。
@@ -414,6 +459,11 @@ macro_rules! impl_widget {
     };
     (@ rows) => {
         fn rows(&mut self) -> Option<&mut dyn Rows> {
+            Some(self)
+        }
+    };
+    (@ drop_target) => {
+        fn drop_target(&mut self) -> Option<&mut dyn DropTarget> {
             Some(self)
         }
     };
@@ -507,6 +557,7 @@ impl_widget! {
     ContextMenuState { menu_surface }
     ActionMenuState { menu_surface }
     MenuBarState { menu_surface }
+    DropzoneState { drop_target }
 }
 
 impl Widget for ListViewState {
@@ -607,6 +658,38 @@ pub fn first_consumed<T>(
     chain: &[fn(&mut T, &Input) -> bool],
 ) -> bool {
     chain.iter().any(|handler| handler(host, input))
+}
+
+/// 荷を受ける全部品へ `visit` を呼ぶ。
+fn visit_drop_targets<W: Widgets + ?Sized>(
+    host: &mut W,
+    mut visit: impl FnMut(W::Slot, &mut dyn DropTarget),
+) {
+    for &slot in <W::Slot as SlotKey>::ALL {
+        if let Some(target) = host.widget_mut(slot).and_then(Widget::drop_target) {
+            visit(slot, target);
+        }
+    }
+}
+
+/// ポインタの下で `payload` が落ちた先。荷を受ける部品なら `drop_in` まで行う。
+fn land_drag<W: Widgets + ?Sized>(host: &mut W, payload: DragPayload) -> Option<DragEnd<W::Slot>> {
+    let slot = host.ui().hot?;
+    if let Some(target) = host.widget_mut(slot).and_then(Widget::drop_target) {
+        if !target.accepts(payload.kind) {
+            return None;
+        }
+        target.drop_in(payload.kind);
+        return Some(DragEnd::Accepted { slot, payload });
+    }
+    let target = host.ui().hot_item.filter(|&item| item < VIRTUAL_SCROLL)?;
+    host.widget_mut(slot)
+        .is_some_and(|widget| widget.rows().is_some())
+        .then_some(DragEnd::OverRow {
+            slot,
+            target,
+            payload,
+        })
 }
 
 /// 種類から状態を引く表。`widget_table!` が作る。表の上の共通操作を既定で持つ。
@@ -930,6 +1013,48 @@ pub trait Widgets {
                 dy: speed * seconds,
             },
         );
+    }
+
+    /// 行 `hit` の押下で、種類 `kind` の内部ドラッグの候補を作る。行を持たない `hit` は何もしない。
+    /// 開始は `advance_row_drag` が移動量で決める。
+    fn begin_row_drag(&mut self, hit: Hit<Self::Slot>, kind: u32) {
+        let Some(item) = hit.item.filter(|&item| item < VIRTUAL_SCROLL) else {
+            return;
+        };
+        if self.widget_mut(hit.slot).and_then(Widget::rows).is_none() {
+            return;
+        }
+        let ui = self.ui_mut();
+        let (pointer, threshold) = (ui.pointer, DRAG_THRESHOLD * ui.dpi);
+        ui.drag.begin(kind, item, pointer, threshold);
+    }
+
+    /// ポインタの移動を内部ドラッグへ伝える。ドラッグ中は、ポインタの下で荷を受ける部品だけを `drag_over` にする。
+    fn advance_row_drag(&mut self) {
+        let ui = self.ui_mut();
+        let pointer = ui.pointer;
+        let Some(kind) = ui.drag.moved(pointer) else {
+            return;
+        };
+        let hot = ui.hot;
+        visit_drop_targets(self, |slot, target| {
+            if Some(slot) == hot && target.accepts(kind) {
+                target.drag_enter(kind);
+            } else {
+                target.drag_leave();
+            }
+        });
+    }
+
+    /// 解放で内部ドラッグを終える。ドラッグとして離したときだけ落とし先を返し、荷を受ける部品の `drag_over` は全て解く。
+    fn finish_row_drag(&mut self) -> Option<DragEnd<Self::Slot>> {
+        let release = self.ui_mut().drag.finish()?;
+        let end = match release {
+            Release::Click => None,
+            Release::Dropped(payload) => land_drag(self, payload),
+        };
+        visit_drop_targets(self, |_, target| target.drag_leave());
+        end
     }
 
     /// 開閉の状態を、層へ反映する。新しく開いた面は最前面へ置く。

@@ -10,22 +10,22 @@ use crate::num::{f32_usize, usize_f32};
 use crate::tokens::Scale;
 
 use crate::widgets::{
-    Accordion, AccordionAction, AccordionState, ActionButtonAction, ActionMenu, ActionMenuAction,
-    ActionMenuState, Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, Card, CardAction, CardState,
-    Checkbox, CheckboxAction, CheckboxState, CloseButton, CloseButtonAction, CloseButtonState,
-    ColorArea, ColorAreaAction, ColorAreaState, ColorSlider, ColorSliderAction, ColorSliderState,
-    ColorWheel, ColorWheelAction, ColorWheelState, ContextMenu, ContextMenuAction,
-    ContextMenuState, Dialog, DialogAction, DialogState, Menu, MenuAction, MenuBar, MenuBarAction,
-    MenuBarState, MenuState, Meter, MeterAction, MeterState, NumberField, NumberFieldAction,
-    NumberFieldState, Overlay, OverlayAction, OverlayState, Popover, PopoverAction, PopoverState,
-    ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction,
-    ProgressCircleState, Radio, RadioAction, RadioState, RangeSlider, RangeSliderAction,
-    RangeSliderState, Search, SearchAction, SearchState, Sidenav, SidenavAction, SidenavState,
-    Slider, SliderAction, SliderState, SplitView, SplitViewAction, SplitViewState, Swatch,
-    SwatchAction, SwatchGroup, SwatchGroupAction, SwatchGroupState, SwatchState, Switch,
-    SwitchAction, SwitchState, Table, TableAction, TableState, Tabs, TabsAction, TabsState, Toast,
-    ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, TopNav, TopNavAction,
-    TopNavState, Tray, TrayAction, TrayState,
+    Accordion, AccordionAction, AccordionState, ActionBar, ActionBarAction, ActionBarState,
+    ActionButtonAction, ActionMenu, ActionMenuAction, ActionMenuState, Breadcrumbs,
+    BreadcrumbsAction, BreadcrumbsState, Card, CardAction, CardState, Checkbox, CheckboxAction,
+    CheckboxState, CloseButton, CloseButtonAction, CloseButtonState, ColorArea, ColorAreaAction,
+    ColorAreaState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel, ColorWheelAction,
+    ColorWheelState, ContextMenu, ContextMenuAction, ContextMenuState, Dialog, DialogAction,
+    DialogState, Menu, MenuAction, MenuBar, MenuBarAction, MenuBarState, MenuState, Meter,
+    MeterAction, MeterState, NumberField, NumberFieldAction, NumberFieldState, Overlay,
+    OverlayAction, OverlayState, Popover, PopoverAction, PopoverState, ProgressBar,
+    ProgressBarAction, ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState,
+    Radio, RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, Search,
+    SearchAction, SearchState, Sidenav, SidenavAction, SidenavState, Slider, SliderAction,
+    SliderState, SplitView, SplitViewAction, SplitViewState, Swatch, SwatchAction, SwatchGroup,
+    SwatchGroupAction, SwatchGroupState, SwatchState, Switch, SwitchAction, SwitchState, Table,
+    TableAction, TableState, Tabs, TabsAction, TabsState, Toast, ToastAction, ToastState, Tooltip,
+    TooltipAction, TooltipState, TopNav, TopNavAction, TopNavState, Tray, TrayAction, TrayState,
 };
 
 /// `origin` から幅 `extent` を `count` 等分した区画のうち、`position` を含む区画の添字。
@@ -106,6 +106,16 @@ impl Ordinal for SwatchGroupState {
             None => return,
         };
         let _ = SwatchGroup.reduce(self, action);
+    }
+}
+
+impl Ordinal for ActionBarState {
+    /// 序数 0 が閉じるボタン。
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if ordinal == 0 {
+            let action = ActionBarAction::CloseButton(CloseButtonAction::Click);
+            let _ = ActionBar.reduce(self, action);
+        }
     }
 }
 
@@ -444,6 +454,7 @@ impl_activatable!(SwitchState, Switch, SwitchAction::Toggle);
 impl_activatable!(OverlayState, Overlay, OverlayAction::Toggle);
 impl_activatable!(PopoverState, Popover, PopoverAction::Toggle);
 impl_activatable!(TooltipState, Tooltip, TooltipAction::Toggle);
+impl_activatable!(ActionBarState, ActionBar, ActionBarAction::Open);
 impl_activatable!(CardState, Card, CardAction::ToggleSelected);
 impl_activatable!(SwatchState, Swatch, SwatchAction::ToggleSelected);
 impl_activatable!(CloseButtonState, CloseButton, CloseButtonAction::Click);

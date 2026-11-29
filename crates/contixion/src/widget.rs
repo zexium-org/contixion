@@ -201,6 +201,12 @@ impl<S: SlotKey> ScrollHost<S> {
         }
     }
 
+    /// ページ全体のスクロール部品か。
+    #[must_use]
+    pub const fn is_page(self) -> bool {
+        self.base.is_none()
+    }
+
     /// `part` の `WidgetId` の項目。
     #[must_use]
     pub const fn item(self, part: ScrollPart) -> Option<usize> {
@@ -355,7 +361,8 @@ pub enum DragEnd<S> {
 pub enum PointerEvent<S> {
     /// 行を持つ部品の押下。行の選択と内部ドラッグの開始は、アプリが `click_row` と `begin_row_drag` で行う。
     Rows(Hit<S>),
-    /// 項目 `item` (`None` は部品全体) の押下で、ライブラリの状態へ反映されなかったもの。
+    /// 項目 `item` (`None` は部品全体) の押下。ライブラリが状態へ反映した後の通知。
+    /// `ButtonGroup` のようにライブラリが状態を持たない部品は、アプリが反映する。
     Item { slot: S, item: Option<usize> },
     /// 押下で `slot` の切替状態が変わった。
     Activated(S),
@@ -662,6 +669,14 @@ impl Widget for ButtonGroupState {
 }
 
 impl Widget for ActionBarState {
+    fn activatable(&mut self) -> Option<&mut dyn Activatable> {
+        Some(self)
+    }
+
+    fn ordinal(&mut self) -> Option<&mut dyn Ordinal> {
+        Some(self)
+    }
+
     fn hover_item(&mut self, item: Option<usize>) {
         let close = CloseButtonAction::SetHovered(item == Some(0));
         self.send(ActionBarAction::CloseButton(close));
@@ -763,6 +778,11 @@ pub trait Widgets {
 
     fn ui_mut(&mut self) -> &mut Ui<Self::Slot>;
 
+    /// 押下・ドラッグを受けるスクロール部品の持ち主。
+    fn scroll_hosts(&self) -> &'static [ScrollHost<Self::Slot>] {
+        &[]
+    }
+
     /// 欄とは別の状態が持つ候補のメニュー。
     fn menu_mut(&mut self, _slot: Self::Slot) -> Option<&mut dyn MenuSurface> {
         None
@@ -845,20 +865,20 @@ pub trait Widgets {
             return Some(PointerEvent::Rows(hit));
         }
         if slot.can(Capability::Item) {
-            if let Some(ordinal) = hit.item {
-                if self.select_ordinal(slot, ordinal) {
-                    return None;
+            match hit.item {
+                Some(ordinal) => {
+                    let modifiers = self.shift_modifiers();
+                    if !self.select_ordinal(slot, ordinal)
+                        && let Some(group) = self.group_mut(slot)
+                    {
+                        group.send(ActionGroupAction::Select {
+                            index: ordinal,
+                            modifiers,
+                        });
+                    }
                 }
-                let modifiers = Modifiers {
-                    shift: self.ui().shift,
-                    ..Modifiers::default()
-                };
-                if let Some(group) = self.group_mut(slot) {
-                    group.send(ActionGroupAction::Select {
-                        index: ordinal,
-                        modifiers,
-                    });
-                    return None;
+                None => {
+                    self.activate_widget(slot);
                 }
             }
             return Some(PointerEvent::Item {
@@ -1096,8 +1116,17 @@ pub trait Widgets {
         }
     }
 
+    /// `Shift` の押下状態だけを持つ修飾キー。
+    fn shift_modifiers(&self) -> Modifiers {
+        Modifiers {
+            shift: self.ui().shift,
+            ..Modifiers::default()
+        }
+    }
+
     /// 行 (または開閉記号) の押下。行を持たない `hit` は何もしない。
-    fn click_row(&mut self, hit: Hit<Self::Slot>, modifiers: Modifiers) -> Followup {
+    fn click_row(&mut self, hit: Hit<Self::Slot>) -> Followup {
+        let modifiers = self.shift_modifiers();
         let Some(item) = hit.item.filter(|&item| item < VIRTUAL_SCROLL) else {
             return Followup::None;
         };
@@ -1381,16 +1410,34 @@ pub trait Widgets {
     }
 }
 
-/// `$app` の種類 `$slot` から、状態のフィールドを引く `Widgets` を実装する。
-/// `menus` には、欄とは別の状態が持つ候補のメニューを並べる。
+/// 種類の列挙 `$slot` と、`$app` の表を 1 か所の宣言から作る。
+/// 各種類は `名前 => 状態のフィールド [性質, ...]`。フィールドを持たない種類は `=> ...` を、性質を持たない種類は `[...]` を省く。
+/// 宣言順が `SlotKey::ALL` の順になる。`menus` には、欄とは別の状態が持つ候補のメニューを、
+/// `scrolls` には、スクロール部品の持ち主を並べる。
 #[macro_export]
-macro_rules! widget_table {
+macro_rules! widget_slots {
     (
-        $app:ty, $slot:ident, $ui:ident {
-            $($variant:ident => $($path:ident).+),+ $(,)?
+        $app:ty, $ui:ident, $vis:vis enum $slot:ident {
+            $($variant:ident $(=> $($path:ident).+)? $([$($cap:ident),* $(,)?])?),+ $(,)?
         }
         $(menus { $($menu:ident => $($menu_path:ident).+),+ $(,)? })?
+        $(scrolls [$($scroll:expr),+ $(,)?])?
     ) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        $vis enum $slot {
+            $($variant),+
+        }
+
+        impl $crate::widget::SlotKey for $slot {
+            const ALL: &'static [Self] = &[$($slot::$variant),+];
+
+            fn capabilities(self) -> &'static [$crate::widget::Capability] {
+                match self {
+                    $($slot::$variant => &[$($($crate::widget::Capability::$cap),*)?],)+
+                }
+            }
+        }
+
         impl $crate::widget::Widgets for $app {
             type Slot = $slot;
 
@@ -1404,7 +1451,7 @@ macro_rules! widget_table {
 
             fn widget(&self, slot: $slot) -> Option<&dyn $crate::widget::Widget> {
                 let widget: &dyn $crate::widget::Widget = match slot {
-                    $($slot::$variant => &self.$($path).+,)+
+                    $($($slot::$variant => &self.$($path).+,)?)+
                     _ => return None,
                 };
                 Some(widget)
@@ -1412,7 +1459,7 @@ macro_rules! widget_table {
 
             fn widget_mut(&mut self, slot: $slot) -> Option<&mut dyn $crate::widget::Widget> {
                 let widget: &mut dyn $crate::widget::Widget = match slot {
-                    $($slot::$variant => &mut self.$($path).+,)+
+                    $($($slot::$variant => &mut self.$($path).+,)?)+
                     _ => return None,
                 };
                 Some(widget)
@@ -1428,6 +1475,13 @@ macro_rules! widget_table {
                         _ => return None,
                     };
                     Some(menu)
+                }
+            )?
+
+            $(
+                fn scroll_hosts(&self) -> &'static [$crate::widget::ScrollHost<$slot>] {
+                    const HOSTS: &[$crate::widget::ScrollHost<$slot>] = &[$($scroll),+];
+                    HOSTS
                 }
             )?
         }

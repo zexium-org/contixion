@@ -20,20 +20,19 @@ use contixion::widget::{
 use contixion::widgets::Palette;
 use contixion::widgets::view::{self, Built, Measure};
 use contixion::widgets::{
-    AccordionItem, AccordionState, ActionBarAction, ActionBarState, ActionButtonState,
-    ActionGroupState, ActionMenuState, AvatarState, BadgeState, BreadcrumbItem, BreadcrumbsState,
-    ButtonGroupState, ButtonState, CardState, CheckboxState, CloseButtonAction, CloseButtonState,
-    ColorAreaState, ColorFieldState, ColorSliderState, ColorWheelState, ComboboxState,
-    ContextMenuState, DialogState, DividerState, DropzoneState, FILES, FieldLabelState,
-    HelpTextState, IconName, IconState, LevelMeterAction, LevelMeterState, LinkState, ListViewPart,
-    ListViewState, MenuBarState, MenuItemData, MenuSite, MenuState, MeterState, Modifiers,
-    NumberFieldState, OverlayState, PickerState, PopoverPlacement, PopoverState, ProgressBarState,
-    ProgressCircleState, RadioState, RangeSliderState, ScrollAxes, ScrollAxis, ScrollBarState,
-    ScrollPart, ScrollViewAction, ScrollViewState, SearchState, SelectionMode, SidenavItem,
-    SidenavState, SliderState, SplitViewState, StatusLightState, SwatchGroupItem, SwatchGroupState,
-    SwatchState, SwitchState, TabItem, TableAction, TablePart, TableState, TabsState,
-    TextFieldState, ToastState, TooltipState, TopNavItem, TopNavState, TrayState, TreeViewAction,
-    TreeViewPart, TreeViewState, View,
+    AccordionItem, AccordionState, ActionBarState, ActionButtonState, ActionGroupState,
+    ActionMenuState, AvatarState, BadgeState, BreadcrumbItem, BreadcrumbsState, ButtonGroupState,
+    ButtonState, CardState, CheckboxState, CloseButtonState, ColorAreaState, ColorFieldState,
+    ColorSliderState, ColorWheelState, ComboboxState, ContextMenuState, DialogState, DividerState,
+    DropzoneState, FILES, FieldLabelState, HelpTextState, IconName, IconState, LevelMeterAction,
+    LevelMeterState, LinkState, ListViewPart, ListViewState, MenuBarState, MenuItemData, MenuSite,
+    MenuState, MeterState, NumberFieldState, OverlayState, PickerState, PopoverPlacement,
+    PopoverState, ProgressBarState, ProgressCircleState, RadioState, RangeSliderState, ScrollAxes,
+    ScrollAxis, ScrollBarState, ScrollPart, ScrollViewAction, ScrollViewState, SearchState,
+    SelectionMode, SidenavItem, SidenavState, SliderState, SplitViewState, StatusLightState,
+    SwatchGroupItem, SwatchGroupState, SwatchState, SwitchState, TabItem, TableAction, TablePart,
+    TableState, TabsState, TextFieldState, ToastState, TooltipState, TopNavItem, TopNavState,
+    TrayState, TreeViewAction, TreeViewPart, TreeViewState, View,
 };
 use std::f32::consts::TAU;
 use std::path::PathBuf;
@@ -140,185 +139,81 @@ impl Stage {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Slot {
-    Button,
-    ActionButton,
+contixion::widget_slots!(GalleryApp, ui, enum Slot {
+    Button => basics.button,
+    ActionButton => basics.action_button,
     Icon,
     Divider,
-    Link,
+    Link => basics.link,
     StatusLight,
     Badge,
-    ProgressBar,
-    ProgressCircle,
-    TextField,
-    TextArea,
-    Checkbox,
-    Radio,
-    Switch,
-    Slider,
-    NumberField,
-    Search,
+    ProgressBar => basics.progress_bar [Drag],
+    ProgressCircle => basics.progress_circle [Drag],
+    TextField => text_field [Text, Ime],
+    TextArea => text_area [Text, Ime],
+    Checkbox => forms.checkbox,
+    Radio => forms.radio,
+    Switch => forms.switch,
+    Slider => forms.slider [Drag],
+    NumberField => forms.number_field [Text],
+    Search => forms.search [Text, Ime],
     FieldLabel,
     HelpText,
-    Overlay,
-    Popover,
-    Tooltip,
-    Menu,
-    Picker,
-    Combobox,
-    Dialog,
-    Toast,
-    Tray,
-    Accordion,
+    Overlay => overlays.overlay [Card],
+    Popover => overlays.popover [Card],
+    Tooltip => overlays.tooltip [Card],
+    Menu => overlays.menu [Item],
+    Picker => overlays.picker,
+    Combobox => overlays.combobox [Text, Ime],
+    Dialog => overlays.dialog [Card],
+    Toast => overlays.toast [Card],
+    Tray => overlays.tray [Card],
+    Accordion => layouts.accordion [Item],
     Avatar,
-    Breadcrumbs,
-    Card,
-    Sidenav,
-    SplitView,
-    Table,
-    Tabs,
-    TopNav,
-    ColorArea,
-    ColorSlider,
-    ColorWheel,
-    ColorField,
-    Swatch,
-    SwatchGroup,
-    Scroll,
+    Breadcrumbs => layouts.breadcrumbs [Item],
+    Card => layouts.card,
+    Sidenav => layouts.sidenav [Item],
+    SplitView => layouts.split_view [Drag],
+    Table => layouts.table [Item],
+    Tabs => layouts.tabs [Item],
+    TopNav => layouts.top_nav [Item],
+    ColorArea => colors.color_area [Drag],
+    ColorSlider => colors.color_slider [Drag],
+    ColorWheel => colors.color_wheel [Drag],
+    ColorField => colors.color_field [Text],
+    Swatch => colors.swatch,
+    SwatchGroup => colors.swatch_group [Item],
+    Scroll => scroll,
     ScrollBar,
-    ScrollView,
-    ActionGroup,
-    ToggleButtonGroup,
-    ActionButtonGroup,
-    ButtonGroup,
-    ActionBar,
-    CloseButton,
-    ContextMenu,
-    ActionMenu,
-    MenuBar,
-    ListView,
-    TreeView,
-    VirtualTable,
-    RangeSlider,
-    Meter,
+    ScrollView => demo,
+    ActionGroup => groups.action_group [Group, Item],
+    ToggleButtonGroup => groups.toggle_group [Group, Item],
+    ActionButtonGroup => groups.action_button_group [Group, Item],
+    ButtonGroup => groups.button_group [Item],
+    ActionBar => groups.action_bar [Item],
+    CloseButton => groups.close_button,
+    ContextMenu => context_menu,
+    ActionMenu => action_menu,
+    MenuBar => menu_bar,
+    ListView => layouts.list_view [List, Virtual],
+    TreeView => layouts.tree_view [List, Virtual],
+    VirtualTable => layouts.big_table [Virtual],
+    RangeSlider => forms.range_slider [Drag],
+    Meter => basics.meter [Drag],
     LevelMeter,
-    Dropzone,
+    Dropzone => dropzone,
 }
-
-impl Slot {
-    /// 宣言順の全スロット。`tag` の上位 8 bit はこの添字 + 1。
-    const ALL: [Self; 62] = [
-        Self::Button,
-        Self::ActionButton,
-        Self::Icon,
-        Self::Divider,
-        Self::Link,
-        Self::StatusLight,
-        Self::Badge,
-        Self::ProgressBar,
-        Self::ProgressCircle,
-        Self::TextField,
-        Self::TextArea,
-        Self::Checkbox,
-        Self::Radio,
-        Self::Switch,
-        Self::Slider,
-        Self::NumberField,
-        Self::Search,
-        Self::FieldLabel,
-        Self::HelpText,
-        Self::Overlay,
-        Self::Popover,
-        Self::Tooltip,
-        Self::Menu,
-        Self::Picker,
-        Self::Combobox,
-        Self::Dialog,
-        Self::Toast,
-        Self::Tray,
-        Self::Accordion,
-        Self::Avatar,
-        Self::Breadcrumbs,
-        Self::Card,
-        Self::Sidenav,
-        Self::SplitView,
-        Self::Table,
-        Self::Tabs,
-        Self::TopNav,
-        Self::ColorArea,
-        Self::ColorSlider,
-        Self::ColorWheel,
-        Self::ColorField,
-        Self::Swatch,
-        Self::SwatchGroup,
-        Self::Scroll,
-        Self::ScrollBar,
-        Self::ScrollView,
-        Self::ActionGroup,
-        Self::ToggleButtonGroup,
-        Self::ActionButtonGroup,
-        Self::ButtonGroup,
-        Self::ActionBar,
-        Self::CloseButton,
-        Self::ContextMenu,
-        Self::ActionMenu,
-        Self::MenuBar,
-        Self::ListView,
-        Self::TreeView,
-        Self::VirtualTable,
-        Self::RangeSlider,
-        Self::Meter,
-        Self::LevelMeter,
-        Self::Dropzone,
-    ];
-
-    /// ウィジェットが宣言する性質。IME は文字入力欄のうち、数値・色コード (ASCII のみ) を除く。
-    const fn capabilities(self) -> &'static [Capability] {
-        use Capability::{Card, Drag, Group, Ime, Item, List, Text, Virtual};
-        match self {
-            Self::TextField | Self::TextArea | Self::Search | Self::Combobox => &[Text, Ime],
-            Self::NumberField | Self::ColorField => &[Text],
-            Self::ActionGroup | Self::ToggleButtonGroup | Self::ActionButtonGroup => &[Group, Item],
-            Self::Menu
-            | Self::Accordion
-            | Self::Breadcrumbs
-            | Self::Sidenav
-            | Self::Table
-            | Self::Tabs
-            | Self::TopNav
-            | Self::SwatchGroup
-            | Self::ButtonGroup
-            | Self::ActionBar => &[Item],
-            Self::ProgressBar
-            | Self::ProgressCircle
-            | Self::Meter
-            | Self::Slider
-            | Self::RangeSlider
-            | Self::ColorArea
-            | Self::ColorSlider
-            | Self::ColorWheel
-            | Self::SplitView => &[Drag],
-            Self::ListView | Self::TreeView => &[List, Virtual],
-            Self::VirtualTable => &[Virtual],
-            Self::Overlay
-            | Self::Popover
-            | Self::Tooltip
-            | Self::Dialog
-            | Self::Toast
-            | Self::Tray => &[Card],
-            _ => &[],
-        }
-    }
+menus {
+    Picker => overlays.picker_menu,
+    Combobox => overlays.combobox_menu,
 }
-
-impl SlotKey for Slot {
-    const ALL: &'static [Self] = &Self::ALL;
-
-    fn capabilities(self) -> &'static [Capability] {
-        Self::capabilities(self)
-    }
-}
+scrolls [
+    ScrollHost::page(Slot::Scroll),
+    ScrollHost::offset(Slot::ScrollView, 0),
+    ScrollHost::offset(Slot::ListView, VIRTUAL_SCROLL),
+    ScrollHost::offset(Slot::TreeView, VIRTUAL_SCROLL),
+    ScrollHost::offset(Slot::VirtualTable, VIRTUAL_SCROLL),
+]);
 
 /// `View::target` へ渡す `tag`。
 fn tag(slot: Slot, item: Option<usize>) -> u32 {
@@ -428,15 +323,6 @@ fn dropdown_popups(
 
 /// 直前のフレームのヒット判定の結果。`on_card` のウィジェットでは、`widget` はカードの `Tree` 添字。
 type Hit = Located<Slot>;
-
-/// スクロール部品の持ち主。ページ全体、M1 の見本、仮想化リストの窓。
-const SCROLL_HOSTS: [ScrollHost<Slot>; 5] = [
-    ScrollHost::page(Slot::Scroll),
-    ScrollHost::offset(Slot::ScrollView, 0),
-    ScrollHost::offset(Slot::ListView, VIRTUAL_SCROLL),
-    ScrollHost::offset(Slot::TreeView, VIRTUAL_SCROLL),
-    ScrollHost::offset(Slot::VirtualTable, VIRTUAL_SCROLL),
-];
 
 /// M1 の段階では、見本の `ScrollView` の寸法を測って状態へ送る。
 fn measure_demo(demo: &mut ScrollViewState, stage: Stage, built: &Built, layout: &Layout, sf: f32) {
@@ -832,65 +718,6 @@ struct GalleryApp {
     colors: Colors,
 }
 
-contixion::widget_table!(GalleryApp, Slot, ui {
-    Button => basics.button,
-    ActionButton => basics.action_button,
-    Link => basics.link,
-    ProgressBar => basics.progress_bar,
-    ProgressCircle => basics.progress_circle,
-    Meter => basics.meter,
-    Dropzone => dropzone,
-    TextField => text_field,
-    TextArea => text_area,
-    Checkbox => forms.checkbox,
-    Radio => forms.radio,
-    Switch => forms.switch,
-    Slider => forms.slider,
-    RangeSlider => forms.range_slider,
-    NumberField => forms.number_field,
-    Search => forms.search,
-    Overlay => overlays.overlay,
-    Popover => overlays.popover,
-    Tooltip => overlays.tooltip,
-    Menu => overlays.menu,
-    Picker => overlays.picker,
-    Combobox => overlays.combobox,
-    Dialog => overlays.dialog,
-    Toast => overlays.toast,
-    Tray => overlays.tray,
-    Accordion => layouts.accordion,
-    Breadcrumbs => layouts.breadcrumbs,
-    Card => layouts.card,
-    Sidenav => layouts.sidenav,
-    SplitView => layouts.split_view,
-    Table => layouts.table,
-    Tabs => layouts.tabs,
-    TopNav => layouts.top_nav,
-    ColorArea => colors.color_area,
-    ColorSlider => colors.color_slider,
-    ColorWheel => colors.color_wheel,
-    ColorField => colors.color_field,
-    Swatch => colors.swatch,
-    SwatchGroup => colors.swatch_group,
-    ScrollView => demo,
-    Scroll => scroll,
-    ListView => layouts.list_view,
-    TreeView => layouts.tree_view,
-    VirtualTable => layouts.big_table,
-    ActionGroup => groups.action_group,
-    ToggleButtonGroup => groups.toggle_group,
-    ActionButtonGroup => groups.action_button_group,
-    ButtonGroup => groups.button_group,
-    ActionBar => groups.action_bar,
-    CloseButton => groups.close_button,
-    ContextMenu => context_menu,
-    ActionMenu => action_menu,
-    MenuBar => menu_bar,
-} menus {
-    Picker => overlays.picker_menu,
-    Combobox => overlays.combobox_menu,
-});
-
 impl Editor for GalleryApp {
     fn editing(&self) -> &Editing {
         &self.editing
@@ -960,7 +787,7 @@ impl GalleryApp {
     }
 
     fn set_stage(&mut self, window: &Window, stage: Stage) {
-        for event in self.reset_input(window, &SCROLL_HOSTS) {
+        for event in self.reset_input(window) {
             self.apply(event);
         }
         self.stage = stage;
@@ -1172,30 +999,12 @@ impl GalleryApp {
     }
 
     fn press_rows(&mut self, hit: Hit) {
-        let modifiers = Modifiers {
-            shift: self.ui.shift,
-            ..Modifiers::default()
-        };
-        if self.click_row(hit, modifiers) == Followup::Reflow {
+        if self.click_row(hit) == Followup::Reflow {
             self.reflow_tree();
         }
         if hit.slot == Slot::ListView {
             self.begin_row_drag(hit, ROW_KIND);
         }
-    }
-
-    fn list_key(&mut self, input: &Input) -> bool {
-        let Some(slot) = self.ui.focus else {
-            return false;
-        };
-        let Some(follow) = self.key_rows(slot, input) else {
-            return false;
-        };
-        if follow == Followup::Reflow {
-            self.reflow_tree();
-        }
-        self.reveal_rows(slot, self.scale);
-        true
     }
 
     fn stage_m5_items(&self) -> Vec<StageItem> {
@@ -1722,10 +1531,10 @@ impl GalleryApp {
         let inside = pointer[1] >= top && pointer[1] < bottom;
         self.scroll.send(ScrollViewAction::SetHovered(inside));
         let hit = self.ui.hit_at(pointer);
-        self.pointer_moved(hit, &SCROLL_HOSTS);
+        self.pointer_moved(hit);
     }
 
-    fn on_press(&mut self, window: &Window) {
+    fn on_press(&mut self, window: &Window, shift: bool) {
         let [x, y] = self.ui.pointer;
         let sf = f64_f32(window.scale_factor());
         if y < HEADER_H * sf {
@@ -1740,13 +1549,13 @@ impl GalleryApp {
             return;
         }
         let hit = self.ui.hit_at(self.ui.pointer);
-        if let Some(event) = self.pointer_pressed(window, hit, &SCROLL_HOSTS) {
+        if let Some(event) = self.pointer_pressed(window, hit, shift) {
             self.apply(event);
         }
     }
 
     fn on_release(&mut self) {
-        for event in self.pointer_released(&SCROLL_HOSTS) {
+        for event in self.pointer_released() {
             self.apply(event);
         }
     }
@@ -1755,7 +1564,11 @@ impl GalleryApp {
     fn apply(&mut self, event: PointerEvent<Slot>) {
         match event {
             PointerEvent::Rows(hit) => self.press_rows(hit),
-            PointerEvent::Activated(Slot::CloseButton) => self.clicks.close += 1,
+            PointerEvent::Activated(Slot::CloseButton)
+            | PointerEvent::Item {
+                slot: Slot::ActionBar,
+                item: Some(0),
+            } => self.clicks.close += 1,
             PointerEvent::Clicked(Slot::Button) => self.clicks.button += 1,
             PointerEvent::Clicked(Slot::Link) => self.clicks.link += 1,
             PointerEvent::Item {
@@ -1763,19 +1576,6 @@ impl GalleryApp {
                 item: Some(ordinal),
             } if ordinal < self.groups.button_group.items.len() => {
                 self.button_group_clicked = Some(ordinal);
-            }
-            PointerEvent::Item {
-                slot: Slot::ActionBar,
-                item: None,
-            } => self.groups.action_bar.send(ActionBarAction::Open),
-            PointerEvent::Item {
-                slot: Slot::ActionBar,
-                item: Some(0),
-            } => {
-                self.clicks.close += 1;
-                self.groups
-                    .action_bar
-                    .send(ActionBarAction::CloseButton(CloseButtonAction::Click));
             }
             PointerEvent::Dropped(end) => self.drop_row(end),
             _ => {}
@@ -1843,19 +1643,7 @@ impl Handler for GalleryApp {
         ) {
             self.clock.touch();
         }
-        if self.menu_key(&input) {
-            window.request_redraw();
-            return;
-        }
-        if self.group_key(self.ui.focus, &input) {
-            window.request_redraw();
-            return;
-        }
-        if self.ui.focus.is_some_and(|slot| slot.can(Capability::List)) && self.list_key(&input) {
-            window.request_redraw();
-            return;
-        }
-        if self.ui.focus.is_some() && self.edit(window, &input) {
+        if self.route_key(window, &input, Self::reflow_tree) {
             window.request_redraw();
             return;
         }
@@ -1880,9 +1668,8 @@ impl Handler for GalleryApp {
                 pressed,
                 modifiers,
             } => {
-                self.ui.shift = modifiers.shift;
                 if pressed {
-                    self.on_press(window);
+                    self.on_press(window, modifiers.shift);
                 } else {
                     self.on_release();
                 }
@@ -1892,16 +1679,7 @@ impl Handler for GalleryApp {
                 pressed: true,
                 ..
             } => self.on_secondary(),
-            Input::Wheel { dx, dy, .. } => {
-                if !self.wheel(dx, dy) {
-                    let action = ScrollViewAction::Wheel { dx, dy };
-                    if self.ui.hot == Some(Slot::ScrollView) {
-                        self.demo.send(action);
-                    } else {
-                        self.scroll.send(action);
-                    }
-                }
-            }
+            Input::Wheel { dx, dy, .. } => self.wheel(dx, dy),
             Input::Key {
                 key: Key::ArrowUp | Key::ArrowDown | Key::PageUp | Key::PageDown,
                 ..
@@ -1937,7 +1715,7 @@ mod tests {
 
     #[test]
     fn id_round_trips_every_slot() {
-        for (ordinal, slot) in Slot::ALL.into_iter().enumerate() {
+        for (ordinal, &slot) in Slot::ALL.iter().enumerate() {
             assert_eq!(slot as usize, ordinal);
             for item in [None, Some(0), Some(POPUP + 205)] {
                 let id = WidgetId::from_tag(tag(slot, item)).unwrap();

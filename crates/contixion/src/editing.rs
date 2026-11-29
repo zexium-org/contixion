@@ -12,7 +12,8 @@ use crate::app::{Clock, Typesetter};
 use crate::item::popup_item;
 use crate::text_edit::{AreaLines, EditScroll, TextEdit, caret_boundary, ime_area};
 use crate::tokens::Scale;
-use crate::widget::{Capability, Hit, PointerEvent, ScrollHost, SlotKey, Widget, Widgets};
+use crate::virtual_list::Followup;
+use crate::widget::{Capability, Hit, PointerEvent, SlotKey, Widget, Widgets};
 use crate::widgets::view::{self, View};
 use crate::widgets::{ScrollAxes, ScrollViewAction, Size};
 
@@ -207,13 +208,8 @@ pub trait Editor: Widgets {
     }
 
     /// 押下中の `hit` を、ポインタ位置 `point` へ動かす。スクロールのつまみ、文字入力欄のキャレット、値を決めるウィジェットの順。
-    fn drag_hit(
-        &mut self,
-        hit: Hit<Self::Slot>,
-        point: [f32; 2],
-        hosts: &[ScrollHost<Self::Slot>],
-    ) {
-        if self.drag_scroll(hosts, hit, point) {
+    fn drag_hit(&mut self, hit: Hit<Self::Slot>, point: [f32; 2]) {
+        if self.drag_scroll(self.scroll_hosts(), hit, point) {
             return;
         }
         if hit.slot.can(Capability::Text) {
@@ -223,19 +219,20 @@ pub trait Editor: Widgets {
         }
     }
 
-    /// 主ボタンの押下。外側の層と候補の面を閉じ、フォーカスを移してから、押した対象へ配送する。
+    /// 主ボタンの押下 (`shift` は修飾キーの状態)。外側の層と候補の面を閉じ、フォーカスを移してから、押した対象へ配送する。
     fn pointer_pressed(
         &mut self,
         window: &Window,
         hit: Option<Hit<Self::Slot>>,
-        hosts: &[ScrollHost<Self::Slot>],
+        shift: bool,
     ) -> Option<PointerEvent<Self::Slot>> {
+        self.ui_mut().shift = shift;
         self.dismiss_outside(hit);
         self.dismiss_dropdowns(hit.map(|hit| hit.slot));
         self.focus_on_press(window, hit);
         let hit = hit?;
         self.begin_press(hit);
-        if self.press_scroll(hosts, hit) {
+        if self.press_scroll(self.scroll_hosts(), hit) {
             return None;
         }
         if self
@@ -248,7 +245,7 @@ pub trait Editor: Widgets {
         }
         if hit.slot.can(Capability::Drag) {
             let at = self.ui().pointer;
-            self.drag_hit(hit, at, hosts);
+            self.drag_hit(hit, at);
             None
         } else if hit.slot.can(Capability::Text) {
             self.press_field(window, hit);
@@ -259,12 +256,9 @@ pub trait Editor: Widgets {
     }
 
     /// 主ボタンの解放。内部ドラッグの落とし先、押下を受理した対象の順に返す。
-    fn pointer_released(
-        &mut self,
-        hosts: &[ScrollHost<Self::Slot>],
-    ) -> Vec<PointerEvent<Self::Slot>> {
+    fn pointer_released(&mut self) -> Vec<PointerEvent<Self::Slot>> {
         let dropped = self.finish_row_drag().map(PointerEvent::Dropped);
-        self.release_scrolls(hosts);
+        self.release_scrolls(self.scroll_hosts());
         let clicked = match self.end_press() {
             Some((hit, true)) if self.clicked(hit.slot) => Some(PointerEvent::Clicked(hit.slot)),
             _ => None,
@@ -272,32 +266,49 @@ pub trait Editor: Widgets {
         dropped.into_iter().chain(clicked).collect()
     }
 
+    /// キー入力を消費する部品へ送る。開いているメニュー、選択グループ、フォーカス中のリスト、文字入力欄の順。
+    /// リストの操作で木が変わったときは、行を表示する前に `reflow` を呼ぶ。消費したら `true`。
+    fn route_key(&mut self, window: &Window, input: &Input, reflow: fn(&mut Self)) -> bool {
+        if self.menu_key(input) || self.group_key(self.ui().focus, input) {
+            return true;
+        }
+        let Some(slot) = self.ui().focus else {
+            return false;
+        };
+        if slot.can(Capability::List)
+            && let Some(follow) = self.key_rows(slot, input)
+        {
+            if follow == Followup::Reflow {
+                reflow(self);
+            }
+            self.reveal_rows(slot, self.scale());
+            return true;
+        }
+        self.edit(window, input)
+    }
+
     /// 入力状態を初期化する。フォーカス・ホバー・押下・層を解く。押下の解放で生じた出来事を返す。
-    fn reset_input(
-        &mut self,
-        window: &Window,
-        hosts: &[ScrollHost<Self::Slot>],
-    ) -> Vec<PointerEvent<Self::Slot>> {
+    fn reset_input(&mut self, window: &Window) -> Vec<PointerEvent<Self::Slot>> {
         self.focus(window, None);
         self.track(None);
-        let events = self.pointer_released(hosts);
+        let events = self.pointer_released();
         self.close_layers();
         events
     }
 
     /// ポインタの移動。押下中の対象をドラッグし、`hit` (ポインタの下の対象) をホバーと内部ドラッグへ反映する。
-    fn pointer_moved(&mut self, hit: Option<Hit<Self::Slot>>, hosts: &[ScrollHost<Self::Slot>]) {
+    fn pointer_moved(&mut self, hit: Option<Hit<Self::Slot>>) {
         if let Some(captured) = self.ui().captured() {
             let at = self.ui().pointer;
-            self.drag_hit(captured, at, hosts);
+            self.drag_hit(captured, at);
         }
         self.track(hit);
         self.hover_menus(hit);
         self.advance_row_drag();
     }
 
-    /// ホイール。フォーカス中でスクロールできる複数行入力を優先し、次にポインタの下の仮想化リストへ送る。消費したら `true`。
-    fn wheel(&mut self, dx: f32, dy: f32) -> bool {
+    /// ホイール。フォーカス中でスクロールできる複数行入力を優先し、次にポインタの下のスクロール部品、なければページ全体へ送る。
+    fn wheel(&mut self, dx: f32, dy: f32) {
         let action = ScrollViewAction::Wheel { dx, dy };
         let (hot, focus) = (self.ui().hot, self.ui().focus);
         if hot.is_some()
@@ -305,13 +316,20 @@ pub trait Editor: Widgets {
             && hot.is_some_and(|slot| self.text_edit(slot).is_some_and(TextEdit::multiline))
             && self.editing_mut().wheel(action)
         {
-            return true;
+            return;
         }
-        let Some(slot) = hot.filter(|slot| slot.can(Capability::Virtual)) else {
-            return false;
-        };
-        self.send_scroll(slot, action);
-        true
+        let hosts = self.scroll_hosts();
+        let target = hot
+            .filter(|&slot| hosts.iter().any(|host| host.slot == slot))
+            .or_else(|| {
+                hosts
+                    .iter()
+                    .find(|host| host.is_page())
+                    .map(|host| host.slot)
+            });
+        if let Some(slot) = target {
+            self.send_scroll(slot, action);
+        }
     }
 
     /// 複数行入力の `ArrowUp` / `ArrowDown` / `Home` / `End`。`LineMap` で添字へ変換して送る。変換中と対象外のキーは `false`。

@@ -308,7 +308,7 @@ fn sdd_4_6_components_conformance() -> TestResult {
     ])
 }
 
-/// SDD の「表示」の部品のうち、`lib.rs` へ配線した 11 部品の準拠テスト。
+/// SDD の「表示」の部品のうち、`lib.rs` へ配線した 12 部品の準拠テスト。
 #[test]
 fn display_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -323,6 +323,7 @@ fn display_components_conformance() -> TestResult {
         "body.toml",
         "title.toml",
         "code.toml",
+        "detail.toml",
     ])
 }
 

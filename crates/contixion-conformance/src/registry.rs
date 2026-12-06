@@ -90,6 +90,7 @@ macro_rules! with_showcases {
             contixion_widgets::BodyState,
             contixion_widgets::TitleState,
             contixion_widgets::CodeState,
+            contixion_widgets::DetailState,
             contixion_widgets::TakeoverDialogState,
             contixion_widgets::StandardPanelState,
             contixion_widgets::BarPanelState,

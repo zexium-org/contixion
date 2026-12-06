@@ -1,0 +1,231 @@
+//! `DetailState` ウィジェット (SDD `detail` 準拠)。階層のある文字の補足と小さな項目。
+//!
+//! 文字の大きさは `detail-size-*` (`font-size-*` への別名)、色は `detail-color`、
+//! 上下の余白は `detail-margin-*-multiplier`、行の高さは `detail-line-height`。
+//! 字の太さは `emphasis` と `family` から `detail-{family}-{emphasis}-font-weight` の表で決める。
+//! 英字は `detail-{family}-text-transform` (`uppercase`) に従い大文字にする。
+//! `TextRun` が持たない斜体 (`font-style`)・字体・字間 (`letter-spacing`)・`script` は反映しない。
+
+use std::ops::Deref;
+
+use accesskit::Role;
+use contixion_design_data::components::DetailPart;
+pub use contixion_design_data::components::{DetailOptions, DetailSize};
+
+use crate::common::length_of;
+use crate::tokens::{Scale, Theme, TokenName};
+use crate::typography::{self, Style, Weight};
+use crate::view::{self, View};
+
+/// SDD の option `family`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DetailFamily {
+    #[default]
+    SansSerif,
+    Serif,
+}
+
+/// SDD の option `emphasis` (集合)。生成型は配列の option を持たないため、ここで定義する。
+///
+/// `light` は SDD 13.0.0 で非推奨。立てると、他の指定によらず `regular` になる。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct DetailEmphasis {
+    pub emphasized: bool,
+    pub strong: bool,
+    pub light: bool,
+}
+
+impl DetailEmphasis {
+    /// `detail-{family}-{emphasis}-font-weight` の表。
+    fn weight(self, family: DetailFamily) -> Weight {
+        if self.light {
+            Weight::Regular
+        } else if self.strong {
+            Weight::Bold
+        } else if self.emphasized && matches!(family, DetailFamily::SansSerif) {
+            Weight::Regular
+        } else {
+            Weight::Medium
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DetailState {
+    options: DetailOptions,
+    emphasis: DetailEmphasis,
+    family: DetailFamily,
+    pub text: String,
+}
+
+impl Deref for DetailState {
+    type Target = DetailOptions;
+
+    fn deref(&self) -> &Self::Target {
+        &self.options
+    }
+}
+
+impl DetailState {
+    #[must_use]
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            ..Self::default()
+        }
+    }
+
+    #[must_use]
+    pub const fn with_size(mut self, size: DetailSize) -> Self {
+        self.options.size = size;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_emphasis(mut self, emphasis: DetailEmphasis) -> Self {
+        self.emphasis = emphasis;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_family(mut self, family: DetailFamily) -> Self {
+        self.family = family;
+        self
+    }
+
+    #[must_use]
+    pub const fn role(&self) -> Role {
+        Role::Paragraph
+    }
+
+    /// `detail-size-*` が指す `font-size-*` の添字。
+    const fn font_index(&self) -> u16 {
+        match self.options.size {
+            DetailSize::Xs => 50,
+            DetailSize::S => 75,
+            DetailSize::M => 100,
+            DetailSize::L => 200,
+            DetailSize::Xl => 300,
+        }
+    }
+
+    fn weight(&self) -> Weight {
+        self.emphasis.weight(self.family)
+    }
+
+    #[must_use]
+    pub fn font_size(&self, scale: Scale) -> f32 {
+        typography::font_size(self.font_index(), scale)
+    }
+
+    #[must_use]
+    pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let style = Style {
+            font_index: self.font_index(),
+            weight: self.weight(),
+            color: view::token_color("detail-color", theme, scale),
+            margin: (0.888_888_9, 0.25),
+        };
+        let height = self.font_size(scale) * length_of(TokenName::LineHeight100, scale);
+        typography::run(&self.text.to_uppercase(), &style, scale)
+            .height(height)
+            .target(DetailPart::Text as u32)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn emphasis(emphasized: bool, strong: bool, light: bool) -> DetailEmphasis {
+        DetailEmphasis {
+            emphasized,
+            strong,
+            light,
+        }
+    }
+
+    #[test]
+    fn draws_one_text_node() {
+        let view = DetailState::new("text").view(Theme::Light, Scale::Desktop);
+        assert_eq!(view.node_count(), 1);
+    }
+
+    #[test]
+    fn text_is_uppercase() {
+        let view = DetailState::new("Detail text").view(Theme::Light, Scale::Desktop);
+        assert_eq!(
+            view.text.map(|run| run.text),
+            Some("DETAIL TEXT".to_owned())
+        );
+    }
+
+    #[test]
+    fn larger_step_gives_larger_font() {
+        let small = DetailState::new("t").with_size(DetailSize::Xs);
+        let large = DetailState::new("t").with_size(DetailSize::Xl);
+        assert!(large.font_size(Scale::Desktop) > small.font_size(Scale::Desktop));
+    }
+
+    #[test]
+    fn weight_follows_the_token_table() {
+        let cases = [
+            (
+                DetailFamily::SansSerif,
+                emphasis(false, false, false),
+                Weight::Medium,
+            ),
+            (
+                DetailFamily::SansSerif,
+                emphasis(true, false, false),
+                Weight::Regular,
+            ),
+            (
+                DetailFamily::SansSerif,
+                emphasis(false, true, false),
+                Weight::Bold,
+            ),
+            (
+                DetailFamily::SansSerif,
+                emphasis(true, true, false),
+                Weight::Bold,
+            ),
+            (
+                DetailFamily::Serif,
+                emphasis(false, false, false),
+                Weight::Medium,
+            ),
+            (
+                DetailFamily::Serif,
+                emphasis(true, false, false),
+                Weight::Medium,
+            ),
+            (
+                DetailFamily::Serif,
+                emphasis(false, true, false),
+                Weight::Bold,
+            ),
+            (
+                DetailFamily::Serif,
+                emphasis(true, true, false),
+                Weight::Bold,
+            ),
+            (
+                DetailFamily::SansSerif,
+                emphasis(false, true, true),
+                Weight::Regular,
+            ),
+            (
+                DetailFamily::Serif,
+                emphasis(true, true, true),
+                Weight::Regular,
+            ),
+        ];
+        for (family, emphasis, expected) in cases {
+            let state = DetailState::new("t")
+                .with_family(family)
+                .with_emphasis(emphasis);
+            assert_eq!(state.weight(), expected, "{family:?} {emphasis:?}");
+        }
+    }
+}

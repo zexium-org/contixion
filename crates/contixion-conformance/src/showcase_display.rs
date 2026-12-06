@@ -1,14 +1,14 @@
-//! 「表示」の 11 部品の `Showcase` と `Stepper`。
+//! 「表示」の 12 部品の `Showcase` と `Stepper`。
 
 use contixion_core::Reducer;
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     AvatarGroup, AvatarGroupAction, AvatarGroupState, BodyState, CardAction, CardHorizontal,
     CardHorizontalAction, CardHorizontalState, CardState, CodeState, CollectionCard,
-    CollectionCardAction, CollectionCardState, HeadingState, InLineAlertStyle, InLineAlertVariant,
-    InlineAlert, InlineAlertAction, InlineAlertState, Steplist, SteplistAction, SteplistState,
-    TagGroup, TagGroupAction, TagGroupState, TagsAction, TitleState, UserCard, UserCardAction,
-    UserCardState, View,
+    CollectionCardAction, CollectionCardState, DetailState, HeadingState, InLineAlertStyle,
+    InLineAlertVariant, InlineAlert, InlineAlertAction, InlineAlertState, Steplist, SteplistAction,
+    SteplistState, TagGroup, TagGroupAction, TagGroupState, TagsAction, TitleState, UserCard,
+    UserCardAction, UserCardState, View,
 };
 
 use crate::behavior::call;
@@ -326,6 +326,7 @@ typography_showcase! {
     BodyState => ("Body", "Body text"),
     TitleState => ("Title", "Title text"),
     CodeState => ("Code", "Code text"),
+    DetailState => ("Detail", "Detail text"),
 }
 
 scenario_from_stepper!(

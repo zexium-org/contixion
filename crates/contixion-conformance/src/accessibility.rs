@@ -23,8 +23,8 @@ use contixion_widgets::{
     TagsState,
 };
 use contixion_widgets::{
-    AvatarGroupState, BodyState, CardHorizontalState, CodeState, CollectionCardState, HeadingState,
-    InlineAlertState, SteplistState, TagGroupState, TitleState, UserCardState,
+    AvatarGroupState, BodyState, CardHorizontalState, CodeState, CollectionCardState, DetailState,
+    HeadingState, InlineAlertState, SteplistState, TagGroupState, TitleState, UserCardState,
 };
 use contixion_widgets::{
     BarPanelState, BottomNavigationAndroidState, CheckerSize, CoachIndicatorState,
@@ -140,6 +140,7 @@ pub fn widget_actual_role(component: &str) -> Role {
         "Body" => BodyState::new("Test").role(),
         "Title" => TitleState::new("Test").role(),
         "Code" => CodeState::new("Test").role(),
+        "Detail" => DetailState::new("Test").role(),
         _ => dialog_panel_role(component),
     }
 }

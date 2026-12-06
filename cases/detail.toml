@@ -1,0 +1,8 @@
+[meta]
+component = "Detail"
+
+[[appearance]]
+name = "detail_default"
+min_nodes = 1
+texts = ["DETAIL TEXT"]
+max_diff = 0.001

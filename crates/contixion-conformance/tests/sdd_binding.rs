@@ -27,6 +27,8 @@ const ALLOWED_CONSTS: [(&str, &[&str]); 9] = [
             "LABEL_SIZE",
             "ITEM_GAP",
             "SELECTED_ALPHA",
+            "BADGE_SIZE",
+            "SIDE_PADDING",
         ],
     ),
     ("coach_indicator.rs", &[]),
@@ -39,7 +41,10 @@ const ALLOWED_CONSTS: [(&str, &[&str]); 9] = [
         &["DOT_COUNT", "INDETERMINATE_SWEEP"],
     ),
     ("opacity_checkerboard.rs", &[]),
-    ("scroll_zoom_bar.rs", &["THICKNESS"]),
+    (
+        "scroll_zoom_bar.rs",
+        &["THICKNESS", "KEY_STEP", "MIN_EXTENT"],
+    ),
 ];
 
 /// トークン宣言を持つ部品。測定行がその全トークンを参照することを求める。

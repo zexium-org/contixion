@@ -918,6 +918,15 @@ cases = "cases/code.toml"
 api_diff = 0
 
 [[components]]
+name = "Detail"
+sdd = "detail"
+stage = "Extended"
+source = "sdd"
+derived = ["a11y"]
+cases = "cases/detail.toml"
+api_diff = 0
+
+[[components]]
 name = "TakeoverDialog"
 sdd = "takeover-dialog"
 stage = "Extended"

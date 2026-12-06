@@ -91,6 +91,7 @@ mod body;
 mod card_horizontal;
 mod code;
 mod collection_card;
+mod detail;
 mod heading;
 mod inline_alert;
 mod steplist;
@@ -232,6 +233,7 @@ pub use body::{BodySize, BodyState};
 pub use card_horizontal::{CardHorizontal, CardHorizontalAction, CardHorizontalState};
 pub use code::{CodeSize, CodeState};
 pub use collection_card::{CollectionCard, CollectionCardAction, CollectionCardState};
+pub use detail::{DetailEmphasis, DetailFamily, DetailSize, DetailState};
 pub use heading::{HeadingSize, HeadingState, HeadingWeight};
 pub use inline_alert::{
     InLineAlertOptions, InLineAlertStyle, InLineAlertVariant, InlineAlert, InlineAlertAction,
@@ -248,7 +250,11 @@ pub use title::{TitleSize, TitleState};
 pub use user_card::{UserCard, UserCardAction, UserCardState};
 
 pub use bar_panel::{BarPanelDensity, BarPanelOrientation, BarPanelState, BarPanelStyle};
-pub use bottom_navigation_android::BottomNavigationAndroidState;
+pub use bottom_navigation_android::{
+    BottomNavigationAndroid, BottomNavigationAndroidAction, BottomNavigationAndroidItem,
+    BottomNavigationAndroidOptions, BottomNavigationAndroidState, BottomNavigationBackground,
+    BottomNavigationLabelPosition,
+};
 pub use coach_indicator::CoachIndicatorState;
 pub use color_control::ColorControlState;
 pub use field::FieldState;
@@ -256,7 +262,10 @@ pub use floating_action_button::FloatingActionButtonState;
 pub use form_item::FormItemState;
 pub use in_field_progress_circle::InFieldProgressCircleState;
 pub use opacity_checkerboard::{CheckerSize, OpacityCheckerboardState};
-pub use scroll_zoom_bar::ScrollZoomBarState;
+pub use scroll_zoom_bar::{
+    ScrollZoomBar, ScrollZoomBarAction, ScrollZoomBarOptions, ScrollZoomBarPart, ScrollZoomBarSize,
+    ScrollZoomBarState,
+};
 pub use stack_item::{
     StackItem, StackItemAction, StackItemSelectionStyle, StackItemState, StackItemVisual,
 };

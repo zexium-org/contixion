@@ -1,6 +1,6 @@
 repository = "https://github.com/adobe/spectrum-design-data"
-release_tag = "@adobe/spectrum-design-data@4.12.0"
-commit = "1694ee5fbbd5ef2fff25feb524771d82b1ec116b"
+release_tag = "@adobe/spectrum-design-data@4.18.0"
+commit = "0c46607e961f650b5a5392581dc3980a7f0743dd"
 spec_version = "1.0.0-draft"
 layout_revision = 8
 cli_version = "0.61.0"

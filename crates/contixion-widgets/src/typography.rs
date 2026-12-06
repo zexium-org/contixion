@@ -7,10 +7,9 @@ use crate::common::{Size, token_length};
 use crate::tokens::Scale;
 use crate::view::{self, View};
 
-/// SDD の `font-weight` 値 (`light`・`regular`・`bold`・`extra-bold`・`black`)。
+/// SDD の `font-weight` 値 (`regular`・`bold`・`extra-bold`・`black`)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Weight {
-    Light,
     Regular,
     Bold,
     ExtraBold,
@@ -20,7 +19,6 @@ pub enum Weight {
 impl Weight {
     pub(crate) const fn value(self) -> f32 {
         match self {
-            Self::Light => 300.0,
             Self::Regular => 400.0,
             Self::Bold => 700.0,
             Self::ExtraBold => 800.0,
@@ -66,7 +64,6 @@ mod tests {
     #[test]
     fn weights_increase() {
         let values = [
-            Weight::Light,
             Weight::Regular,
             Weight::Bold,
             Weight::ExtraBold,

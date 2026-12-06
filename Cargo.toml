@@ -51,7 +51,7 @@ arboard = { version = "3", default-features = false, features = [
 accesskit_winit = "0.34"
 bytemuck = { version = "1", features = ["derive"] }
 criterion = "0.8"
-fontique = "0.13"
+fontique = "0.14"
 futures = "0.3"
 harfrust = "0.16"
 pollster = "1"
@@ -75,7 +75,7 @@ toml = "1"
 unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-segmentation = "1"
-wgpu = "30"
+wgpu = "31"
 winit = { version = "0.30", default-features = false, features = [
     "rwh_06",
     "x11",

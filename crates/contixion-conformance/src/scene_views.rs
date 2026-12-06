@@ -2,16 +2,20 @@
 //!
 //! 対象は、tag の意味が recipe の part と一致する部品に限る。`options` は SDD の既定値とする。
 
+use contixion_core::Reducer as _;
 use contixion_design_data::components::{
-    ActionButtonPart, ActionButtonSize, BadgePart, ButtonPart, CloseButtonPart, DividerPart,
-    InFieldButtonPart, LinkPart, MeterPart, ProgressBarPart, ProgressCirclePart, StatusLightPart,
-    SwatchPart,
+    ActionButtonPart, ActionButtonSize, BadgePart, BodyPart, ButtonPart, CloseButtonPart, CodePart,
+    ColorHandlePart, ColorLoupePart, DividerPart, HeadingPart, InFieldButtonPart,
+    InFieldProgressCirclePart, InLineAlertPart, LinkPart, MeterPart, ProgressBarPart,
+    ProgressCirclePart, StatusLightPart, SwatchPart, TitlePart,
 };
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
-    ActionButtonState, BadgeState, ButtonState, ButtonVariant, CloseButtonState, DividerState,
-    InfieldButtonState, LinkState, MeterState, ProgressBarState, ProgressCircleState, Size,
-    StatusLightState, SwatchState, View,
+    ActionButtonState, BadgeState, BodySize, BodyState, ButtonState, ButtonVariant,
+    CloseButtonState, CodeSize, CodeState, ColorHandle, ColorHandleAction, ColorHandleState,
+    ColorLoupeState, DividerState, HeadingSize, HeadingState, InFieldProgressCircleState,
+    InfieldButtonState, InlineAlertState, LinkState, MeterState, ProgressBarState,
+    ProgressCircleState, Size, StatusLightState, SwatchState, TitleSize, TitleState, View,
 };
 
 const LABEL: &str = "Label";
@@ -19,19 +23,27 @@ const HREF: &str = "#";
 const SWATCH_COLOR: [f32; 4] = [0.2, 0.4, 1.0, 1.0];
 
 /// 比較対象の部品名 (SDD の宣言名)。
-pub const COMPARED: [&str; 12] = [
+pub const COMPARED: [&str; 20] = [
     "action-button",
     "badge",
+    "body",
     "button",
     "close-button",
+    "code",
+    "color-handle",
+    "color-loupe",
     "divider",
+    "heading",
     "in-field-button",
+    "in-field-progress-circle",
+    "in-line-alert",
     "link",
     "meter",
     "progress-bar",
     "progress-circle",
     "status-light",
     "swatch",
+    "title",
 ];
 
 /// 要求の `states` が表す操作状態。
@@ -108,6 +120,22 @@ pub fn component_view(
         "badge" => Ok(BadgeState::new(LABEL)
             .with_size(size_of(size)?)
             .view(theme, scale)),
+        "body" => {
+            let body_size = match size {
+                "xxs" => BodySize::Xxs,
+                "xs" => BodySize::Xs,
+                "s" => BodySize::S,
+                "m" => BodySize::M,
+                "l" => BodySize::L,
+                "xl" => BodySize::Xl,
+                "xxl" => BodySize::Xxl,
+                "xxxl" => BodySize::Xxxl,
+                other => return Err(format!("size {other} は BodySize にない")),
+            };
+            Ok(BodyState::new(LABEL)
+                .with_size(body_size)
+                .view(theme, scale))
+        }
         "close-button" => {
             let mut state = CloseButtonState::new();
             state.options.size = size_of(size)?.into();
@@ -117,9 +145,52 @@ pub fn component_view(
             state.options.is_disabled = flags.disabled;
             Ok(state.view(theme, scale))
         }
+        "code" => {
+            let code_size = match size {
+                "xs" => CodeSize::Xs,
+                "s" => CodeSize::S,
+                "m" => CodeSize::M,
+                "l" => CodeSize::L,
+                "xl" => CodeSize::Xl,
+                other => return Err(format!("size {other} は CodeSize にない")),
+            };
+            Ok(CodeState::new(LABEL)
+                .with_size(code_size)
+                .view(theme, scale))
+        }
+        "color-handle" => {
+            let _ = size_of(size)?;
+            let mut state = ColorHandleState::new(SWATCH_COLOR);
+            let _ = ColorHandle.reduce(&mut state, ColorHandleAction::SetDisabled(flags.disabled));
+            let _ = ColorHandle.reduce(&mut state, ColorHandleAction::SetFocused(flags.focused));
+            Ok(state.view(theme, scale))
+        }
+        "color-loupe" => {
+            let _ = size_of(size)?;
+            Ok(ColorLoupeState::new(SWATCH_COLOR)
+                .with_open(true)
+                .view(theme, scale))
+        }
         "divider" => Ok(DividerState::new()
             .with_size(size_of(size)?)
             .view(theme, scale)),
+        "heading" => {
+            let heading_size = match size {
+                "xxs" => HeadingSize::Xxs,
+                "xs" => HeadingSize::Xs,
+                "s" => HeadingSize::S,
+                "m" => HeadingSize::M,
+                "l" => HeadingSize::L,
+                "xl" => HeadingSize::Xl,
+                "xxl" => HeadingSize::Xxl,
+                "xxxl" => HeadingSize::Xxxl,
+                "xxxxl" => HeadingSize::Xxxxl,
+                other => return Err(format!("size {other} は HeadingSize にない")),
+            };
+            Ok(HeadingState::new(LABEL)
+                .with_size(heading_size)
+                .view(theme, scale))
+        }
         "swatch" => {
             let mut state = SwatchState::new(SWATCH_COLOR);
             state.options.size = size_of(size)?.into();
@@ -134,6 +205,13 @@ pub fn component_view(
             state.focused = flags.focused;
             state.active = flags.active;
             Ok(state.field_view(theme, scale))
+        }
+        "in-field-progress-circle" => {
+            Ok(InFieldProgressCircleState::new(size_of(size)?).view(theme, scale))
+        }
+        "in-line-alert" => {
+            let _ = size_of(size)?;
+            Ok(InlineAlertState::new(LABEL).view(theme, scale))
         }
         "link" => {
             let mut state = LinkState::new(LABEL, HREF).with_disabled(flags.disabled);
@@ -157,6 +235,21 @@ pub fn component_view(
             .with_size(size_of(size)?)
             .with_disabled(flags.disabled)
             .view(theme, scale)),
+        "title" => {
+            let title_size = match size {
+                "xs" => TitleSize::Xs,
+                "s" => TitleSize::S,
+                "m" => TitleSize::M,
+                "l" => TitleSize::L,
+                "xl" => TitleSize::Xl,
+                "xxl" => TitleSize::Xxl,
+                "xxxl" => TitleSize::Xxxl,
+                other => return Err(format!("size {other} は TitleSize にない")),
+            };
+            Ok(TitleState::new(LABEL)
+                .with_size(title_size)
+                .view(theme, scale))
+        }
         other => Err(format!("比較対象外の部品: {other}")),
     }
 }
@@ -171,11 +264,21 @@ pub fn part_tag(component: &str, part: &str) -> Option<u32> {
         ("badge", "container") => BadgePart::Container as u32,
         ("badge", "icon") => BadgePart::Icon as u32,
         ("badge", "label") => BadgePart::Label as u32,
+        ("body", "text") => BodyPart::Text as u32,
         ("close-button", "container") => CloseButtonPart::Container as u32,
         ("close-button", "icon") => CloseButtonPart::Icon as u32,
+        ("code", "text") => CodePart::Text as u32,
+        ("color-handle", "container") => ColorHandlePart::Container as u32,
+        ("color-loupe", "container") => ColorLoupePart::Container as u32,
+        ("color-loupe", "fill") => ColorLoupePart::Fill as u32,
         ("divider", "line") => DividerPart::Line as u32,
+        ("heading", "text") => HeadingPart::Text as u32,
         ("in-field-button", "container") => InFieldButtonPart::Container as u32,
         ("in-field-button", "icon") => InFieldButtonPart::Icon as u32,
+        ("in-field-progress-circle", "track") => InFieldProgressCirclePart::Track as u32,
+        ("in-line-alert", "container") => InLineAlertPart::Container as u32,
+        ("in-line-alert", "description") => InLineAlertPart::Description as u32,
+        ("in-line-alert", "title") => InLineAlertPart::Title as u32,
         ("link", "text") => LinkPart::Text as u32,
         ("meter", "container") => MeterPart::Container as u32,
         ("meter", "header") => MeterPart::Header as u32,
@@ -190,6 +293,7 @@ pub fn part_tag(component: &str, part: &str) -> Option<u32> {
         ("status-light", "dot") => StatusLightPart::Dot as u32,
         ("status-light", "label") => StatusLightPart::Label as u32,
         ("swatch", "container") => SwatchPart::Container as u32,
+        ("title", "text") => TitlePart::Text as u32,
         _ => return None,
     })
 }
@@ -219,12 +323,15 @@ mod tests {
     fn tags_are_unique_within_a_component() {
         let parts = [
             "container",
+            "description",
             "dot",
+            "fill",
             "header",
             "icon",
             "label",
             "line",
             "text",
+            "title",
             "track",
             "value",
         ];

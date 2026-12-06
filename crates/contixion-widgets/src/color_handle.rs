@@ -8,7 +8,7 @@
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_design_data::components::ColorHandleOptions;
+use contixion_design_data::components::{ColorHandleOptions, ColorHandlePart};
 
 use crate::common::token_length;
 use crate::view::{self, View};
@@ -90,6 +90,7 @@ impl ColorHandleState {
             .size(size, size)
             .radius(size / 2.0)
             .fill(fill)
+            .target(ColorHandlePart::Container as u32)
             .with(view::ring(size, border, view::white(theme, scale)))
             .with(edge(
                 "color-handle-outer-border-color",

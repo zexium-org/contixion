@@ -261,7 +261,7 @@ mod tests {
 
     #[test]
     fn reports_cover_every_declaration_without_loss() {
-        assert_eq!(REPORTS.len(), 96);
+        assert_eq!(REPORTS.len(), 97);
         for report in &REPORTS {
             assert_eq!(
                 report.options,

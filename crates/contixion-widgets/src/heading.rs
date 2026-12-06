@@ -5,6 +5,7 @@
 use std::ops::Deref;
 
 use accesskit::Role;
+use contixion_design_data::components::HeadingPart;
 pub use contixion_design_data::components::{HeadingOptions, HeadingSize, HeadingWeight};
 
 use crate::tokens::{Scale, Theme};
@@ -66,10 +67,9 @@ impl HeadingState {
         }
     }
 
-    /// `light` は `light`、`heavy` は `black`、既定は `extra-bold` (`sans-serif`)。
+    /// `heavy` は `black`、既定は `extra-bold` (`sans-serif`)。
     const fn weight(&self) -> Weight {
         match self.options.weight {
-            HeadingWeight::Light => Weight::Light,
             HeadingWeight::Default => Weight::ExtraBold,
             HeadingWeight::Heavy => Weight::Black,
         }
@@ -88,7 +88,7 @@ impl HeadingState {
             color: view::gray(900, theme, scale),
             margin: (0.888_888_9, 0.25),
         };
-        typography::run(&self.text, &style, scale)
+        typography::run(&self.text, &style, scale).target(HeadingPart::Text as u32)
     }
 }
 
@@ -110,9 +110,9 @@ mod tests {
     }
 
     #[test]
-    fn heavy_is_heavier_than_light() {
-        let light = HeadingState::new("t").with_weight(HeadingWeight::Light);
+    fn heavy_is_heavier_than_default() {
+        let default = HeadingState::new("t").with_weight(HeadingWeight::Default);
         let heavy = HeadingState::new("t").with_weight(HeadingWeight::Heavy);
-        assert!(heavy.weight().value() > light.weight().value());
+        assert!(heavy.weight().value() > default.weight().value());
     }
 }

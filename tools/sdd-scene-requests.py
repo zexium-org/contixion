@@ -19,16 +19,24 @@ DATA = ROOT / "third_party/spectrum-design-data/packages/design-data"
 COMPARED = (
     "action-button",
     "badge",
+    "body",
     "button",
     "close-button",
+    "code",
+    "color-handle",
+    "color-loupe",
     "divider",
+    "heading",
     "in-field-button",
+    "in-field-progress-circle",
+    "in-line-alert",
     "link",
     "meter",
     "progress-bar",
     "progress-circle",
     "status-light",
     "swatch",
+    "title",
 )
 SCHEMES = ("light", "dark")
 SCALES = ("desktop", "mobile")

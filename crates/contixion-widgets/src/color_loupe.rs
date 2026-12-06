@@ -8,7 +8,7 @@
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_design_data::components::ColorLoupeOptions;
+use contixion_design_data::components::{ColorLoupeOptions, ColorLoupePart};
 
 use crate::common::token_length;
 use crate::view::{self, View};
@@ -61,11 +61,14 @@ impl ColorLoupeState {
         let height = token_length("color-loupe-height", scale, 64.0);
         let outer = token_length("color-loupe-outer-border-width", scale, 2.0);
         let inner = token_length("color-loupe-inner-border-width", scale, 1.0);
-        let inside = 2.0f32.mul_add(-outer, width);
         View::boxed()
             .size(width, height)
             .radius(width / 2.0)
-            .fill(view::token_color("color-loupe-outer-border", theme, scale))
+            .border(
+                outer,
+                view::token_color("color-loupe-outer-border", theme, scale),
+            )
+            .target(ColorLoupePart::Container as u32)
             .shadow(
                 view::token_color("color-loupe-drop-shadow-color", theme, scale),
                 [0.0, token_length("color-loupe-drop-shadow-y", scale, 2.0)],
@@ -74,9 +77,9 @@ impl ColorLoupeState {
             )
             .with(
                 View::boxed()
-                    .size(inside, 2.0f32.mul_add(-outer, height))
-                    .at(outer, outer)
-                    .radius(inside / 2.0)
+                    .size(width, height)
+                    .radius(width / 2.0)
+                    .target(ColorLoupePart::Fill as u32)
                     .fill(if self.options.has_fill {
                         self.color
                     } else {

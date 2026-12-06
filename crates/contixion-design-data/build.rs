@@ -274,7 +274,7 @@ fn structured_key(name: &serde_json::Map<String, Value>) -> Option<String> {
             text("to")?,
             index("scaleIndex")?
         )),
-        (["anatomy", "property"] | ["object", "property"], _) => Some(format!(
+        (["anatomy" | "object", "property"], _) => Some(format!(
             "{}-{property}",
             text("anatomy").or_else(|| text("object"))?
         )),

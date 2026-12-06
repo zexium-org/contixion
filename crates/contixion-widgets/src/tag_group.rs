@@ -88,7 +88,7 @@ impl TagGroupState {
 
     #[must_use]
     pub const fn role(&self) -> Role {
-        Role::Group
+        Role::List
     }
 
     #[must_use]

@@ -10,11 +10,10 @@ use contixion_icons::IconName;
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ToastState {
     pub options: ToastOptions,
     pub open: bool,
-    pub timeout: Option<u64>,
 }
 
 impl Default for ToastState {
@@ -22,7 +21,6 @@ impl Default for ToastState {
         Self {
             options: ToastOptions::default(),
             open: true,
-            timeout: Some(6000),
         }
     }
 }

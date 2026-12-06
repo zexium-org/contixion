@@ -1,11 +1,11 @@
 [meta]
 spec_version = "1.0.0-draft"
 dataset_repo = "adobe/spectrum-design-data"
-dataset_ref = "@adobe/spectrum-design-data@4.12.0"
+dataset_ref = "@adobe/spectrum-design-data@4.18.0"
 layout_revision = 8
-requires_cli = "0.63.9"
+requires_cli = "0.63.10"
 source = "adobe/spectrum-design-data"
-source_url = "https://github.com/adobe/spectrum-design-data/tree/@adobe/spectrum-design-data@4.12.0"
+source_url = "https://github.com/adobe/spectrum-design-data/tree/@adobe/spectrum-design-data@4.18.0"
 
 [[components]]
 name = "Accordion"
@@ -129,6 +129,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/calendar.toml"
+api_diff = 0
 
 [[components]]
 name = "Card"
@@ -155,6 +156,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/checkbox-group.toml"
+api_diff = 0
 
 [[components]]
 name = "ClearButton"
@@ -260,6 +262,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/date-field.toml"
+api_diff = 4
 
 [[components]]
 name = "DatePicker"
@@ -268,6 +271,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/date-picker.toml"
+api_diff = 6
 
 [[components]]
 name = "Dialog"
@@ -500,6 +504,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/radio-group.toml"
+api_diff = 0
 
 [[components]]
 name = "Rating"
@@ -508,6 +513,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/rating.toml"
+api_diff = 1
 
 [[components]]
 name = "Search"
@@ -525,6 +531,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/segmented-control.toml"
+api_diff = 0
 
 [[components]]
 name = "SelectBox"
@@ -533,6 +540,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/select-box.toml"
+api_diff = 0
 
 [[components]]
 name = "SingleCalendar"
@@ -620,6 +628,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/tag-field.toml"
+api_diff = 0
 
 [[components]]
 name = "Tags"
@@ -637,6 +646,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/text-area.toml"
+api_diff = 2
 
 [[components]]
 name = "TextField"
@@ -645,7 +655,7 @@ stage = "W2"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/textfield.toml"
-api_diff = 0
+api_diff = 2
 
 [[components]]
 name = "Thumbnail"
@@ -663,6 +673,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/time-field.toml"
+api_diff = 4
 
 [[components]]
 name = "Toast"
@@ -779,7 +790,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/list-view.toml"
-api_diff = 0
+api_diff = 2
 
 [[components]]
 name = "TreeView"
@@ -814,6 +825,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/in-line-alert.toml"
+api_diff = 0
 
 [[components]]
 name = "AvatarGroup"
@@ -822,6 +834,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/avatar-group.toml"
+api_diff = 0
 
 [[components]]
 name = "UserCard"
@@ -830,6 +843,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/user-card.toml"
+api_diff = 0
 
 [[components]]
 name = "CollectionCard"
@@ -838,6 +852,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/collection-card.toml"
+api_diff = 0
 
 [[components]]
 name = "CardHorizontal"
@@ -846,6 +861,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/card-horizontal.toml"
+api_diff = 0
 
 [[components]]
 name = "TagGroup"
@@ -854,6 +870,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/tag-group.toml"
+api_diff = 0
 
 [[components]]
 name = "Steplist"
@@ -862,6 +879,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/steplist.toml"
+api_diff = 0
 
 [[components]]
 name = "Heading"
@@ -870,6 +888,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/heading.toml"
+api_diff = 0
 
 [[components]]
 name = "Body"
@@ -878,6 +897,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/body.toml"
+api_diff = 0
 
 [[components]]
 name = "Title"
@@ -886,6 +906,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/title.toml"
+api_diff = 0
 
 [[components]]
 name = "Code"
@@ -894,6 +915,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/code.toml"
+api_diff = 0
 
 [[components]]
 name = "TakeoverDialog"
@@ -902,6 +924,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/takeover-dialog.toml"
+api_diff = 0
 
 [[components]]
 name = "StandardPanel"
@@ -910,6 +933,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/standard-panel.toml"
+api_diff = 1
 
 [[components]]
 name = "BarPanel"
@@ -918,6 +942,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/bar-panel.toml"
+api_diff = 0
 
 [[components]]
 name = "StackItem"
@@ -926,6 +951,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/stack-item.toml"
+api_diff = 6
 
 [[components]]
 name = "FloatingActionButton"
@@ -934,6 +960,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/floating-action-button.toml"
+api_diff = 0
 
 [[components]]
 name = "BottomNavigationAndroid"
@@ -942,6 +969,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/bottom-navigation-android.toml"
+api_diff = 6
 
 [[components]]
 name = "CoachIndicator"
@@ -950,6 +978,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/coach-indicator.toml"
+api_diff = 3
 
 [[components]]
 name = "ColorControl"
@@ -958,6 +987,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/color-control.toml"
+api_diff = 0
 
 [[components]]
 name = "Field"
@@ -966,6 +996,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/field.toml"
+api_diff = 0
 
 [[components]]
 name = "FormItem"
@@ -974,6 +1005,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/form-item.toml"
+api_diff = 0
 
 [[components]]
 name = "InFieldProgressCircle"
@@ -982,6 +1014,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/in-field-progress-circle.toml"
+api_diff = 1
 
 [[components]]
 name = "OpacityCheckerboard"
@@ -990,6 +1023,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/opacity-checkerboard.toml"
+api_diff = 4
 
 [[components]]
 name = "ScrollZoomBar"
@@ -998,6 +1032,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/scroll-zoom-bar.toml"
+api_diff = 8
 
 [[components]]
 name = "Disclosure"
@@ -1022,3 +1057,4 @@ stage = "Extended"
 source = "sdd"
 derived = ["api", "dimensions", "colors", "a11y"]
 cases = "cases/select-box-group.toml"
+api_diff = 11

@@ -6,6 +6,7 @@
 //! 軌道色は `gray-300`、進捗色は `accent-content-color-default`。
 
 use accesskit::Role;
+use contixion_design_data::components::InFieldProgressCirclePart;
 
 use crate::common::{Size, color_of, length_of};
 use crate::tokens::{Scale, Theme, TokenName};
@@ -63,6 +64,7 @@ impl InFieldProgressCircleState {
         View::boxed()
             .size(diameter, diameter)
             .radius(diameter / 2.0)
+            .target(InFieldProgressCirclePart::Track as u32)
             .with(view::ring(
                 diameter,
                 thickness,

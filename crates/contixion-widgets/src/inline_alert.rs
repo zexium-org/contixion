@@ -9,15 +9,16 @@ use std::ops::Deref;
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::InLineAlertPart;
 pub use contixion_design_data::components::{
     InLineAlertOptions, InLineAlertStyle, InLineAlertVariant,
 };
 use contixion_icons::IconName;
 
 use crate::button::ButtonState;
-use crate::common::{Size, token_length};
+use crate::common::{Size, length_of, token_length};
 use crate::link::LinkState;
-use crate::tokens::{Scale, Theme};
+use crate::tokens::{Scale, Theme, TokenName};
 use crate::view::{self, View};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -161,6 +162,7 @@ impl InlineAlertState {
             return View::empty();
         }
         let font = view::font(Size::S, scale);
+        let line_height = font * length_of(TokenName::LineHeight200, scale);
         let (title_color, body_color) = self.text_colors(theme, scale);
         let icon_color =
             if self.is_outline() || matches!(self.options.style, InLineAlertStyle::Subtle) {
@@ -194,18 +196,15 @@ impl InlineAlertState {
         let has_actions = self.options.href.is_some() || self.options.action_label.is_some();
         let text = View::column()
             .gap(token_length("spacing-100", scale, 8.0))
-            .with_all(
-                self.options
-                    .heading
-                    .as_ref()
-                    .map(|heading| View::text(heading.as_str(), font, 700.0, title_color)),
+            .with_all(self.options.heading.as_ref().map(|heading| {
+                View::text(heading.as_str(), font, 700.0, title_color)
+                    .target(InLineAlertPart::Title as u32)
+            }))
+            .with(
+                View::text(self.description.as_str(), font, 400.0, body_color)
+                    .height(line_height)
+                    .target(InLineAlertPart::Description as u32),
             )
-            .with(View::text(
-                self.description.as_str(),
-                font,
-                400.0,
-                body_color,
-            ))
             .with_all(has_actions.then_some(actions));
         View::row()
             .min_width(token_length("banner-minimum-width-large", scale, 240.0))
@@ -214,6 +213,7 @@ impl InlineAlertState {
             .fill(self.fill(theme, scale))
             .border(border, border_color)
             .radius(token_length("corner-radius-700", scale, 10.0))
+            .target(InLineAlertPart::Container as u32)
             .with_all(self.icon().map(|name| {
                 View::icon(
                     name,

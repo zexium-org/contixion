@@ -58,6 +58,8 @@ pub fn sdd_role_to_accesskit(role: &str) -> Option<Role> {
         "grid" => Some(Role::Grid),
         "group" => Some(Role::Group),
         "link" => Some(Role::Link),
+        "list" => Some(Role::List),
+        "listitem" => Some(Role::ListItem),
         "menu" => Some(Role::Menu),
         "meter" => Some(Role::Meter),
         "progressbar" => Some(Role::ProgressIndicator),
@@ -101,6 +103,7 @@ pub fn sdd_role_matches_accesskit(role: &str, actual: Role) -> bool {
         "toolbar" => matches!(actual, Role::Toolbar | Role::RadioGroup),
         "grid" => actual == Role::Grid || actual == Role::Table,
         "slider" => actual == Role::Slider || actual == Role::Group,
+        "listitem" => actual == Role::ListItem || actual == Role::List,
         _ => sdd_role_to_accesskit(role) == Some(actual),
     }
 }

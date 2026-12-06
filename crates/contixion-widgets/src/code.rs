@@ -5,9 +5,11 @@
 use std::ops::Deref;
 
 use accesskit::Role;
+use contixion_design_data::components::CodePart;
 pub use contixion_design_data::components::{CodeOptions, CodeSize};
 
-use crate::tokens::{Scale, Theme};
+use crate::common::length_of;
+use crate::tokens::{Scale, Theme, TokenName};
 use crate::typography::{self, Style, Weight};
 use crate::view::{self, View};
 
@@ -71,7 +73,10 @@ impl CodeState {
             color: view::gray(800, theme, scale),
             margin: (0.0, 0.0),
         };
+        let height = self.font_size(scale) * length_of(TokenName::LineHeight200, scale);
         typography::run(&self.text, &style, scale)
+            .height(height)
+            .target(CodePart::Text as u32)
     }
 }
 

@@ -103,6 +103,7 @@ declare_tokens! {
     InFieldProgressCircleSize300 => "in-field-progress-circle-size-300",
     InFieldProgressCircleSize75 => "in-field-progress-circle-size-75",
     LineHeight100 => "line-height-100",
+    LineHeight200 => "line-height-200",
     LineHeightFontSize100 => "line-height-font-size-100",
     LineHeightFontSize200 => "line-height-font-size-200",
     LineHeightFontSize300 => "line-height-font-size-300",

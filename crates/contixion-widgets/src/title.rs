@@ -5,6 +5,7 @@
 use std::ops::Deref;
 
 use accesskit::Role;
+use contixion_design_data::components::TitlePart;
 pub use contixion_design_data::components::{TitleOptions, TitleSize};
 
 use crate::tokens::{Scale, Theme};
@@ -73,7 +74,7 @@ impl TitleState {
             color: view::token_color("title-color", theme, scale),
             margin: (0.888_888_9, 0.25),
         };
-        typography::run(&self.text, &style, scale)
+        typography::run(&self.text, &style, scale).target(TitlePart::Text as u32)
     }
 }
 

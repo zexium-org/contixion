@@ -1,6 +1,6 @@
 # contixion 準拠レポート (CONFORMANCE.md)
 
-- **対象 SDD バージョン**: 1.0.0-draft (@adobe/spectrum-design-data@4.18.0)
+- **対象 SDD バージョン**: 1.0.0-draft (@adobe/spectrum-design-data@4.19.0)
 
 | コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | SDD 根拠なし | 挙動 | 外観 | アクセシビリティ | 判定 |
 |---|---|---|---|---|---|---|---|---|---|---|

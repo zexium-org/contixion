@@ -7,7 +7,7 @@
 <p align="center">
     <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.80%2B-black.svg?style=for-the-badge" alt="Rust"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-black.svg?style=for-the-badge" alt="License: MPL-2.0"></a>
-    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum_Design_Data-4.12.0-black.svg?style=for-the-badge" alt="Spectrum Design Data Conformance"></a>
+    <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum_Design_Data-4.19.0-black.svg?style=for-the-badge" alt="Spectrum Design Data Conformance"></a>
 </p>
 
 **contixion** は、予測可能性・高速描画・高アクセシビリティを追求した、Rust 製の宣言的 GUI フレームワークです。
@@ -22,7 +22,7 @@ DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックへ�
 
 を統合したピュア Rust アーキテクチャを採用しています。
 
-デフォルトの UI デザインシステムには **Adobe Spectrum Design Data (SDD) 4.12.0** を採用し、コンポーネントの API・トークン・寸法・状態・アクセシビリティを SDD の宣言から生成・導出します。適合状況は [CONFORMANCE.md](CONFORMANCE.md) に記録しています。
+デフォルトの UI デザインシステムには **Adobe Spectrum Design Data (SDD) 4.19.0** を採用し、コンポーネントの API・トークン・寸法・状態・アクセシビリティを SDD の宣言から生成・導出します。適合状況は [CONFORMANCE.md](CONFORMANCE.md) に記録しています。
 
 ## 主な特徴
 

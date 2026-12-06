@@ -94,6 +94,22 @@ pub fn component_view(
 ) -> Result<View, String> {
     let flags = Flags::parse(states)?;
     match component {
+        "button" | "action-button" | "close-button" | "swatch" | "in-field-button" | "link"
+        | "color-handle" => control_view(component, size, flags, theme, scale),
+        "body" | "code" | "heading" | "title" => text_view(component, size, theme, scale),
+        _ => static_view(component, size, flags, theme, scale),
+    }
+}
+
+/// 操作状態を持つ部品。
+fn control_view(
+    component: &str,
+    size: &str,
+    flags: Flags,
+    theme: Theme,
+    scale: Scale,
+) -> Result<View, String> {
+    match component {
         "button" => {
             let mut state = ButtonState::new(LABEL);
             state.variant = ButtonVariant::Primary;
@@ -117,9 +133,51 @@ pub fn component_view(
             state.options.is_disabled = flags.disabled;
             Ok(state.view(theme, scale))
         }
-        "badge" => Ok(BadgeState::new(LABEL)
-            .with_size(size_of(size)?)
-            .view(theme, scale)),
+        "close-button" => {
+            let mut state = CloseButtonState::new();
+            state.options.size = size_of(size)?.into();
+            state.hovered = flags.hovered;
+            state.focused = flags.focused;
+            state.active = flags.active;
+            state.options.is_disabled = flags.disabled;
+            Ok(state.view(theme, scale))
+        }
+        "color-handle" => {
+            let _ = size_of(size)?;
+            let mut state = ColorHandleState::new(SWATCH_COLOR);
+            let _ = ColorHandle.reduce(&mut state, ColorHandleAction::SetDisabled(flags.disabled));
+            let _ = ColorHandle.reduce(&mut state, ColorHandleAction::SetFocused(flags.focused));
+            Ok(state.view(theme, scale))
+        }
+        "swatch" => {
+            let mut state = SwatchState::new(SWATCH_COLOR);
+            state.options.size = size_of(size)?.into();
+            state.options.is_disabled = flags.disabled;
+            Ok(state.view(theme, scale))
+        }
+        "in-field-button" => {
+            let mut state = InfieldButtonState::picker()
+                .with_size(size_of(size)?)
+                .with_disabled(flags.disabled);
+            state.hovered = flags.hovered;
+            state.focused = flags.focused;
+            state.active = flags.active;
+            Ok(state.field_view(theme, scale))
+        }
+        "link" => {
+            let mut state = LinkState::new(LABEL, HREF).with_disabled(flags.disabled);
+            state.hovered = flags.hovered;
+            state.focused = flags.focused;
+            state.active = flags.active;
+            Ok(state.view(theme, scale))
+        }
+        other => Err(format!("比較対象外の部品: {other}")),
+    }
+}
+
+/// 専用の size 列挙を持つ文字部品。
+fn text_view(component: &str, size: &str, theme: Theme, scale: Scale) -> Result<View, String> {
+    match component {
         "body" => {
             let body_size = match size {
                 "xxs" => BodySize::Xxs,
@@ -136,15 +194,6 @@ pub fn component_view(
                 .with_size(body_size)
                 .view(theme, scale))
         }
-        "close-button" => {
-            let mut state = CloseButtonState::new();
-            state.options.size = size_of(size)?.into();
-            state.hovered = flags.hovered;
-            state.focused = flags.focused;
-            state.active = flags.active;
-            state.options.is_disabled = flags.disabled;
-            Ok(state.view(theme, scale))
-        }
         "code" => {
             let code_size = match size {
                 "xs" => CodeSize::Xs,
@@ -158,22 +207,6 @@ pub fn component_view(
                 .with_size(code_size)
                 .view(theme, scale))
         }
-        "color-handle" => {
-            let _ = size_of(size)?;
-            let mut state = ColorHandleState::new(SWATCH_COLOR);
-            let _ = ColorHandle.reduce(&mut state, ColorHandleAction::SetDisabled(flags.disabled));
-            let _ = ColorHandle.reduce(&mut state, ColorHandleAction::SetFocused(flags.focused));
-            Ok(state.view(theme, scale))
-        }
-        "color-loupe" => {
-            let _ = size_of(size)?;
-            Ok(ColorLoupeState::new(SWATCH_COLOR)
-                .with_open(true)
-                .view(theme, scale))
-        }
-        "divider" => Ok(DividerState::new()
-            .with_size(size_of(size)?)
-            .view(theme, scale)),
         "heading" => {
             let heading_size = match size {
                 "xxs" => HeadingSize::Xxs,
@@ -191,34 +224,52 @@ pub fn component_view(
                 .with_size(heading_size)
                 .view(theme, scale))
         }
-        "swatch" => {
-            let mut state = SwatchState::new(SWATCH_COLOR);
-            state.options.size = size_of(size)?.into();
-            state.options.is_disabled = flags.disabled;
-            Ok(state.view(theme, scale))
+        "title" => {
+            let title_size = match size {
+                "xs" => TitleSize::Xs,
+                "s" => TitleSize::S,
+                "m" => TitleSize::M,
+                "l" => TitleSize::L,
+                "xl" => TitleSize::Xl,
+                "xxl" => TitleSize::Xxl,
+                "xxxl" => TitleSize::Xxxl,
+                other => return Err(format!("size {other} は TitleSize にない")),
+            };
+            Ok(TitleState::new(LABEL)
+                .with_size(title_size)
+                .view(theme, scale))
         }
-        "in-field-button" => {
-            let mut state = InfieldButtonState::picker()
-                .with_size(size_of(size)?)
-                .with_disabled(flags.disabled);
-            state.hovered = flags.hovered;
-            state.focused = flags.focused;
-            state.active = flags.active;
-            Ok(state.field_view(theme, scale))
+        other => Err(format!("比較対象外の部品: {other}")),
+    }
+}
+
+/// 操作状態のうち `disabled` だけを反映する、または状態を持たない部品。
+fn static_view(
+    component: &str,
+    size: &str,
+    flags: Flags,
+    theme: Theme,
+    scale: Scale,
+) -> Result<View, String> {
+    match component {
+        "badge" => Ok(BadgeState::new(LABEL)
+            .with_size(size_of(size)?)
+            .view(theme, scale)),
+        "color-loupe" => {
+            let _ = size_of(size)?;
+            Ok(ColorLoupeState::new(SWATCH_COLOR)
+                .with_open(true)
+                .view(theme, scale))
         }
+        "divider" => Ok(DividerState::new()
+            .with_size(size_of(size)?)
+            .view(theme, scale)),
         "in-field-progress-circle" => {
             Ok(InFieldProgressCircleState::new(size_of(size)?).view(theme, scale))
         }
         "in-line-alert" => {
             let _ = size_of(size)?;
             Ok(InlineAlertState::new(LABEL).view(theme, scale))
-        }
-        "link" => {
-            let mut state = LinkState::new(LABEL, HREF).with_disabled(flags.disabled);
-            state.hovered = flags.hovered;
-            state.focused = flags.focused;
-            state.active = flags.active;
-            Ok(state.view(theme, scale))
         }
         "meter" => Ok(MeterState::new()
             .with_label(LABEL)
@@ -235,21 +286,6 @@ pub fn component_view(
             .with_size(size_of(size)?)
             .with_disabled(flags.disabled)
             .view(theme, scale)),
-        "title" => {
-            let title_size = match size {
-                "xs" => TitleSize::Xs,
-                "s" => TitleSize::S,
-                "m" => TitleSize::M,
-                "l" => TitleSize::L,
-                "xl" => TitleSize::Xl,
-                "xxl" => TitleSize::Xxl,
-                "xxxl" => TitleSize::Xxxl,
-                other => return Err(format!("size {other} は TitleSize にない")),
-            };
-            Ok(TitleState::new(LABEL)
-                .with_size(title_size)
-                .view(theme, scale))
-        }
         other => Err(format!("比較対象外の部品: {other}")),
     }
 }

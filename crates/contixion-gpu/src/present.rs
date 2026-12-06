@@ -23,7 +23,7 @@ impl Presenter {
             .formats
             .iter()
             .copied()
-            .find(|f| !f.is_srgb())
+            .find(|f| !f.has_srgb_suffix())
             .or_else(|| caps.formats.first().copied())
             .ok_or(GpuError::SurfaceUnsupported)?;
         let mut config = surface

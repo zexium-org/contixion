@@ -194,6 +194,7 @@ fn texture(
         format,
         usage,
         view_formats: &[],
+        texture_binding_view_dimension: None,
     })
 }
 
@@ -702,14 +703,14 @@ impl Renderer {
         }
     }
 
-    /// 1 フレーム分のパスを発行する。
+    /// 1 フレーム分のパスを発行する。発行した提出の待機が不可能なバックエンドでは `None` を返す。
     /// 前回の `draw` 以降にグリフが書き換わっていれば、先頭で `emit_glyph` パスが命令を展開する。
     ///
     /// # Errors
     ///
     /// `load` 済みでない場合 `RendererError::NotLoaded`、未知のパス名の場合
     /// `RendererError::UnknownStage` を返す。
-    pub fn draw(&self) -> Result<wgpu::SubmissionIndex, RendererError> {
+    pub fn draw(&self) -> Result<Option<wgpu::SubmissionIndex>, RendererError> {
         let s = self.loaded()?;
         let commands = self.encode_frame(s, &STAGES)?;
         Ok(self.queue.submit([commands]))

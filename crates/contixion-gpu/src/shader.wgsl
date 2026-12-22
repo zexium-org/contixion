@@ -718,3 +718,194 @@ fn raster(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) li
         textureStore(output_image, vec2<i32>(i32(px), i32(py)), acc);
     }
 }
+
+// --- Windows WARP AV 診断: measure 本体の二分探索 ---
+// `CONTIXION_GPU_MEASURE_VARIANT` で measure の代わりに 1 本だけ発行する。
+// 全 variant が measure の 5 束縛を参照し続ける (sink) ので bind group
+// layout の形状は measure と同一。実際に実行されるアクセスだけが違う。
+// sink の条件は実行時には成立しない (level_count が NONE になることはない)。
+fn measure_diag_sink() {
+    if (frame.level_count == NONE) {
+        natural[0] = vec2<f32>(f32(nodes[0].kind + order[0] + children[0]), frame.view_w);
+    }
+}
+
+@compute @workgroup_size(64)
+fn measure_diag_empty(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    measure_diag_sink();
+}
+
+@compute @workgroup_size(64)
+fn measure_diag_frame(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    if (t == 0u) {
+        natural[0] = vec2<f32>(frame.view_w, f32(frame.level_count));
+    }
+    measure_diag_sink();
+}
+
+@compute @workgroup_size(64)
+fn measure_diag_order(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    let idx = wg.y * MAX_GROUPS + wg.x;
+    if (idx >= frame.level_count) {
+        return;
+    }
+    let i = order[frame.level_start + idx];
+    if (t == 0u) {
+        natural[0] = vec2<f32>(f32(i), 0.0);
+    }
+    measure_diag_sink();
+}
+
+@compute @workgroup_size(64)
+fn measure_diag_node(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    let idx = wg.y * MAX_GROUPS + wg.x;
+    if (idx >= frame.level_count) {
+        return;
+    }
+    let i = order[frame.level_start + idx];
+    let start = nodes[i].child_start;
+    let count = nodes[i].child_count;
+    let kind = nodes[i].kind;
+    if (t == 0u) {
+        natural[0] = vec2<f32>(f32(start + count), f32(kind));
+    }
+    measure_diag_sink();
+}
+
+@compute @workgroup_size(64)
+fn measure_diag_writeonly(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    let idx = wg.y * MAX_GROUPS + wg.x;
+    if (idx >= frame.level_count) {
+        return;
+    }
+    let i = order[frame.level_start + idx];
+    if (t == 0u) {
+        natural[i] = vec2<f32>(1.0, 2.0);
+    }
+    measure_diag_sink();
+}
+
+// 子なしノードの経路だけ: pad + measure_axis、loop も barrier もなし。
+@compute @workgroup_size(64)
+fn measure_diag_leaf(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    let idx = wg.y * MAX_GROUPS + wg.x;
+    if (idx >= frame.level_count) {
+        return;
+    }
+    let i = order[frame.level_start + idx];
+    let pad = vec2<f32>(
+        nodes[i].padding[0] + nodes[i].padding[2] + nodes[i].border[0] + nodes[i].border[2],
+        nodes[i].padding[1] + nodes[i].padding[3] + nodes[i].border[1] + nodes[i].border[3],
+    );
+    let result = vec2<f32>(
+        measure_axis(i, pad.x, 0u),
+        measure_axis(i, pad.y, 1u),
+    );
+    if (t == 0u) {
+        natural[i] = result;
+    }
+    measure_diag_sink();
+}
+
+// Box 経路の子 loop だけ: children / natural[c] / margin 読み、barrier なし。
+@compute @workgroup_size(64)
+fn measure_diag_loop(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    let idx = wg.y * MAX_GROUPS + wg.x;
+    if (idx >= frame.level_count) {
+        return;
+    }
+    let i = order[frame.level_start + idx];
+    let start = nodes[i].child_start;
+    let count = nodes[i].child_count;
+    let chunk = (count + LANES - 1u) / LANES;
+    let lo = min(t * chunk, count);
+    let hi = min(lo + chunk, count);
+    var mx = vec2<f32>(0.0, 0.0);
+    for (var k = lo; k < hi; k++) {
+        let c = children[start + k];
+        mx.x = max(mx.x, natural[c].x + nodes[c].margin[0] + nodes[c].margin[2]);
+        mx.y = max(mx.y, natural[c].y + nodes[c].margin[1] + nodes[c].margin[3]);
+    }
+    if (t == 0u) {
+        natural[i] = mx;
+    }
+    measure_diag_sink();
+}
+
+// 子 loop + reduce_max (barrier あり)。pad / measure_axis なし。
+@compute @workgroup_size(64)
+fn measure_diag_reduce(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    let idx = wg.y * MAX_GROUPS + wg.x;
+    if (idx >= frame.level_count) {
+        return;
+    }
+    let i = order[frame.level_start + idx];
+    let start = nodes[i].child_start;
+    let count = nodes[i].child_count;
+    let chunk = (count + LANES - 1u) / LANES;
+    let lo = min(t * chunk, count);
+    let hi = min(lo + chunk, count);
+    var mx = vec2<f32>(0.0, 0.0);
+    for (var k = lo; k < hi; k++) {
+        let c = children[start + k];
+        mx.x = max(mx.x, natural[c].x + nodes[c].margin[0] + nodes[c].margin[2]);
+        mx.y = max(mx.y, natural[c].y + nodes[c].margin[1] + nodes[c].margin[3]);
+    }
+    let content = vec2<f32>(reduce_max(t, mx.x), reduce_max(t, mx.y));
+    if (t == 0u) {
+        natural[i] = content;
+    }
+    measure_diag_sink();
+}
+
+// measure 本体そのまま。最後の natural[i] 書き込みだけ実行されない。
+@compute @workgroup_size(64)
+fn measure_diag_nowrite(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    let idx = wg.y * MAX_GROUPS + wg.x;
+    if (idx >= frame.level_count) {
+        return;
+    }
+    let i = order[frame.level_start + idx];
+    let start = nodes[i].child_start;
+    let count = nodes[i].child_count;
+    let chunk = (count + LANES - 1u) / LANES;
+    let lo = min(t * chunk, count);
+    let hi = min(lo + chunk, count);
+    var content = vec2<f32>(0.0, 0.0);
+    if (count == 0u) {
+    } else if (nodes[i].kind == KIND_STACK) {
+        let a = nodes[i].axis;
+        let b = 1u - a;
+        var sum = 0.0;
+        var cross = 0.0;
+        for (var k = lo; k < hi; k++) {
+            let c = children[start + k];
+            sum += base_main(c, a) + nodes[c].margin[a] + nodes[c].margin[a + 2u];
+            cross = max(cross, natural[c][b] + nodes[c].margin[b] + nodes[c].margin[b + 2u]);
+        }
+        let total = reduce_sum(t, sum);
+        let cross_max = reduce_max(t, cross);
+        let main = select(0.0, total + nodes[i].gap * (f32(count) - 1.0), count > 0u);
+        content = select(vec2<f32>(cross_max, main), vec2<f32>(main, cross_max), a == 0u);
+    } else {
+        var mx = vec2<f32>(0.0, 0.0);
+        for (var k = lo; k < hi; k++) {
+            let c = children[start + k];
+            mx.x = max(mx.x, natural[c].x + nodes[c].margin[0] + nodes[c].margin[2]);
+            mx.y = max(mx.y, natural[c].y + nodes[c].margin[1] + nodes[c].margin[3]);
+        }
+        content = vec2<f32>(reduce_max(t, mx.x), reduce_max(t, mx.y));
+    }
+    let pad = vec2<f32>(
+        nodes[i].padding[0] + nodes[i].padding[2] + nodes[i].border[0] + nodes[i].border[2],
+        nodes[i].padding[1] + nodes[i].padding[3] + nodes[i].border[1] + nodes[i].border[3],
+    );
+    let result = vec2<f32>(
+        measure_axis(i, content.x + pad.x, 0u),
+        measure_axis(i, content.y + pad.y, 1u),
+    );
+    if (t == 0u && frame.level_count == NONE) {
+        natural[i] = result;
+    }
+    measure_diag_sink();
+}

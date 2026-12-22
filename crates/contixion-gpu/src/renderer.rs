@@ -57,6 +57,8 @@ pub struct Frame {
 
 struct Pipelines {
     measure: wgpu::ComputePipeline,
+    /// 診断用: `CONTIXION_GPU_MEASURE_VARIANT` 設定時のみ measure の代わりに使う。
+    measure_diag: Option<wgpu::ComputePipeline>,
     place: wgpu::ComputePipeline,
     clip: wgpu::ComputePipeline,
     emit: wgpu::ComputePipeline,
@@ -263,8 +265,13 @@ impl Renderer {
             label: Some("contixion-gpu"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
         });
+        let measure_diag = crate::trace::measure_variant().map(|variant| {
+            trace!("renderer: measure variant {variant:?}");
+            pipeline(&device, &module, variant.entry())
+        });
         let pipelines = Pipelines {
             measure: pipeline(&device, &module, "measure"),
+            measure_diag,
             place: pipeline(&device, &module, "place"),
             clip: pipeline(&device, &module, "clip_pass"),
             emit: pipeline(&device, &module, "emit"),
@@ -492,11 +499,12 @@ impl Renderer {
         } = resources;
         let p = &self.pipelines;
         let level_count = levels as u64;
+        let measure_pipeline = p.measure_diag.as_ref().unwrap_or(&p.measure);
         let measure = (0..level_count)
             .map(|l| {
                 group(
                     d,
-                    &p.measure,
+                    measure_pipeline,
                     &[
                         (0, frame_binding(frames, l + 1)),
                         (1, nodes.as_entire_binding()),
@@ -773,7 +781,7 @@ impl Renderer {
                     for (level, bind_group) in s.levels.iter().zip(&s.groups.measure).rev() {
                         let mut pass =
                             encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-                        pass.set_pipeline(&self.pipelines.measure);
+                        pass.set_pipeline(self.measure_pipeline());
                         pass.set_bind_group(0, bind_group, &[]);
                         pass.dispatch_workgroups(
                             level[1].min(MAX_GROUPS),
@@ -798,6 +806,14 @@ impl Renderer {
         }
         s.glyphs_pending.store(false, Ordering::Release);
         Ok(encoder.finish())
+    }
+
+    /// 診断 variant が設定されていればそちら、なければ通常の measure。
+    fn measure_pipeline(&self) -> &wgpu::ComputePipeline {
+        self.pipelines
+            .measure_diag
+            .as_ref()
+            .unwrap_or(&self.pipelines.measure)
     }
 
     fn encode_glyph_expansion(&self, pass: &mut wgpu::ComputePass<'_>, state: &State) {
@@ -833,7 +849,7 @@ impl Renderer {
                     _ => levels.iter().rev().collect(),
                 };
                 for (level, bind_group) in selected {
-                    pass.set_pipeline(&pipelines.measure);
+                    pass.set_pipeline(self.measure_pipeline());
                     pass.set_bind_group(0, *bind_group, &[]);
                     if mode != Some(crate::trace::MeasureMode::NoDispatch) {
                         pass.dispatch_workgroups(

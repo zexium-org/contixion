@@ -25,7 +25,7 @@ use std::ops::{Deref, DerefMut};
 use std::time::Duration;
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
-use accesskit::Role;
+use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
 use contixion_core::{Effect, EffectId, Reducer};
 use contixion_design_data::components::{MenuOptions, MenuSelectionMode};
 use contixion_icons::IconName;
@@ -330,6 +330,40 @@ impl MenuState {
             },
             MenuItemKind::Submenu | MenuItemKind::Divider | MenuItemKind::Section(_) => item.role(),
         }
+    }
+
+    /// 面 (`Role::Menu`) の AccessKit ノード。
+    #[must_use]
+    pub fn accesskit_node(&self) -> AccessNode {
+        view::Aria::new(Role::Menu).accesskit_node(None)
+    }
+
+    /// `level` 階層の `index` 番目の項目の注釈。`Submenu` は `aria-expanded`
+    /// (その項目のサブメニューが開いているか) と `aria-haspopup="menu"` を持つ。
+    /// 経路が開いている階層と合わない・範囲外なら `None`。
+    #[must_use]
+    pub fn item_aria(&self, level: usize, index: usize) -> Option<view::Aria> {
+        let path = self.open_submenu.get(..level)?;
+        let item = items_at(&self.items, path)?.get(index)?;
+        let aria = view::Aria::new(self.item_role(item));
+        Some(if item.kind == MenuItemKind::Submenu {
+            aria.expanded(self.open_submenu.get(level) == Some(&index))
+                .has_popup(HasPopup::Menu)
+        } else {
+            aria
+        })
+    }
+
+    /// `level` 階層の `index` 番目の項目の AccessKit ノード。`popup` は開いている
+    /// サブメニューの面の `NodeId` (`aria-controls`)。閉じているときは `None`。
+    #[must_use]
+    pub fn item_node(
+        &self,
+        level: usize,
+        index: usize,
+        popup: Option<AccessNodeId>,
+    ) -> Option<AccessNode> {
+        Some(self.item_aria(level, index)?.accesskit_node(popup))
     }
 
     /// 根の階層で閉じる要求を受けたか。
@@ -743,12 +777,17 @@ impl MenuState {
         let rows = items.iter().enumerate().map(|(index, item)| {
             let selected = level == 0 && self.selected_index == Some(index);
             let row = row_view(look, item, highlighted == Some(index), selected);
+            let row = match self.item_aria(level, index) {
+                Some(aria) => row.aria(aria),
+                None => row,
+            };
             match tag {
                 Some(tag) => row.target(tag(MenuPart::Item { level, index })),
                 None => row,
             }
         });
         let surface = view::surface(look.theme, look.scale)
+            .aria(view::Aria::new(Role::Menu))
             .min_size(MIN_WIDTH, 8.0)
             .stretch();
         match window {
@@ -1005,6 +1044,40 @@ mod tests {
         assert!(!state.is_dismissed());
         let _ = Menu.reduce(&mut state, MenuAction::Dismiss);
         assert!(state.is_dismissed());
+    }
+
+    #[test]
+    fn submenu_aria_wiring_reaches_view_and_accesskit_node() {
+        let mut state = MenuState::new();
+        state.items = vec![
+            MenuItemData::new("Cut"),
+            MenuItemData::submenu("More", vec![MenuItemData::new("Alpha")]),
+        ];
+        assert_eq!(state.accesskit_node().role(), Role::Menu);
+        let closed = state.item_node(0, 1, None).expect("submenu item");
+        assert_eq!(closed.role(), Role::MenuItem);
+        assert_eq!(closed.is_expanded(), Some(false));
+        assert_eq!(closed.has_popup(), Some(HasPopup::Menu));
+        assert!(closed.controls().is_empty());
+        // 通常項目は expanded / haspopup を持たない。
+        let plain = state.item_node(0, 0, None).expect("plain item");
+        assert_eq!(plain.is_expanded(), None);
+        assert_eq!(plain.has_popup(), None);
+        assert!(state.item_node(0, 2, None).is_none());
+
+        let view = state.view(Theme::Light, Scale::Desktop);
+        assert_eq!(view.aria.map(|a| a.role), Some(Role::Menu));
+        assert_eq!(view.children[1].aria.and_then(|a| a.expanded), Some(false));
+
+        key(&mut state, Key::ArrowDown);
+        key(&mut state, Key::ArrowDown);
+        key(&mut state, Key::ArrowRight);
+        let popup = AccessNodeId(9);
+        let open = state.item_node(0, 1, Some(popup)).expect("submenu item");
+        assert_eq!(open.is_expanded(), Some(true));
+        assert_eq!(open.controls(), [popup]);
+        let view = state.view(Theme::Light, Scale::Desktop);
+        assert_eq!(view.children[1].aria.and_then(|a| a.expanded), Some(true));
     }
 
     #[test]

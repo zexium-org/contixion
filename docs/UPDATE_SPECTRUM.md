@@ -34,3 +34,9 @@
 - 新しい部品のウィジェット実装。
 - 新しいトークンのウィジェットへの利用。
 - `scenes/expected_diffs.toml` の更新。
+
+## scene 生成の CLI
+`source.toml` の `cli_version` は SDD 4.28.1 の `requires.cli` (0.63.21) に固定する。
+ただし 0.63.21 は埋め込み宣言が古く action-bar を描画できないため、scene 生成は
+CLI 0.65.0 に `--path` で 4.28.1 データを渡して行う。pin の更新は SDD 側の
+`requires.cli` が上がったときに行う。

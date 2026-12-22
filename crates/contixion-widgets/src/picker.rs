@@ -8,7 +8,7 @@
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
-use accesskit::Role;
+use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
 use contixion_core::{Effect, Reducer};
 pub use contixion_design_data::components::PickerOptions;
 use contixion_input::Key;
@@ -78,6 +78,27 @@ impl PickerState {
     #[must_use]
     pub const fn aria_expanded(&self) -> bool {
         self.open
+    }
+
+    /// 欄の `aria-haspopup`。開くのは項目のメニュー (`MenuState` の面)。
+    #[must_use]
+    pub const fn aria_haspopup(&self) -> &'static str {
+        "menu"
+    }
+
+    /// 欄の注釈。`view` の欄と `accesskit_node` の両方がこれを使う。
+    #[must_use]
+    pub const fn aria(&self) -> view::Aria {
+        view::Aria::new(Role::ComboBox)
+            .expanded(self.aria_expanded())
+            .has_popup(HasPopup::Menu)
+    }
+
+    /// 欄の AccessKit ノード。`popup` は開いているメニューの `NodeId`
+    /// (`aria-controls`)。閉じている・メニューが無いときは `None` を渡す。
+    #[must_use]
+    pub fn accesskit_node(&self, popup: Option<AccessNodeId>) -> AccessNode {
+        self.aria().accesskit_node(popup)
     }
 
     #[must_use]
@@ -275,6 +296,7 @@ impl PickerState {
         };
         let value = self.value.as_deref().unwrap_or_default();
         let field = view::field(theme, scale, &style)
+            .aria(self.aria())
             .with(
                 view::field_text(
                     value,
@@ -332,6 +354,30 @@ mod tests {
         assert!(state.open);
         act(&mut state, PickerAction::Dismiss);
         assert!(!state.open);
+    }
+
+    #[test]
+    fn aria_wiring_reaches_view_and_accesskit_node() {
+        let mut state = fixture();
+        assert_eq!(state.aria_haspopup(), "menu");
+        let closed = state.view(Theme::Light, Scale::Desktop);
+        assert_eq!(closed.aria, Some(state.aria()));
+        assert_eq!(closed.aria.and_then(|a| a.expanded), Some(false));
+        let node = state.accesskit_node(None);
+        assert_eq!(node.role(), Role::ComboBox);
+        assert_eq!(node.is_expanded(), Some(false));
+        assert_eq!(node.has_popup(), Some(HasPopup::Menu));
+        assert!(node.controls().is_empty());
+
+        act(&mut state, PickerAction::Activate);
+        let open = state.view(Theme::Light, Scale::Desktop);
+        // 欄 (先頭の子) が expanded、メニューの面が Menu として注釈される。
+        assert_eq!(open.children[0].aria.and_then(|a| a.expanded), Some(true));
+        assert_eq!(open.children[1].aria.map(|a| a.role), Some(Role::Menu));
+        let popup = AccessNodeId(7);
+        let node = state.accesskit_node(Some(popup));
+        assert_eq!(node.is_expanded(), Some(true));
+        assert_eq!(node.controls(), [popup]);
     }
 
     #[test]

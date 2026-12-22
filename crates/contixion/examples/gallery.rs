@@ -197,7 +197,6 @@ contixion::widget_slots!(GalleryApp, ui, enum Slot {
 }
 menus {
     Picker => overlays.picker_menu,
-    Combobox => overlays.combobox_menu,
 }
 scrolls [
     ScrollHost::page(Slot::Scroll),
@@ -355,7 +354,6 @@ struct Overlays {
     picker: PickerState,
     picker_menu: MenuState,
     combobox: ComboboxState,
-    combobox_menu: MenuState,
     dialog: DialogState,
     toast: ToastState,
     tray: TrayState,
@@ -371,7 +369,6 @@ impl Overlays {
             picker: PickerState::new(),
             picker_menu: option_menu(&PICKER_OPTIONS),
             combobox: ComboboxState::new(),
-            combobox_menu: option_menu(&COMBOBOX_OPTIONS),
             dialog: DialogState::new("Modal Dialog"),
             toast: ToastState::new("Action saved successfully!"),
             tray: TrayState::new(),
@@ -527,7 +524,7 @@ impl GalleryApp {
         }
         app.overlays.menu.selected_index = Some(1);
         app.overlays.picker.value = Some(PICKER_OPTIONS[0].into());
-        app.overlays.combobox = ComboboxState::with_value("Spectrum");
+        app.overlays.combobox = ComboboxState::with_value("Spectrum").with_items(COMBOBOX_OPTIONS);
         app.forms.search.placeholder = Some("Search widgets...".into());
         app.text_area = TextFieldState {
             multiline: true,

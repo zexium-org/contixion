@@ -4,26 +4,86 @@
 //! 常に同期し、空のときは `placeholder` を薄い色で描く (SDD に `placeholder` option はないため状態が持つ)。
 //!
 //! 開閉は SDD の behavior に従う。入力 (`menu_trigger` が `manual` でないとき) と焦点
-//! (`menu_trigger` が `focus` のとき) と上下移動で開き、`Dismiss` と選択で閉じる。
-//! 候補 (`items`) は入力を含むものだけが上下移動の対象で、端では折り返さない。
-//! メニュー自体の描画はホストが担い、ここは開閉と候補の強調 (`highlighted`) だけを持つ。
+//! (`menu_trigger` が `focus` のとき) と上下移動で開き、`Dismiss` と選択と焦点喪失
+//! (`SetFocused(false)`) で閉じる。
+//! 候補 (`items`) は入力を含むものがメニューに並び、そのうち無効でないものだけが
+//! 上下移動と選択の対象で、端では折り返さない。開いている間は候補のメニューを欄の下に組む
+//! (`Picker`・`TagField` と同じ。浮かせる配置はホストの層が行う)。
+//!
+//! `is_read_only` は編集と開閉・選択を止め、焦点・hover・カーソル移動・`SetValue` は通す
+//! (`DatePicker`・`DateField` と同じ規則)。
 
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
-use accesskit::Role;
+use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{ComboBoxMenuTrigger, ComboBoxOptions};
+use contixion_icons::IconName;
 use contixion_input::{TextInput, TextInputAction, TextInputState};
 
 use crate::common::{Size, resolve_length_or};
+use crate::menu::{MenuItemData, MenuState};
+
+/// 候補 1 件。SDD の `items` は生成されないため、ここが保持する。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComboboxItem {
+    pub label: String,
+    /// SDD の `isDisabled`。メニューには並ぶが、強調も選択もされない。
+    pub is_disabled: bool,
+    pub icon: Option<IconName>,
+    /// ラベルの下に薄い色で描く補足。
+    pub description: Option<String>,
+}
+
+impl ComboboxItem {
+    #[must_use]
+    pub fn new(label: impl Into<String>) -> Self {
+        Self {
+            label: label.into(),
+            is_disabled: false,
+            icon: None,
+            description: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_icon(mut self, icon: IconName) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    #[must_use]
+    pub fn with_description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+}
+
+impl From<&str> for ComboboxItem {
+    fn from(label: &str) -> Self {
+        Self::new(label)
+    }
+}
+
+impl From<String> for ComboboxItem {
+    fn from(label: String) -> Self {
+        Self::new(label)
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ComboboxState {
     pub options: ComboBoxOptions,
     pub input: TextInputState,
-    /// 候補。入力を含むものが上下移動と選択の対象になる。
-    pub items: Vec<String>,
+    /// 候補。入力を含むものがメニューに並び、無効でないものが上下移動と選択の対象になる。
+    pub items: Vec<ComboboxItem>,
     /// 強調中の候補の添字 (`items` の添字)。仮想焦点 (SDD の `virtualFocus`) に対応する。
     pub highlighted: Option<usize>,
     /// 入力が空のときに薄い色で描く文。
@@ -116,10 +176,31 @@ impl ComboboxState {
     pub fn with_items<I, S>(mut self, items: I) -> Self
     where
         I: IntoIterator<Item = S>,
-        S: Into<String>,
+        S: Into<ComboboxItem>,
     {
         self.items = items.into_iter().map(Into::into).collect();
         self
+    }
+
+    #[must_use]
+    pub fn with_item(mut self, item: ComboboxItem) -> Self {
+        self.items.push(item);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_read_only(mut self, read_only: bool) -> Self {
+        self.options.is_read_only = read_only;
+        if read_only {
+            self.open = false;
+            self.highlighted = None;
+        }
+        self
+    }
+
+    #[must_use]
+    pub const fn is_read_only(&self) -> bool {
+        self.options.is_read_only
     }
 
     #[must_use]
@@ -145,15 +226,59 @@ impl ComboboxState {
     }
 
     /// 入力を含む候補の添字 (大文字・小文字は区別しない)。入力が空なら全部。
+    /// 無効な候補も含む (メニューには並ぶ)。
     #[must_use]
     pub fn matches(&self) -> Vec<usize> {
         let query = self.input.text.to_lowercase();
         self.items
             .iter()
             .enumerate()
-            .filter(|(_, item)| query.is_empty() || item.to_lowercase().contains(&query))
+            .filter(|(_, item)| query.is_empty() || item.label.to_lowercase().contains(&query))
             .map(|(index, _)| index)
             .collect()
+    }
+
+    /// 上下移動と選択の対象。`matches` のうち無効でないもの。
+    #[must_use]
+    pub fn navigable(&self) -> Vec<usize> {
+        self.matches()
+            .into_iter()
+            .filter(|&index| !self.items[index].is_disabled)
+            .collect()
+    }
+
+    /// 値と一致する有効な候補の添字。無効な候補は強調しない。
+    fn highlighted_for_value(&self) -> Option<usize> {
+        self.items
+            .iter()
+            .position(|item| item.label == self.value() && !item.is_disabled)
+    }
+
+    /// 開いているメニュー (SDD の `menu` 合成)。`matches` の候補を並べ、無効とアイコンと
+    /// 選択と強調を写す。`description` は `MenuItemData` に無いため写らない
+    /// (描画は `view` が行う)。
+    #[must_use]
+    pub fn menu(&self) -> MenuState {
+        let matches = self.matches();
+        let mut menu = MenuState::new();
+        menu.items = matches
+            .iter()
+            .map(|&index| {
+                let item = &self.items[index];
+                let mut entry = MenuItemData::new(item.label.clone());
+                entry.disabled = item.is_disabled;
+                entry.icon = item.icon;
+                entry.selected = item.label == self.value();
+                entry
+            })
+            .collect();
+        menu.focused = self
+            .highlighted
+            .and_then(|index| matches.iter().position(|&m| m == index));
+        menu.selected_index = matches
+            .iter()
+            .position(|&index| self.items[index].label == self.value());
+        menu
     }
 
     fn close(&mut self) {
@@ -161,10 +286,10 @@ impl ComboboxState {
         self.highlighted = None;
     }
 
-    /// 候補を選んで閉じる (SDD の `selectAndClose`)。範囲外は何もしない。
+    /// 候補を選んで閉じる (SDD の `selectAndClose`)。範囲外と無効な候補は何もしない。
     fn select(&mut self, index: usize) {
-        if let Some(item) = self.items.get(index).cloned() {
-            self.input = TextInputState::with_text(item);
+        if let Some(item) = self.items.get(index).filter(|item| !item.is_disabled) {
+            self.input = TextInputState::with_text(item.label.clone());
             self.sync_populated();
             self.open = false;
             self.highlighted = Some(index);
@@ -172,8 +297,9 @@ impl ComboboxState {
     }
 
     /// 上下移動。閉じていれば開いて端の候補を強調し、開いていれば 1 つ動かす (折り返さない)。
+    /// 無効な候補は飛ばす。
     fn navigate(&mut self, forward: bool) {
-        let matches = self.matches();
+        let matches = self.navigable();
         if matches.is_empty() {
             self.open = true;
             self.highlighted = None;
@@ -207,6 +333,28 @@ impl ComboboxState {
     pub const fn role(&self) -> Role {
         Role::ComboBox
     }
+
+    #[must_use]
+    pub const fn aria_expanded(&self) -> bool {
+        self.open
+    }
+
+    #[must_use]
+    pub const fn aria_haspopup(&self) -> &'static str {
+        "listbox"
+    }
+
+    #[must_use]
+    pub const fn aria(&self) -> view::Aria {
+        view::Aria::new(Role::ComboBox)
+            .expanded(self.aria_expanded())
+            .has_popup(HasPopup::Listbox)
+    }
+
+    #[must_use]
+    pub fn accesskit_node(&self, popup: Option<AccessNodeId>) -> AccessNode {
+        self.aria().accesskit_node(popup)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -225,8 +373,10 @@ pub enum ComboboxAction {
     /// 候補を直接選んで閉じる。範囲外は無視する。
     Select(usize),
     SetHovered(bool),
+    /// `false` (blur) は開いているメニューを閉じる。
     SetFocused(bool),
     SetDisabled(bool),
+    SetReadOnly(bool),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -254,6 +404,10 @@ impl Reducer for Combobox {
                         | TextInputAction::DeleteForward
                         | TextInputAction::Ime(_)
                 );
+                // 読み取り専用は編集だけを止める。カーソル移動は通す。
+                if state.is_read_only() && edits {
+                    return Effect::none();
+                }
                 let effect = TextInput
                     .reduce(&mut state.input, input_act)
                     .map(ComboboxAction::Input);
@@ -268,22 +422,23 @@ impl Reducer for Combobox {
                 return effect;
             }
             ComboboxAction::SetValue(val) => {
-                state.highlighted = state.items.iter().position(|item| item == &val);
                 state.input = TextInputState::with_text(val);
                 state.sync_populated();
+                state.highlighted = state.highlighted_for_value();
             }
-            ComboboxAction::ToggleOpen => {
+            // 読み取り専用は開閉と選択を止める。閉じる要求 (`Dismiss`・blur) は通す。
+            ComboboxAction::ToggleOpen if !state.is_read_only() => {
                 if state.open {
                     state.close();
                 } else {
                     state.open = true;
-                    state.highlighted = state.items.iter().position(|item| item == state.value());
+                    state.highlighted = state.highlighted_for_value();
                 }
             }
             ComboboxAction::Dismiss => state.close(),
-            ComboboxAction::NavigateNext => state.navigate(true),
-            ComboboxAction::NavigatePrevious => state.navigate(false),
-            ComboboxAction::Activate => {
+            ComboboxAction::NavigateNext if !state.is_read_only() => state.navigate(true),
+            ComboboxAction::NavigatePrevious if !state.is_read_only() => state.navigate(false),
+            ComboboxAction::Activate if !state.is_read_only() => {
                 if state.open {
                     match state.highlighted {
                         Some(index) => state.select(index),
@@ -291,20 +446,36 @@ impl Reducer for Combobox {
                     }
                 }
             }
-            ComboboxAction::Select(index) => state.select(index),
+            ComboboxAction::Select(index) if !state.is_read_only() => state.select(index),
+            ComboboxAction::ToggleOpen
+            | ComboboxAction::NavigateNext
+            | ComboboxAction::NavigatePrevious
+            | ComboboxAction::Activate
+            | ComboboxAction::Select(_) => {}
             ComboboxAction::SetHovered(h) => {
                 state.hovered = h;
             }
             ComboboxAction::SetFocused(f) => {
                 state.focused = f;
-                // `menu_trigger` が `focus` のときだけ焦点で開く (SDD の `focus` 遷移)。
-                if f && state.options.menu_trigger == ComboBoxMenuTrigger::Focus {
+                if !f {
+                    // blur で閉じる。仮想焦点も外す。
+                    state.close();
+                } else if !state.is_read_only()
+                    && state.options.menu_trigger == ComboBoxMenuTrigger::Focus
+                {
+                    // `menu_trigger` が `focus` のときだけ焦点で開く (SDD の `focus` 遷移)。
                     state.open = true;
                 }
             }
             ComboboxAction::SetDisabled(d) => {
                 state.options.is_disabled = d;
                 if d {
+                    state.close();
+                }
+            }
+            ComboboxAction::SetReadOnly(read_only) => {
+                state.options.is_read_only = read_only;
+                if read_only {
                     state.close();
                 }
             }
@@ -330,7 +501,8 @@ impl ComboboxState {
             focused: self.focused || self.open,
             ..view::FieldStyle::default()
         };
-        view::field(theme, scale, &style)
+        let field = view::field(theme, scale, &style)
+            .aria(self.aria())
             .with(view::text_edit(
                 &self.input,
                 // 空 (`is_populated` が偽) のときだけ placeholder を薄い色で描く。
@@ -348,9 +520,53 @@ impl ComboboxState {
             .with(
                 InfieldButtonState::picker()
                     .with_size(size)
-                    .with_disabled(self.is_disabled)
+                    .with_disabled(self.is_disabled || self.is_read_only())
                     .field_view(theme, scale),
-            )
+            );
+        let matches = self.matches();
+        if !self.open || matches.is_empty() {
+            return field;
+        }
+        // 開いている候補を欄の下に組む。浮かせる配置はホストの層が行う。
+        let fs = view::font(size, scale);
+        let rows = matches.iter().map(|&index| {
+            let item = &self.items[index];
+            let color = view::content_color(theme, scale, item.is_disabled);
+            let mut label = View::column().with(View::text(item.label.clone(), fs, 400.0, color));
+            if let Some(description) = &item.description {
+                label = label.with(View::text(
+                    description.clone(),
+                    fs * 0.85,
+                    400.0,
+                    view::subdued_color(theme, scale),
+                ));
+            }
+            let mut row = View::row()
+                .pad_x(12.0)
+                .pad_y(4.0)
+                .min_height(self.height(scale))
+                .gap(8.0)
+                .align_center();
+            if let Some(icon) = item.icon {
+                row = row.with(View::icon(icon, fs * 1.2, color));
+            }
+            row = row.with(label);
+            if self.highlighted == Some(index) && !item.is_disabled {
+                row.fill(view::token_color(
+                    "menu-item-background-color-hover",
+                    theme,
+                    scale,
+                ))
+            } else {
+                row
+            }
+        });
+        View::column().gap(4.0).with(field).with(
+            view::surface(theme, scale)
+                .aria(view::Aria::new(Role::ListBox))
+                .pad_y(4.0)
+                .with_all(rows),
+        )
     }
 
     /// 欄の根から本文までの前順距離。
@@ -535,5 +751,83 @@ mod tests {
             ComboboxAction::Input(TextInputAction::Insert("A".to_owned())),
         );
         assert!(!state.open && state.value().is_empty());
+    }
+
+    fn rich_fixture() -> ComboboxState {
+        ComboboxState::new()
+            .with_item(
+                ComboboxItem::new("Apple")
+                    .with_icon(IconName::Checkmark)
+                    .with_description("A fruit"),
+            )
+            .with_item(ComboboxItem::new("Apricot").with_disabled(true))
+            .with_item(ComboboxItem::new("Banana"))
+    }
+
+    #[test]
+    fn disabled_item_is_listed_but_not_navigable_or_selectable() {
+        let mut state = rich_fixture();
+        assert_eq!(state.matches(), vec![0, 1, 2]);
+        assert_eq!(state.navigable(), vec![0, 2]);
+        act(&mut state, ComboboxAction::NavigateNext);
+        act(&mut state, ComboboxAction::NavigateNext);
+        assert_eq!(state.highlighted, Some(2));
+        act(&mut state, ComboboxAction::Select(1));
+        assert!(state.open && state.value().is_empty());
+        // 値が無効な候補と一致しても強調しない。
+        act(&mut state, ComboboxAction::SetValue("Apricot".to_owned()));
+        assert_eq!(state.highlighted, None);
+    }
+
+    #[test]
+    fn menu_and_view_carry_icon_description_and_disabled() {
+        let mut state = rich_fixture();
+        act(&mut state, ComboboxAction::NavigateNext);
+        let menu = state.menu();
+        assert_eq!(menu.items.len(), 3);
+        assert_eq!(menu.items[0].icon, Some(IconName::Checkmark));
+        assert!(menu.items[1].disabled);
+        assert_eq!(menu.focused, Some(0));
+        let mut drawn = Vec::new();
+        texts(&state.view(Theme::Light, Scale::Desktop), &mut drawn);
+        assert!(drawn.iter().any(|(text, _)| text == "A fruit"));
+        assert!(drawn.iter().any(|(text, _)| text == "Apricot"));
+    }
+
+    #[test]
+    fn read_only_blocks_edit_open_and_select_but_not_focus() {
+        let mut state = rich_fixture().with_read_only(true);
+        assert!(state.is_read_only());
+        act(
+            &mut state,
+            ComboboxAction::Input(TextInputAction::Insert("A".to_owned())),
+        );
+        act(&mut state, ComboboxAction::ToggleOpen);
+        act(&mut state, ComboboxAction::NavigateNext);
+        act(&mut state, ComboboxAction::Select(0));
+        assert!(!state.open && state.value().is_empty());
+        act(&mut state, ComboboxAction::SetFocused(true));
+        act(&mut state, ComboboxAction::SetHovered(true));
+        assert!(state.focused && state.hovered && !state.open);
+        // `SetValue` はプログラム側の設定として通す。
+        act(&mut state, ComboboxAction::SetValue("Apple".to_owned()));
+        assert_eq!(state.value(), "Apple");
+        act(&mut state, ComboboxAction::SetReadOnly(false));
+        act(&mut state, ComboboxAction::ToggleOpen);
+        assert!(state.open);
+        // 開いた状態で読み取り専用にすると閉じる。
+        act(&mut state, ComboboxAction::SetReadOnly(true));
+        assert!(!state.open);
+    }
+
+    #[test]
+    fn blur_closes() {
+        let mut state = fixture().with_menu_trigger(ComboBoxMenuTrigger::Focus);
+        act(&mut state, ComboboxAction::SetFocused(true));
+        assert!(state.open);
+        act(&mut state, ComboboxAction::NavigateNext);
+        act(&mut state, ComboboxAction::SetFocused(false));
+        assert!(!state.focused && !state.open);
+        assert_eq!(state.highlighted, None);
     }
 }

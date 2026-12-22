@@ -9,7 +9,7 @@
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme};
-use accesskit::Role;
+use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{
     ContextualHelpIcon, ContextualHelpOptions, ContextualHelpPart,
@@ -128,6 +128,21 @@ impl ContextualHelpState {
         "dialog"
     }
 
+    /// action-button の注釈。`view` のボタンと `accesskit_node` の両方がこれを使う。
+    #[must_use]
+    pub const fn aria(&self) -> view::Aria {
+        view::Aria::new(Role::Button)
+            .expanded(self.aria_expanded())
+            .has_popup(HasPopup::Dialog)
+    }
+
+    /// action-button の AccessKit ノード。`popup` は開いている面 (`Role::Dialog`) の
+    /// `NodeId` (`aria-controls`)。閉じているときは `None` を渡す。
+    #[must_use]
+    pub fn accesskit_node(&self, popup: Option<AccessNodeId>) -> AccessNode {
+        self.aria().accesskit_node(popup)
+    }
+
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let size = token_length("component-height-100", scale, 32.0);
@@ -137,6 +152,7 @@ impl ContextualHelpState {
             view::content_color(theme, scale, false)
         };
         let button = View::row()
+            .aria(self.aria())
             .target(ContextualHelpPart::ActionButton as u32)
             .size(size, size)
             .radius(size)
@@ -151,6 +167,7 @@ impl ContextualHelpState {
         let title_size = token_length("contextual-help-title-font-size", scale, 18.0);
         let body_size = token_length("contextual-help-body-font-size", scale, 14.0);
         let surface = view::surface(theme, scale)
+            .aria(view::Aria::new(Role::Dialog))
             .target(ContextualHelpPart::Popover as u32)
             .min_width(token_length("contextual-help-minimum-width", scale, 240.0))
             .pad_all(16.0)
@@ -241,5 +258,27 @@ mod tests {
         act(&mut state, ContextualHelpAction::Open);
         act(&mut state, ContextualHelpAction::Dismiss);
         assert!(!state.is_open());
+    }
+
+    #[test]
+    fn aria_wiring_reaches_view_and_accesskit_node() {
+        let mut state = ContextualHelpState::new("Title", "Body");
+        let node = state.accesskit_node(None);
+        assert_eq!(node.role(), Role::Button);
+        assert_eq!(node.is_expanded(), Some(false));
+        assert_eq!(node.has_popup(), Some(HasPopup::Dialog));
+        assert!(node.controls().is_empty());
+        // 閉じているときはボタンだけが注釈される。
+        let view = state.view(Theme::Light, Scale::Desktop);
+        assert_eq!(view.children[0].aria, Some(state.aria()));
+
+        act(&mut state, ContextualHelpAction::Toggle);
+        let popup = AccessNodeId(3);
+        let node = state.accesskit_node(Some(popup));
+        assert_eq!(node.is_expanded(), Some(true));
+        assert_eq!(node.controls(), [popup]);
+        let view = state.view(Theme::Light, Scale::Desktop);
+        assert_eq!(view.children[0].aria.and_then(|a| a.expanded), Some(true));
+        assert_eq!(view.children[1].aria.map(|a| a.role), Some(Role::Dialog));
     }
 }

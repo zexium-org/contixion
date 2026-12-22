@@ -1,8 +1,12 @@
 //! `HeadingState` ウィジェット (SDD `heading` 準拠)。階層を作る見出し文字。
 //!
-//! 文字の大きさは `font-size-*`、字の太さと色は SDD の `font-weight`・`color`。`classification` は反映しない。
-//! `script` が `cjk` のときは一段小さい文字 (`heading-cjk-size-*`、`xxs` は同じ) で、
-//! 太さは `weight` によらず `extra-bold` (`heading-cjk-font-weight`、`heavy` でも同じ)。
+//! 文字の大きさは `font-size-*`、色は `gray-900` (`heading-color`)。
+//! 字の太さと斜体は `weight`・`emphasis`・`family`・`script` から
+//! `heading-*-font-weight`・`heading-*-font-style` の表で決める。斜体は `TextRun` が持たないため
+//! `is_italic` で返し、ノードには付けない。字体 (`family`) も同様に反映しない。
+//! `script` が `cjk` のときは一段小さい文字 (`heading-cjk-size-*`、`xxs` は同じ) で、斜体にはならない。
+//! 既定の太さは `weight` によらず `extra-bold` (`heading-cjk-font-weight`) だが、
+//! `emphasized`・`strong` は `black` になる。非推奨の `light` は `weight` より優先する (SDD に併用行がない)。
 //! 行の高さ (`cjk-line-height-100`) は `line_height` で返すが、ノードの高さには付けない。
 
 use std::ops::Deref;
@@ -17,9 +21,29 @@ use crate::tokens::{Scale, Theme};
 use crate::typography::{self, Script, Style, Weight};
 use crate::view::{self, View};
 
+/// SDD の option `family`。生成型の `family` は使わず、ここで定義する (`detail` と同じ扱い)。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HeadingFamily {
+    #[default]
+    SansSerif,
+    Serif,
+}
+
+/// SDD の option `emphasis` (集合)。生成型は配列の option を持たないため、ここで定義する。
+///
+/// `light` は SDD 13.0.0 で非推奨。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HeadingEmphasis {
+    pub emphasized: bool,
+    pub strong: bool,
+    pub light: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HeadingState {
     options: HeadingOptions,
+    emphasis: HeadingEmphasis,
+    family: HeadingFamily,
     pub text: String,
 }
 
@@ -58,6 +82,18 @@ impl HeadingState {
         self
     }
 
+    #[must_use]
+    pub const fn with_emphasis(mut self, emphasis: HeadingEmphasis) -> Self {
+        self.emphasis = emphasis;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_family(mut self, family: HeadingFamily) -> Self {
+        self.family = family;
+        self
+    }
+
     const fn script(&self) -> Script {
         match self.options.script {
             HeadingScript::Latin => Script::Latin,
@@ -93,13 +129,34 @@ impl HeadingState {
         }
     }
 
-    /// `heavy` は `black`、既定は `extra-bold` (`sans-serif`)。
-    /// `cjk` は `weight` によらず `extra-bold`。
+    /// `heading-{family,cjk}-{weight,emphasis}-font-weight` の表。
     const fn weight(&self) -> Weight {
-        match (self.script(), self.options.weight) {
-            (Script::Cjk, _) | (Script::Latin, HeadingWeight::Default) => Weight::ExtraBold,
-            (Script::Latin, HeadingWeight::Heavy) => Weight::Black,
+        let emphasis = self.emphasis;
+        match self.script() {
+            Script::Cjk if emphasis.light && emphasis.strong => Weight::ExtraBold,
+            Script::Cjk if emphasis.light && emphasis.emphasized => Weight::Regular,
+            Script::Cjk if emphasis.light => Weight::Light,
+            Script::Cjk if emphasis.emphasized || emphasis.strong => Weight::Black,
+            // `cjk` の既定は `weight` によらず `extra-bold`。
+            Script::Cjk => Weight::ExtraBold,
+            Script::Latin if emphasis.light && emphasis.strong => Weight::Bold,
+            Script::Latin if emphasis.light => match self.family {
+                HeadingFamily::SansSerif => Weight::Light,
+                HeadingFamily::Serif => Weight::Regular,
+            },
+            Script::Latin if emphasis.strong => Weight::Black,
+            Script::Latin => match (self.options.weight, self.family) {
+                (HeadingWeight::Heavy, _) => Weight::Black,
+                (HeadingWeight::Default, HeadingFamily::SansSerif) => Weight::ExtraBold,
+                (HeadingWeight::Default, HeadingFamily::Serif) => Weight::Bold,
+            },
         }
+    }
+
+    /// 斜体か (`font-style: italic`)。`latin` の `emphasized` だけが斜体で、`cjk` は太さで表す。
+    #[must_use]
+    pub const fn is_italic(&self) -> bool {
+        self.emphasis.emphasized && matches!(self.script(), Script::Latin)
     }
 
     #[must_use]
@@ -156,6 +213,68 @@ mod tests {
             .with_weight(HeadingWeight::Heavy)
             .with_script(HeadingScript::Cjk);
         assert_eq!(heavy.weight(), Weight::ExtraBold);
+    }
+
+    #[test]
+    fn emphasis_and_family_follow_the_font_table() {
+        let emphasized = HeadingEmphasis {
+            emphasized: true,
+            strong: false,
+            light: false,
+        };
+        let strong = HeadingEmphasis {
+            emphasized: false,
+            strong: true,
+            light: false,
+        };
+        let light = HeadingEmphasis {
+            emphasized: false,
+            strong: false,
+            light: true,
+        };
+        let sans = HeadingState::new("t");
+        assert_eq!(sans.weight(), Weight::ExtraBold);
+        assert!(!sans.is_italic());
+        let serif = sans.clone().with_family(HeadingFamily::Serif);
+        assert_eq!(serif.weight(), Weight::Bold);
+        assert_eq!(
+            serif.clone().with_weight(HeadingWeight::Heavy).weight(),
+            Weight::Black
+        );
+        let latin = sans.clone().with_emphasis(emphasized);
+        assert_eq!(latin.weight(), Weight::ExtraBold);
+        assert!(latin.is_italic());
+        assert_eq!(sans.clone().with_emphasis(strong).weight(), Weight::Black);
+        assert_eq!(serif.clone().with_emphasis(strong).weight(), Weight::Black);
+        assert_eq!(sans.clone().with_emphasis(light).weight(), Weight::Light);
+        assert_eq!(serif.with_emphasis(light).weight(), Weight::Regular);
+        // `cjk` は斜体にならず、`emphasized`・`strong` とも `black`。
+        for emphasis in [emphasized, strong] {
+            let cjk = sans
+                .clone()
+                .with_script(HeadingScript::Cjk)
+                .with_emphasis(emphasis);
+            assert_eq!(cjk.weight(), Weight::Black);
+            assert!(!cjk.is_italic());
+        }
+        let cjk_light = sans
+            .clone()
+            .with_script(HeadingScript::Cjk)
+            .with_emphasis(light);
+        assert_eq!(cjk_light.weight(), Weight::Light);
+        let view = sans
+            .with_emphasis(strong)
+            .view(Theme::Light, Scale::Desktop);
+        assert_eq!(view.text.map(|run| run.weight), Some(900.0));
+    }
+
+    #[test]
+    fn cjk_mobile_uses_sdd_value() {
+        // `xl` の `cjk` は `font-size-800` で、mobile 値は 39。未宣言時は desktop 値 32 に落ちていた。
+        let cjk = HeadingState::new("t")
+            .with_size(HeadingSize::Xl)
+            .with_script(HeadingScript::Cjk);
+        assert!((cjk.font_size(Scale::Mobile) - 39.0).abs() < 0.01);
     }
 
     #[test]

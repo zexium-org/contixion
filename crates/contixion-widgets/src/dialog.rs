@@ -2,7 +2,8 @@
 //!
 //! `show_image` が真のとき `cover-image` を最上部に置き、上余白を 0 にする (visuals の
 //! `paddingBlockStart`)。画像は `view_with_cover_image` で渡す。渡さなければ高さ 140 の
-//! 代替面を描く。横方向の全幅 (`fullBleed`) は左右余白の内側に収めるため再現しない。
+//! 代替面を描く。横方向は全幅 (`fullBleed`): 左右の負の余白で容器の余白を相殺し、
+//! 枠の内側いっぱいまで広げる。上隅の角丸は容器と同じ 16。
 //! `description`・`footer`・操作ラベルは描かない。
 
 use std::ops::{Deref, DerefMut};
@@ -176,33 +177,38 @@ impl DialogState {
             );
         }
         // `cover-image` の高さは visuals の 140。画像がなければ代替面。
+        // `fullBleed`: 負の余白はレイアウトが受け付けないため、容器の余白を
+        // 0 にして帯を枠いっぱいに広げ、中身側の列に 24 の余白を持たせる。
         let cover_image = self.options.show_image.then(|| {
-            cover
-                .unwrap_or_else(|| {
-                    View::boxed()
-                        .height(140.0)
-                        .fill(view::gray(200, theme, scale))
-                })
+            let mut band = View::row()
                 .height(140.0)
-                .target(StandardDialogPart::CoverImage as u32)
+                .radii([16.0, 16.0, 0.0, 0.0])
+                .target(StandardDialogPart::CoverImage as u32);
+            band = match cover {
+                Some(image) => band.with(image.height(140.0).grow(1.0)),
+                None => band.fill(view::gray(200, theme, scale)),
+            };
+            band
         });
-        let top = if self.options.show_image { 0.0 } else { 24.0 };
-        view::surface(theme, scale)
-            .min_width(self.min_width(scale))
-            .max_width(self.max_width(scale))
-            .pad(24.0, top, 24.0, 24.0)
+        let inner = View::column()
+            .pad(24.0, 16.0, 24.0, 24.0)
             .gap(16.0)
             .stretch()
-            .radius(16.0)
-            .target(StandardDialogPart::Container as u32)
-            .with_all(cover_image)
             .with(head)
             .with(
                 View::boxed()
                     .height(1.0)
                     .fill(view::gray(200, theme, scale)),
             )
-            .with_all(content)
+            .with_all(content);
+        view::surface(theme, scale)
+            .min_width(self.min_width(scale))
+            .max_width(self.max_width(scale))
+            .stretch()
+            .radius(16.0)
+            .target(StandardDialogPart::Container as u32)
+            .with_all(cover_image)
+            .with(inner)
     }
 
     #[must_use]
@@ -236,7 +242,7 @@ mod tests {
         let mut found = Vec::new();
         targets(&hidden, &mut found);
         assert!(!found.contains(&(StandardDialogPart::CoverImage as u32)));
-        assert!((hidden.layout.padding[1] - 24.0).abs() < 0.01);
+        assert!(hidden.layout.padding.iter().all(|p| p.abs() < 0.01));
 
         let shown = DialogState::new("title")
             .with_show_image(true)
@@ -244,10 +250,13 @@ mod tests {
         let mut found = Vec::new();
         targets(&shown, &mut found);
         assert!(found.contains(&(StandardDialogPart::CoverImage as u32)));
-        // 上余白は 0 で、他は 24 のまま。
-        assert!(shown.layout.padding[1].abs() < 0.01);
-        assert!((shown.layout.padding[0] - 24.0).abs() < 0.01);
-        assert!((shown.layout.padding[3] - 24.0).abs() < 0.01);
+        // 容器の余白は 0 (`fullBleed`)、中身の列が 24 の余白を持つ。
+        assert!(shown.layout.padding.iter().all(|p| p.abs() < 0.01));
+        let band = &shown.children[0];
+        assert_eq!(band.layout.margin, [0.0, 0.0, 0.0, 0.0]);
+        assert_eq!(shown.children[1].layout.padding, [24.0, 16.0, 24.0, 24.0]);
+        assert_eq!(band.paint.corner_radius, [16.0, 16.0, 0.0, 0.0]);
+        assert!((band.layout.size[1] - 140.0).abs() < 0.01);
     }
 
     #[test]

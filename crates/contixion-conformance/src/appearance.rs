@@ -136,7 +136,7 @@ fn sample_button(app: &AppearanceTest, size: Size, theme: Theme, scale: Scale) -
 
 fn sample_card(theme: Theme, scale: Scale) -> View {
     let mut v = CardState::new("Card title");
-    v.subtitle = Some("Subtitle".into());
+    v.description = Some("Subtitle".into());
     v.view(theme, scale)
 }
 

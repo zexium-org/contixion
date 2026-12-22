@@ -67,7 +67,6 @@ impl IllustratedMessageState {
     /// 見出しと説明の文字の大きさ。
     #[must_use]
     pub fn font_sizes(&self, scale: Scale) -> [f32; 2] {
-        // `cjk` の見出しトークンは未宣言のため、フォールバックの desktop 値が効く。
         let (title, body) = match (self.options.size, self.is_cjk()) {
             (IllustratedMessageSize::S, false) => (
                 ("illustrated-message-small-title-font-size", 16.0),
@@ -163,6 +162,24 @@ mod tests {
         let [cjk_title, cjk_body] = cjk.font_sizes(Scale::Desktop);
         assert!(cjk_title < latin_title);
         assert!((cjk_body - latin_body).abs() < 0.01);
+    }
+
+    #[test]
+    fn cjk_title_sizes_follow_scale() {
+        // `illustrated-message-{small,medium,large}-cjk-title-font-size` の SDD 値。
+        // 未宣言時はフォールバックの desktop 値が mobile でも効いていた。
+        let expected = [
+            (IllustratedMessageSize::S, 14.0, 15.0),
+            (IllustratedMessageSize::M, 18.0, 19.0),
+            (IllustratedMessageSize::L, 20.0, 22.0),
+        ];
+        for (size, desktop, mobile) in expected {
+            let cjk = IllustratedMessageState::new("title", "body")
+                .with_size(size)
+                .with_script(IllustratedMessageScript::Cjk);
+            assert!((cjk.font_sizes(Scale::Desktop)[0] - desktop).abs() < 0.01);
+            assert!((cjk.font_sizes(Scale::Mobile)[0] - mobile).abs() < 0.01);
+        }
     }
 
     #[test]

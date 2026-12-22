@@ -4,7 +4,8 @@
 //! 上下の余白は `detail-margin-*-multiplier`、行の高さは `detail-line-height`。
 //! 字の太さは `emphasis` と `family` から `detail-{family}-{emphasis}-font-weight` の表で決める。
 //! 英字は `detail-{family}-text-transform` (`uppercase`) に従い大文字にする。
-//! `TextRun` が持たない斜体 (`font-style`)・字体・字間 (`letter-spacing`) は反映しない。
+//! 斜体 (`font-style`) は `TextRun` が持たないため `is_italic` で返し、ノードには付けない。
+//! 字体・字間 (`letter-spacing`) は反映しない。
 //! `script` が `cjk` のときは一段小さい文字 (`detail-cjk-size-*`)、広い行の高さ (`cjk-line-height-100`)、
 //! 別の太さの表 (`detail-cjk-*-font-weight`、既定は `bold`)。
 
@@ -150,6 +151,12 @@ impl DetailState {
         }
     }
 
+    /// 斜体か (`font-style: italic`)。`latin` の `emphasized` だけが斜体で、`cjk` は太さで表す。
+    #[must_use]
+    pub const fn is_italic(&self) -> bool {
+        self.emphasis.emphasized && matches!(self.script(), Script::Latin)
+    }
+
     #[must_use]
     pub fn font_size(&self, scale: Scale) -> f32 {
         typography::font_size(self.font_index(), scale)
@@ -280,6 +287,24 @@ mod tests {
         assert!(cjk.font_size(Scale::Desktop) < latin.font_size(Scale::Desktop));
         assert!(cjk.line_height(Scale::Desktop) > latin.line_height(Scale::Desktop));
         assert_eq!(cjk.weight(), Weight::Bold);
+    }
+
+    #[test]
+    fn italic_follows_the_font_style_table() {
+        for family in [DetailFamily::SansSerif, DetailFamily::Serif] {
+            let emphasized = DetailState::new("t")
+                .with_family(family)
+                .with_emphasis(emphasis(true, false, false));
+            assert!(emphasized.is_italic());
+            assert!(!emphasized.with_script(DetailScript::Cjk).is_italic());
+            let plain = DetailState::new("t").with_family(family);
+            assert!(!plain.is_italic());
+        }
+        // `cjk` の `xs` は `font-size-25` で、mobile 値は 12。未宣言時は desktop 値 10 に落ちていた。
+        let cjk = DetailState::new("t")
+            .with_size(DetailSize::Xs)
+            .with_script(DetailScript::Cjk);
+        assert!((cjk.font_size(Scale::Mobile) - 12.0).abs() < 0.01);
     }
 
     #[test]

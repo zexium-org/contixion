@@ -6,7 +6,7 @@
 //! `script` (`latin`・`cjk`) の効果は SDD relationships の `script: cjk` 行に従う。
 //! 多くの部品で `cjk` は文字の大きさが一段小さく、行の高さが広い (`cjk-line-height-*`)。
 //! 大きさの段の対応は部品ごとに違うため、各部品の `font_index` が持つ。ここでは行の高さと、
-//! 未宣言トークン (`font-size-25`・`font-size-800` など `tokens.rs` に無い添字) の
+//! 宣言済みトークン (`font-size-25`・`font-size-800` など `tokens.rs` に無い添字) の
 //! フォールバック値だけを持つ。フォールバックは SDD の desktop 値で、mobile ではずれる。
 
 use crate::common::token_length;
@@ -62,7 +62,7 @@ pub struct Style {
     pub margin: (f32, f32),
 }
 
-/// `font-size-{index}` の desktop 値。トークンが未宣言の添字のフォールバック。
+/// `font-size-{index}` の desktop 値。トークン解決のフォールバック。
 const fn font_size_fallback(index: u16) -> f32 {
     match index {
         25 => 10.0,
@@ -87,7 +87,7 @@ const fn font_size_fallback(index: u16) -> f32 {
     }
 }
 
-/// `font-size-{index}` の長さ。未宣言の添字は SDD の desktop 値。
+/// `font-size-{index}` の長さ。解決できない添字は SDD の desktop 値。
 pub fn font_size(index: u16, scale: Scale) -> f32 {
     token_length(
         &format!("font-size-{index}"),
@@ -97,7 +97,7 @@ pub fn font_size(index: u16, scale: Scale) -> f32 {
 }
 
 /// 行の高さの倍率。`index` は 100 か 200 で、`cjk` は `cjk-line-height-{index}`。
-/// `cjk-line-height-*` は未宣言トークンのため、SDD の値 (100: 1.5、200: 1.7) が効く。
+/// `cjk-line-height-*` は宣言済みトークンのため、SDD の値 (100: 1.5、200: 1.7) が効く。
 pub fn line_height(script: Script, index: u16, scale: Scale) -> f32 {
     let (name, fallback) = match (script.is_cjk(), index) {
         (false, 100) => ("line-height-100", 1.3),
@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn undeclared_index_uses_sdd_desktop_value() {
-        // `font-size-25`・`font-size-800` は未宣言。cjk の段で使う。
+        // `font-size-25`・`font-size-800` は宣言済み。cjk の段で使う。
         assert!((font_size(25, Scale::Desktop) - 10.0).abs() < 0.01);
         assert!((font_size(800, Scale::Desktop) - 32.0).abs() < 0.01);
         assert!(font_size(800, Scale::Desktop) < font_size(900, Scale::Desktop));

@@ -2,7 +2,10 @@
 //!
 //! 寸法は `coach-mark-*` (幅、内容までの余白、見出しと本文の文字、ページ表示)。対象を囲む輪は
 //! `coach-indicator-*` (外へ広げる量 = 隙間 + 太さ、色、不透明度)。面の位置決めは `place` に任せる。
-//! 画像を置く領域 (`coach-mark-media-*`) は持たないため、`show_image` (SDD 4.5 で `hideImage` から改名) は未対応。`actions` は生成されない。
+//! `show_image` (既定で真) のとき最上部に `cover-image` を置く (visuals の `fullBleed`:
+//! 左右の負の余白で容器の余白を相殺し、上余白を 0 にする)。画像は
+//! `view_with_cover_image` で渡し、渡さなければ代替面を描く。高さは
+//! `coach-mark-media-minimum-height`。`actions` は生成されない。
 //!
 //! 上部の action-button (`action_label`) はメニューを開閉する (`is_menu_open` が `aria-expanded`、
 //! ボタンは `aria-haspopup="menu"`)。開いている間は `menu_items` のメニューを組む。案内が閉じると
@@ -11,9 +14,9 @@
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme};
-use accesskit::Role;
+use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
 use contixion_core::{Effect, Reducer};
-use contixion_design_data::components::CoachMarkOptions;
+use contixion_design_data::components::{CoachMarkOptions, CoachMarkPart};
 
 use crate::button::{ButtonState, ButtonTreatment, ButtonVariant};
 use crate::common::token_length;
@@ -97,6 +100,13 @@ impl CoachmarkState {
         Role::Dialog
     }
 
+    /// `cover-image` を出すか (既定で真)。画像そのものは `view_with_cover_image` で渡す。
+    #[must_use]
+    pub const fn with_show_image(mut self, show_image: bool) -> Self {
+        self.options.show_image = show_image;
+        self
+    }
+
     #[must_use]
     pub fn with_action_label(mut self, label: impl Into<String>) -> Self {
         self.action_label = Some(label.into());
@@ -131,6 +141,18 @@ impl CoachmarkState {
     #[must_use]
     pub const fn action_button_role(&self) -> Role {
         Role::Button
+    }
+
+    #[must_use]
+    pub const fn action_button_aria(&self) -> crate::view::Aria {
+        crate::view::Aria::new(Role::Button)
+            .expanded(self.aria_expanded())
+            .has_popup(HasPopup::Menu)
+    }
+
+    #[must_use]
+    pub fn action_button_accesskit_node(&self, popup: Option<AccessNodeId>) -> AccessNode {
+        self.action_button_aria().accesskit_node(popup)
     }
 
     /// action-button のメニュー (SDD の `menu` 合成)。
@@ -170,8 +192,20 @@ impl CoachmarkState {
             .border(thickness, color)
     }
 
+    /// 中身だけを置く。`show_image` が真なら代替面の `cover-image` を描く。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        self.render(theme, scale, None)
+    }
+
+    /// `cover` を `cover-image` として置く。表示は `show_image` が決めるため、
+    /// 真でなければ `cover` は描かない。
+    #[must_use]
+    pub fn view_with_cover_image(&self, theme: Theme, scale: Scale, cover: View) -> View {
+        self.render(theme, scale, Some(cover))
+    }
+
+    fn render(&self, theme: Theme, scale: Scale, cover: Option<View>) -> View {
         if !self.open {
             return View::empty();
         }
@@ -200,10 +234,25 @@ impl CoachmarkState {
                 view::token_color("coach-mark-pagination-color", theme, scale),
             ))
             .with(actions);
-        let surface = view::surface(theme, scale)
-            .min_width(token_length("coach-mark-minimum-width", scale, 296.0))
-            .max_width(token_length("coach-mark-maximum-width", scale, 380.0))
-            .pad_all(token_length("coach-mark-edge-to-content", scale, 24.0))
+        let edge = token_length("coach-mark-edge-to-content", scale, 24.0);
+        let base = view::surface(theme, scale);
+        let radius = base.paint.corner_radius[0];
+        // `cover-image` (visuals: `fullBleed`、上余白 0、上隅は容器の角丸)。
+        let cover_image = self.options.show_image.then(|| {
+            let height = token_length("coach-mark-media-minimum-height", scale, 140.0);
+            let mut band = View::row()
+                .height(height)
+                .radii([radius, radius, 0.0, 0.0])
+                .target(CoachMarkPart::CoverImage as u32);
+            band = match cover {
+                Some(image) => band.with(image.height(height).grow(1.0)),
+                None => band.fill(view::gray(200, theme, scale)),
+            };
+            band
+        });
+        // 負の余白は使えないため容器は余白なし、中身の列に余白を持たせる。
+        let inner = View::column()
+            .pad(edge, 12.0, edge, edge)
             .gap(12.0)
             .stretch()
             .with(View::text(
@@ -219,17 +268,23 @@ impl CoachmarkState {
                 color,
             ))
             .with(footer);
+        let surface = base
+            .min_width(token_length("coach-mark-minimum-width", scale, 296.0))
+            .max_width(token_length("coach-mark-maximum-width", scale, 380.0))
+            .stretch()
+            .target(CoachMarkPart::Container as u32)
+            .with_all(cover_image)
+            .with(inner);
         let Some(label) = &self.action_label else {
             return surface;
         };
         // action-button を面の上、開いているメニューをその下に組む。浮かせる配置はホストの層が行う。
-        let mut column = View::column()
-            .gap(4.0)
-            .with(View::row().justify_end().with(button(
-                label,
-                ButtonVariant::Secondary,
-                ButtonTreatment::Outline,
-            )));
+        let mut column = View::column().gap(4.0).with(
+            View::row().justify_end().with(
+                button(label, ButtonVariant::Secondary, ButtonTreatment::Outline)
+                    .aria(self.action_button_aria()),
+            ),
+        );
         if self.is_menu_open && !self.menu_items.is_empty() {
             column = column.with(self.menu().view(theme, scale));
         }
@@ -299,6 +354,52 @@ mod tests {
         assert!(!state.is_menu_open());
         assert!(state.is_open());
         assert_eq!(state.menu().items[0].label, "Skip tour");
+    }
+
+    fn targets(view: &View, out: &mut Vec<u32>) {
+        if let Some(target) = view.target {
+            out.push(target);
+        }
+        for child in &view.children {
+            targets(child, out);
+        }
+    }
+
+    #[test]
+    fn cover_image_shown_by_default_and_full_bleed() {
+        // SDD の `showImage` 既定は真。画像がなければ代替面を描く。
+        let shown = CoachmarkState::new("Title", "Body", 3).view(Theme::Light, Scale::Desktop);
+        let mut found = Vec::new();
+        targets(&shown, &mut found);
+        assert!(found.contains(&(CoachMarkPart::Container as u32)));
+        assert!(found.contains(&(CoachMarkPart::CoverImage as u32)));
+        // 容器の余白は 0 (`fullBleed`)、中身の列が余白を持つ。
+        assert!(shown.layout.padding.iter().all(|p| p.abs() < 0.01));
+        let band = &shown.children[0];
+        assert_eq!(band.layout.margin, [0.0, 0.0, 0.0, 0.0]);
+        assert!(shown.children[1].layout.padding[0] > 0.0);
+        // 渡した画像も同じ帯に入る。
+        let with_image = CoachmarkState::new("Title", "Body", 3).view_with_cover_image(
+            Theme::Light,
+            Scale::Desktop,
+            View::boxed().size(320.0, 180.0),
+        );
+        assert_eq!(with_image.children[0].children.len(), 1);
+    }
+
+    #[test]
+    fn cover_image_hidden_without_show_image() {
+        let hidden = CoachmarkState::new("Title", "Body", 3)
+            .with_show_image(false)
+            .view_with_cover_image(
+                Theme::Light,
+                Scale::Desktop,
+                View::boxed().size(320.0, 180.0),
+            );
+        let mut found = Vec::new();
+        targets(&hidden, &mut found);
+        assert!(!found.contains(&(CoachMarkPart::CoverImage as u32)));
+        assert!(hidden.children[0].layout.padding[0] > 0.0);
     }
 
     #[test]

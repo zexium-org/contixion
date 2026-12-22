@@ -102,6 +102,8 @@ declare_tokens! {
     InFieldProgressCircleSize200 => "in-field-progress-circle-size-200",
     InFieldProgressCircleSize300 => "in-field-progress-circle-size-300",
     InFieldProgressCircleSize75 => "in-field-progress-circle-size-75",
+    CjkLineHeight100 => "cjk-line-height-100",
+    CjkLineHeight200 => "cjk-line-height-200",
     LineHeight100 => "line-height-100",
     LineHeight200 => "line-height-200",
     LineHeightFontSize100 => "line-height-font-size-100",
@@ -237,6 +239,7 @@ declare_tokens! {
     DashIconSize200 => "dash-icon-size-200",
     DashIconSize300 => "dash-icon-size-300",
     DashIconSize75 => "dash-icon-size-75",
+    DetailColor => "detail-color",
     DisabledBackgroundColor => "disabled-background-color",
     DisabledBorderColor => "disabled-border-color",
     DisabledContentColor => "disabled-content-color",
@@ -255,6 +258,7 @@ declare_tokens! {
     DropZoneTitleFontSize => "drop-zone-title-font-size",
     DropZoneWidth => "drop-zone-width",
     FocusIndicatorColor => "focus-indicator-color",
+    FontSize25 => "font-size-25",
     FontSize100 => "font-size-100",
     FontSize200 => "font-size-200",
     FontSize300 => "font-size-300",
@@ -262,9 +266,13 @@ declare_tokens! {
     FontSize500 => "font-size-500",
     FontSize600 => "font-size-600",
     FontSize700 => "font-size-700",
+    FontSize800 => "font-size-800",
     FontSize900 => "font-size-900",
+    FontSize1000 => "font-size-1000",
     FontSize1100 => "font-size-1100",
+    FontSize1200 => "font-size-1200",
     FontSize1300 => "font-size-1300",
+    FontSize1400 => "font-size-1400",
     FontSize1500 => "font-size-1500",
     Spacing85 => "spacing-85",
     Spacing350 => "spacing-350",
@@ -305,11 +313,14 @@ declare_tokens! {
     Gray900 => "gray-900",
     IconColorInverse => "icon-color-inverse",
     IllustratedMessageLargeBodyFontSize => "illustrated-message-large-body-font-size",
+    IllustratedMessageLargeCjkTitleFontSize => "illustrated-message-large-cjk-title-font-size",
     IllustratedMessageLargeTitleFontSize => "illustrated-message-large-title-font-size",
     IllustratedMessageMaximumWidth => "illustrated-message-maximum-width",
     IllustratedMessageMediumBodyFontSize => "illustrated-message-medium-body-font-size",
+    IllustratedMessageMediumCjkTitleFontSize => "illustrated-message-medium-cjk-title-font-size",
     IllustratedMessageMediumTitleFontSize => "illustrated-message-medium-title-font-size",
     IllustratedMessageSmallBodyFontSize => "illustrated-message-small-body-font-size",
+    IllustratedMessageSmallCjkTitleFontSize => "illustrated-message-small-cjk-title-font-size",
     IllustratedMessageSmallTitleFontSize => "illustrated-message-small-title-font-size",
     InFieldButtonEdgeToFillExtraLarge => "in-field-button-edge-to-fill-extra-large",
     InFieldButtonEdgeToFillLarge => "in-field-button-edge-to-fill-large",
@@ -440,6 +451,7 @@ declare_tokens! {
     ThumbnailSize300 => "thumbnail-size-300",
     ThumbnailSize500 => "thumbnail-size-500",
     ThumbnailSize700 => "thumbnail-size-700",
+    TitleColor => "title-color",
     ToastHeight => "toast-height",
     ToastMaximumWidth => "toast-maximum-width",
     TooltipMaximumWidth => "tooltip-maximum-width",
@@ -529,6 +541,63 @@ mod tests {
             assert_eq!(token_by_name(token.name()), Some(token));
         }
         assert_eq!(token_by_name("no-such-token"), None);
+    }
+
+    #[test]
+    fn cjk_typography_tokens_follow_scale() {
+        // SDD の desktop / mobile 値。`cjk` の段で使う添字と行の高さ。
+        let lengths = [
+            (TokenName::FontSize25, 10.0, 12.0),
+            (TokenName::FontSize800, 32.0, 39.0),
+            (TokenName::FontSize1000, 40.0, 49.0),
+            (TokenName::FontSize1200, 51.0, 62.0),
+            (TokenName::FontSize1400, 65.0, 79.0),
+            (
+                TokenName::IllustratedMessageSmallCjkTitleFontSize,
+                14.0,
+                15.0,
+            ),
+            (
+                TokenName::IllustratedMessageMediumCjkTitleFontSize,
+                18.0,
+                19.0,
+            ),
+            (
+                TokenName::IllustratedMessageLargeCjkTitleFontSize,
+                20.0,
+                22.0,
+            ),
+        ];
+        for (token, desktop, mobile) in lengths {
+            assert_eq!(
+                resolve(token, Theme::Light, Scale::Desktop),
+                Some(TokenValue::Length(desktop)),
+                "{token:?}"
+            );
+            assert_eq!(
+                resolve(token, Theme::Light, Scale::Mobile),
+                Some(TokenValue::Length(mobile)),
+                "{token:?}"
+            );
+        }
+        for (token, value) in [
+            (TokenName::CjkLineHeight100, 1.5),
+            (TokenName::CjkLineHeight200, 1.7),
+        ] {
+            for scale in [Scale::Desktop, Scale::Mobile] {
+                assert_eq!(
+                    resolve(token, Theme::Light, scale),
+                    Some(TokenValue::Number(value)),
+                    "{token:?}"
+                );
+            }
+        }
+        for token in [TokenName::DetailColor, TokenName::TitleColor] {
+            let light = resolve(token, Theme::Light, Scale::Desktop);
+            let dark = resolve(token, Theme::Dark, Scale::Desktop);
+            assert!(matches!(light, Some(TokenValue::Color(..))), "{token:?}");
+            assert_ne!(light, dark, "{token:?}");
+        }
     }
 
     #[test]

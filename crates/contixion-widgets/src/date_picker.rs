@@ -9,7 +9,7 @@
 
 use std::ops::Deref;
 
-use accesskit::Role;
+use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{
     DatePickerGranularity, DatePickerLabelPosition, DatePickerOptions, DatePickerSelectionMode,
@@ -191,6 +191,33 @@ impl DatePickerState {
         Role::Group
     }
 
+    /// 欄のボタンの `aria-expanded` に対応するカレンダーの開閉状態。
+    #[must_use]
+    pub const fn aria_expanded(&self) -> bool {
+        self.options.is_open
+    }
+
+    /// 欄のボタンの `aria-haspopup`。開くのはカレンダーの面 (dialog)。
+    #[must_use]
+    pub const fn aria_haspopup(&self) -> &'static str {
+        "dialog"
+    }
+
+    /// 欄のボタン (カレンダーのアイコン) の注釈。
+    #[must_use]
+    pub const fn aria(&self) -> view::Aria {
+        view::Aria::new(Role::Button)
+            .expanded(self.aria_expanded())
+            .has_popup(HasPopup::Dialog)
+    }
+
+    /// 欄のボタンの AccessKit ノード。`popup` は開いているカレンダーの面
+    /// (`Role::Dialog`) の `NodeId` (`aria-controls`)。閉じているときは `None`。
+    #[must_use]
+    pub fn accesskit_node(&self, popup: Option<AccessNodeId>) -> AccessNode {
+        self.aria().accesskit_node(popup)
+    }
+
     fn step(&self) -> Size {
         Size::from(self.options.size)
     }
@@ -245,7 +272,7 @@ impl DatePickerState {
             .with(self.start.view(size, disabled, theme, scale))
             .with_all(range_end)
             .with_all(alert)
-            .with(View::icon(IconName::Calendar, font * 1.2, ink));
+            .with(View::icon(IconName::Calendar, font * 1.2, ink).aria(self.aria()));
         labelled(
             &Caption {
                 label: self.options.label.as_deref(),
@@ -267,9 +294,12 @@ impl DatePickerState {
     /// 開いているときだけ、`calendar` を載せた面を返す。
     #[must_use]
     pub fn popover(&self, theme: Theme, scale: Scale, calendar: View) -> Option<View> {
-        self.options
-            .is_open
-            .then(|| view::surface(theme, scale).pad_all(16.0).with(calendar))
+        self.options.is_open.then(|| {
+            view::surface(theme, scale)
+                .aria(view::Aria::new(Role::Dialog))
+                .pad_all(16.0)
+                .with(calendar)
+        })
     }
 }
 
@@ -381,6 +411,29 @@ mod tests {
                 .popover(Theme::Light, Scale::Desktop, View::empty())
                 .is_none()
         );
+    }
+
+    #[test]
+    fn aria_wiring_reaches_view_and_accesskit_node() {
+        let mut state = DatePickerState::new();
+        assert_eq!(state.aria_haspopup(), "dialog");
+        assert!(!state.aria_expanded());
+        let node = state.accesskit_node(None);
+        assert_eq!(node.role(), Role::Button);
+        assert_eq!(node.is_expanded(), Some(false));
+        assert_eq!(node.has_popup(), Some(HasPopup::Dialog));
+        assert!(node.controls().is_empty());
+
+        DatePicker.reduce(&mut state, DatePickerAction::SetOpen(true));
+        assert!(state.aria_expanded());
+        let popup = AccessNodeId(5);
+        let node = state.accesskit_node(Some(popup));
+        assert_eq!(node.is_expanded(), Some(true));
+        assert_eq!(node.controls(), [popup]);
+        let popover = state
+            .popover(Theme::Light, Scale::Desktop, View::empty())
+            .expect("open popover");
+        assert_eq!(popover.aria.map(|a| a.role), Some(Role::Dialog));
     }
 
     #[test]

@@ -1,20 +1,26 @@
 //! Card ウィジェット (SDD 準拠)。
 //!
 //! 静かな見た目は `options.variant` が `Quiet` の状態。
+//! 部品は `container` の中に `content` (`header` の `title` と `description`) と、
+//! `footer_action` があるときだけ `footer` (`action-button`) を置く。
+//! `preview`・`selection`・`focus-indicator` は描かない (`view_with` の中身はそのまま置く)。
 
 use std::ops::{Deref, DerefMut};
 
+use crate::action_button::{ActionButton, ActionButtonAction, ActionButtonState};
 use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_design_data::components::{CardOptions, CardVariant};
+use contixion_design_data::components::{CardOptions, CardPart, CardVariant};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CardState {
     pub options: CardOptions,
     pub title: String,
     pub subtitle: Option<String>,
+    /// `footer` の `action-button` の状態。`None` なら `footer` を描かない。
+    pub footer_action: Option<ActionButtonState>,
     pub selected: bool,
     pub horizontal: bool,
     pub disabled: bool,
@@ -49,6 +55,20 @@ impl CardState {
             title: title.into(),
             ..Self::default()
         }
+    }
+
+    /// `footer` に文言だけの `action-button` を置く。
+    #[must_use]
+    pub fn with_footer_action(mut self, label: impl Into<String>) -> Self {
+        self.footer_action = Some(ActionButtonState::new().with_label(label));
+        self
+    }
+
+    /// `footer` の `action-button` の状態ごと差し替える。
+    #[must_use]
+    pub fn with_footer_action_state(mut self, action: ActionButtonState) -> Self {
+        self.footer_action = Some(action);
+        self
     }
 
     #[must_use]
@@ -100,6 +120,8 @@ pub enum CardAction {
     SetHovered(bool),
     SetFocused(bool),
     SetActive(bool),
+    /// `footer` の `action-button` への操作。ボタンがなければ何もしない。
+    FooterAction(ActionButtonAction),
 }
 
 pub struct Card;
@@ -130,6 +152,12 @@ impl Reducer for Card {
             CardAction::SetHovered(hovered) => state.hovered = hovered && !state.disabled,
             CardAction::SetFocused(focused) => state.focused = focused && !state.disabled,
             CardAction::SetActive(active) => state.active = active && !state.disabled,
+            CardAction::FooterAction(action) => {
+                if let Some(button) = &mut state.footer_action {
+                    let mut reducer = ActionButton;
+                    return reducer.reduce(button, action).map(CardAction::FooterAction);
+                }
+            }
             CardAction::SetQuiet(q) => {
                 state.options.variant = if q {
                     CardVariant::Quiet
@@ -150,20 +178,45 @@ impl CardState {
     pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
         let fs = view::font(crate::common::Size::M, scale);
         let (width, color) = self.outline(theme, scale);
-        let mut body = View::column().gap(2.0).with(View::text(
-            self.title.clone(),
-            fs,
-            700.0,
-            view::content_color(theme, scale, self.disabled),
-        ));
-        if let Some(subtitle) = &self.subtitle {
-            body = body.with(View::text(
-                subtitle.clone(),
-                fs - 2.0,
-                400.0,
-                view::subdued_color(theme, scale),
-            ));
-        }
+        let header = View::row()
+            .align_center()
+            .target(CardPart::Header as u32)
+            .with(
+                View::text(
+                    self.title.clone(),
+                    fs,
+                    700.0,
+                    view::content_color(theme, scale, self.disabled),
+                )
+                .target(CardPart::Title as u32),
+            );
+        let body = View::column()
+            .gap(2.0)
+            .target(CardPart::Content as u32)
+            .with(header)
+            .with_all(self.subtitle.as_ref().map(|subtitle| {
+                View::text(
+                    subtitle.clone(),
+                    fs - 2.0,
+                    400.0,
+                    view::subdued_color(theme, scale),
+                )
+                .target(CardPart::Description as u32)
+            }));
+        let footer = self.footer_action.as_ref().map(|action| {
+            let mut button = action.clone();
+            if self.disabled {
+                button.options.is_disabled = true;
+            }
+            View::row()
+                .align_center()
+                .target(CardPart::Footer as u32)
+                .with(
+                    button
+                        .view(theme, scale)
+                        .target(CardPart::ActionButton as u32),
+                )
+        });
         let layout = if self.horizontal {
             View::row()
         } else {
@@ -176,12 +229,14 @@ impl CardState {
             .fill(self.fill(theme, scale))
             .radius(self.corner_radius(scale))
             .border(width, color)
+            .target(CardPart::Container as u32)
             .with_all(
                 self.loading
                     .then(|| ProgressCircleState::indeterminate().view(theme, scale)),
             )
             .with_all(content)
             .with(body)
+            .with_all(footer)
     }
 
     /// 枠の (幅, 色)。フォーカス、選択、静かな型 (枠なし)、通常の順。
@@ -224,5 +279,72 @@ impl CardState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with(theme, scale, Vec::new())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn targets(view: &View, out: &mut Vec<u32>) {
+        if let Some(target) = view.target {
+            out.push(target);
+        }
+        for child in &view.children {
+            targets(child, out);
+        }
+    }
+
+    fn found(state: &CardState) -> Vec<u32> {
+        let mut out = Vec::new();
+        targets(&state.view(Theme::Light, Scale::Desktop), &mut out);
+        out
+    }
+
+    #[test]
+    fn content_header_footer_are_targeted() {
+        let mut state = CardState::new("title").with_footer_action("Open");
+        state.subtitle = Some("subtitle".into());
+        let found = found(&state);
+        for part in [
+            CardPart::Container,
+            CardPart::Content,
+            CardPart::Header,
+            CardPart::Title,
+            CardPart::Description,
+            CardPart::Footer,
+            CardPart::ActionButton,
+        ] {
+            assert!(found.contains(&(part as u32)), "{part:?}");
+        }
+    }
+
+    #[test]
+    fn footer_is_absent_without_action() {
+        let found = found(&CardState::new("title"));
+        assert!(!found.contains(&(CardPart::Footer as u32)));
+        assert!(!found.contains(&(CardPart::ActionButton as u32)));
+    }
+
+    #[test]
+    fn footer_action_reaches_the_button() {
+        let mut state = CardState::new("title").with_footer_action("Open");
+        Card.reduce(
+            &mut state,
+            CardAction::FooterAction(ActionButtonAction::ToggleSelected),
+        );
+        assert!(
+            state
+                .footer_action
+                .as_ref()
+                .is_some_and(|b| b.options.is_selected)
+        );
+        // ボタンがなければ何も起きない。
+        let mut bare = CardState::new("title");
+        Card.reduce(
+            &mut bare,
+            CardAction::FooterAction(ActionButtonAction::ToggleSelected),
+        );
+        assert!(bare.footer_action.is_none());
     }
 }

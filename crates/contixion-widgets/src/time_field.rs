@@ -2,6 +2,7 @@
 //!
 //! `granularity` と `hourCycle` は区間の並びを決めるため、`with_granularity`・`with_hour_cycle` でだけ変える。
 //! 時間帯 (`time_zone`) は `hide_time_zone` でないときだけ末尾に描く。
+//! `is_read_only` は区間の値の変更 (増減・数字・消去) だけを止め、焦点の移動は通す。
 
 use std::ops::Deref;
 
@@ -83,6 +84,18 @@ impl TimeFieldState {
         self
     }
 
+    /// 読み取り専用。区間の値の変更だけを止め、焦点の移動は通す。
+    #[must_use]
+    pub const fn with_read_only(mut self, read_only: bool) -> Self {
+        self.options.is_read_only = read_only;
+        self
+    }
+
+    #[must_use]
+    pub const fn is_read_only(&self) -> bool {
+        self.options.is_read_only
+    }
+
     #[must_use]
     pub fn with_time(mut self, time: TimeOfDay) -> Self {
         self.field.set_time(Some(time));
@@ -156,6 +169,7 @@ pub enum TimeFieldAction {
     SetTime(Option<TimeOfDay>),
     SetTimeZone(Option<String>),
     SetError(bool),
+    SetReadOnly(bool),
     SetDisabled(bool),
     SetHovered(bool),
     /// `true` は先頭の区間へ、`false` は焦点を外す。
@@ -184,10 +198,23 @@ impl Reducer for TimeField {
                 }
             }
             _ if state.options.is_disabled => {}
-            TimeFieldAction::Segment(action) => state.field.reduce(action),
+            TimeFieldAction::Segment(action) => {
+                // 読み取り専用は値の変更だけを止める。焦点の移動は通す。
+                let edits = matches!(
+                    action,
+                    SegmentAction::Increment
+                        | SegmentAction::Decrement
+                        | SegmentAction::Digit(_)
+                        | SegmentAction::Clear
+                );
+                if !(state.options.is_read_only && edits) {
+                    state.field.reduce(action);
+                }
+            }
             TimeFieldAction::SetTime(time) => state.field.set_time(time),
             TimeFieldAction::SetTimeZone(zone) => state.time_zone = zone,
             TimeFieldAction::SetError(error) => state.options.is_error = error,
+            TimeFieldAction::SetReadOnly(read_only) => state.options.is_read_only = read_only,
             TimeFieldAction::SetHovered(hovered) => state.hovered = hovered,
             TimeFieldAction::SetFocused(true) => {
                 if state.field.focused().is_none() {
@@ -239,5 +266,40 @@ mod tests {
             TimeFieldAction::SetTime(TimeOfDay::new(1, 0, 0)),
         );
         assert_eq!(state.time(), None);
+    }
+
+    #[test]
+    fn read_only_blocks_edits_but_not_focus_movement() {
+        let mut state = TimeFieldState::new()
+            .with_hour_cycle(HourCycle::H24)
+            .with_read_only(true);
+        if let Some(time) = TimeOfDay::new(9, 30, 0) {
+            state = state.with_time(time);
+        }
+        assert!(state.is_read_only());
+        TimeField.reduce(&mut state, TimeFieldAction::SetFocused(true));
+        assert_eq!(state.segments().focused(), Some(0));
+        for action in [
+            SegmentAction::Increment,
+            SegmentAction::Decrement,
+            SegmentAction::Digit(1),
+            SegmentAction::Clear,
+        ] {
+            TimeField.reduce(&mut state, TimeFieldAction::Segment(action));
+        }
+        assert_eq!(state.time(), TimeOfDay::new(9, 30, 0));
+        TimeField.reduce(
+            &mut state,
+            TimeFieldAction::Segment(SegmentAction::FocusNext),
+        );
+        assert_eq!(state.segments().focused(), Some(1));
+        TimeField.reduce(&mut state, TimeFieldAction::SetReadOnly(false));
+        assert!(!state.is_read_only());
+        TimeField.reduce(
+            &mut state,
+            TimeFieldAction::Segment(SegmentAction::Increment),
+        );
+        // 焦点は分の区間にあるので分が増える。
+        assert_eq!(state.time(), TimeOfDay::new(9, 31, 0));
     }
 }

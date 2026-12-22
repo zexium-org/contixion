@@ -4,17 +4,18 @@
 //! 上下の余白は `detail-margin-*-multiplier`、行の高さは `detail-line-height`。
 //! 字の太さは `emphasis` と `family` から `detail-{family}-{emphasis}-font-weight` の表で決める。
 //! 英字は `detail-{family}-text-transform` (`uppercase`) に従い大文字にする。
-//! `TextRun` が持たない斜体 (`font-style`)・字体・字間 (`letter-spacing`)・`script` は反映しない。
+//! `TextRun` が持たない斜体 (`font-style`)・字体・字間 (`letter-spacing`) は反映しない。
+//! `script` が `cjk` のときは一段小さい文字 (`detail-cjk-size-*`)、広い行の高さ (`cjk-line-height-100`)、
+//! 別の太さの表 (`detail-cjk-*-font-weight`、既定は `bold`)。
 
 use std::ops::Deref;
 
 use accesskit::Role;
 use contixion_design_data::components::DetailPart;
-pub use contixion_design_data::components::{DetailOptions, DetailSize};
+pub use contixion_design_data::components::{DetailOptions, DetailScript, DetailSize};
 
-use crate::common::length_of;
-use crate::tokens::{Scale, Theme, TokenName};
-use crate::typography::{self, Style, Weight};
+use crate::tokens::{Scale, Theme};
+use crate::typography::{self, Script, Style, Weight};
 use crate::view::{self, View};
 
 /// SDD の option `family`。
@@ -46,6 +47,21 @@ impl DetailEmphasis {
             Weight::Regular
         } else {
             Weight::Medium
+        }
+    }
+
+    /// `detail-cjk-{emphasis}-font-weight` の表。`family` によらない。
+    fn cjk_weight(self) -> Weight {
+        if self.strong {
+            Weight::ExtraBold
+        } else if self.light && self.emphasized {
+            Weight::Regular
+        } else if self.light {
+            Weight::Light
+        } else if self.emphasized {
+            Weight::ExtraBold
+        } else {
+            Weight::Bold
         }
     }
 }
@@ -94,28 +110,55 @@ impl DetailState {
     }
 
     #[must_use]
+    pub const fn with_script(mut self, script: DetailScript) -> Self {
+        self.options.script = script;
+        self
+    }
+
+    const fn script(&self) -> Script {
+        match self.options.script {
+            DetailScript::Latin => Script::Latin,
+            DetailScript::Cjk => Script::Cjk,
+        }
+    }
+
+    #[must_use]
     pub const fn role(&self) -> Role {
         Role::Paragraph
     }
 
-    /// `detail-size-*` が指す `font-size-*` の添字。
+    /// `detail-size-*` が指す `font-size-*` の添字。`cjk` は一段小さい (`detail-cjk-size-*`)。
     const fn font_index(&self) -> u16 {
-        match self.options.size {
-            DetailSize::Xs => 50,
-            DetailSize::S => 75,
-            DetailSize::M => 100,
-            DetailSize::L => 200,
-            DetailSize::Xl => 300,
+        match (self.options.size, self.script()) {
+            (DetailSize::Xs, Script::Latin) => 50,
+            (DetailSize::Xs, Script::Cjk) => 25,
+            (DetailSize::S, Script::Latin) => 75,
+            (DetailSize::S, Script::Cjk) => 50,
+            (DetailSize::M, Script::Latin) => 100,
+            (DetailSize::M, Script::Cjk) => 75,
+            (DetailSize::L, Script::Latin) => 200,
+            (DetailSize::L, Script::Cjk) => 100,
+            (DetailSize::Xl, Script::Latin) => 300,
+            (DetailSize::Xl, Script::Cjk) => 200,
         }
     }
 
     fn weight(&self) -> Weight {
-        self.emphasis.weight(self.family)
+        match self.script() {
+            Script::Latin => self.emphasis.weight(self.family),
+            Script::Cjk => self.emphasis.cjk_weight(),
+        }
     }
 
     #[must_use]
     pub fn font_size(&self, scale: Scale) -> f32 {
         typography::font_size(self.font_index(), scale)
+    }
+
+    /// 行の高さの倍率。`latin` は `line-height-100`、`cjk` は `cjk-line-height-100`。
+    #[must_use]
+    pub fn line_height(&self, scale: Scale) -> f32 {
+        typography::line_height(self.script(), 100, scale)
     }
 
     #[must_use]
@@ -126,7 +169,7 @@ impl DetailState {
             color: view::token_color("detail-color", theme, scale),
             margin: (0.888_888_9, 0.25),
         };
-        let height = self.font_size(scale) * length_of(TokenName::LineHeight100, scale);
+        let height = self.font_size(scale) * self.line_height(scale);
         typography::run(&self.text.to_uppercase(), &style, scale)
             .height(height)
             .target(DetailPart::Text as u32)
@@ -226,6 +269,34 @@ mod tests {
                 .with_family(family)
                 .with_emphasis(emphasis);
             assert_eq!(state.weight(), expected, "{family:?} {emphasis:?}");
+        }
+    }
+
+    #[test]
+    fn cjk_is_smaller_bolder_with_wider_line_height() {
+        let latin = DetailState::new("t");
+        let cjk = latin.clone().with_script(DetailScript::Cjk);
+        assert_eq!(cjk.options.script, DetailScript::Cjk);
+        assert!(cjk.font_size(Scale::Desktop) < latin.font_size(Scale::Desktop));
+        assert!(cjk.line_height(Scale::Desktop) > latin.line_height(Scale::Desktop));
+        assert_eq!(cjk.weight(), Weight::Bold);
+    }
+
+    #[test]
+    fn cjk_weight_follows_the_token_table() {
+        let cases = [
+            (emphasis(false, false, false), Weight::Bold),
+            (emphasis(true, false, false), Weight::ExtraBold),
+            (emphasis(false, true, false), Weight::ExtraBold),
+            (emphasis(false, false, true), Weight::Light),
+            (emphasis(true, false, true), Weight::Regular),
+            (emphasis(false, true, true), Weight::ExtraBold),
+        ];
+        for (emphasis, expected) in cases {
+            let state = DetailState::new("t")
+                .with_emphasis(emphasis)
+                .with_script(DetailScript::Cjk);
+            assert_eq!(state.weight(), expected, "{emphasis:?}");
         }
     }
 }

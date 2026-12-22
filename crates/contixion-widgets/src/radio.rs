@@ -1,4 +1,7 @@
 //! Radio ウィジェット (SDD `radio-button` 準拠)。
+//!
+//! `is_error` は選択の有無によらず輪を否定色にする (`checkbox` の `box_color` と同じ順序で、
+//! 無効が優先する)。
 
 use std::ops::{Deref, DerefMut};
 
@@ -115,6 +118,13 @@ impl RadioState {
                 scale,
                 [0.55, 0.55, 0.55, 1.0],
             )
+        } else if self.is_error {
+            resolve_color_or(
+                Some(TokenName::NegativeColor900),
+                theme,
+                scale,
+                [0.85, 0.15, 0.15, 1.0],
+            )
         } else if self.is_selected {
             if self.is_emphasized {
                 resolve_color_or(
@@ -165,6 +175,7 @@ pub enum RadioAction {
     SetHovered(bool),
     SetFocused(bool),
     SetActive(bool),
+    SetError(bool),
     SetDisabled(bool),
 }
 
@@ -187,10 +198,46 @@ impl Reducer for Radio {
             RadioAction::SetDisabled(disabled) => state.options.is_disabled = disabled,
             _ if state.options.is_disabled => {}
             RadioAction::Select => state.options.is_selected = true,
+            RadioAction::SetError(error) => state.options.is_error = error,
             RadioAction::SetHovered(hovered) => state.hovered = hovered,
             RadioAction::SetFocused(focused) => state.focused = focused,
             RadioAction::SetActive(active) => state.active = active,
         }
         Effect::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn negative() -> [f32; 4] {
+        resolve_color_or(
+            Some(TokenName::NegativeColor900),
+            Theme::Light,
+            Scale::Desktop,
+            [0.85, 0.15, 0.15, 1.0],
+        )
+    }
+
+    #[test]
+    fn error_colors_ring_negative_selected_or_not() {
+        let mut state = RadioState::new("A");
+        assert_ne!(state.button_color(Theme::Light, Scale::Desktop), negative());
+        Radio.reduce(&mut state, RadioAction::SetError(true));
+        assert!(state.options.is_error);
+        assert_eq!(state.button_color(Theme::Light, Scale::Desktop), negative());
+        Radio.reduce(&mut state, RadioAction::Select);
+        assert_eq!(state.button_color(Theme::Light, Scale::Desktop), negative());
+        Radio.reduce(&mut state, RadioAction::SetError(false));
+        assert_ne!(state.button_color(Theme::Light, Scale::Desktop), negative());
+    }
+
+    #[test]
+    fn disabled_wins_over_error() {
+        let mut state = RadioState::new("A");
+        Radio.reduce(&mut state, RadioAction::SetError(true));
+        Radio.reduce(&mut state, RadioAction::SetDisabled(true));
+        assert_ne!(state.button_color(Theme::Light, Scale::Desktop), negative());
     }
 }

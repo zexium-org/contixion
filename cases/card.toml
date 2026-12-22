@@ -33,7 +33,7 @@ token = "corner-radius-100"
 [[measure]]
 name = "title_font_size_desktop"
 scale = "desktop"
-path = [0, 0]
+path = [0, 0, 0]
 property = "font_size"
 token = "font-size-100"
 
@@ -65,7 +65,7 @@ token = "corner-radius-100"
 [[measure]]
 name = "title_font_size_mobile"
 scale = "mobile"
-path = [0, 0]
+path = [0, 0, 0]
 property = "font_size"
 token = "font-size-100"
 
@@ -91,7 +91,7 @@ token = "gray-300"
 [[measure]]
 name = "title_text_color_light"
 scale = "desktop"
-path = [0, 0]
+path = [0, 0, 0]
 property = "text_color"
 token = "neutral-content-color-default"
 
@@ -120,7 +120,7 @@ token = "gray-300"
 name = "title_text_color_dark"
 scale = "desktop"
 theme = "dark"
-path = [0, 0]
+path = [0, 0, 0]
 property = "text_color"
 token = "neutral-content-color-default"
 

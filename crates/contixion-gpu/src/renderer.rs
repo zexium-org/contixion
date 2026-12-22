@@ -7,6 +7,7 @@ use contixion_layout::{ClipRect, LayoutNode, LayoutRect, Paint, Tree};
 use contixion_text::Scene;
 
 use crate::num::{u32_f32, usize_u32};
+use crate::trace::trace;
 use wgpu::util::DeviceExt as _;
 
 mod error;
@@ -150,14 +151,17 @@ fn pipeline(
     module: &wgpu::ShaderModule,
     entry: &str,
 ) -> wgpu::ComputePipeline {
-    device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+    trace!("pipeline: creating {entry}");
+    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
         label: Some(entry),
         layout: None,
         module,
         entry_point: Some(entry),
         compilation_options: wgpu::PipelineCompilationOptions::default(),
         cache: None,
-    })
+    });
+    trace!("pipeline: created {entry}");
+    pipeline
 }
 
 fn storage(
@@ -254,6 +258,7 @@ fn frame_bytes(base: Frame, tree: &Tree) -> Vec<u8> {
 impl Renderer {
     #[must_use]
     pub fn new(device: wgpu::Device, queue: wgpu::Queue) -> Self {
+        trace!("renderer: creating shader module");
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("contixion-gpu"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
@@ -270,6 +275,7 @@ impl Renderer {
             bin_sort: pipeline(&device, &module, "bin_sort"),
             raster: pipeline(&device, &module, "raster"),
         };
+        trace!("renderer: pipelines ready");
         Self {
             device,
             queue,
@@ -290,6 +296,11 @@ impl Renderer {
     /// グリフは 1 個 28 B の `GlyphRaw` で転送し、`emit_glyph` パスが 176 B の命令へ展開する。
     /// 前回の書き込みと異なる範囲 (32 グリフ単位) だけを `write_buffer` する。
     pub fn load_with_text(&mut self, tree: &Tree, size: [u32; 2], text: Option<&Scene>) {
+        trace!(
+            "load: nodes={} size={size:?} glyphs={}",
+            tree.nodes.len(),
+            text.map_or(0, |t| t.glyphs().len())
+        );
         let glyphs = text.map_or(&[][..], |t| t.glyphs());
         let glyph_count = usize_u32(glyphs.len());
         let atlas_side = text.map_or(1, |t| t.atlas().side());
@@ -301,7 +312,9 @@ impl Renderer {
                 && s.atlas_side == atlas_side
         });
         if !reusable {
+            trace!("load: creating state (buffers/textures/bind groups)");
             self.state = Some(self.create_state(tree, size, [glyph_count, atlas_side]));
+            trace!("load: state created");
         }
         let Some(s) = self.state.as_mut() else {
             return;
@@ -712,8 +725,14 @@ impl Renderer {
     /// `RendererError::UnknownStage` を返す。
     pub fn draw(&self) -> Result<Option<wgpu::SubmissionIndex>, RendererError> {
         let s = self.loaded()?;
+        trace!("draw: encoding");
+        let scopes = crate::trace::DrawScopes::push(&self.device);
         let commands = self.encode_frame(s, &STAGES)?;
-        Ok(self.queue.submit([commands]))
+        trace!("draw: submitting");
+        let index = self.queue.submit([commands]);
+        trace!("draw: submitted");
+        scopes.finish(&self.device, "draw");
+        Ok(index)
     }
 
     /// `stages` を順に発行するコマンドを作る。展開待ちのグリフがあれば先頭に `emit_glyph` を置き、

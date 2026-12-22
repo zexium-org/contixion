@@ -12,6 +12,7 @@ mod context;
 mod num;
 mod present;
 mod renderer;
+mod trace;
 
 pub use context::{Gpu, GpuError};
 pub use present::Presenter;

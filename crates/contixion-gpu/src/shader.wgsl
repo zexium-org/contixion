@@ -179,6 +179,15 @@ fn reduce_max(t: u32, v: f32) -> f32 {
     return top;
 }
 
+// Explicit size wins over the natural/view size, then clamp per axis.
+fn measure_axis(i: u32, natural: f32, k: u32) -> f32 {
+    var v = natural;
+    if (nodes[i].size[k] != AUTO) {
+        v = nodes[i].size[k];
+    }
+    return clampf(v, nodes[i].size_min[k], nodes[i].size_max[k]);
+}
+
 @compute @workgroup_size(64)
 fn measure(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
     let idx = wg.y * MAX_GROUPS + wg.x;
@@ -205,10 +214,9 @@ fn measure(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index
         }
         let total = reduce_sum(t, sum);
         let cross_max = reduce_max(t, cross);
-        if (count > 0u) {
-            content[a] = total + nodes[i].gap * (f32(count) - 1.0);
-        }
-        content[b] = cross_max;
+        // FXC cannot assign through a dynamic vector component; build whole.
+        let main = select(0.0, total + nodes[i].gap * (f32(count) - 1.0), count > 0u);
+        content = select(vec2<f32>(cross_max, main), vec2<f32>(main, cross_max), a == 0u);
     } else {
         var mx = vec2<f32>(0.0, 0.0);
         for (var k = lo; k < hi; k++) {
@@ -222,14 +230,10 @@ fn measure(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index
         nodes[i].padding[0] + nodes[i].padding[2] + nodes[i].border[0] + nodes[i].border[2],
         nodes[i].padding[1] + nodes[i].padding[3] + nodes[i].border[1] + nodes[i].border[3],
     );
-    var result = vec2<f32>(0.0, 0.0);
-    for (var k = 0u; k < 2u; k++) {
-        var v = content[k] + pad[k];
-        if (nodes[i].size[k] != AUTO) {
-            v = nodes[i].size[k];
-        }
-        result[k] = clampf(v, nodes[i].size_min[k], nodes[i].size_max[k]);
-    }
+    let result = vec2<f32>(
+        measure_axis(i, content.x + pad.x, 0u),
+        measure_axis(i, content.y + pad.y, 1u),
+    );
     if (t == 0u) {
         natural[i] = result;
     }
@@ -245,14 +249,10 @@ fn place(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     var r: Rect;
     if (nodes[i].parent == NONE) {
         let view = vec2<f32>(frame.view_w, frame.view_h);
-        var size = vec2<f32>(0.0, 0.0);
-        for (var k = 0u; k < 2u; k++) {
-            var v = view[k];
-            if (nodes[i].size[k] != AUTO) {
-                v = nodes[i].size[k];
-            }
-            size[k] = clampf(v, nodes[i].size_min[k], nodes[i].size_max[k]);
-        }
+        let size = vec2<f32>(
+            measure_axis(i, view.x, 0u),
+            measure_axis(i, view.y, 1u),
+        );
         r = Rect(0.0, 0.0, size.x, size.y);
         if (t == 0u) {
             rects[i] = r;

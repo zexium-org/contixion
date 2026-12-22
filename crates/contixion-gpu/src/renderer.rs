@@ -154,6 +154,7 @@ fn pipeline(
     entry: &str,
 ) -> wgpu::ComputePipeline {
     trace!("pipeline: creating {entry}");
+    let scopes = crate::trace::DrawScopes::push(device);
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
         label: Some(entry),
         layout: None,
@@ -162,6 +163,7 @@ fn pipeline(
         compilation_options: wgpu::PipelineCompilationOptions::default(),
         cache: None,
     });
+    scopes.finish(device, &format!("pipeline {entry}"));
     trace!("pipeline: created {entry}");
     pipeline
 }

@@ -14,6 +14,21 @@ pub fn enabled() -> bool {
     *ENABLED.get_or_init(|| std::env::var_os("CONTIXION_GPU_TRACE").is_some_and(|v| v != "0"))
 }
 
+/// `CONTIXION_GPU_STAGE_LIMIT` (0..=9): `draw` が発行する先頭パスの数。
+/// Windows CI の AV がどの段の実行で起きるか二分探索するための診断用。
+/// 未設定・不正値では `None` (全段発行)。9 超は 9 に丸める。
+pub fn stage_limit() -> Option<usize> {
+    static LIMIT: OnceLock<Option<usize>> = OnceLock::new();
+    *LIMIT.get_or_init(|| {
+        std::env::var("CONTIXION_GPU_STAGE_LIMIT")
+            .ok()?
+            .trim()
+            .parse::<usize>()
+            .ok()
+            .map(|limit| limit.min(9))
+    })
+}
+
 pub fn mark(args: Arguments<'_>) {
     if enabled() {
         eprintln!("[gpu-trace {:?}] {args}", std::thread::current().id());

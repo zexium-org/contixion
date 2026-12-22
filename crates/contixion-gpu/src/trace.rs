@@ -29,6 +29,38 @@ pub fn stage_limit() -> Option<usize> {
     })
 }
 
+/// `CONTIXION_GPU_MEASURE`: measure 段の発行方法を変える診断用。
+/// stage limit 二分探索で measure 単体 (limit 1) が Windows WARP で AV したため、
+/// どの要素 (レベル・barrier・clear・pass 境界) が引き金かを切り分ける。
+/// 未設定・不正値では `None` (通常発行)。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeasureMode {
+    /// 最深レベルだけ dispatch (子なしノード、reduce barrier なし)。
+    Deepest,
+    /// 最浅レベルだけ dispatch (reduce barrier あり)。
+    Root,
+    /// pipeline と bind group を設定するだけで dispatch しない。
+    NoDispatch,
+    /// 先行する clear_buffer を発行しない。
+    NoClear,
+    /// レベルごとに compute pass を分ける。
+    SplitPass,
+}
+
+pub fn measure_mode() -> Option<MeasureMode> {
+    static MODE: OnceLock<Option<MeasureMode>> = OnceLock::new();
+    *MODE.get_or_init(
+        || match std::env::var("CONTIXION_GPU_MEASURE").ok()?.trim() {
+            "deepest" => Some(MeasureMode::Deepest),
+            "root" => Some(MeasureMode::Root),
+            "nodispatch" => Some(MeasureMode::NoDispatch),
+            "noclear" => Some(MeasureMode::NoClear),
+            "split" => Some(MeasureMode::SplitPass),
+            _ => None,
+        },
+    )
+}
+
 pub fn mark(args: Arguments<'_>) {
     if enabled() {
         eprintln!("[gpu-trace {:?}] {args}", std::thread::current().id());

@@ -756,9 +756,38 @@ impl Renderer {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        encoder.clear_buffer(&s.tile_count, 0, None);
-        encoder.clear_buffer(&s.stats, 0, None);
-        {
+        let mode = crate::trace::measure_mode();
+        trace!("encode_frame: measure mode {mode:?}");
+        if mode != Some(crate::trace::MeasureMode::NoClear) {
+            encoder.clear_buffer(&s.tile_count, 0, None);
+            encoder.clear_buffer(&s.stats, 0, None);
+        }
+        if mode == Some(crate::trace::MeasureMode::SplitPass) {
+            // 診断用: 段ごとに compute pass を分ける。
+            if s.glyphs_pending.load(Ordering::Acquire) {
+                let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+                self.encode_glyph_expansion(&mut pass, s);
+            }
+            for stage in stages {
+                if *stage == "measure" {
+                    for (level, bind_group) in s.levels.iter().zip(&s.groups.measure).rev() {
+                        let mut pass =
+                            encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+                        pass.set_pipeline(&self.pipelines.measure);
+                        pass.set_bind_group(0, bind_group, &[]);
+                        pass.dispatch_workgroups(
+                            level[1].min(MAX_GROUPS),
+                            level[1].div_ceil(MAX_GROUPS),
+                            1,
+                        );
+                    }
+                } else {
+                    let mut pass =
+                        encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+                    self.encode_stage(&mut pass, s, stage)?;
+                }
+            }
+        } else {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
             if s.glyphs_pending.load(Ordering::Acquire) {
                 self.encode_glyph_expansion(&mut pass, s);
@@ -796,14 +825,23 @@ impl Renderer {
         let tile_total = state.tiles[0] * state.tiles[1];
         let (selected, bind_group, count_x, count_y) = match pass_name {
             "measure" => {
-                for (level, bind_group) in state.levels.iter().zip(&state.groups.measure).rev() {
+                let mode = crate::trace::measure_mode();
+                let levels: Vec<_> = state.levels.iter().zip(&state.groups.measure).collect();
+                let selected: Vec<_> = match mode {
+                    Some(crate::trace::MeasureMode::Deepest) => levels.last().into_iter().collect(),
+                    Some(crate::trace::MeasureMode::Root) => levels.first().into_iter().collect(),
+                    _ => levels.iter().rev().collect(),
+                };
+                for (level, bind_group) in selected {
                     pass.set_pipeline(&pipelines.measure);
-                    pass.set_bind_group(0, bind_group, &[]);
-                    pass.dispatch_workgroups(
-                        level[1].min(MAX_GROUPS),
-                        level[1].div_ceil(MAX_GROUPS),
-                        1,
-                    );
+                    pass.set_bind_group(0, *bind_group, &[]);
+                    if mode != Some(crate::trace::MeasureMode::NoDispatch) {
+                        pass.dispatch_workgroups(
+                            level[1].min(MAX_GROUPS),
+                            level[1].div_ceil(MAX_GROUPS),
+                            1,
+                        );
+                    }
                 }
                 return Ok(());
             }

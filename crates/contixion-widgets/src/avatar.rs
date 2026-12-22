@@ -1,6 +1,6 @@
 //! Avatar ウィジェット (SDD 準拠)。
 //!
-//! `AvatarSize` は SDD の数値段階 (`N50` .. `N1500`)。トークンがある `N700` までを解決し、それより大きい段階は `N700` の寸法を使う。
+//! `AvatarSize` は SDD の数値段階 (`N50` .. `N1500`)。全段階のトークンを解決する。
 
 use std::ops::{Deref, DerefMut};
 
@@ -39,14 +39,23 @@ impl AvatarState {
     #[must_use]
     pub(crate) const fn size_token(&self) -> TokenName {
         match self.options.size {
-            AvatarSize::N50 => TokenName::AvatarSize50,
-            AvatarSize::N75 | AvatarSize::N100 => TokenName::AvatarSize100,
-            AvatarSize::N200 => TokenName::AvatarSize200,
-            AvatarSize::N300 => TokenName::AvatarSize300,
-            AvatarSize::N400 => TokenName::AvatarSize400,
-            AvatarSize::N500 => TokenName::AvatarSize500,
-            AvatarSize::N600 => TokenName::AvatarSize600,
-            _ => TokenName::AvatarSize700,
+            AvatarSize::N50 => TokenName::VisualSize50,
+            AvatarSize::N75 => TokenName::VisualSize75,
+            AvatarSize::N100 => TokenName::VisualSize100,
+            AvatarSize::N200 => TokenName::VisualSize200,
+            AvatarSize::N300 => TokenName::VisualSize300,
+            AvatarSize::N400 => TokenName::VisualSize400,
+            AvatarSize::N500 => TokenName::VisualSize500,
+            AvatarSize::N600 => TokenName::VisualSize600,
+            AvatarSize::N700 => TokenName::VisualSize700,
+            AvatarSize::N800 => TokenName::VisualSize800,
+            AvatarSize::N900 => TokenName::VisualSize900,
+            AvatarSize::N1000 => TokenName::VisualSize1000,
+            AvatarSize::N1100 => TokenName::VisualSize1000,
+            AvatarSize::N1200 => TokenName::VisualSize1000,
+            AvatarSize::N1300 => TokenName::VisualSize1000,
+            AvatarSize::N1400 => TokenName::VisualSize1000,
+            AvatarSize::N1500 => TokenName::VisualSize1000,
         }
     }
 

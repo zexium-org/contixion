@@ -68,7 +68,7 @@ name = "radius_desktop"
 size = "m"
 scale = "desktop"
 property = "radius"
-token = "corner-radius-100"
+token = "corner-radius-700"
 
 [[measure]]
 name = "shadow_blur_desktop"
@@ -88,7 +88,7 @@ token = "drop-shadow-y"
 name = "close_width_desktop"
 size = "m"
 scale = "desktop"
-path = [0]
+path = [0, 0]
 property = "width"
 token = "component-height-100"
 
@@ -96,7 +96,7 @@ token = "component-height-100"
 name = "close_icon_size_desktop"
 size = "m"
 scale = "desktop"
-path = [0, 0]
+path = [0, 0, 0]
 property = "icon_size"
 token = "cross-icon-size-300"
 
@@ -104,7 +104,7 @@ token = "cross-icon-size-300"
 name = "counter_font_size_desktop"
 size = "m"
 scale = "desktop"
-path = [1]
+path = [0, 1]
 property = "font_size"
 token = "action-bar-counter-font-size"
 
@@ -127,7 +127,7 @@ name = "radius_mobile"
 size = "m"
 scale = "mobile"
 property = "radius"
-token = "corner-radius-100"
+token = "corner-radius-700"
 
 [[measure]]
 name = "shadow_blur_mobile"
@@ -147,7 +147,7 @@ token = "drop-shadow-y"
 name = "close_width_mobile"
 size = "m"
 scale = "mobile"
-path = [0]
+path = [0, 0]
 property = "width"
 token = "component-height-100"
 
@@ -155,7 +155,7 @@ token = "component-height-100"
 name = "close_icon_size_mobile"
 size = "m"
 scale = "mobile"
-path = [0, 0]
+path = [0, 0, 0]
 property = "icon_size"
 token = "cross-icon-size-300"
 
@@ -163,7 +163,7 @@ token = "cross-icon-size-300"
 name = "counter_font_size_mobile"
 size = "m"
 scale = "mobile"
-path = [1]
+path = [0, 1]
 property = "font_size"
 token = "action-bar-counter-font-size"
 
@@ -192,7 +192,7 @@ token = "drop-shadow-color"
 name = "close_icon_color_light"
 size = "m"
 scale = "desktop"
-path = [0, 0]
+path = [0, 0, 0]
 property = "icon_color"
 token = "neutral-content-color-default"
 
@@ -200,7 +200,7 @@ token = "neutral-content-color-default"
 name = "counter_text_color_light"
 size = "m"
 scale = "desktop"
-path = [1]
+path = [0, 1]
 property = "text_color"
 token = "neutral-content-color-default"
 
@@ -233,7 +233,7 @@ name = "close_icon_color_dark"
 size = "m"
 scale = "desktop"
 theme = "dark"
-path = [0, 0]
+path = [0, 0, 0]
 property = "icon_color"
 token = "neutral-content-color-default"
 
@@ -242,6 +242,6 @@ name = "counter_text_color_dark"
 size = "m"
 scale = "desktop"
 theme = "dark"
-path = [1]
+path = [0, 1]
 property = "text_color"
 token = "neutral-content-color-default"

@@ -7,7 +7,7 @@ use std::ops::Deref;
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-pub use contixion_design_data::components::{AvatarGroupOptions, AvatarGroupSize};
+pub use contixion_design_data::components::{AvatarGroupOptions, AvatarGroupPart, AvatarGroupSize};
 
 use crate::avatar::{AvatarSize, AvatarState};
 use crate::common::token_length;
@@ -127,11 +127,18 @@ impl AvatarGroupState {
                 400.0,
                 view::content_color(theme, scale, false),
             )
+            .target(AvatarGroupPart::Label as u32)
         });
         View::row()
+            .target(AvatarGroupPart::Container as u32)
             .gap(token_length("spacing-100", scale, 8.0))
             .align_center()
-            .with(View::row().gap(self.gap(scale)).with_all(avatars))
+            .with(
+                View::row()
+                    .target(AvatarGroupPart::Avatars as u32)
+                    .gap(self.gap(scale))
+                    .with_all(avatars),
+            )
             .with_all(label)
     }
 }

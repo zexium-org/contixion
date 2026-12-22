@@ -59,8 +59,9 @@ jobs:
           submodules: true
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # text テストは sans-serif + CJK フォント必須 (macOS/Windows は標準搭載)。
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config fontconfig fonts-noto-cjk
       # GPU テストはアダプタ無し環境では skip される (CONTIXION_REQUIRE_GPU 未設定)。
       # 実描画の検証は下の gpu job (lavapipe) が担う。
       - run: cargo test --workspace --all-features
@@ -92,4 +93,6 @@ jobs:
           submodules: true
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # text テスト用フォント (コンテナに標準搭載なし)。
+      - run: apt-get update && apt-get install -y fontconfig fonts-noto-cjk
       - run: cargo test -p contixion-gpu --all-features

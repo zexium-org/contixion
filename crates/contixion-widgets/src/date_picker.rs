@@ -2,7 +2,9 @@
 //!
 //! 選択値は区間 (`start`, `end`) が持つ。`options.selected_date` と `options.selected_range` は使わない。
 //! `selection_mode` が `range` のとき `end` を `start` の後ろに並べる。`min_value`・`max_value` は `YYYY-MM-DD`。
-//! カレンダーは持たない。開いている間 (`open`)、ホストが `popover` へカレンダーの `View` を渡して面を得る。
+//! カレンダーは持たない。開閉は `options.is_open` が唯一の保持先で、開いている間、
+//! ホストが `popover` へカレンダーの `View` を渡して面を得る。欄のボタンの押下 (`ToggleOpen`) で
+//! 開閉し、`Dismiss` (Escape・外側の押下・日の選択) で閉じる。
 //! `is_read_only` は編集と開閉を止め、`is_disabled` は焦点を含むすべての操作を止める。
 
 use std::ops::Deref;
@@ -35,7 +37,6 @@ pub struct DatePickerState {
     options: DatePickerOptions,
     start: SegmentedField,
     end: SegmentedField,
-    pub open: bool,
     pub hovered: bool,
 }
 
@@ -62,7 +63,6 @@ impl DatePickerState {
             start: layout.clone(),
             end: layout,
             options,
-            open: false,
             hovered: false,
         }
     }
@@ -107,6 +107,19 @@ impl DatePickerState {
         self.start.set_date(Some(start));
         self.end.set_date(Some(end));
         self
+    }
+
+    /// カレンダーの開閉 (`is_open`)。無効・読み取り専用では開けないが、ここではそのまま入れる。
+    #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.options.is_open = open;
+        self
+    }
+
+    /// カレンダーが開いているか。保持先は `options.is_open` だけである。
+    #[must_use]
+    pub const fn is_open(&self) -> bool {
+        self.options.is_open
     }
 
     #[must_use]
@@ -209,7 +222,7 @@ impl DatePickerState {
             invalid: self.is_invalid(),
             quiet: false,
             hovered: self.hovered,
-            focused: self.focused() || self.open,
+            focused: self.focused() || self.options.is_open,
             pill: false,
         };
         let ink = view::content_color(theme, scale, disabled);
@@ -254,7 +267,8 @@ impl DatePickerState {
     /// 開いているときだけ、`calendar` を載せた面を返す。
     #[must_use]
     pub fn popover(&self, theme: Theme, scale: Scale, calendar: View) -> Option<View> {
-        self.open
+        self.options
+            .is_open
             .then(|| view::surface(theme, scale).pad_all(16.0).with(calendar))
     }
 }
@@ -266,6 +280,10 @@ pub enum DatePickerAction {
     SetStart(Option<CalendarDate>),
     SetEnd(Option<CalendarDate>),
     SetOpen(bool),
+    /// 欄のボタンの押下。開閉を切り替える。
+    ToggleOpen,
+    /// Escape・外側の押下・日の選択。開いていれば閉じる。
+    Dismiss,
     SetError(bool),
     SetReadOnly(bool),
     SetDisabled(bool),
@@ -291,7 +309,7 @@ impl Reducer for DatePicker {
             DatePickerAction::SetDisabled(disabled) => {
                 state.options.is_disabled = disabled;
                 if disabled {
-                    state.open = false;
+                    state.options.is_open = false;
                     state.start.reduce(SegmentAction::SetFocused(None));
                     state.end.reduce(SegmentAction::SetFocused(None));
                 }
@@ -299,7 +317,7 @@ impl Reducer for DatePicker {
             _ if state.options.is_disabled => {}
             DatePickerAction::SetReadOnly(read_only) => {
                 state.options.is_read_only = read_only;
-                state.open &= !read_only;
+                state.options.is_open &= !read_only;
             }
             DatePickerAction::SetError(error) => state.options.is_error = error,
             DatePickerAction::SetHovered(hovered) => state.hovered = hovered,
@@ -312,12 +330,14 @@ impl Reducer for DatePicker {
                 state.start.reduce(SegmentAction::SetFocused(None));
                 state.end.reduce(SegmentAction::SetFocused(None));
             }
+            DatePickerAction::Dismiss => state.options.is_open = false,
             _ if state.options.is_read_only => {}
             DatePickerAction::Start(action) => state.start.reduce(action),
             DatePickerAction::End(action) => state.end.reduce(action),
             DatePickerAction::SetStart(date) => state.start.set_date(date),
             DatePickerAction::SetEnd(date) => state.end.set_date(date),
-            DatePickerAction::SetOpen(open) => state.open = open,
+            DatePickerAction::SetOpen(open) => state.options.is_open = open,
+            DatePickerAction::ToggleOpen => state.options.is_open = !state.options.is_open,
         }
         Effect::none()
     }
@@ -349,7 +369,7 @@ mod tests {
     fn open_and_close() {
         let mut state = DatePickerState::new();
         DatePicker.reduce(&mut state, DatePickerAction::SetOpen(true));
-        assert!(state.open);
+        assert!(state.is_open());
         assert!(
             state
                 .popover(Theme::Light, Scale::Desktop, View::empty())
@@ -369,7 +389,7 @@ mod tests {
         DatePicker.reduce(&mut state, DatePickerAction::SetReadOnly(true));
         DatePicker.reduce(&mut state, DatePickerAction::SetOpen(true));
         DatePicker.reduce(&mut state, DatePickerAction::SetStart(date((2026, 11, 25))));
-        assert!(!state.open);
+        assert!(!state.is_open());
         assert_eq!(state.selection(), None);
         DatePicker.reduce(&mut state, DatePickerAction::SetFocused(true));
         assert!(state.focused());
@@ -381,7 +401,7 @@ mod tests {
         DatePicker.reduce(&mut state, DatePickerAction::SetFocused(true));
         DatePicker.reduce(&mut state, DatePickerAction::SetOpen(true));
         DatePicker.reduce(&mut state, DatePickerAction::SetDisabled(true));
-        assert!(!state.open && !state.focused());
+        assert!(!state.is_open() && !state.focused());
     }
 
     #[test]
@@ -404,5 +424,41 @@ mod tests {
         let ordered = ranged(state, (2026, 11, 20), (2026, 11, 25));
         assert!(!ordered.is_out_of_range());
         assert!(ordered.selection().is_some());
+    }
+
+    #[test]
+    fn toggle_and_dismiss_follow_is_open() {
+        let mut state = DatePickerState::new();
+        assert!(!state.is_open());
+        DatePicker.reduce(&mut state, DatePickerAction::ToggleOpen);
+        assert!(state.is_open() && state.options.is_open);
+        DatePicker.reduce(&mut state, DatePickerAction::ToggleOpen);
+        assert!(!state.is_open());
+        DatePicker.reduce(&mut state, DatePickerAction::SetOpen(true));
+        DatePicker.reduce(&mut state, DatePickerAction::Dismiss);
+        assert!(!state.is_open());
+        // 閉じているときの Dismiss は何もしない。
+        DatePicker.reduce(&mut state, DatePickerAction::Dismiss);
+        assert!(!state.is_open());
+        assert!(DatePickerState::new().with_open(true).is_open());
+    }
+
+    #[test]
+    fn read_only_and_disabled_block_toggle() {
+        let mut state = DatePickerState::new();
+        DatePicker.reduce(&mut state, DatePickerAction::SetReadOnly(true));
+        DatePicker.reduce(&mut state, DatePickerAction::ToggleOpen);
+        assert!(!state.is_open());
+        DatePicker.reduce(&mut state, DatePickerAction::SetReadOnly(false));
+        DatePicker.reduce(&mut state, DatePickerAction::ToggleOpen);
+        assert!(state.is_open());
+        // 読み取り専用にすると閉じ、Dismiss は読み取り専用でも通る。
+        DatePicker.reduce(&mut state, DatePickerAction::SetReadOnly(true));
+        assert!(!state.is_open());
+        let mut state = DatePickerState::new().with_open(true);
+        DatePicker.reduce(&mut state, DatePickerAction::SetDisabled(true));
+        assert!(!state.is_open());
+        DatePicker.reduce(&mut state, DatePickerAction::ToggleOpen);
+        assert!(!state.is_open());
     }
 }

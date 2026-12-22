@@ -8,24 +8,31 @@
 //! `Previous`・`Next` は 1 か月ずつ動かす。`min_value`・`max_value` (`YYYY-MM-DD`) の外にある月へは動かない。
 //! 無効 (`is_disabled`)、`min_value`・`max_value` の外、`unavailable` の日は選べない。`unavailable` の日は取り消し線で描く。
 //! 今日 (`today`) は暦の依存を避けるためホストが渡す。
-//! ヒット判定は `View` の `target` の `tag` を `CalendarHit::from_tag` へ渡す。
+//! ヒット判定は `View` の `target` の `tag` を `CalendarHit::from_tag` へ渡す。月の見出し・題・補助文の
+//! `target` は SDD の part (`CalendarPart`) の値で、ヒット判定の `tag` とは範囲を分ける。
+//! 前後の月へのボタンは `in-field-button` (灰色の塗りと山形) で描く。`description` があれば
+//! 先頭の月の下へ補助文を描き、`is_error` のときは否定色にする。
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{
-    CalendarOptions, CalendarSelectionMode, CalendarVisibleMonths,
+    CalendarOptions, CalendarPart, CalendarSelectionMode, CalendarVisibleMonths,
 };
 use contixion_icons::IconName;
 use contixion_input::Key;
 
 use crate::common::{Size, token_length};
 use crate::date_time::{CalendarDate, Weekday, YearMonth};
+use crate::help_text::{HelpTextState, HelpTextVariant};
+use crate::infield_button::{InfieldButtonKind, InfieldButtonState};
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, View};
 
-const PREVIOUS_TAG: u32 = 0;
-const NEXT_TAG: u32 = 1;
-const DAY_TAG_BASE: u32 = 2;
+/// ヒット判定の `tag` の開始位置。part の値 (`CalendarPart`、小さい整数) と衝突させない。
+const HIT_TAG_BASE: u32 = 1 << 24;
+const PREVIOUS_TAG: u32 = HIT_TAG_BASE;
+const NEXT_TAG: u32 = HIT_TAG_BASE + 1;
+const DAY_TAG_BASE: u32 = HIT_TAG_BASE + 2;
 const DAYS_PER_MONTH_TAG: u32 = 31;
 const DAYS_PER_YEAR_TAG: u32 = 12 * DAYS_PER_MONTH_TAG;
 
@@ -326,6 +333,23 @@ impl CalendarState {
     pub fn with_labels(mut self, labels: CalendarLabels) -> Self {
         self.labels = labels;
         self
+    }
+
+    /// 補助文 (`description`)。先頭の月の下へ描く。`is_error` のときは否定色の文になる。
+    #[must_use]
+    pub fn with_description(mut self, description: impl Into<String>) -> Self {
+        self.options.description = Some(description.into());
+        self
+    }
+
+    #[must_use]
+    pub fn description(&self) -> Option<&str> {
+        self.options.description.as_deref()
+    }
+
+    #[must_use]
+    pub const fn is_error(&self) -> bool {
+        self.options.is_error
     }
 
     #[must_use]
@@ -670,6 +694,9 @@ impl CalendarState {
             }))
     }
 
+    /// 前後の月へのボタン。SDD の `previous-button`・`next-button` は `in-field-button` 部品なので、
+    /// その灰色の塗りと山形をそのまま使う。置き場所は従来どおり日の円と同じ一辺の枠で、
+    /// ヒット判定の `tag` は枠に付ける (内側の part の `tag` は消す)。
     fn nav_button(
         icon: IconName,
         (enabled, tag): (bool, u32),
@@ -678,16 +705,36 @@ impl CalendarState {
         scale: Scale,
     ) -> View {
         let side = metrics.circle;
+        let mut button = InfieldButtonState::new(InfieldButtonKind::Icon(icon))
+            .with_size(Size::M)
+            .with_disabled(!enabled)
+            .field_view(theme, scale);
+        button.target = None;
+        for child in &mut button.children {
+            child.target = None;
+        }
         View::row()
             .size(side, side)
             .align_center()
             .justify_center()
             .target(tag)
-            .with(View::icon(
-                icon,
-                side * 0.5,
-                view::content_color(theme, scale, !enabled),
-            ))
+            .with(button)
+    }
+
+    /// 補助文。`description` があるときだけ、`is_error` なら否定色で描く。
+    fn help_view(&self, theme: Theme, scale: Scale) -> Option<View> {
+        let description = self.options.description.as_deref()?;
+        let variant = if self.options.is_error {
+            HelpTextVariant::Negative
+        } else {
+            HelpTextVariant::Neutral
+        };
+        let mut help = HelpTextState::new(description).with_variant(variant);
+        help.options.is_disabled = self.options.is_disabled;
+        Some(
+            help.view(theme, scale)
+                .target(CalendarPart::HelpText as u32),
+        )
     }
 
     fn month_view(
@@ -726,13 +773,19 @@ impl CalendarState {
         let header = View::row()
             .width(metrics.month_width())
             .align_center()
+            .target(CalendarPart::MonthHeader as u32)
             .with(previous)
-            .with(View::row().grow(1.0).justify_center().with(View::text(
-                self.labels.title(month),
-                token_length("font-size-300", scale, 18.0),
-                700.0,
-                content,
-            )))
+            .with(
+                View::row().grow(1.0).justify_center().with(
+                    View::text(
+                        self.labels.title(month),
+                        token_length("font-size-300", scale, 18.0),
+                        700.0,
+                        content,
+                    )
+                    .target(CalendarPart::Title as u32),
+                ),
+            )
             .with(next);
         let weekdays = View::row().with_all((0..7).map(|offset| {
             let weekday = Weekday::from_index(self.week_start.index() + offset);
@@ -762,7 +815,13 @@ impl CalendarState {
                 )
             }))
         });
-        View::column().with(header).with(weekdays).with_all(weeks)
+        // 補助文は先頭の月の下だけに描く (SDD の `help-text` の説明)。
+        let help = is_first.then(|| self.help_view(theme, scale)).flatten();
+        View::column()
+            .with(header)
+            .with(weekdays)
+            .with_all(weeks)
+            .with_all(help)
     }
 
     #[must_use]
@@ -792,6 +851,8 @@ pub enum CalendarAction {
     /// `true` は選択・今日・先頭の月の 1 日の順で焦点を置く。`false` は焦点を外す。
     SetFocused(bool),
     Clear,
+    /// 補助文 (`description`)。`None` で消す。
+    SetDescription(Option<String>),
     SetError(bool),
     SetDisabled(bool),
 }
@@ -817,6 +878,9 @@ impl Reducer for Calendar {
                 }
             }
             _ if state.options.is_disabled => {}
+            CalendarAction::SetDescription(description) => {
+                state.options.description = description;
+            }
             CalendarAction::SetError(error) => state.options.is_error = error,
             CalendarAction::Activate(CalendarHit::Previous) => state.page(-1),
             CalendarAction::Activate(CalendarHit::Next) => state.page(1),
@@ -1102,20 +1166,142 @@ mod tests {
     #[test]
     fn view_has_one_target_per_day_and_two_buttons() {
         let state = CalendarState::single().with_month(month(2026, 11));
-        let mut found = targets(&state);
-        assert_eq!(found.len(), 30 + 2);
-        found.sort_unstable();
-        found.dedup();
-        assert_eq!(found.len(), 32);
+        let found = targets(&state);
+        // 日 30 + 前後ボタン 2 がヒット判定の対象。ほかに見出しと題の part が 1 つずつ。
+        let hits: Vec<u32> = found
+            .iter()
+            .copied()
+            .filter(|&tag| CalendarHit::from_tag(tag).is_some())
+            .collect();
+        assert_eq!(hits.len(), 30 + 2);
+        let mut unique = hits.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(unique.len(), hits.len());
+        assert_eq!(
+            found
+                .iter()
+                .filter(|&&tag| tag == CalendarPart::MonthHeader as u32)
+                .count(),
+            1
+        );
+        assert_eq!(
+            found
+                .iter()
+                .filter(|&&tag| tag == CalendarPart::Title as u32)
+                .count(),
+            1
+        );
     }
 
     #[test]
     fn double_view_has_both_months_and_buttons_on_the_ends() {
         let state = CalendarState::double().with_month(month(2026, 11));
         let found = targets(&state);
-        assert_eq!(found.len(), 30 + 31 + 2);
+        let hits = found
+            .iter()
+            .filter(|&&tag| CalendarHit::from_tag(tag).is_some())
+            .count();
+        assert_eq!(hits, 30 + 31 + 2);
         assert_eq!(found.iter().filter(|&&tag| tag == PREVIOUS_TAG).count(), 1);
         assert_eq!(found.iter().filter(|&&tag| tag == NEXT_TAG).count(), 1);
+        // 見出しと題は月ごとにある。
+        assert_eq!(
+            found
+                .iter()
+                .filter(|&&tag| tag == CalendarPart::MonthHeader as u32)
+                .count(),
+            2
+        );
+        assert_eq!(
+            found
+                .iter()
+                .filter(|&&tag| tag == CalendarPart::Title as u32)
+                .count(),
+            2
+        );
+    }
+
+    fn texts(view: &View, out: &mut Vec<(String, [f32; 4])>) {
+        if let Some(text) = &view.text {
+            out.push((text.text.clone(), text.color));
+        }
+        for child in &view.children {
+            texts(child, out);
+        }
+    }
+
+    #[test]
+    fn description_draws_help_text_under_first_month_only() {
+        let state = CalendarState::double()
+            .with_month(month(2026, 11))
+            .with_description("Pick a day");
+        assert_eq!(state.description(), Some("Pick a day"));
+        let found = targets(&state);
+        assert_eq!(
+            found
+                .iter()
+                .filter(|&&tag| tag == CalendarPart::HelpText as u32)
+                .count(),
+            1
+        );
+        let mut drawn = Vec::new();
+        texts(&state.view(Theme::Light, Scale::Desktop), &mut drawn);
+        assert_eq!(
+            drawn
+                .iter()
+                .filter(|(text, _)| text == "Pick a day")
+                .count(),
+            1
+        );
+        // 説明がなければ補助文は描かない。
+        let bare = CalendarState::single().with_month(month(2026, 11));
+        assert!(!targets(&bare).contains(&(CalendarPart::HelpText as u32)));
+    }
+
+    #[test]
+    fn description_is_negative_when_error() {
+        let mut state = CalendarState::single()
+            .with_month(month(2026, 11))
+            .with_description("Invalid");
+        let color_of = |state: &CalendarState| {
+            let mut drawn = Vec::new();
+            texts(&state.view(Theme::Light, Scale::Desktop), &mut drawn);
+            drawn
+                .into_iter()
+                .find(|(text, _)| text == "Invalid")
+                .map(|(_, color)| color)
+        };
+        let neutral = color_of(&state);
+        Calendar.reduce(&mut state, CalendarAction::SetError(true));
+        assert!(state.is_error());
+        let negative = color_of(&state);
+        assert!(neutral.is_some() && negative.is_some() && neutral != negative);
+        // 補助文は消せる。
+        Calendar.reduce(&mut state, CalendarAction::SetDescription(None));
+        assert_eq!(state.description(), None);
+        assert_eq!(color_of(&state), None);
+    }
+
+    #[test]
+    fn nav_buttons_have_gray_fill_and_keep_hit_tags() {
+        fn fills(view: &View, out: &mut Vec<[f32; 4]>) {
+            out.push(view.paint.fill);
+            for child in &view.children {
+                fills(child, out);
+            }
+        }
+        let state = CalendarState::single().with_month(month(2026, 11));
+        let mut drawn = Vec::new();
+        fills(&state.view(Theme::Light, Scale::Desktop), &mut drawn);
+        let gray = view::gray(100, Theme::Light, Scale::Desktop);
+        assert_eq!(drawn.iter().filter(|&&fill| fill == gray).count(), 2);
+        // part の tag はヒット判定に化けない。
+        assert_eq!(CalendarHit::from_tag(CalendarPart::Title as u32), None);
+        assert_eq!(
+            CalendarHit::from_tag(CalendarPart::MonthHeader as u32),
+            None
+        );
     }
 
     #[test]

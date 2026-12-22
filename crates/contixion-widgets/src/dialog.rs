@@ -1,11 +1,16 @@
 //! Dialog ウィジェット (SDD `standard-dialog` 準拠)。
+//!
+//! `show_image` が真のとき `cover-image` を最上部に置き、上余白を 0 にする (visuals の
+//! `paddingBlockStart`)。画像は `view_with_cover_image` で渡す。渡さなければ高さ 140 の
+//! 代替面を描く。横方向の全幅 (`fullBleed`) は左右余白の内側に収めるため再現しない。
+//! `description`・`footer`・操作ラベルは描かない。
 
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_design_data::components::StandardDialogOptions;
+use contixion_design_data::components::{StandardDialogOptions, StandardDialogPart};
 use contixion_icons::IconName;
 
 use crate::common::{resolve_color_or, resolve_length_or};
@@ -50,6 +55,13 @@ impl DialogState {
             },
             ..Self::default()
         }
+    }
+
+    /// `cover-image` を出すか。画像そのものは `view_with_cover_image` で渡す。
+    #[must_use]
+    pub const fn with_show_image(mut self, show_image: bool) -> Self {
+        self.options.show_image = show_image;
+        self
     }
 
     #[must_use]
@@ -119,29 +131,71 @@ impl Reducer for Dialog {
 use crate::view::{self, View};
 
 impl DialogState {
+    /// 中身だけを置く。`show_image` が真なら代替面の `cover-image` を描く。
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
+        self.render(theme, scale, None, content)
+    }
+
+    /// `cover` を `cover-image` として置く。表示は `show_image` が決めるため、
+    /// `with_show_image(true)` と併せて使う。真でなければ `cover` は描かない。
+    #[must_use]
+    pub fn view_with_cover_image(
+        &self,
+        theme: Theme,
+        scale: Scale,
+        cover: View,
+        content: Vec<View>,
+    ) -> View {
+        self.render(theme, scale, Some(cover), content)
+    }
+
+    fn render(&self, theme: Theme, scale: Scale, cover: Option<View>, content: Vec<View>) -> View {
         if !self.open {
             return View::empty();
         }
         let fs = view::font(crate::common::Size::L, scale);
         let color = self.content_color(theme, scale);
-        let mut head = View::row().between().align_center().with(View::text(
-            self.title.as_deref().unwrap_or_default(),
-            fs * 1.25,
-            700.0,
-            color,
-        ));
+        let mut head = View::row()
+            .between()
+            .align_center()
+            .target(StandardDialogPart::Header as u32)
+            .with(
+                View::text(
+                    self.title.as_deref().unwrap_or_default(),
+                    fs * 1.25,
+                    700.0,
+                    color,
+                )
+                .target(StandardDialogPart::Title as u32),
+            );
         if self.dismissable {
-            head = head.with(View::icon(IconName::Close, fs * 1.2, color));
+            head = head.with(
+                View::icon(IconName::Close, fs * 1.2, color)
+                    .target(StandardDialogPart::CloseButton as u32),
+            );
         }
+        // `cover-image` の高さは visuals の 140。画像がなければ代替面。
+        let cover_image = self.options.show_image.then(|| {
+            cover
+                .unwrap_or_else(|| {
+                    View::boxed()
+                        .height(140.0)
+                        .fill(view::gray(200, theme, scale))
+                })
+                .height(140.0)
+                .target(StandardDialogPart::CoverImage as u32)
+        });
+        let top = if self.options.show_image { 0.0 } else { 24.0 };
         view::surface(theme, scale)
             .min_width(self.min_width(scale))
             .max_width(self.max_width(scale))
-            .pad_all(24.0)
+            .pad(24.0, top, 24.0, 24.0)
             .gap(16.0)
             .stretch()
             .radius(16.0)
+            .target(StandardDialogPart::Container as u32)
+            .with_all(cover_image)
             .with(head)
             .with(
                 View::boxed()
@@ -154,5 +208,61 @@ impl DialogState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with(theme, scale, Vec::new())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn targets(view: &View, out: &mut Vec<u32>) {
+        if let Some(target) = view.target {
+            out.push(target);
+        }
+        for child in &view.children {
+            targets(child, out);
+        }
+    }
+
+    #[test]
+    fn cover_image_shown_only_with_show_image() {
+        let cover = || View::boxed().size(320.0, 140.0);
+        let hidden = DialogState::new("title").view_with_cover_image(
+            Theme::Light,
+            Scale::Desktop,
+            cover(),
+            Vec::new(),
+        );
+        let mut found = Vec::new();
+        targets(&hidden, &mut found);
+        assert!(!found.contains(&(StandardDialogPart::CoverImage as u32)));
+        assert!((hidden.layout.padding[1] - 24.0).abs() < 0.01);
+
+        let shown = DialogState::new("title")
+            .with_show_image(true)
+            .view_with_cover_image(Theme::Light, Scale::Desktop, cover(), Vec::new());
+        let mut found = Vec::new();
+        targets(&shown, &mut found);
+        assert!(found.contains(&(StandardDialogPart::CoverImage as u32)));
+        // 上余白は 0 で、他は 24 のまま。
+        assert!(shown.layout.padding[1].abs() < 0.01);
+        assert!((shown.layout.padding[0] - 24.0).abs() < 0.01);
+        assert!((shown.layout.padding[3] - 24.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn show_image_without_image_draws_placeholder() {
+        let state = DialogState::new("title").with_show_image(true);
+        let view = state.view(Theme::Light, Scale::Desktop);
+        let mut found = Vec::new();
+        targets(&view, &mut found);
+        assert!(found.contains(&(StandardDialogPart::CoverImage as u32)));
+        assert!(view.layout.padding[1].abs() < 0.01);
+        // 既定では出さない。
+        let plain = DialogState::new("title").view(Theme::Light, Scale::Desktop);
+        let mut found = Vec::new();
+        targets(&plain, &mut found);
+        assert!(!found.contains(&(StandardDialogPart::CoverImage as u32)));
+        assert!(view.node_count() > plain.node_count());
     }
 }

@@ -1,15 +1,17 @@
 //! `TitleState` ウィジェット (SDD `title` 準拠)。大きく目立つ見出しと表示文字。
 //!
-//! 文字の大きさは `font-size-*`、字の太さと色は SDD の `font-weight`・`color`。`script`・`classification` は反映しない。
+//! 文字の大きさは `font-size-*`、字の太さと色は SDD の `font-weight`・`color`。`classification` は反映しない。
+//! `script` が `cjk` のときは一段小さい文字 (`title-cjk-size-*`)。太さは `bold` のまま。
+//! 行の高さ (`cjk-line-height-100`) は `line_height` で返すが、ノードの高さには付けない。
 
 use std::ops::Deref;
 
 use accesskit::Role;
 use contixion_design_data::components::TitlePart;
-pub use contixion_design_data::components::{TitleOptions, TitleSize};
+pub use contixion_design_data::components::{TitleOptions, TitleScript, TitleSize};
 
 use crate::tokens::{Scale, Theme};
-use crate::typography::{self, Style, Weight};
+use crate::typography::{self, Script, Style, Weight};
 use crate::view::{self, View};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -42,20 +44,40 @@ impl TitleState {
     }
 
     #[must_use]
+    pub const fn with_script(mut self, script: TitleScript) -> Self {
+        self.options.script = script;
+        self
+    }
+
+    const fn script(&self) -> Script {
+        match self.options.script {
+            TitleScript::Latin => Script::Latin,
+            TitleScript::Cjk => Script::Cjk,
+        }
+    }
+
+    #[must_use]
     pub const fn role(&self) -> Role {
         Role::Heading
     }
 
-    /// `font-size-*` の添字。
+    /// `font-size-*` の添字。`cjk` は一段小さい (`title-cjk-size-*`)。
     const fn font_index(&self) -> u16 {
-        match self.options.size {
-            TitleSize::Xs => 75,
-            TitleSize::S => 100,
-            TitleSize::M => 200,
-            TitleSize::L => 300,
-            TitleSize::Xl => 400,
-            TitleSize::Xxl => 500,
-            TitleSize::Xxxl => 600,
+        match (self.options.size, self.script()) {
+            (TitleSize::Xs, Script::Latin) => 75,
+            (TitleSize::Xs, Script::Cjk) => 50,
+            (TitleSize::S, Script::Latin) => 100,
+            (TitleSize::S, Script::Cjk) => 75,
+            (TitleSize::M, Script::Latin) => 200,
+            (TitleSize::M, Script::Cjk) => 100,
+            (TitleSize::L, Script::Latin) => 300,
+            (TitleSize::L, Script::Cjk) => 200,
+            (TitleSize::Xl, Script::Latin) => 400,
+            (TitleSize::Xl, Script::Cjk) => 300,
+            (TitleSize::Xxl, Script::Latin) => 500,
+            (TitleSize::Xxl, Script::Cjk) => 400,
+            (TitleSize::Xxxl, Script::Latin) => 600,
+            (TitleSize::Xxxl, Script::Cjk) => 500,
         }
     }
 
@@ -64,6 +86,12 @@ impl TitleState {
     #[must_use]
     pub fn font_size(&self, scale: Scale) -> f32 {
         typography::font_size(self.font_index(), scale)
+    }
+
+    /// 行の高さの倍率。`latin` は `line-height-100`、`cjk` は `cjk-line-height-100`。
+    #[must_use]
+    pub fn line_height(&self, scale: Scale) -> f32 {
+        typography::line_height(self.script(), 100, scale)
     }
 
     #[must_use]
@@ -86,6 +114,15 @@ mod tests {
     fn draws_one_text_node() {
         let view = TitleState::new("text").view(Theme::Light, Scale::Desktop);
         assert_eq!(view.node_count(), 1);
+    }
+
+    #[test]
+    fn cjk_is_smaller_with_wider_line_height() {
+        let latin = TitleState::new("t");
+        let cjk = latin.clone().with_script(TitleScript::Cjk);
+        assert_eq!(cjk.options.script, TitleScript::Cjk);
+        assert!(cjk.font_size(Scale::Desktop) < latin.font_size(Scale::Desktop));
+        assert!(cjk.line_height(Scale::Desktop) > latin.line_height(Scale::Desktop));
     }
 
     #[test]

@@ -2,6 +2,7 @@
 //!
 //! `granularity` と `hourCycle` は区間の並びを決めるため、`with_granularity`・`with_hour_cycle` でだけ変える。
 //! 時間帯 (`time_zone`) は時刻の区間を持ち、`hide_time_zone` でないときだけ末尾に描く。
+//! `is_read_only` は区間の値の変更 (増減・数字・消去) だけを止め、焦点の移動は通す。
 
 use std::ops::Deref;
 
@@ -84,6 +85,18 @@ impl DateFieldState {
         self
     }
 
+    /// 読み取り専用。区間の値の変更だけを止め、焦点の移動は通す。
+    #[must_use]
+    pub const fn with_read_only(mut self, read_only: bool) -> Self {
+        self.options.is_read_only = read_only;
+        self
+    }
+
+    #[must_use]
+    pub const fn is_read_only(&self) -> bool {
+        self.options.is_read_only
+    }
+
     #[must_use]
     pub fn with_date(mut self, date: CalendarDate) -> Self {
         self.field.set_date(Some(date));
@@ -164,6 +177,7 @@ pub enum DateFieldAction {
     SetTime(Option<TimeOfDay>),
     SetTimeZone(Option<String>),
     SetError(bool),
+    SetReadOnly(bool),
     SetDisabled(bool),
     SetHovered(bool),
     /// `true` は先頭の区間へ、`false` は焦点を外す。
@@ -192,11 +206,24 @@ impl Reducer for DateField {
                 }
             }
             _ if state.options.is_disabled => {}
-            DateFieldAction::Segment(action) => state.field.reduce(action),
+            DateFieldAction::Segment(action) => {
+                // 読み取り専用は値の変更だけを止める。焦点の移動は通す。
+                let edits = matches!(
+                    action,
+                    SegmentAction::Increment
+                        | SegmentAction::Decrement
+                        | SegmentAction::Digit(_)
+                        | SegmentAction::Clear
+                );
+                if !(state.options.is_read_only && edits) {
+                    state.field.reduce(action);
+                }
+            }
             DateFieldAction::SetDate(date) => state.field.set_date(date),
             DateFieldAction::SetTime(time) => state.field.set_time(time),
             DateFieldAction::SetTimeZone(zone) => state.time_zone = zone,
             DateFieldAction::SetError(error) => state.options.is_error = error,
+            DateFieldAction::SetReadOnly(read_only) => state.options.is_read_only = read_only,
             DateFieldAction::SetHovered(hovered) => state.hovered = hovered,
             DateFieldAction::SetFocused(true) => {
                 if state.field.focused().is_none() {
@@ -265,5 +292,44 @@ mod tests {
             );
         }
         assert_eq!(state.date(), CalendarDate::new(2026, 11, 25));
+    }
+
+    #[test]
+    fn read_only_blocks_edits_but_not_focus_movement() {
+        let mut state = state().with_read_only(true);
+        if let Some(date) = CalendarDate::new(2026, 11, 25) {
+            state = state.with_date(date);
+        }
+        assert!(state.is_read_only());
+        DateField.reduce(&mut state, DateFieldAction::SetFocused(true));
+        assert_eq!(state.segments().focused(), Some(0));
+        for action in [
+            SegmentAction::Increment,
+            SegmentAction::Decrement,
+            SegmentAction::Digit(1),
+            SegmentAction::Clear,
+        ] {
+            DateField.reduce(&mut state, DateFieldAction::Segment(action));
+        }
+        assert_eq!(state.date(), CalendarDate::new(2026, 11, 25));
+        // 焦点の移動は通る。
+        DateField.reduce(
+            &mut state,
+            DateFieldAction::Segment(SegmentAction::FocusNext),
+        );
+        assert_eq!(state.segments().focused(), Some(1));
+        DateField.reduce(
+            &mut state,
+            DateFieldAction::Segment(SegmentAction::FocusPrevious),
+        );
+        assert_eq!(state.segments().focused(), Some(0));
+        // 解除すれば編集できる。
+        DateField.reduce(&mut state, DateFieldAction::SetReadOnly(false));
+        assert!(!state.is_read_only());
+        DateField.reduce(
+            &mut state,
+            DateFieldAction::Segment(SegmentAction::Increment),
+        );
+        assert_eq!(state.date(), CalendarDate::new(2026, 12, 25));
     }
 }

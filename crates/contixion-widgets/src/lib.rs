@@ -131,7 +131,7 @@ pub use button::{
     Button, ButtonAction, ButtonState, ButtonStaticColor, ButtonTreatment, ButtonVariant,
 };
 pub use contixion_icons::IconName;
-pub use contixion_input::{Key, Modifiers};
+pub use contixion_input::{Key, Modifiers, TextInputAction};
 pub use contixion_widgets_core::num;
 pub use contixion_widgets_core::{
     Built, FieldStyle, FocusMove, IconRun, Interactive, Measure, OVERSCAN, Palette, Placed,

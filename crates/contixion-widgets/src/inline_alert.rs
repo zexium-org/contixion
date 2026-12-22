@@ -185,17 +185,19 @@ impl InlineAlertState {
             .align_center()
             .with_all(self.options.href.as_ref().map(|href| {
                 let label = self.link_label.as_deref().unwrap_or(href);
-                LinkState::new(label, href.as_str()).view(theme, scale)
+                LinkState::new(label, href.as_str())
+                    .view(theme, scale)
+                    .target(InLineAlertPart::Link as u32)
             }))
-            .with_all(
-                self.options
-                    .action_label
-                    .as_ref()
-                    .map(|label| ButtonState::new(label.as_str()).view(theme, scale)),
-            );
+            .with_all(self.options.action_label.as_ref().map(|label| {
+                ButtonState::new(label.as_str())
+                    .view(theme, scale)
+                    .target(InLineAlertPart::Button as u32)
+            }));
         let has_actions = self.options.href.is_some() || self.options.action_label.is_some();
         let text = View::column()
             .gap(token_length("spacing-100", scale, 8.0))
+            .target(InLineAlertPart::Content as u32)
             .with_all(self.options.heading.as_ref().map(|heading| {
                 View::text(heading.as_str(), font, 700.0, title_color)
                     .target(InLineAlertPart::Title as u32)
@@ -220,6 +222,7 @@ impl InlineAlertState {
                     token_length("workflow-icon-medium", scale, 18.0),
                     icon_color,
                 )
+                .target(InLineAlertPart::Icon as u32)
             }))
             .with(text)
     }
@@ -275,6 +278,28 @@ mod tests {
         let neutral = InlineAlertState::new("body");
         let negative = neutral.clone().with_variant(InLineAlertVariant::Negative);
         assert_eq!(nodes(&negative), nodes(&neutral) + 1);
+    }
+
+    #[test]
+    fn parts_are_targeted() {
+        fn targets(view: &View, out: &mut Vec<u32>) {
+            if let Some(target) = view.target {
+                out.push(target);
+            }
+            for child in &view.children {
+                targets(child, out);
+            }
+        }
+        let state = InlineAlertState::new("body")
+            .with_variant(InLineAlertVariant::Negative)
+            .with_heading("title")
+            .with_action("Retry")
+            .with_link("More", "https://example.com");
+        let mut found = Vec::new();
+        targets(&state.view(Theme::Light, Scale::Desktop), &mut found);
+        for part in InLineAlertPart::ALL {
+            assert!(found.contains(&(part as u32)), "{part:?}");
+        }
     }
 
     #[test]

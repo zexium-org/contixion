@@ -3,7 +3,8 @@
 //! 選択は 1 つだけ。矢印キー (SDD の `arrowOrder`) は、下と右が次、上と左が前で、水平かつ右から左 (`Rtl`) のときだけ
 //! 左右を入れ替える。移動は操作できる項目を巡って折り返し、移動先を選択する (SDD `radio-button` の
 //! `navigate-next` / `navigate-previous`)。Space は焦点の項目を選ぶ。
-//! 大きさ・強調・無効は項目へ引き継ぐ。`is_error` は補助文を `error_message` へ替える。
+//! 大きさ・強調・無効は項目へ引き継ぐ。`is_error` は補助文を `error_message` へ替え、
+//! 項目の輪も否定色にする (項目自身の `is_error` との論理和)。
 //! 無効のとき `SetDisabled` 以外は無視する。
 
 use std::ops::{Deref, DerefMut};
@@ -156,6 +157,7 @@ impl RadioGroupState {
             let mut item = item.clone();
             item.options.size = RadioButtonSize::from(size);
             item.options.is_emphasized = self.options.is_emphasized;
+            item.options.is_error |= self.options.is_error;
             item.options.is_disabled |= self.options.is_disabled;
             item.view(theme, scale)
         });
@@ -195,6 +197,7 @@ pub enum RadioGroupAction {
     SetFocused(Option<usize>),
     Key(Key),
     SetDirection(TextDirection),
+    SetError(bool),
     SetDisabled(bool),
 }
 
@@ -217,6 +220,7 @@ impl Reducer for RadioGroup {
                 }
             }
             RadioGroupAction::SetDirection(direction) => state.direction = direction,
+            RadioGroupAction::SetError(error) => state.options.is_error = error,
             _ if state.options.is_disabled => {}
             RadioGroupAction::Select(index) => state.select(index),
             RadioGroupAction::SetHovered(index) => {
@@ -357,5 +361,29 @@ mod tests {
             RadioGroupAction::SetDirection(TextDirection::Rtl),
         );
         assert_eq!(state.direction, TextDirection::Rtl);
+    }
+
+    #[test]
+    fn error_propagates_to_item_rings() {
+        fn ring_fills(view: &View, out: &mut Vec<[f32; 4]>) {
+            out.push(view.paint.border_color);
+            for child in &view.children {
+                ring_fills(child, out);
+            }
+        }
+        let mut state = state().with_selected(0);
+        let mut before = Vec::new();
+        ring_fills(&state.view(Theme::Light, Scale::Desktop), &mut before);
+        RadioGroup.reduce(&mut state, RadioGroupAction::SetError(true));
+        assert!(state.options.is_error);
+        let mut after = Vec::new();
+        ring_fills(&state.view(Theme::Light, Scale::Desktop), &mut after);
+        // 項目自身の状態は書き換えず、描画のときだけ引き継ぐ。
+        assert!(state.items.iter().all(|item| !item.options.is_error));
+        assert_ne!(before, after);
+        RadioGroup.reduce(&mut state, RadioGroupAction::SetError(false));
+        let mut cleared = Vec::new();
+        ring_fills(&state.view(Theme::Light, Scale::Desktop), &mut cleared);
+        assert_eq!(before, cleared);
     }
 }

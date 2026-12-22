@@ -138,6 +138,7 @@ macro_rules! with_scenarios {
             crate::behavior::scenarios::MenuBarScenario,
             crate::behavior::scenarios::PickerScenario,
             crate::behavior::scenarios::ComboboxScenario,
+            crate::behavior::scenarios::TagFieldScenario,
             crate::behavior::scenarios::DialogScenario,
             crate::behavior::scenarios::ToastScenario,
             crate::behavior::scenarios::TrayScenario,

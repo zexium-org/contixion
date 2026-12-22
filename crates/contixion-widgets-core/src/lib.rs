@@ -38,5 +38,7 @@ pub use scroll_view::{
     ScrollAxes, ScrollDir, ScrollPart, ScrollView, ScrollViewAction, ScrollViewState,
 };
 pub use selection::{Selection, SelectionAction, SelectionMode};
-pub use view::{Built, FieldStyle, IconRun, Measure, Placed, PlacedIcon, TextRun, View};
+pub use view::{
+    Aria, Built, FieldStyle, IconRun, Measure, Placed, PlacedAria, PlacedIcon, TextRun, View,
+};
 pub use virtual_list::{FocusMove, OVERSCAN, spacer_heights, visible_range};

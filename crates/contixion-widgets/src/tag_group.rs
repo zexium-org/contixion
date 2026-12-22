@@ -8,6 +8,7 @@ use std::ops::Deref;
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::components::TagGroupPart;
 pub use contixion_design_data::components::{TagGroupLabelPosition, TagGroupOptions};
 
 use crate::action_button::ActionButtonState;
@@ -94,16 +95,28 @@ impl TagGroupState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let size = self.step();
-        let action = self.options.action_label.as_ref().map(|label| {
+        // `actions` はタグの並びの後ろの群で、`action_label` があるときだけ描く。
+        let actions = self.options.action_label.as_ref().map(|label| {
             let mut button = ActionButtonState::new().with_label(label.as_str());
             button.size = size.into();
-            button.view(theme, scale)
+            View::row()
+                .align_center()
+                .target(TagGroupPart::Actions as u32)
+                .with(
+                    button
+                        .view(theme, scale)
+                        .target(TagGroupPart::ActionButton as u32),
+                )
         });
         let body = View::row()
             .gap(token_length("spacing-100", scale, 8.0))
             .align_center()
-            .with(self.tags.view(theme, scale))
-            .with_all(action);
+            .with(
+                self.tags
+                    .view(theme, scale)
+                    .target(TagGroupPart::Tags as u32),
+            )
+            .with_all(actions);
         labelled(
             &Caption {
                 label: self.label.as_deref(),
@@ -155,6 +168,43 @@ mod tests {
         let shown = TagGroupState::new().with_label("Tags").with_tag("a");
         let hidden = shown.clone().with_hidden_label(true);
         assert!(nodes(&hidden) < nodes(&shown));
+    }
+
+    #[test]
+    fn actions_and_action_button_are_targeted() {
+        fn targets(view: &View, out: &mut Vec<u32>) {
+            if let Some(target) = view.target {
+                out.push(target);
+            }
+            for child in &view.children {
+                targets(child, out);
+            }
+        }
+        let mut found = Vec::new();
+        targets(
+            &TagGroupState::new()
+                .with_tag("a")
+                .with_action("All")
+                .view(Theme::Light, Scale::Desktop),
+            &mut found,
+        );
+        for part in [
+            TagGroupPart::Tags,
+            TagGroupPart::Actions,
+            TagGroupPart::ActionButton,
+        ] {
+            assert!(found.contains(&(part as u32)), "{part:?}");
+        }
+        // `action_label` がなければ `actions` ごと描かない。
+        let mut bare = Vec::new();
+        targets(
+            &TagGroupState::new()
+                .with_tag("a")
+                .view(Theme::Light, Scale::Desktop),
+            &mut bare,
+        );
+        assert!(!bare.contains(&(TagGroupPart::Actions as u32)));
+        assert!(!bare.contains(&(TagGroupPart::ActionButton as u32)));
     }
 
     #[test]

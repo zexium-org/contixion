@@ -1,2 +1,17 @@
 [meta]
 component = "TagField"
+
+[[behaviors]]
+name = "input_opens_suggestions"
+sequence = ["Input(r)"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "dismiss_closes_suggestions"
+sequence = ["NavigateNext", "Dismiss"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "navigate_next_opens_suggestions"
+sequence = ["NavigateNext"]
+expected = ["open=true"]

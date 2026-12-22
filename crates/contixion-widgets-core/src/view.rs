@@ -13,6 +13,8 @@ use contixion_layout::{
     AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree, TreeBuilder, TreeError,
 };
 
+use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
+
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::host::Target;
 
@@ -37,6 +39,60 @@ pub struct IconRun {
     pub color: [f32; 4],
 }
 
+/// ノードのアクセシビリティ注釈。ホストは `Built::aria` から AccessKit のツリーを組む。
+///
+/// `controls` (`aria-controls`) はここに持たない。`View` には AccessKit の `NodeId` の空間がなく、
+/// `target` の `tag` はホストが決めるため、開く側と開かれる側の対応付けはホストが行い、
+/// `Aria::accesskit_node` へ開かれる側の `NodeId` を渡す。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Aria {
+    pub role: Role,
+    /// `aria-expanded`。開閉を持たないノードでは `None`。
+    pub expanded: Option<bool>,
+    /// `aria-haspopup`。ポップアップを開かないノードでは `None`。
+    pub has_popup: Option<HasPopup>,
+}
+
+impl Aria {
+    #[must_use]
+    pub const fn new(role: Role) -> Self {
+        Self {
+            role,
+            expanded: None,
+            has_popup: None,
+        }
+    }
+
+    #[must_use]
+    pub const fn expanded(mut self, expanded: bool) -> Self {
+        self.expanded = Some(expanded);
+        self
+    }
+
+    #[must_use]
+    pub const fn has_popup(mut self, has_popup: HasPopup) -> Self {
+        self.has_popup = Some(has_popup);
+        self
+    }
+
+    /// AccessKit のノードへ変換する。`controls` は開かれる側のポップアップの `NodeId` で、
+    /// そのノードがツリーに存在するときだけ渡す (閉じていて存在しない場合は `None`)。
+    #[must_use]
+    pub fn accesskit_node(&self, controls: Option<AccessNodeId>) -> AccessNode {
+        let mut node = AccessNode::new(self.role);
+        if let Some(expanded) = self.expanded {
+            node.set_expanded(expanded);
+        }
+        if let Some(has_popup) = self.has_popup {
+            node.set_has_popup(has_popup);
+        }
+        if let Some(controls) = controls {
+            node.push_controlled(controls);
+        }
+        node
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct View {
     pub layout: LayoutNode,
@@ -45,6 +101,8 @@ pub struct View {
     pub icon: Option<IconRun>,
     /// ヒット判定の対象にする `tag`。`hit_test` が返す。
     pub target: Option<u32>,
+    /// アクセシビリティ注釈。`Built::aria` へ記録される。
+    pub aria: Option<Aria>,
     pub children: Vec<Self>,
 }
 
@@ -53,6 +111,13 @@ pub struct View {
 pub struct Placed {
     pub node: NodeId,
     pub run: TextRun,
+}
+
+/// `aria` を持つノードと、その注釈。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlacedAria {
+    pub node: NodeId,
+    pub aria: Aria,
 }
 
 /// アイコンを持つノードと、そのアイコン。
@@ -70,6 +135,8 @@ pub struct Built {
     pub icons: Vec<PlacedIcon>,
     /// `View::target` を持つノード。前順。
     pub targets: Vec<Target>,
+    /// `View::aria` を持つノード。前順。
+    pub aria: Vec<PlacedAria>,
     /// ビューの根のノード。
     pub root: NodeId,
 }
@@ -83,6 +150,15 @@ fn scaled(v: f32, k: f32) -> f32 {
     } else {
         v * k
     }
+}
+
+/// `attach` が前順に集める注釈。
+#[derive(Default)]
+pub(crate) struct Collect {
+    placed: Vec<Placed>,
+    icons: Vec<PlacedIcon>,
+    targets: Vec<Target>,
+    aria: Vec<PlacedAria>,
 }
 
 impl View {
@@ -101,6 +177,7 @@ impl View {
             text: None,
             icon: None,
             target: None,
+            aria: None,
             children: Vec::new(),
         }
     }
@@ -244,6 +321,13 @@ impl View {
     #[must_use]
     pub const fn target(mut self, tag: u32) -> Self {
         self.target = Some(tag);
+        self
+    }
+
+    /// アクセシビリティ注釈を付ける。
+    #[must_use]
+    pub const fn aria(mut self, aria: Aria) -> Self {
+        self.aria = Some(aria);
         self
     }
 
@@ -419,15 +503,13 @@ impl View {
     }
 
     /// ノードを `parent` の子として追加する。ノード数が添字の範囲を超えた場合は `TreeError::TooManyNodes` を返す。テキストを持つノードは `measure` の値で
-    /// 未指定 (`AUTO`) の寸法を決め、`placed` へ記録する。アイコンは `icons`、`target` は `targets` へ記録する。
+    /// 未指定 (`AUTO`) の寸法を決め、`placed` へ記録する。アイコンは `icons`、`target` は `targets`、`aria` は `aria` へ記録する。
     pub(crate) fn attach(
         &self,
         tree: &mut TreeBuilder,
         parent: NodeId,
         measure: Measure<'_>,
-        placed: &mut Vec<Placed>,
-        icons: &mut Vec<PlacedIcon>,
-        targets: &mut Vec<Target>,
+        collect: &mut Collect,
     ) -> Result<NodeId, TreeError> {
         let mut node = self.layout;
         if let Some(run) = &self.text {
@@ -441,19 +523,25 @@ impl View {
         }
         let id = tree.add(parent, node, self.paint)?;
         if let Some(run) = &self.text {
-            placed.push(Placed {
+            collect.placed.push(Placed {
                 node: id,
                 run: run.clone(),
             });
         }
         if let Some(run) = self.icon {
-            icons.push(PlacedIcon { node: id, run });
+            collect.icons.push(PlacedIcon { node: id, run });
         }
         if let Some(tag) = self.target {
-            targets.push(Target { node: id, tag });
+            collect.targets.push(Target { node: id, tag });
+        }
+        if let Some(annotation) = self.aria {
+            collect.aria.push(PlacedAria {
+                node: id,
+                aria: annotation,
+            });
         }
         for c in &self.children {
-            c.attach(tree, id, measure, placed, icons, targets)?;
+            c.attach(tree, id, measure, collect)?;
         }
         Ok(id)
     }
@@ -466,22 +554,14 @@ impl View {
     pub fn build(&self, measure: Measure<'_>) -> Result<Built, TreeError> {
         let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(CLEAR));
         let parent = tree.root();
-        let mut placed = Vec::new();
-        let mut icons = Vec::new();
-        let mut targets = Vec::new();
-        let root = self.attach(
-            &mut tree,
-            parent,
-            measure,
-            &mut placed,
-            &mut icons,
-            &mut targets,
-        )?;
+        let mut collect = Collect::default();
+        let root = self.attach(&mut tree, parent, measure, &mut collect)?;
         Ok(Built {
             tree: tree.build()?,
-            placed,
-            icons,
-            targets,
+            placed: collect.placed,
+            icons: collect.icons,
+            targets: collect.targets,
+            aria: collect.aria,
             root,
         })
     }
@@ -1202,4 +1282,31 @@ pub fn area_caret_offset(input: &TextInputState, lines: &[Range<usize>]) -> Opti
         .map(|spans| 1 + spans.len())
         .sum();
     Some(2 + nodes + 2)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aria_is_collected_in_preorder_and_converts_to_accesskit() {
+        let trigger = Aria::new(Role::Button)
+            .expanded(true)
+            .has_popup(HasPopup::Menu);
+        let view = View::column()
+            .with(View::boxed().aria(trigger))
+            .with(View::boxed().aria(Aria::new(Role::Menu)));
+        let built = view.build(&|_| [0.0, 0.0]).expect("build");
+        let roles: Vec<Role> = built.aria.iter().map(|placed| placed.aria.role).collect();
+        assert_eq!(roles, [Role::Button, Role::Menu]);
+        assert_eq!(built.aria[0].aria, trigger);
+
+        let popup = AccessNodeId(42);
+        let node = trigger.accesskit_node(Some(popup));
+        assert_eq!(node.role(), Role::Button);
+        assert_eq!(node.is_expanded(), Some(true));
+        assert_eq!(node.has_popup(), Some(HasPopup::Menu));
+        assert_eq!(node.controls(), [popup]);
+        assert!(trigger.accesskit_node(None).controls().is_empty());
+    }
 }

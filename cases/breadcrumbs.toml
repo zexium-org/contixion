@@ -6,6 +6,18 @@ name = "select_item"
 sequence = ["Select(1)"]
 expected = ["selected_index=1"]
 
+[[behaviors]]
+name = "truncated_menu_toggles"
+initial = { truncated = "true" }
+sequence = ["ToggleTruncatedMenu"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "truncated_menu_dismisses"
+initial = { truncated = "true" }
+sequence = ["ToggleTruncatedMenu", "DismissTruncatedMenu"]
+expected = ["open=false"]
+
 [[appearance]]
 name = "breadcrumbs_default"
 size = "m"

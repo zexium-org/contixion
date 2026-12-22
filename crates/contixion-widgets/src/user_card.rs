@@ -32,7 +32,7 @@ impl UserCardState {
 
     #[must_use]
     pub fn with_subtitle(mut self, subtitle: impl Into<String>) -> Self {
-        self.card.subtitle = Some(subtitle.into());
+        self.card.description = Some(subtitle.into());
         self
     }
 

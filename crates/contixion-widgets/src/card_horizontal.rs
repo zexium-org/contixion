@@ -31,7 +31,7 @@ impl CardHorizontalState {
 
     #[must_use]
     pub fn with_subtitle(mut self, subtitle: impl Into<String>) -> Self {
-        self.card.subtitle = Some(subtitle.into());
+        self.card.description = Some(subtitle.into());
         self
     }
 
@@ -89,7 +89,7 @@ mod tests {
         let with = state
             .view_with(Theme::Light, Scale::Desktop, preview)
             .node_count();
-        assert_eq!(with, plain + 1);
+        assert_eq!(with, plain + 2);
     }
 
     #[test]

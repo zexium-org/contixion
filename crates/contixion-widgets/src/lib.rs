@@ -131,13 +131,14 @@ pub use button::{
     Button, ButtonAction, ButtonState, ButtonStaticColor, ButtonTreatment, ButtonVariant,
 };
 pub use contixion_icons::IconName;
-pub use contixion_input::{Key, Modifiers};
+pub use contixion_input::{Key, Modifiers, TextInputAction};
 pub use contixion_widgets_core::num;
 pub use contixion_widgets_core::{
-    Built, FieldStyle, FocusMove, IconRun, Interactive, Measure, OVERSCAN, Palette, Placed,
-    PlacedIcon, PointerCapture, ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir, ScrollPart,
-    ScrollView, ScrollViewAction, ScrollViewState, Selection, SelectionAction, SelectionMode, Size,
-    Target, TextRun, View, hit_test, host, place, spacer_heights, tokens, view, visible_range,
+    Aria, Built, FieldStyle, FocusMove, IconRun, Interactive, Measure, OVERSCAN, Palette, Placed,
+    PlacedAria, PlacedIcon, PointerCapture, ScrollAxes, ScrollAxis, ScrollBarState, ScrollDir,
+    ScrollPart, ScrollView, ScrollViewAction, ScrollViewState, Selection, SelectionAction,
+    SelectionMode, Size, Target, TextRun, View, hit_test, host, place, spacer_heights, tokens,
+    view, visible_range,
 };
 pub use divider::{DividerOrientation, DividerState};
 pub use link::{Link, LinkAction, LinkState, LinkVariant};
@@ -156,7 +157,7 @@ pub use slider::{Slider, SliderAction, SliderState};
 pub use switch::{Switch, SwitchAction, SwitchState};
 pub use text_field::{TextField, TextFieldAction, TextFieldState};
 
-pub use combobox::{Combobox, ComboboxAction, ComboboxState};
+pub use combobox::{Combobox, ComboboxAction, ComboboxItem, ComboboxState};
 pub use dialog::{Dialog, DialogAction, DialogState};
 pub use menu::{Menu, MenuAction, MenuItemData, MenuItemKind, MenuPart, MenuSite, MenuState};
 pub use picker::{Picker, PickerAction, PickerState};
@@ -221,7 +222,10 @@ pub use color_handle::{ColorHandle, ColorHandleAction, ColorHandleState};
 pub use color_loupe::{ColorLoupe, ColorLoupeAction, ColorLoupeState};
 pub use color_slider::{ColorSlider, ColorSliderAction, ColorSliderState};
 pub use color_wheel::{ColorWheel, ColorWheelAction, ColorWheelState};
-pub use illustrated_message::IllustratedMessageState;
+pub use illustrated_message::{
+    IllustratedMessageOptions, IllustratedMessageScript, IllustratedMessageSize,
+    IllustratedMessageState,
+};
 pub use swatch::{Swatch, SwatchAction, SwatchState};
 pub use swatch_group::{SwatchGroup, SwatchGroupAction, SwatchGroupItem, SwatchGroupState};
 pub use thumbnail::{Thumbnail, ThumbnailAction, ThumbnailState};
@@ -229,12 +233,17 @@ pub use thumbnail::{Thumbnail, ThumbnailAction, ThumbnailState};
 pub use avatar_group::{
     AvatarGroup, AvatarGroupAction, AvatarGroupOptions, AvatarGroupSize, AvatarGroupState,
 };
-pub use body::{BodySize, BodyState};
+pub use body::{BodyEmphasis, BodyFamily, BodyOptions, BodyScript, BodySize, BodyState};
 pub use card_horizontal::{CardHorizontal, CardHorizontalAction, CardHorizontalState};
-pub use code::{CodeSize, CodeState};
+pub use code::{CodeEmphasis, CodeOptions, CodeScript, CodeSize, CodeState};
 pub use collection_card::{CollectionCard, CollectionCardAction, CollectionCardState};
-pub use detail::{DetailEmphasis, DetailFamily, DetailSize, DetailState};
-pub use heading::{HeadingSize, HeadingState, HeadingWeight};
+pub use detail::{
+    DetailEmphasis, DetailFamily, DetailOptions, DetailScript, DetailSize, DetailState,
+};
+pub use heading::{
+    HeadingEmphasis, HeadingFamily, HeadingOptions, HeadingScript, HeadingSize, HeadingState,
+    HeadingWeight,
+};
 pub use inline_alert::{
     InLineAlertOptions, InLineAlertStyle, InLineAlertVariant, InlineAlert, InlineAlertAction,
     InlineAlertState,
@@ -246,7 +255,7 @@ pub use steplist::{
 pub use tag_group::{
     TagGroup, TagGroupAction, TagGroupLabelPosition, TagGroupOptions, TagGroupState,
 };
-pub use title::{TitleSize, TitleState};
+pub use title::{TitleEmphasis, TitleFamily, TitleOptions, TitleScript, TitleSize, TitleState};
 pub use user_card::{UserCard, UserCardAction, UserCardState};
 
 pub use bar_panel::{BarPanelDensity, BarPanelOrientation, BarPanelState, BarPanelStyle};

@@ -18,8 +18,8 @@ use super::{
     behavior_progress_bar, behavior_progress_circle, behavior_radio, behavior_range_slider,
     behavior_scroll_view, behavior_search, behavior_sidenav, behavior_slider, behavior_split_view,
     behavior_swatch, behavior_swatch_group, behavior_switch, behavior_table, behavior_tabs,
-    behavior_tags, behavior_text_field, behavior_thumbnail, behavior_toast, behavior_tooltip,
-    behavior_top_nav, behavior_tray, behavior_tree_view, behavior_underlay,
+    behavior_tag_field, behavior_tags, behavior_text_field, behavior_thumbnail, behavior_toast,
+    behavior_tooltip, behavior_top_nav, behavior_tray, behavior_tree_view, behavior_underlay,
 };
 
 #[derive(Debug, Clone, Copy)]
@@ -261,6 +261,17 @@ impl Scenario for ComboboxScenario {
 
     fn run(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
         behavior_combobox(b, failures);
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct TagFieldScenario;
+
+impl Scenario for TagFieldScenario {
+    const COMPONENT: &'static str = "TagField";
+
+    fn run(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+        behavior_tag_field(b, failures);
     }
 }
 

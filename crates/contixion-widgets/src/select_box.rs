@@ -9,7 +9,7 @@ use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
-use contixion_design_data::components::{SelectBoxOptions, SelectBoxOrientation};
+use contixion_design_data::components::{SelectBoxOptions, SelectBoxOrientation, SelectBoxPart};
 use contixion_icons::IconName;
 
 use crate::checkbox::CheckboxState;
@@ -128,30 +128,31 @@ impl SelectBoxState {
         let icon = self
             .illustration
             .filter(|_| !self.options.hide_illustration)
-            .map(|name| View::icon(name, if vertical { 48.0 } else { 32.0 }, ink));
+            .map(|name| {
+                View::icon(name, if vertical { 48.0 } else { 32.0 }, ink)
+                    .target(SelectBoxPart::Illustration as u32)
+            });
         let text = View::column()
             .gap(token_length(
                 "select-box-horizontal-label-to-description",
                 scale,
                 4.0,
             ))
-            .with_all(
-                self.options
-                    .label
-                    .as_deref()
-                    .map(|label| View::text(label, font, 700.0, ink)),
-            )
-            .with_all(
-                self.options
-                    .body
-                    .as_deref()
-                    .map(|body| View::text(body, font - 2.0, 400.0, subdued)),
-            );
+            .target(SelectBoxPart::Content as u32)
+            .with_all(self.options.label.as_deref().map(|label| {
+                View::text(label, font, 700.0, ink).target(SelectBoxPart::Label as u32)
+            }))
+            .with_all(self.options.body.as_deref().map(|body| {
+                View::text(body, font - 2.0, 400.0, subdued)
+                    .target(SelectBoxPart::Description as u32)
+            }));
         let checkbox = self.options.show_checkbox.then(|| {
             let mut checkbox = CheckboxState::new("");
             checkbox.options.is_selected = self.options.is_selected;
             checkbox.options.is_disabled = disabled;
-            checkbox.view(theme, scale)
+            checkbox
+                .view(theme, scale)
+                .target(SelectBoxPart::Checkbox as u32)
         });
         let fill = if disabled {
             view::token_color("disabled-background-color", theme, scale)
@@ -201,6 +202,7 @@ impl SelectBoxState {
             .fill(fill)
             .border(width, edge)
             .radius(token_length("corner-radius-100", scale, 8.0))
+            .target(SelectBoxPart::Container as u32)
             .with_all(icon)
             .with(text.grow(1.0))
             .with_all(checkbox)
@@ -291,6 +293,36 @@ mod tests {
         assert_eq!(state.role(), Role::RadioButton);
         state.options.multiple = true;
         assert_eq!(state.role(), Role::CheckBox);
+    }
+
+    #[test]
+    fn parts_are_targeted() {
+        fn targets(view: &View, out: &mut Vec<u32>) {
+            if let Some(target) = view.target {
+                out.push(target);
+            }
+            for child in &view.children {
+                targets(child, out);
+            }
+        }
+        let mut state = SelectBoxState::new("label")
+            .with_body("description")
+            .with_illustration(IconName::Add);
+        state.options.show_checkbox = true;
+        let mut found = Vec::new();
+        targets(&state.view(Theme::Light, Scale::Desktop), &mut found);
+        for part in [
+            SelectBoxPart::Container,
+            SelectBoxPart::Content,
+            SelectBoxPart::Illustration,
+            SelectBoxPart::Label,
+            SelectBoxPart::Description,
+            SelectBoxPart::Checkbox,
+        ] {
+            assert!(found.contains(&(part as u32)), "{part:?}");
+        }
+        // `focus-indicator` は枠そのもので、別のノードを持たない。
+        assert!(!found.contains(&(SelectBoxPart::FocusIndicator as u32)));
     }
 
     #[test]

@@ -86,16 +86,16 @@ sequence = ["Key(ArrowLeft)"]
 expected = ["focused=3"]
 
 [[behaviors]]
-name = "focus_wraps_forward"
+name = "focus_stops_at_last"
 initial = { items = "4" }
 sequence = ["Key(End)", "Key(ArrowRight)"]
-expected = ["focused=0"]
+expected = ["focused=3"]
 
 [[behaviors]]
-name = "focus_wraps_backward"
+name = "focus_stops_at_first"
 initial = { items = "4" }
 sequence = ["Key(Home)", "Key(ArrowLeft)"]
-expected = ["focused=3"]
+expected = ["focused=0"]
 
 [[behaviors]]
 name = "focus_skips_disabled"

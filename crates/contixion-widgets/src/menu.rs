@@ -7,10 +7,15 @@
 //! 項目の実行は `activated` に経路として記録する。ホストは `take_activated` で読み出す。
 //!
 //! キー (最も内側の階層に作用する):
-//! - `ArrowDown`, `ArrowUp`: 有効な項目へ移る。端では反対の端へ回る。`Home`, `End`: 最初と最後の有効項目。
-//! - `Enter`, `Space`: `focused` を実行する。`Submenu` は開く。
-//! - `ArrowRight`: `focused` が `Submenu` なら開く。`ArrowLeft`, `Escape`: 最も内側のサブメニューを閉じる。
-//!   根の階層では何もしない。メニュー全体を閉じる処理は、保持する側 (`ContextMenu` 等) が行う。
+//! - `ArrowDown`, `ArrowUp`: 有効な項目へ移る。端では止まる (SDD `traversal.wrap` は偽)。`Home`, `End`: 最初と最後の有効項目。
+//! - `Enter`, `Space`: `focused` を実行する。`Submenu` は開く。選択は `selectionMode` に従う (下記)。
+//! - `ArrowRight`: `focused` が `Submenu` なら開く。`ArrowLeft`: 最も内側のサブメニューを閉じる。根では何もしない。
+//! - `Escape` と `Dismiss`: 最も内側のサブメニューを閉じる。根では `dismissed` を立て、保持する側へ閉じるよう伝える
+//!   (SDD `dismiss` 遷移)。ホストは `take_dismissed` で読み出す。
+//!
+//! 選択 (SDD `choose`): `selectionMode` が `single` なら実行した項目だけを選択し、再実行でも解除しない
+//! (`allowsEmpty` は偽)。`multiple` なら実行のたびに反転する (`allowsEmpty` は真)。`no selection` と未指定は
+//! 選択を変えず、実行だけを記録する (`emitWhenNone` は `activate`)。`checked` の反転は方式によらず行う。
 //! - 文字: タイプアヘッド。ラベルの先頭が一致する項目へ移る。バッファは最後の入力の 1,000 ms 後に消える。
 //!
 //! 長いメニュー: `max_height` を超える根の階層は `ScrollView` で包む (`levels` のみ)。ホストは `ScrollViewAction::measured`
@@ -20,9 +25,9 @@ use std::ops::{Deref, DerefMut};
 use std::time::Duration;
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
-use accesskit::Role;
+use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
 use contixion_core::{Effect, EffectId, Reducer};
-use contixion_design_data::components::MenuOptions;
+use contixion_design_data::components::{MenuOptions, MenuSelectionMode};
 use contixion_icons::IconName;
 use contixion_input::Key;
 use contixion_layout::compute;
@@ -31,6 +36,7 @@ use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::placement::place;
 use crate::popover::PopoverPlacement;
 use crate::scroll_view::{ScrollPart, ScrollView, ScrollViewAction, ScrollViewState};
+use crate::selection::SelectionMode;
 use crate::view::{self, Measure, View};
 
 /// 面の最小幅 (論理 px)。SDD にトークンがないため、platform 拡張トークン `menu-minimum-width` (D-S9) が出典。
@@ -169,6 +175,17 @@ fn item_mut<'a>(items: &'a mut [MenuItemData], path: &[usize]) -> Option<&'a mut
     }
 }
 
+/// `items` から `path` をたどった先のサブメニューの項目 (可変)。
+fn items_at_mut<'a>(
+    items: &'a mut [MenuItemData],
+    path: &[usize],
+) -> Option<&'a mut [MenuItemData]> {
+    let Some((&first, rest)) = path.split_first() else {
+        return Some(items);
+    };
+    items_at_mut(&mut items.get_mut(first)?.children, rest)
+}
+
 fn divider_height(scale: Scale) -> f32 {
     resolve_length_or(
         token_by_name("menu-item-section-divider-height"),
@@ -204,6 +221,8 @@ pub struct MenuState {
     pub scroll: ScrollViewState,
     typeahead: String,
     activated: Option<Vec<usize>>,
+    /// 根の階層で `Dismiss` / `Escape` を受けた。ホストが閉じて `take_dismissed` で読み出す。
+    dismissed: bool,
 }
 
 impl Deref for MenuState {
@@ -273,6 +292,93 @@ impl MenuState {
         self.activated.take()
     }
 
+    /// 選択方式を設定する。`SelectionMode::None` は SDD の `no selection`。
+    #[must_use]
+    pub const fn with_selection_mode(mut self, mode: SelectionMode) -> Self {
+        self.options.selection_mode = Some(match mode {
+            SelectionMode::None => MenuSelectionMode::NoSelection,
+            SelectionMode::Single => MenuSelectionMode::Single,
+            SelectionMode::Multiple => MenuSelectionMode::Multiple,
+        });
+        self
+    }
+
+    /// 実効の選択方式。未指定は SDD の facet により選択なし。
+    #[must_use]
+    pub const fn choose_mode(&self) -> SelectionMode {
+        match self.options.selection_mode {
+            Some(MenuSelectionMode::Single) => SelectionMode::Single,
+            Some(MenuSelectionMode::Multiple) => SelectionMode::Multiple,
+            Some(MenuSelectionMode::NoSelection) | None => SelectionMode::None,
+        }
+    }
+
+    /// 空の選択を許すか。SDD の `allowsEmpty` facet により `multiple` のときだけ真。
+    #[must_use]
+    pub const fn allows_empty_selection(&self) -> bool {
+        matches!(self.choose_mode(), SelectionMode::Multiple)
+    }
+
+    /// 選択方式に応じた項目の役割 (SDD `itemRole`)。区切りと見出しは項目自身の役割。
+    #[must_use]
+    pub const fn item_role(&self, item: &MenuItemData) -> Role {
+        match item.kind {
+            MenuItemKind::Item => match self.choose_mode() {
+                SelectionMode::Single => Role::MenuItemRadio,
+                SelectionMode::Multiple => Role::MenuItemCheckBox,
+                SelectionMode::None => Role::MenuItem,
+            },
+            MenuItemKind::Submenu | MenuItemKind::Divider | MenuItemKind::Section(_) => item.role(),
+        }
+    }
+
+    /// 面 (`Role::Menu`) の AccessKit ノード。
+    #[must_use]
+    pub fn accesskit_node(&self) -> AccessNode {
+        view::Aria::new(Role::Menu).accesskit_node(None)
+    }
+
+    /// `level` 階層の `index` 番目の項目の注釈。`Submenu` は `aria-expanded`
+    /// (その項目のサブメニューが開いているか) と `aria-haspopup="menu"` を持つ。
+    /// 経路が開いている階層と合わない・範囲外なら `None`。
+    #[must_use]
+    pub fn item_aria(&self, level: usize, index: usize) -> Option<view::Aria> {
+        let path = self.open_submenu.get(..level)?;
+        let item = items_at(&self.items, path)?.get(index)?;
+        let aria = view::Aria::new(self.item_role(item));
+        Some(if item.kind == MenuItemKind::Submenu {
+            aria.expanded(self.open_submenu.get(level) == Some(&index))
+                .has_popup(HasPopup::Menu)
+        } else {
+            aria
+        })
+    }
+
+    /// `level` 階層の `index` 番目の項目の AccessKit ノード。`popup` は開いている
+    /// サブメニューの面の `NodeId` (`aria-controls`)。閉じているときは `None`。
+    #[must_use]
+    pub fn item_node(
+        &self,
+        level: usize,
+        index: usize,
+        popup: Option<AccessNodeId>,
+    ) -> Option<AccessNode> {
+        Some(self.item_aria(level, index)?.accesskit_node(popup))
+    }
+
+    /// 根の階層で閉じる要求を受けたか。
+    #[must_use]
+    pub const fn is_dismissed(&self) -> bool {
+        self.dismissed
+    }
+
+    /// 閉じる要求を取り出し、未要求へ戻す。
+    pub const fn take_dismissed(&mut self) -> bool {
+        let dismissed = self.dismissed;
+        self.dismissed = false;
+        dismissed
+    }
+
     /// `path` が指す項目。
     #[must_use]
     pub fn item(&self, path: &[usize]) -> Option<&MenuItemData> {
@@ -286,6 +392,7 @@ impl MenuState {
         self.open_submenu.clear();
         self.typeahead.clear();
         self.activated = None;
+        self.dismissed = false;
         self.scroll.offset = [0.0, 0.0];
     }
 
@@ -328,21 +435,18 @@ impl MenuState {
             .collect()
     }
 
-    /// `focused` の次 (`forward`) または前の有効な項目。端では反対の端へ回る。
+    /// `focused` の次 (`forward`) または前の有効な項目。端では止まる (SDD `traversal.wrap` は偽)。
+    /// `focused` が無いときは、進行方向の端の項目。
     fn step(&self, forward: bool) -> Option<usize> {
         let order = self.focusable();
-        let count = order.len();
-        if count == 0 {
-            return None;
-        }
         let current = self
             .focused
             .and_then(|focused| order.iter().position(|&index| index == focused));
         let next = match (forward, current) {
-            (true, Some(position)) => (position + 1) % count,
+            (true, Some(position)) => position.saturating_add(1).min(order.len() - 1),
             (true, None) => 0,
-            (false, Some(position)) => (position + count - 1) % count,
-            (false, None) => count - 1,
+            (false, Some(position)) => position.saturating_sub(1),
+            (false, None) => order.len().saturating_sub(1),
         };
         order.get(next).copied()
     }
@@ -384,7 +488,42 @@ impl MenuState {
         if let Some(checked) = toggled {
             *checked = !*checked;
         }
+        self.choose(&path);
         self.activated = Some(path);
+    }
+
+    /// `path` の項目を選択方式に従って選ぶ。同じ階層の兄弟だけを対象にする。
+    /// `selected_index` は根の階層の選択を指す (複数選択では最初の選択項目、無ければ `None`)。
+    fn choose(&mut self, path: &[usize]) {
+        let mode = self.choose_mode();
+        if mode == SelectionMode::None {
+            return;
+        }
+        let Some((&index, parent)) = path.split_last() else {
+            return;
+        };
+        if let Some(siblings) = items_at_mut(&mut self.items, parent) {
+            for (i, item) in siblings.iter_mut().enumerate() {
+                match mode {
+                    // 空を許さないため、選択済みの再実行でも解除しない。
+                    SelectionMode::Single => item.selected = i == index,
+                    SelectionMode::Multiple if i == index => item.selected = !item.selected,
+                    SelectionMode::Multiple | SelectionMode::None => {}
+                }
+            }
+        }
+        self.selected_index = self.items.iter().position(|item| item.selected);
+    }
+
+    /// 閉じる要求。サブメニューが開いていれば最も内側を閉じ、根では `dismissed` を立てる。
+    fn dismiss(&mut self) {
+        if self.at_root() {
+            self.dismissed = true;
+            self.focused = None;
+            self.typeahead.clear();
+        } else {
+            self.close_submenu();
+        }
     }
 
     fn hover(&mut self, level: usize, index: usize) {
@@ -431,7 +570,8 @@ impl MenuState {
                     self.open_submenu_of(index);
                 }
             }
-            Key::ArrowLeft | Key::Escape => self.close_submenu(),
+            Key::ArrowLeft => self.close_submenu(),
+            Key::Escape => self.dismiss(),
             Key::Character(' ') if self.typeahead.is_empty() => self.activate_focused(),
             Key::Character(c) => return self.type_char(c),
             Key::PageUp | Key::PageDown | Key::Backspace | Key::Delete | Key::Tab => {}
@@ -637,12 +777,17 @@ impl MenuState {
         let rows = items.iter().enumerate().map(|(index, item)| {
             let selected = level == 0 && self.selected_index == Some(index);
             let row = row_view(look, item, highlighted == Some(index), selected);
+            let row = match self.item_aria(level, index) {
+                Some(aria) => row.aria(aria),
+                None => row,
+            };
             match tag {
                 Some(tag) => row.target(tag(MenuPart::Item { level, index })),
                 None => row,
             }
         });
         let surface = view::surface(look.theme, look.scale)
+            .aria(view::Aria::new(Role::Menu))
             .min_size(MIN_WIDTH, 8.0)
             .stretch();
         match window {
@@ -743,6 +888,8 @@ pub enum MenuAction {
         index: usize,
     },
     ClearTypeahead,
+    /// 閉じる要求 (SDD `dismiss`)。サブメニューが開いていれば最も内側を閉じ、根では `dismissed` を立てる。
+    Dismiss,
     SetActive(Option<usize>),
     ClearHover,
     SetDisabled(bool),
@@ -758,7 +905,7 @@ impl Reducer for Menu {
     type Action = MenuAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled && !matches!(action, MenuAction::SetDisabled(_)) {
+        if state.disabled && !matches!(action, MenuAction::SetDisabled(_) | MenuAction::Dismiss) {
             return Effect::none();
         }
         match action {
@@ -784,6 +931,7 @@ impl Reducer for Menu {
                 state.activate(index);
             }
             MenuAction::ClearTypeahead => state.typeahead.clear(),
+            MenuAction::Dismiss => state.dismiss(),
             MenuAction::Scroll(action) => {
                 return ScrollView
                     .reduce(&mut state.scroll, action)
@@ -806,6 +954,130 @@ mod tests {
         let (_, after_val) = rest.split_once("\"value\": \"")?;
         let (val_str, _) = after_val.split_once('"')?;
         val_str.strip_suffix("px")?.parse().ok()
+    }
+
+    fn fixture(mode: SelectionMode) -> MenuState {
+        let mut state = MenuState::new().with_selection_mode(mode);
+        state.items = vec![
+            MenuItemData::new("Cut"),
+            MenuItemData::new("Copy"),
+            MenuItemData::new("Paste").with_disabled(true),
+        ];
+        state
+    }
+
+    fn key(state: &mut MenuState, key: Key) {
+        let _ = Menu.reduce(state, MenuAction::Key(key));
+    }
+
+    #[test]
+    fn traversal_stops_at_both_ends() {
+        let mut state = fixture(SelectionMode::None);
+        key(&mut state, Key::End);
+        assert_eq!(state.focused, Some(1));
+        key(&mut state, Key::ArrowDown);
+        assert_eq!(state.focused, Some(1));
+        key(&mut state, Key::Home);
+        key(&mut state, Key::ArrowUp);
+        assert_eq!(state.focused, Some(0));
+    }
+
+    #[test]
+    fn single_choose_replaces_and_never_empties() {
+        let mut state = fixture(SelectionMode::Single);
+        let _ = Menu.reduce(&mut state, MenuAction::Activate { level: 0, index: 0 });
+        assert_eq!(state.selected_index, Some(0));
+        let _ = Menu.reduce(&mut state, MenuAction::Activate { level: 0, index: 1 });
+        assert_eq!(
+            (
+                state.selected_index,
+                state.items[0].selected,
+                state.items[1].selected
+            ),
+            (Some(1), false, true)
+        );
+        let _ = Menu.reduce(&mut state, MenuAction::Activate { level: 0, index: 1 });
+        assert_eq!(state.selected_index, Some(1));
+        assert!(!state.allows_empty_selection());
+    }
+
+    #[test]
+    fn multiple_choose_toggles_and_allows_empty() {
+        let mut state = fixture(SelectionMode::Multiple);
+        for index in [0, 1, 0] {
+            let _ = Menu.reduce(&mut state, MenuAction::Activate { level: 0, index });
+        }
+        assert_eq!(
+            (state.items[0].selected, state.items[1].selected),
+            (false, true)
+        );
+        let _ = Menu.reduce(&mut state, MenuAction::Activate { level: 0, index: 1 });
+        assert_eq!(state.selected_index, None);
+        assert!(state.allows_empty_selection());
+    }
+
+    #[test]
+    fn no_selection_activate_only_records() {
+        let mut state = MenuState::new();
+        state.items = vec![MenuItemData::new("Cut")];
+        assert_eq!(state.choose_mode(), SelectionMode::None);
+        let _ = Menu.reduce(&mut state, MenuAction::Activate { level: 0, index: 0 });
+        assert_eq!(state.activated(), Some([0].as_slice()));
+        assert!(!state.items[0].selected);
+        assert_eq!(state.selected_index, None);
+    }
+
+    #[test]
+    fn dismiss_at_root_sets_flag_and_escape_closes_submenu_first() {
+        let mut state = MenuState::new();
+        state.items = vec![MenuItemData::submenu(
+            "More",
+            vec![MenuItemData::new("Alpha")],
+        )];
+        key(&mut state, Key::ArrowDown);
+        key(&mut state, Key::ArrowRight);
+        key(&mut state, Key::Escape);
+        assert!(!state.is_dismissed());
+        assert!(state.at_root());
+        key(&mut state, Key::Escape);
+        assert!(state.take_dismissed());
+        assert!(!state.is_dismissed());
+        let _ = Menu.reduce(&mut state, MenuAction::Dismiss);
+        assert!(state.is_dismissed());
+    }
+
+    #[test]
+    fn submenu_aria_wiring_reaches_view_and_accesskit_node() {
+        let mut state = MenuState::new();
+        state.items = vec![
+            MenuItemData::new("Cut"),
+            MenuItemData::submenu("More", vec![MenuItemData::new("Alpha")]),
+        ];
+        assert_eq!(state.accesskit_node().role(), Role::Menu);
+        let closed = state.item_node(0, 1, None).expect("submenu item");
+        assert_eq!(closed.role(), Role::MenuItem);
+        assert_eq!(closed.is_expanded(), Some(false));
+        assert_eq!(closed.has_popup(), Some(HasPopup::Menu));
+        assert!(closed.controls().is_empty());
+        // 通常項目は expanded / haspopup を持たない。
+        let plain = state.item_node(0, 0, None).expect("plain item");
+        assert_eq!(plain.is_expanded(), None);
+        assert_eq!(plain.has_popup(), None);
+        assert!(state.item_node(0, 2, None).is_none());
+
+        let view = state.view(Theme::Light, Scale::Desktop);
+        assert_eq!(view.aria.map(|a| a.role), Some(Role::Menu));
+        assert_eq!(view.children[1].aria.and_then(|a| a.expanded), Some(false));
+
+        key(&mut state, Key::ArrowDown);
+        key(&mut state, Key::ArrowDown);
+        key(&mut state, Key::ArrowRight);
+        let popup = AccessNodeId(9);
+        let open = state.item_node(0, 1, Some(popup)).expect("submenu item");
+        assert_eq!(open.is_expanded(), Some(true));
+        assert_eq!(open.controls(), [popup]);
+        let view = state.view(Theme::Light, Scale::Desktop);
+        assert_eq!(view.children[1].aria.and_then(|a| a.expanded), Some(true));
     }
 
     #[test]

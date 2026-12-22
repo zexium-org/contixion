@@ -61,6 +61,67 @@ pub fn measure_mode() -> Option<MeasureMode> {
     )
 }
 
+/// `CONTIXION_GPU_MEASURE_VARIANT`: measure 本体の代わりに発行する
+/// 診断 entry point (`shader.wgsl` の `measure_diag_*`)。
+/// raw 最小 compute は通過し、実 measure だけが WARP で AV するため、
+/// 本体のどのアクセスが引き金かを切り分ける。未設定・不正値では `None`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeasureVariant {
+    /// sink のみ。実行されるアクセスなし。
+    Empty,
+    /// frame 読み + 定数添字書き込み。
+    Frame,
+    /// order 読みまで。
+    Order,
+    /// nodes[i] の先頭フィールド読みまで。
+    Node,
+    /// order 読み + natural[i] 書き込みのみ。
+    WriteOnly,
+    /// 子なし経路 (pad + measure_axis)。
+    Leaf,
+    /// 子 loop (children / natural[c] 読み)、barrier なし。
+    Loop,
+    /// 子 loop + reduce_max (barrier あり)。
+    Reduce,
+    /// 本体そのまま、最後の書き込みだけ実行されない。
+    NoWrite,
+}
+
+impl MeasureVariant {
+    /// `shader.wgsl` の entry point 名。
+    pub const fn entry(self) -> &'static str {
+        match self {
+            Self::Empty => "measure_diag_empty",
+            Self::Frame => "measure_diag_frame",
+            Self::Order => "measure_diag_order",
+            Self::Node => "measure_diag_node",
+            Self::WriteOnly => "measure_diag_writeonly",
+            Self::Leaf => "measure_diag_leaf",
+            Self::Loop => "measure_diag_loop",
+            Self::Reduce => "measure_diag_reduce",
+            Self::NoWrite => "measure_diag_nowrite",
+        }
+    }
+}
+
+pub fn measure_variant() -> Option<MeasureVariant> {
+    static VARIANT: OnceLock<Option<MeasureVariant>> = OnceLock::new();
+    *VARIANT.get_or_init(
+        || match std::env::var("CONTIXION_GPU_MEASURE_VARIANT").ok()?.trim() {
+            "empty" => Some(MeasureVariant::Empty),
+            "frame" => Some(MeasureVariant::Frame),
+            "order" => Some(MeasureVariant::Order),
+            "node" => Some(MeasureVariant::Node),
+            "writeonly" => Some(MeasureVariant::WriteOnly),
+            "leaf" => Some(MeasureVariant::Leaf),
+            "loop" => Some(MeasureVariant::Loop),
+            "reduce" => Some(MeasureVariant::Reduce),
+            "nowrite" => Some(MeasureVariant::NoWrite),
+            _ => None,
+        },
+    )
+}
+
 pub fn mark(args: Arguments<'_>) {
     if enabled() {
         eprintln!("[gpu-trace {:?}] {args}", std::thread::current().id());

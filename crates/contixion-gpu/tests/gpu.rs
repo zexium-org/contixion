@@ -645,6 +645,15 @@ fn shader_node_struct_matches_layout_node_size() {
 /// 空 dispatch が落ちるなら wgpu/WARP 側、barrier 版だけ落ちるなら
 /// workgroup barrier、sparse 版だけ落ちるなら bind group 形状が引き金。
 fn diag_raw(name: &str, wgsl: &str, entries: &[(u32, wgpu::BindingResource<'_>)]) {
+    diag_raw_entry(name, wgsl, "main", entries);
+}
+
+fn diag_raw_entry(
+    name: &str,
+    wgsl: &str,
+    entry: &str,
+    entries: &[(u32, wgpu::BindingResource<'_>)],
+) {
     let Some(g) = gpu() else {
         return;
     };
@@ -659,7 +668,7 @@ fn diag_raw(name: &str, wgsl: &str, entries: &[(u32, wgpu::BindingResource<'_>)]
             label: Some(name),
             layout: None,
             module: &module,
-            entry_point: Some("main"),
+            entry_point: Some(entry),
             compilation_options: wgpu::PipelineCompilationOptions::default(),
             cache: None,
         });
@@ -738,31 +747,7 @@ fn main(@builtin(local_invocation_index) t: u32) {
     );
 }
 
-/// measure と同じ bind 形状: uniform (256 間隔の 2 番目) + 疎な binding 番号
-/// (0, 1, 3, 4, 13) + 124 byte 構造体配列の読み書き。
-#[test]
-fn diag_raw_sparse_measure_shape() {
-    let Some(g) = gpu() else {
-        return;
-    };
-    let frames = g.device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("diag-frames"),
-        size: 768,
-        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    let nodes = diag_storage(g, 248);
-    let order = diag_storage(g, 8);
-    let natural = diag_storage(g, 16);
-    let children = diag_storage(g, 8);
-    let frame_binding = wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-        buffer: &frames,
-        offset: 512,
-        size: std::num::NonZeroU64::new(40),
-    });
-    diag_raw(
-        "sparse_measure_shape",
-        r"
+const DIAG_SPARSE_WGSL: &str = r"
 struct Frame {
     view_w: f32,
     view_h: f32,
@@ -807,7 +792,33 @@ fn main(@builtin(local_invocation_index) t: u32) {
         natural[i] = vec2<f32>(nodes[i].size[0] + f32(children[0]), frame.view_w);
     }
 }
-",
+";
+
+/// measure と同じ bind 形状: uniform (256 間隔の 2 番目) + 疎な binding 番号
+/// (0, 1, 3, 4, 13) + 124 byte 構造体配列の読み書き。
+#[test]
+fn diag_raw_sparse_measure_shape() {
+    let Some(g) = gpu() else {
+        return;
+    };
+    let frames = g.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("diag-frames"),
+        size: 768,
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let nodes = diag_storage(g, 248);
+    let order = diag_storage(g, 8);
+    let natural = diag_storage(g, 16);
+    let children = diag_storage(g, 8);
+    let frame_binding = wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+        buffer: &frames,
+        offset: 512,
+        size: std::num::NonZeroU64::new(40),
+    });
+    diag_raw(
+        "sparse_measure_shape",
+        DIAG_SPARSE_WGSL,
         &[
             (0, frame_binding),
             (1, nodes.as_entire_binding()),
@@ -815,5 +826,246 @@ fn main(@builtin(local_invocation_index) t: u32) {
             (13, children.as_entire_binding()),
             (4, natural.as_entire_binding()),
         ],
+    );
+}
+
+/// measure 形状のバッファへ何を書くか。実データは blurred_shadow の
+/// 最深レベル (level_start=1, order=[0,1], 子 1 個の root + 24x24 の子)。
+#[derive(Clone, Copy)]
+enum DiagData {
+    /// 全バッファ 0 初期化のまま。
+    Zero,
+    /// frame (level_count=1) だけ write_buffer。
+    FrameOnly,
+    /// frame / nodes / order / children 全部 write_buffer。
+    All,
+    /// frames を buffer_init (UNIFORM のみ、実 Renderer と同じ) で作る。
+    InitFrames,
+}
+
+fn diag_words_bytes(words: &[u32]) -> Vec<u8> {
+    words.iter().flat_map(|w| w.to_le_bytes()).collect()
+}
+
+fn diag_frame_words(level_start: u32) -> [u32; 10] {
+    [
+        64.0f32.to_bits(),
+        64.0f32.to_bits(),
+        2,
+        4,
+        4,
+        1 << 20,
+        level_start,
+        1,
+        2,
+        0,
+    ]
+}
+
+fn diag_node_words() -> Vec<u32> {
+    let auto = AUTO.to_bits();
+    let max = f32::MAX.to_bits();
+    let node = |parent: u32, child_start: u32, child_count: u32, size: f32, margin: f32| {
+        [
+            parent,
+            child_start,
+            child_count,
+            0,
+            size.to_bits(),
+            size.to_bits(),
+            0,
+            0,
+            max,
+            max,
+            0,
+            0,
+            0,
+            0,
+            margin.to_bits(),
+            margin.to_bits(),
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1.0f32.to_bits(),
+            auto,
+            0,
+            0,
+        ]
+    };
+    let mut root = node(u32::MAX, 0, 1, AUTO, 0.0);
+    root[4] = auto;
+    root[5] = auto;
+    [root, node(0, 1, 0, 24.0, 20.0)].concat()
+}
+
+/// measure と同じ寸法・bind 形状で 1 workgroup dispatch する。
+/// `all_pipelines` では実 shader の全 pipeline を先に作って保持する。
+fn diag_measure_shape(name: &str, wgsl: &str, entry: &str, data: DiagData, all_pipelines: bool) {
+    let Some(g) = gpu() else {
+        return;
+    };
+    let _pipelines: Vec<wgpu::ComputePipeline> = if all_pipelines {
+        let module = g.device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("diag-all-pipelines"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("../src/shader.wgsl").into()),
+        });
+        [
+            "measure",
+            "place",
+            "clip_pass",
+            "emit",
+            "emit_glyph",
+            "bin_count",
+            "scan",
+            "bin_fill",
+            "bin_sort",
+            "raster",
+        ]
+        .iter()
+        .map(|entry| {
+            g.device
+                .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                    label: Some(entry),
+                    layout: None,
+                    module: &module,
+                    entry_point: Some(entry),
+                    compilation_options: wgpu::PipelineCompilationOptions::default(),
+                    cache: None,
+                })
+        })
+        .collect()
+    } else {
+        Vec::new()
+    };
+    let frames = match data {
+        DiagData::InitFrames => {
+            use wgpu::util::DeviceExt as _;
+            let mut bytes = vec![0u8; 768];
+            bytes[512..552].copy_from_slice(&diag_words_bytes(&diag_frame_words(1)));
+            g.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("diag-frames"),
+                    contents: &bytes,
+                    usage: wgpu::BufferUsages::UNIFORM,
+                })
+        }
+        _ => g.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("diag-frames"),
+            size: 768,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        }),
+    };
+    let nodes = diag_storage(g, 248);
+    let order = diag_storage(g, 8);
+    let natural = diag_storage(g, 16);
+    let children = diag_storage(g, 8);
+    match data {
+        DiagData::Zero | DiagData::InitFrames => {}
+        DiagData::FrameOnly => {
+            let mut words = [0u32; 10];
+            words[7] = 1;
+            g.queue
+                .write_buffer(&frames, 512, &diag_words_bytes(&words));
+        }
+        DiagData::All => {
+            g.queue
+                .write_buffer(&frames, 512, &diag_words_bytes(&diag_frame_words(1)));
+            g.queue
+                .write_buffer(&nodes, 0, &diag_words_bytes(&diag_node_words()));
+            g.queue.write_buffer(&order, 0, &diag_words_bytes(&[0, 1]));
+            g.queue
+                .write_buffer(&children, 0, &diag_words_bytes(&[1, 0]));
+        }
+    }
+    let frame_binding = wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+        buffer: &frames,
+        offset: 512,
+        size: std::num::NonZeroU64::new(40),
+    });
+    diag_raw_entry(
+        name,
+        wgsl,
+        entry,
+        &[
+            (0, frame_binding),
+            (1, nodes.as_entire_binding()),
+            (3, order.as_entire_binding()),
+            (13, children.as_entire_binding()),
+            (4, natural.as_entire_binding()),
+        ],
+    );
+}
+
+/// 実 shader.wgsl の measure 本体、データは 0 (level_count=1 のみ)。
+/// 落ちるなら実モジュール/本体、通るなら実データか Renderer 文脈。
+#[test]
+fn diag_raw_real_module_measure_zero() {
+    diag_measure_shape(
+        "real_module_measure_zero",
+        include_str!("../src/shader.wgsl"),
+        "measure",
+        DiagData::FrameOnly,
+        false,
+    );
+}
+
+/// 実 shader.wgsl の measure 本体 + blurred_shadow 最深レベルの実データ。
+/// Renderer 文脈 (他 pipeline / 資源 / clear) なしで再現するか。
+#[test]
+fn diag_raw_real_module_measure_data() {
+    diag_measure_shape(
+        "real_module_measure_data",
+        include_str!("../src/shader.wgsl"),
+        "measure",
+        DiagData::All,
+        false,
+    );
+}
+
+/// sparse 本体 + 実データの write_buffer 先行。
+/// write_buffer の staging が引き金なら落ちる。
+#[test]
+fn diag_raw_sparse_writebuffer() {
+    diag_measure_shape(
+        "sparse_writebuffer",
+        DIAG_SPARSE_WGSL,
+        "main",
+        DiagData::All,
+        false,
+    );
+}
+
+/// sparse 本体 + frames だけ実 Renderer と同じ buffer_init / UNIFORM のみ。
+#[test]
+fn diag_raw_sparse_init_frames() {
+    diag_measure_shape(
+        "sparse_init_frames",
+        DIAG_SPARSE_WGSL,
+        "main",
+        DiagData::InitFrames,
+        false,
+    );
+}
+
+/// 実 shader の全 pipeline を作った後で sparse dispatch。
+/// 他 pipeline の生成が WARP 状態を壊すなら落ちる。
+#[test]
+fn diag_raw_all_pipelines_sparse() {
+    diag_measure_shape(
+        "all_pipelines_sparse",
+        DIAG_SPARSE_WGSL,
+        "main",
+        DiagData::Zero,
+        true,
     );
 }

@@ -64,13 +64,27 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config fontconfig fonts-noto-cjk
       # GPU テストはアダプタ無し環境では skip される (CONTIXION_REQUIRE_GPU 未設定)。
       # 実描画の検証は下の gpu job (lavapipe) が担う。
-      # Windows は gpu テストが AV (0xc0000005) で落ちるため、直列 + nocapture で
-      # 先に単独実行し、段階マーカーで落ちる場所を特定する。
+      # Windows は gpu テストが AV (0xc0000005) で落ちる (wait 中、GPU 実行側)。
+      # stage limit 0..9 を別プロセスで回し、最初に落ちた limit の段が犯人。
+      # limit < 9 では描画結果の検証は skip され、生存だけが判定になる。
       - if: runner.os == 'Windows'
+        shell: pwsh
         env:
           CONTIXION_GPU_TRACE: "1"
           RUST_BACKTRACE: "1"
-        run: cargo test -p contixion-gpu --all-features --test gpu -- --test-threads=1 --nocapture
+        run: |
+          $failed = @()
+          foreach ($limit in 0..9) {
+            $env:CONTIXION_GPU_STAGE_LIMIT = "$limit"
+            Write-Host "=== stage limit $limit ==="
+            cargo test -p contixion-gpu --all-features --test gpu blurred_shadow_decreases_with_distance -- --exact --test-threads=1 --nocapture
+            if ($LASTEXITCODE -ne 0) { $failed += $limit }
+          }
+          Remove-Item Env:CONTIXION_GPU_STAGE_LIMIT
+          if ($failed.Count -gt 0) {
+            Write-Host "failed stage limits: $($failed -join ', ')"
+            exit 1
+          }
       - run: cargo test --workspace --all-features
 
   docs:

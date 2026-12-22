@@ -4,18 +4,19 @@
 
 use contixion_core::Reducer as _;
 use contixion_design_data::components::{
-    ActionButtonPart, ActionButtonSize, BadgePart, BodyPart, ButtonPart, CloseButtonPart, CodePart,
-    ColorHandlePart, ColorLoupePart, DividerPart, HeadingPart, InFieldButtonPart,
-    InFieldProgressCirclePart, InLineAlertPart, LinkPart, MeterPart, ProgressBarPart,
-    ProgressCirclePart, StatusLightPart, SwatchPart, TitlePart,
+    ActionBarPart, ActionButtonPart, ActionButtonSize, AvatarGroupPart, BadgePart, BodyPart,
+    ButtonPart, CloseButtonPart, CodePart, ColorHandlePart, ColorLoupePart, DividerPart,
+    HeadingPart, InFieldButtonPart, InFieldProgressCirclePart, InLineAlertPart, LinkPart,
+    MeterPart, ProgressBarPart, ProgressCirclePart, StatusLightPart, SwatchPart, TitlePart,
 };
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
-    ActionButtonState, BadgeState, BodySize, BodyState, ButtonState, ButtonVariant,
-    CloseButtonState, CodeSize, CodeState, ColorHandle, ColorHandleAction, ColorHandleState,
-    ColorLoupeState, DividerState, HeadingSize, HeadingState, InFieldProgressCircleState,
-    InfieldButtonState, InlineAlertState, LinkState, MeterState, ProgressBarState,
-    ProgressCircleState, Size, StatusLightState, SwatchState, TitleSize, TitleState, View,
+    ActionBarState, ActionButtonState, ActionGroupState, AvatarGroupSize, AvatarGroupState,
+    BadgeState, BodySize, BodyState, ButtonState, ButtonVariant, CloseButtonState, CodeSize,
+    CodeState, ColorHandle, ColorHandleAction, ColorHandleState, ColorLoupeState, DividerState,
+    HeadingSize, HeadingState, InFieldProgressCircleState, InfieldButtonState, InlineAlertState,
+    LinkState, MeterState, ProgressBarState, ProgressCircleState, SelectionMode, Size,
+    StatusLightState, SwatchState, TitleSize, TitleState, View,
 };
 
 const LABEL: &str = "Label";
@@ -23,8 +24,10 @@ const HREF: &str = "#";
 const SWATCH_COLOR: [f32; 4] = [0.2, 0.4, 1.0, 1.0];
 
 /// 比較対象の部品名 (SDD の宣言名)。
-pub const COMPARED: [&str; 20] = [
+pub const COMPARED: [&str; 22] = [
+    "action-bar",
     "action-button",
+    "avatar-group",
     "badge",
     "body",
     "button",
@@ -282,6 +285,37 @@ fn static_view(
         "progress-circle" => Ok(ProgressCircleState::new()
             .with_size(size_of(size)?)
             .view(theme, scale)),
+        "action-bar" => {
+            let _ = size_of(size)?;
+            let mut actions = ActionGroupState::new(SelectionMode::None).with_quiet(true);
+            actions.items = (0..3)
+                .map(|_| ActionButtonState::new().with_label(LABEL))
+                .collect();
+            let mut state = ActionBarState::new();
+            state.open = true;
+            state.count = 2;
+            Ok(state.view_with(theme, scale, actions.view(theme, scale)))
+        }
+        "avatar-group" => {
+            let group_size = match size {
+                "50" => AvatarGroupSize::N50,
+                "75" => AvatarGroupSize::N75,
+                "100" | "m" => AvatarGroupSize::N100,
+                "200" => AvatarGroupSize::N200,
+                "300" => AvatarGroupSize::N300,
+                "400" => AvatarGroupSize::N400,
+                "500" => AvatarGroupSize::N500,
+                other => return Err(format!("size {other} は AvatarGroupSize にない")),
+            };
+            Ok(AvatarGroupState::new()
+                .with_size(group_size)
+                .with_label(LABEL)
+                .with_avatar("A")
+                .with_avatar("A")
+                .with_avatar("A")
+                .with_avatar("A")
+                .view(theme, scale))
+        }
         "status-light" => Ok(StatusLightState::new(LABEL)
             .with_size(size_of(size)?)
             .with_disabled(flags.disabled)
@@ -293,6 +327,14 @@ fn static_view(
 /// recipe の part 名に対応する `View::target` の tag。tag を持たない part は `None`。
 pub fn part_tag(component: &str, part: &str) -> Option<u32> {
     Some(match (component, part) {
+        ("action-bar", "container") => ActionBarPart::Container as u32,
+        ("action-bar", "content") => ActionBarPart::Content as u32,
+        ("action-bar", "close-button") => ActionBarPart::CloseButton as u32,
+        ("action-bar", "item-counter") => ActionBarPart::ItemCounter as u32,
+        ("action-bar", "action-group") => ActionBarPart::ActionGroup as u32,
+        ("avatar-group", "container") => AvatarGroupPart::Container as u32,
+        ("avatar-group", "avatars") => AvatarGroupPart::Avatars as u32,
+        ("avatar-group", "label") => AvatarGroupPart::Label as u32,
         ("button", "icon") => ButtonPart::Icon as u32,
         ("button", "label") => ButtonPart::Label as u32,
         ("action-button", "icon") => ActionButtonPart::Icon as u32,
@@ -358,7 +400,12 @@ mod tests {
     #[test]
     fn tags_are_unique_within_a_component() {
         let parts = [
+            "action-group",
+            "avatars",
+            "close-button",
             "container",
+            "content",
+            "item-counter",
             "description",
             "dot",
             "fill",

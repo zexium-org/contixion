@@ -3007,6 +3007,1330 @@
       "states": [],
       "colorScheme": "dark",
       "scale": "mobile"
+    },
+    {
+      "id": "avatar-group-50-light-desktop",
+      "component": "avatar-group",
+      "size": "50",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-50-light-mobile",
+      "component": "avatar-group",
+      "size": "50",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-50-dark-desktop",
+      "component": "avatar-group",
+      "size": "50",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-50-dark-mobile",
+      "component": "avatar-group",
+      "size": "50",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-75-light-desktop",
+      "component": "avatar-group",
+      "size": "75",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-75-light-mobile",
+      "component": "avatar-group",
+      "size": "75",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-75-dark-desktop",
+      "component": "avatar-group",
+      "size": "75",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-75-dark-mobile",
+      "component": "avatar-group",
+      "size": "75",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-100-light-desktop",
+      "component": "avatar-group",
+      "size": "100",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-100-light-mobile",
+      "component": "avatar-group",
+      "size": "100",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-100-dark-desktop",
+      "component": "avatar-group",
+      "size": "100",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-100-dark-mobile",
+      "component": "avatar-group",
+      "size": "100",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-200-light-desktop",
+      "component": "avatar-group",
+      "size": "200",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-200-light-mobile",
+      "component": "avatar-group",
+      "size": "200",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-200-dark-desktop",
+      "component": "avatar-group",
+      "size": "200",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-200-dark-mobile",
+      "component": "avatar-group",
+      "size": "200",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-300-light-desktop",
+      "component": "avatar-group",
+      "size": "300",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-300-light-mobile",
+      "component": "avatar-group",
+      "size": "300",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-300-dark-desktop",
+      "component": "avatar-group",
+      "size": "300",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-300-dark-mobile",
+      "component": "avatar-group",
+      "size": "300",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-400-light-desktop",
+      "component": "avatar-group",
+      "size": "400",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-400-light-mobile",
+      "component": "avatar-group",
+      "size": "400",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-400-dark-desktop",
+      "component": "avatar-group",
+      "size": "400",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-400-dark-mobile",
+      "component": "avatar-group",
+      "size": "400",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-500-light-desktop",
+      "component": "avatar-group",
+      "size": "500",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-500-light-mobile",
+      "component": "avatar-group",
+      "size": "500",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-500-dark-desktop",
+      "component": "avatar-group",
+      "size": "500",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "avatar-group-500-dark-mobile",
+      "component": "avatar-group",
+      "size": "500",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile",
+      "options": {
+        "label": "Label"
+      },
+      "slots": {
+        "default": [
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          },
+          {
+            "component": "avatar",
+            "options": {
+              "image": "initials",
+              "label": "A"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "action-bar-m-light-desktop",
+      "component": "action-bar",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "desktop",
+      "slots": {
+        "action-group": [
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          },
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          },
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "action-bar-m-light-mobile",
+      "component": "action-bar",
+      "size": "m",
+      "states": [],
+      "colorScheme": "light",
+      "scale": "mobile",
+      "slots": {
+        "action-group": [
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          },
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          },
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "action-bar-m-dark-desktop",
+      "component": "action-bar",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "desktop",
+      "slots": {
+        "action-group": [
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          },
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          },
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "action-bar-m-dark-mobile",
+      "component": "action-bar",
+      "size": "m",
+      "states": [],
+      "colorScheme": "dark",
+      "scale": "mobile",
+      "slots": {
+        "action-group": [
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          },
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          },
+          {
+            "component": "action-button",
+            "options": {
+              "label": "Label"
+            }
+          }
+        ]
+      }
     }
   ]
 }

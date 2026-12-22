@@ -524,7 +524,7 @@ fn avatar_reducer_and_dimensions() {
     let mut state = AvatarState::new();
 
     assert_close!(state.dimension(Scale::Desktop), 40.0);
-    assert_close!(state.dimension(Scale::Mobile), 44.0);
+    assert_close!(state.dimension(Scale::Mobile), 50.0);
 
     state.size = AvatarSize::N50;
     assert_close!(state.dimension(Scale::Desktop), 16.0);

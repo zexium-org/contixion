@@ -147,7 +147,10 @@ fn check_mode_sets(data: &Path) -> BuildResult<()> {
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
-            .filter_map(Value::as_str)
+            .filter_map(|mode| {
+                mode.as_str()
+                    .or_else(|| mode.get("name").and_then(Value::as_str))
+            })
             .map(str::to_owned)
             .collect();
         let default = str_field(&set, "default").unwrap_or_default().to_owned();
@@ -228,6 +231,7 @@ fn parse_row(item: &Value, whole_file: bool) -> BuildResult<Row> {
 /// - `{from, property: space-between, scaleIndex, to}` → `from-to-to-index`
 /// - `{anatomy | object, property}` → `anatomy-property`
 /// - `{anatomy, property, size}` → `anatomy-property-size` (`size` は `size_word`)
+/// - `{anatomy, property, scaleIndex}` → `anatomy-property-index`
 /// - `{structure, property, size}` → `structure-property-size`
 /// - `{structure, anatomy, property}` → `structure-anatomy-property`
 /// - `{variant | colorRole, object, property, state}` → `variant-object-property-state` (`state` は `-` で連結)
@@ -277,6 +281,11 @@ fn structured_key(name: &serde_json::Map<String, Value>) -> Option<String> {
         (["anatomy" | "object", "property"], _) => Some(format!(
             "{}-{property}",
             text("anatomy").or_else(|| text("object"))?
+        )),
+        (["anatomy", "property", "scaleIndex"], _) => Some(format!(
+            "{}-{property}-{}",
+            text("anatomy")?,
+            index("scaleIndex")?
         )),
         (["anatomy", "property", "size"], _) => {
             Some(format!("{}-{property}-{}", text("anatomy")?, size()?))

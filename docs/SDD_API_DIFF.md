@@ -91,22 +91,23 @@
 | Body | body | 0 | 1 | 0 | 0 | 0 |
 | Title | title | 0 | 1 | 0 | 0 | 0 |
 | Code | code | 0 | 1 | 0 | 0 | 0 |
+| Detail | detail | 0 | 1 | 0 | 0 | 0 |
 | TakeoverDialog | takeover-dialog | 0 | 0 | 0 | 0 | 1 |
 | StandardPanel | standard-panel | 1 | 0 | 0 | 1 | 1 |
 | BarPanel | bar-panel | 0 | 0 | 0 | 0 | 0 |
 | StackItem | stack-item | 6 | 0 | 0 | 0 | 1 |
 | FloatingActionButton | floating-action-button | 0 | 0 | 0 | 0 | 1 |
-| BottomNavigationAndroid | bottom-navigation-android | 6 | 0 | 0 | 0 | 2 |
+| BottomNavigationAndroid | bottom-navigation-android | 0 | 0 | 0 | 1 | 1 |
 | CoachIndicator | coach-indicator | 3 | 0 | 0 | 0 | 0 |
 | ColorControl | color-control | 0 | 0 | 0 | 0 | 1 |
 | Field | field | 0 | 0 | 0 | 0 | 8 |
 | FormItem | form-item | 0 | 0 | 0 | 0 | 1 |
 | InFieldProgressCircle | in-field-progress-circle | 1 | 0 | 0 | 0 | 1 |
 | OpacityCheckerboard | opacity-checkerboard | 4 | 0 | 0 | 1 | 1 |
-| ScrollZoomBar | scroll-zoom-bar | 8 | 0 | 0 | 0 | 2 |
+| ScrollZoomBar | scroll-zoom-bar | 0 | 0 | 0 | 1 | 2 |
 | SelectBoxGroup | select-box | 11 | 0 | 0 | 0 | 2 |
 
-解析できた部品 92 件、要対応の合計 63 件、要対応なし 75 件。
+解析できた部品 93 件、要対応の合計 49 件、要対応なし 78 件。
 
 ## Accordion
 
@@ -661,6 +662,12 @@
 
 - option `emphasis` (array): SDD の型は生成対象外
 
+## Detail
+
+### 対象外 (D-S3)
+
+- option `emphasis` (array): SDD の型は生成対象外
+
 ## TakeoverDialog
 
 ### 拡張
@@ -704,19 +711,13 @@
 
 ## BottomNavigationAndroid
 
-### 要対応
+### 内部状態
 
-- option `label`: 対応するフィールドがない
-- option `labelPosition`: 対応するフィールドがない
-- option `icon`: 対応するフィールドがない
-- option `background`: 対応するフィールドがない
-- option `hasBadge`: 対応するフィールドがない
-- option `isDisabled`: 対応するフィールドがない
+- フィールド `focused`: SDD の option または state に対応しない
 
 ### 拡張
 
-- フィールド `destinations`: SDD の option または state に対応しない
-- フィールド `selected`: SDD の option または state に対応しない
+- フィールド `items`: SDD の option または state に対応しない
 
 ## CoachIndicator
 
@@ -780,16 +781,9 @@
 
 ## ScrollZoomBar
 
-### 要対応
+### 内部状態
 
-- option `size`: 対応するフィールドがない
-- option `orientation`: 対応するフィールドがない
-- option `hideTrack`: 対応するフィールドがない
-- option `hideHandles`: 対応するフィールドがない
-- option `scaleDown`: 対応するフィールドがない
-- option `isDetached`: 対応するフィールドがない
-- state `hover` (interaction): 対応するフィールドがない
-- state `keyboard-focus` (interaction): 対応するフィールドがない
+- フィールド `active`: SDD の option または state に対応しない
 
 ### 拡張
 

@@ -1,0 +1,1243 @@
+{
+  "component": "action-bar",
+  "width": 465.5616666666666,
+  "height": 94.0,
+  "press": null,
+  "nodes": [
+    {
+      "part": "container",
+      "kind": "box",
+      "x": 12.0,
+      "y": 10.0,
+      "w": 441.5616666666666,
+      "h": 70.0,
+      "fill": "rgb(34, 34, 34)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 10.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "shadow": [
+        {
+          "x": 0.0,
+          "y": 2.0,
+          "blur": 8.0,
+          "spread": 0.0,
+          "color": "rgba(0, 0, 0, 0.48)"
+        }
+      ],
+      "tokens": [
+        {
+          "prop": "minWidth",
+          "token": "banner-minimum-width-medium",
+          "value": "192px",
+          "chain": [],
+          "relationship": {
+            "uuid": "b9b73c5d-af52-5cd0-890a-787a466aecec",
+            "context": "Width (minimum)",
+            "property": "minimum-width"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "banner-height",
+          "value": "70px",
+          "chain": []
+        },
+        {
+          "prop": "paddingInlineStart",
+          "token": "banner-padding-horizontal-compact",
+          "value": "8px",
+          "chain": [
+            "spacing-100"
+          ],
+          "relationship": {
+            "uuid": "5d1ce6b9-81ac-5fce-8115-d78b70795afa",
+            "context": "Spacing (padding)",
+            "property": "padding-horizontal"
+          }
+        },
+        {
+          "prop": "paddingInlineEnd",
+          "token": "banner-padding-horizontal-compact",
+          "value": "8px",
+          "chain": [
+            "spacing-100"
+          ],
+          "relationship": {
+            "uuid": "5d1ce6b9-81ac-5fce-8115-d78b70795afa",
+            "context": "Spacing (padding)",
+            "property": "padding-horizontal"
+          }
+        },
+        {
+          "prop": "paddingBlockStart",
+          "token": "banner-padding-vertical",
+          "value": "12px",
+          "chain": [
+            "spacing-200"
+          ],
+          "relationship": {
+            "uuid": "0fc33a1a-5389-50d8-83c1-18f11ddead0b",
+            "context": "Spacing (padding)",
+            "property": "padding-vertical"
+          }
+        },
+        {
+          "prop": "paddingBlockEnd",
+          "token": "banner-padding-vertical",
+          "value": "12px",
+          "chain": [
+            "spacing-200"
+          ],
+          "relationship": {
+            "uuid": "0fc33a1a-5389-50d8-83c1-18f11ddead0b",
+            "context": "Spacing (padding)",
+            "property": "padding-vertical"
+          }
+        },
+        {
+          "prop": "gap",
+          "token": "banner-gap-horizontal",
+          "value": "24px",
+          "chain": [
+            "spacing-400"
+          ],
+          "relationship": {
+            "uuid": "69c9ae35-8345-5ef2-a5d1-e7d4f5059754",
+            "context": "Spacing (label to action button group)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-medium-size-extra-large",
+          "value": "10px",
+          "chain": [
+            "corner-radius-700"
+          ],
+          "relationship": {
+            "uuid": "c2ada056-3279-5f9d-ab95-d88afda6d865",
+            "context": "Rounding",
+            "property": "corner-radius"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "background-elevated-color",
+          "value": "rgb(34, 34, 34)",
+          "chain": [
+            "gray-75"
+          ]
+        },
+        {
+          "prop": "shadow1.x",
+          "token": "drop-shadow-elevated-x",
+          "value": "0px",
+          "chain": [
+            "drop-shadow-x-200"
+          ],
+          "relationship": {
+            "uuid": "9649638e-44bf-5342-960c-6a41d65d7fca",
+            "context": "Drop shadow",
+            "property": "x"
+          }
+        },
+        {
+          "prop": "shadow1.y",
+          "token": "drop-shadow-elevated-y",
+          "value": "2px",
+          "chain": [
+            "drop-shadow-y-200"
+          ],
+          "relationship": {
+            "uuid": "36be20a5-f88f-5a91-b6b5-04d9d7a4b9b8",
+            "context": "Drop shadow",
+            "property": "y"
+          }
+        },
+        {
+          "prop": "shadow1.blur",
+          "token": "drop-shadow-elevated-blur",
+          "value": "8px",
+          "chain": [
+            "drop-shadow-blur-200"
+          ],
+          "relationship": {
+            "uuid": "1daea7b8-734c-5ebb-892c-0d9fba627f4e",
+            "context": "Drop shadow",
+            "property": "blur"
+          }
+        },
+        {
+          "prop": "shadow1.color",
+          "token": "drop-shadow-elevated-color",
+          "value": "rgba(0, 0, 0, 0.48)",
+          "chain": [
+            "drop-shadow-color-200"
+          ],
+          "relationship": {
+            "uuid": "c5672839-65bb-513d-811c-0410d4f98a0f",
+            "context": "Drop shadow",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "content",
+      "kind": "box",
+      "x": 20.0,
+      "y": 25.0,
+      "w": 116.39166666666668,
+      "h": 40.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "gap",
+          "token": "group-gap-extra-small",
+          "value": "4px",
+          "chain": [
+            "spacing-75"
+          ],
+          "relationship": {
+            "uuid": "772b37b6-c971-5bc1-bd1f-cd01ea3546ea",
+            "context": "Spacing (item-counter)",
+            "property": "space-between"
+          }
+        }
+      ]
+    },
+    {
+      "part": "item-counter",
+      "kind": "text",
+      "x": 64.0,
+      "y": 33.95,
+      "w": 72.39166666666668,
+      "h": 22.1,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "2 selected",
+      "font_size": 17.0,
+      "font_weight": "medium",
+      "color": "rgb(219, 219, 219)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "gray-800"
+          ]
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-100",
+          "value": "17px",
+          "chain": [],
+          "relationship": {
+            "uuid": "66540ddb-ec74-487f-8e09-a37b436694b5",
+            "context": "Counter",
+            "property": "font-size"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "medium-font-weight",
+          "value": "medium",
+          "chain": []
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-100",
+          "value": "1.3",
+          "chain": [],
+          "relationship": {
+            "uuid": "bbfabb05-9211-570a-8e23-646cf46a24d4",
+            "context": "Counter",
+            "property": "line-height"
+          }
+        }
+      ]
+    },
+    {
+      "part": "close-button",
+      "kind": "box",
+      "x": 20.0,
+      "y": 25.0,
+      "w": 40.0,
+      "h": 40.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 20.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "width",
+          "token": "base-height-medium",
+          "value": "40px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9e224be4-5ea7-5bd8-b60d-55818c51d833",
+            "context": "Button size",
+            "property": "height"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "base-height-medium",
+          "value": "40px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9e224be4-5ea7-5bd8-b60d-55818c51d833",
+            "context": "Button size",
+            "property": "height"
+          }
+        }
+      ]
+    },
+    {
+      "part": "close-button.icon",
+      "kind": "icon",
+      "x": 33.0,
+      "y": 38.0,
+      "w": 14.0,
+      "h": 14.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(219, 219, 219)",
+      "icon": {
+        "set": "ui",
+        "name": "cross",
+        "drawing": {
+          "viewBox": "0 0 12 12",
+          "paths": [
+            {
+              "d": "m7.34222,6l3.39606-3.39648c.37061-.37012.37061-.97168,0-1.34277-.37109-.36914-.97168-.37012-1.34277.00098l-3.39551,3.396L2.60449,1.26172c-.37109-.37109-.97168-.37012-1.34277-.00098-.37061.37109-.37061.97266,0,1.34277l3.39606,3.39648-3.39606,3.39648c-.37061.37012-.37061.97168,0,1.34277.18555.18457.42822.27734.67139.27734s.48584-.09277.67139-.27832l3.39551-3.396,3.39551,3.396c.18555.18555.42822.27832.67139.27832s.48584-.09277.67139-.27734c.37061-.37109.37061-.97266,0-1.34277l-3.39606-3.39648Z"
+            }
+          ]
+        }
+      },
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "gray-800"
+          ],
+          "relationship": {
+            "uuid": "051cb46f-9da2-5a6f-bbbf-2f6d29f62116",
+            "context": "Cross icon",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "cross-icon-size-300",
+          "value": "14px",
+          "chain": [],
+          "relationship": {
+            "uuid": "a4dc22a7-618d-580c-9004-4862589e1163",
+            "context": "Cross icon size",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "cross-icon-size-300",
+          "value": "14px",
+          "chain": [],
+          "relationship": {
+            "uuid": "a4dc22a7-618d-580c-9004-4862589e1163",
+            "context": "Cross icon size",
+            "property": "size"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group",
+      "kind": "box",
+      "x": 160.39166666666668,
+      "y": 25.0,
+      "w": 285.16999999999996,
+      "h": 40.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "gap",
+          "token": "spacing-100",
+          "value": "8px",
+          "chain": []
+        }
+      ]
+    },
+    {
+      "part": "action-group-1",
+      "kind": "box",
+      "x": 160.39166666666668,
+      "y": 25.0,
+      "w": 89.72333333333333,
+      "h": 40.0,
+      "fill": "rgb(44, 44, 44)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 8.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "height",
+          "token": "base-height-medium",
+          "value": "40px",
+          "chain": [],
+          "relationship": {
+            "uuid": "1372969b-7f88-53ac-958b-c2606b5989ef",
+            "context": "Height",
+            "property": "height"
+          }
+        },
+        {
+          "prop": "paddingInlineStart",
+          "token": "base-padding-horizontal-medium",
+          "value": "10px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9735fd87-8adf-5795-a567-9474c3ea01d9",
+            "context": "Spacing (start/end edges)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "paddingInlineEnd",
+          "token": "base-padding-horizontal-medium",
+          "value": "10px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9735fd87-8adf-5795-a567-9474c3ea01d9",
+            "context": "Spacing (start/end edges)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "gap",
+          "token": "base-gap-medium",
+          "value": "6px",
+          "chain": [],
+          "relationship": {
+            "uuid": "55317d62-3f71-5cc8-83ce-bb75c884cad6",
+            "context": "Spacing (icon to label)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-medium-size-medium",
+          "value": "8px",
+          "chain": [
+            "corner-radius-500"
+          ],
+          "relationship": {
+            "uuid": "645f020f-96c7-5fc9-9545-102ac6d1f114",
+            "context": "Rounding",
+            "property": "corner-radius"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "gray-100",
+          "value": "rgb(44, 44, 44)",
+          "chain": [],
+          "relationship": {
+            "uuid": "83200f08-8d24-52e6-a64f-1e2d6096db7f",
+            "context": "Background",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group-1.icon",
+      "kind": "icon",
+      "x": 170.39166666666668,
+      "y": 33.0,
+      "w": 24.0,
+      "h": 24.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(219, 219, 219)",
+      "icon": {
+        "set": "workflow",
+        "name": "add",
+        "drawing": {
+          "viewBox": "0 0 20 20",
+          "paths": [
+            {
+              "d": "m16.25,9.25h-5.5V3.75c0-.41406-.33594-.75-.75-.75s-.75.33594-.75.75v5.5H3.75c-.41406,0-.75.33594-.75.75s.33594.75.75.75h5.5v5.5c0,.41406.33594.75.75.75s.75-.33594.75-.75v-5.5h5.5c.41406,0,.75-.33594.75-.75s-.33594-.75-.75-.75Z"
+            }
+          ]
+        }
+      },
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "gray-800"
+          ],
+          "relationship": {
+            "uuid": "9b82ea89-089d-52fb-a3c3-21589c99549c",
+            "context": "Icon",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "workflow-icon-medium",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "d778e560-9470-58e3-acb7-aa1b80f3ae85",
+            "context": "Icon",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "workflow-icon-medium",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "d778e560-9470-58e3-acb7-aa1b80f3ae85",
+            "context": "Icon",
+            "property": "size"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group-1.label",
+      "kind": "text",
+      "x": 200.39166666666668,
+      "y": 34.0,
+      "w": 39.723333333333336,
+      "h": 22.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 17.0,
+      "font_weight": "medium",
+      "color": "rgb(219, 219, 219)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "gray-800"
+          ],
+          "relationship": {
+            "uuid": "2291dfdb-e7c9-57e2-bd49-219a31a90b4b",
+            "context": "Label",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-100",
+          "value": "17px",
+          "chain": [],
+          "relationship": {
+            "uuid": "7564aa63-b0d4-5635-a0ba-fc9b02d21a39",
+            "context": "Label",
+            "property": "font-size"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "medium-font-weight",
+          "value": "medium",
+          "chain": [],
+          "relationship": {
+            "uuid": "26795ff5-1c5f-55f0-90e4-52a52be144d5",
+            "context": "Label",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-font-size-100",
+          "value": "22px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9961397b-d2a7-5e00-be4f-a5eb253d1080",
+            "context": "Label",
+            "property": "line-height"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group-2",
+      "kind": "box",
+      "x": 258.115,
+      "y": 25.0,
+      "w": 89.72333333333333,
+      "h": 40.0,
+      "fill": "rgb(44, 44, 44)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 8.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "height",
+          "token": "base-height-medium",
+          "value": "40px",
+          "chain": [],
+          "relationship": {
+            "uuid": "1372969b-7f88-53ac-958b-c2606b5989ef",
+            "context": "Height",
+            "property": "height"
+          }
+        },
+        {
+          "prop": "paddingInlineStart",
+          "token": "base-padding-horizontal-medium",
+          "value": "10px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9735fd87-8adf-5795-a567-9474c3ea01d9",
+            "context": "Spacing (start/end edges)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "paddingInlineEnd",
+          "token": "base-padding-horizontal-medium",
+          "value": "10px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9735fd87-8adf-5795-a567-9474c3ea01d9",
+            "context": "Spacing (start/end edges)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "gap",
+          "token": "base-gap-medium",
+          "value": "6px",
+          "chain": [],
+          "relationship": {
+            "uuid": "55317d62-3f71-5cc8-83ce-bb75c884cad6",
+            "context": "Spacing (icon to label)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-medium-size-medium",
+          "value": "8px",
+          "chain": [
+            "corner-radius-500"
+          ],
+          "relationship": {
+            "uuid": "645f020f-96c7-5fc9-9545-102ac6d1f114",
+            "context": "Rounding",
+            "property": "corner-radius"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "gray-100",
+          "value": "rgb(44, 44, 44)",
+          "chain": [],
+          "relationship": {
+            "uuid": "83200f08-8d24-52e6-a64f-1e2d6096db7f",
+            "context": "Background",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group-2.icon",
+      "kind": "icon",
+      "x": 268.115,
+      "y": 33.0,
+      "w": 24.0,
+      "h": 24.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(219, 219, 219)",
+      "icon": {
+        "set": "workflow",
+        "name": "add",
+        "drawing": {
+          "viewBox": "0 0 20 20",
+          "paths": [
+            {
+              "d": "m16.25,9.25h-5.5V3.75c0-.41406-.33594-.75-.75-.75s-.75.33594-.75.75v5.5H3.75c-.41406,0-.75.33594-.75.75s.33594.75.75.75h5.5v5.5c0,.41406.33594.75.75.75s.75-.33594.75-.75v-5.5h5.5c.41406,0,.75-.33594.75-.75s-.33594-.75-.75-.75Z"
+            }
+          ]
+        }
+      },
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "gray-800"
+          ],
+          "relationship": {
+            "uuid": "9b82ea89-089d-52fb-a3c3-21589c99549c",
+            "context": "Icon",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "workflow-icon-medium",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "d778e560-9470-58e3-acb7-aa1b80f3ae85",
+            "context": "Icon",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "workflow-icon-medium",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "d778e560-9470-58e3-acb7-aa1b80f3ae85",
+            "context": "Icon",
+            "property": "size"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group-2.label",
+      "kind": "text",
+      "x": 298.115,
+      "y": 34.0,
+      "w": 39.723333333333336,
+      "h": 22.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 17.0,
+      "font_weight": "medium",
+      "color": "rgb(219, 219, 219)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "gray-800"
+          ],
+          "relationship": {
+            "uuid": "2291dfdb-e7c9-57e2-bd49-219a31a90b4b",
+            "context": "Label",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-100",
+          "value": "17px",
+          "chain": [],
+          "relationship": {
+            "uuid": "7564aa63-b0d4-5635-a0ba-fc9b02d21a39",
+            "context": "Label",
+            "property": "font-size"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "medium-font-weight",
+          "value": "medium",
+          "chain": [],
+          "relationship": {
+            "uuid": "26795ff5-1c5f-55f0-90e4-52a52be144d5",
+            "context": "Label",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-font-size-100",
+          "value": "22px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9961397b-d2a7-5e00-be4f-a5eb253d1080",
+            "context": "Label",
+            "property": "line-height"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group-3",
+      "kind": "box",
+      "x": 355.83833333333337,
+      "y": 25.0,
+      "w": 89.72333333333333,
+      "h": 40.0,
+      "fill": "rgb(44, 44, 44)",
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 8.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": null,
+      "tokens": [
+        {
+          "prop": "height",
+          "token": "base-height-medium",
+          "value": "40px",
+          "chain": [],
+          "relationship": {
+            "uuid": "1372969b-7f88-53ac-958b-c2606b5989ef",
+            "context": "Height",
+            "property": "height"
+          }
+        },
+        {
+          "prop": "paddingInlineStart",
+          "token": "base-padding-horizontal-medium",
+          "value": "10px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9735fd87-8adf-5795-a567-9474c3ea01d9",
+            "context": "Spacing (start/end edges)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "paddingInlineEnd",
+          "token": "base-padding-horizontal-medium",
+          "value": "10px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9735fd87-8adf-5795-a567-9474c3ea01d9",
+            "context": "Spacing (start/end edges)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "gap",
+          "token": "base-gap-medium",
+          "value": "6px",
+          "chain": [],
+          "relationship": {
+            "uuid": "55317d62-3f71-5cc8-83ce-bb75c884cad6",
+            "context": "Spacing (icon to label)",
+            "property": "space-between"
+          }
+        },
+        {
+          "prop": "cornerRadius",
+          "token": "corner-radius-medium-size-medium",
+          "value": "8px",
+          "chain": [
+            "corner-radius-500"
+          ],
+          "relationship": {
+            "uuid": "645f020f-96c7-5fc9-9545-102ac6d1f114",
+            "context": "Rounding",
+            "property": "corner-radius"
+          }
+        },
+        {
+          "prop": "fill",
+          "token": "gray-100",
+          "value": "rgb(44, 44, 44)",
+          "chain": [],
+          "relationship": {
+            "uuid": "83200f08-8d24-52e6-a64f-1e2d6096db7f",
+            "context": "Background",
+            "property": "color"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group-3.icon",
+      "kind": "icon",
+      "x": 365.83833333333337,
+      "y": 33.0,
+      "w": 24.0,
+      "h": 24.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": null,
+      "font_size": 0.0,
+      "font_weight": null,
+      "color": "rgb(219, 219, 219)",
+      "icon": {
+        "set": "workflow",
+        "name": "add",
+        "drawing": {
+          "viewBox": "0 0 20 20",
+          "paths": [
+            {
+              "d": "m16.25,9.25h-5.5V3.75c0-.41406-.33594-.75-.75-.75s-.75.33594-.75.75v5.5H3.75c-.41406,0-.75.33594-.75.75s.33594.75.75.75h5.5v5.5c0,.41406.33594.75.75.75s.75-.33594.75-.75v-5.5h5.5c.41406,0,.75-.33594.75-.75s-.33594-.75-.75-.75Z"
+            }
+          ]
+        }
+      },
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "gray-800"
+          ],
+          "relationship": {
+            "uuid": "9b82ea89-089d-52fb-a3c3-21589c99549c",
+            "context": "Icon",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "width",
+          "token": "workflow-icon-medium",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "d778e560-9470-58e3-acb7-aa1b80f3ae85",
+            "context": "Icon",
+            "property": "size"
+          }
+        },
+        {
+          "prop": "height",
+          "token": "workflow-icon-medium",
+          "value": "24px",
+          "chain": [],
+          "relationship": {
+            "uuid": "d778e560-9470-58e3-acb7-aa1b80f3ae85",
+            "context": "Icon",
+            "property": "size"
+          }
+        }
+      ]
+    },
+    {
+      "part": "action-group-3.label",
+      "kind": "text",
+      "x": 395.83833333333337,
+      "y": 34.0,
+      "w": 39.723333333333336,
+      "h": 22.0,
+      "fill": null,
+      "stroke": null,
+      "stroke_width": 0.0,
+      "radius": 0.0,
+      "radii": null,
+      "text": "Label",
+      "font_size": 17.0,
+      "font_weight": "medium",
+      "color": "rgb(219, 219, 219)",
+      "tokens": [
+        {
+          "prop": "color",
+          "token": "neutral-content-color-default",
+          "value": "rgb(219, 219, 219)",
+          "chain": [
+            "gray-800"
+          ],
+          "relationship": {
+            "uuid": "2291dfdb-e7c9-57e2-bd49-219a31a90b4b",
+            "context": "Label",
+            "property": "color"
+          }
+        },
+        {
+          "prop": "fontSize",
+          "token": "font-size-100",
+          "value": "17px",
+          "chain": [],
+          "relationship": {
+            "uuid": "7564aa63-b0d4-5635-a0ba-fc9b02d21a39",
+            "context": "Label",
+            "property": "font-size"
+          }
+        },
+        {
+          "prop": "fontWeight",
+          "token": "medium-font-weight",
+          "value": "medium",
+          "chain": [],
+          "relationship": {
+            "uuid": "26795ff5-1c5f-55f0-90e4-52a52be144d5",
+            "context": "Label",
+            "property": "font-weight"
+          }
+        },
+        {
+          "prop": "lineHeight",
+          "token": "line-height-font-size-100",
+          "value": "22px",
+          "chain": [],
+          "relationship": {
+            "uuid": "9961397b-d2a7-5e00-be4f-a5eb253d1080",
+            "context": "Label",
+            "property": "line-height"
+          }
+        }
+      ]
+    }
+  ],
+  "layout": {
+    "gap": 24.0,
+    "padding": [
+      12.0,
+      8.0,
+      12.0,
+      8.0
+    ]
+  },
+  "measurements": [
+    {
+      "kind": "width",
+      "part": "container",
+      "prop": "minWidth",
+      "x": 12.0,
+      "y": 10.0,
+      "w": 441.5616666666666,
+      "h": 70.0,
+      "token": {
+        "prop": "minWidth",
+        "token": "banner-minimum-width-medium",
+        "value": "192px",
+        "chain": [],
+        "relationship": {
+          "uuid": "b9b73c5d-af52-5cd0-890a-787a466aecec",
+          "context": "Width (minimum)",
+          "property": "minimum-width"
+        }
+      }
+    },
+    {
+      "kind": "height",
+      "part": "container",
+      "prop": "height",
+      "x": 12.0,
+      "y": 10.0,
+      "w": 441.5616666666666,
+      "h": 70.0,
+      "token": {
+        "prop": "height",
+        "token": "banner-height",
+        "value": "70px",
+        "chain": []
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingInlineStart",
+      "x": 12.0,
+      "y": 10.0,
+      "w": 8.0,
+      "h": 70.0,
+      "token": {
+        "prop": "paddingInlineStart",
+        "token": "banner-padding-horizontal-compact",
+        "value": "8px",
+        "chain": [
+          "spacing-100"
+        ],
+        "relationship": {
+          "uuid": "5d1ce6b9-81ac-5fce-8115-d78b70795afa",
+          "context": "Spacing (padding)",
+          "property": "padding-horizontal"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingInlineEnd",
+      "x": 445.5616666666666,
+      "y": 10.0,
+      "w": 8.0,
+      "h": 70.0,
+      "token": {
+        "prop": "paddingInlineEnd",
+        "token": "banner-padding-horizontal-compact",
+        "value": "8px",
+        "chain": [
+          "spacing-100"
+        ],
+        "relationship": {
+          "uuid": "5d1ce6b9-81ac-5fce-8115-d78b70795afa",
+          "context": "Spacing (padding)",
+          "property": "padding-horizontal"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingBlockStart",
+      "x": 12.0,
+      "y": 10.0,
+      "w": 441.5616666666666,
+      "h": 12.0,
+      "token": {
+        "prop": "paddingBlockStart",
+        "token": "banner-padding-vertical",
+        "value": "12px",
+        "chain": [
+          "spacing-200"
+        ],
+        "relationship": {
+          "uuid": "0fc33a1a-5389-50d8-83c1-18f11ddead0b",
+          "context": "Spacing (padding)",
+          "property": "padding-vertical"
+        }
+      }
+    },
+    {
+      "kind": "padding",
+      "part": "container",
+      "prop": "paddingBlockEnd",
+      "x": 12.0,
+      "y": 68.0,
+      "w": 441.5616666666666,
+      "h": 12.0,
+      "token": {
+        "prop": "paddingBlockEnd",
+        "token": "banner-padding-vertical",
+        "value": "12px",
+        "chain": [
+          "spacing-200"
+        ],
+        "relationship": {
+          "uuid": "0fc33a1a-5389-50d8-83c1-18f11ddead0b",
+          "context": "Spacing (padding)",
+          "property": "padding-vertical"
+        }
+      }
+    },
+    {
+      "kind": "radius",
+      "part": "container",
+      "prop": "cornerRadius",
+      "x": 12.0,
+      "y": 10.0,
+      "w": 10.0,
+      "h": 10.0,
+      "token": {
+        "prop": "cornerRadius",
+        "token": "corner-radius-medium-size-extra-large",
+        "value": "10px",
+        "chain": [
+          "corner-radius-700"
+        ],
+        "relationship": {
+          "uuid": "c2ada056-3279-5f9d-ab95-d88afda6d865",
+          "context": "Rounding",
+          "property": "corner-radius"
+        }
+      }
+    },
+    {
+      "kind": "gap",
+      "part": "action-group",
+      "prop": "gap",
+      "x": 136.39166666666668,
+      "y": 25.0,
+      "w": 24.0,
+      "h": 40.0,
+      "token": {
+        "prop": "gap",
+        "token": "banner-gap-horizontal",
+        "value": "24px",
+        "chain": [
+          "spacing-400"
+        ],
+        "relationship": {
+          "uuid": "69c9ae35-8345-5ef2-a5d1-e7d4f5059754",
+          "context": "Spacing (label to action button group)",
+          "property": "space-between"
+        }
+      }
+    }
+  ],
+  "diagnostics": []
+}

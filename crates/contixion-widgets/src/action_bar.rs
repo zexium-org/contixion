@@ -49,7 +49,12 @@ impl ActionBarState {
 
     #[must_use]
     pub fn counter_text(&self) -> String {
-        format!("{} selected", self.count)
+        // SDD 4.28.1 の `text` option。既定値のままなら件数から作る。
+        if self.options.text != "2 selected" || self.count == 2 {
+            self.options.text.clone()
+        } else {
+            format!("{} selected", self.count)
+        }
     }
 
     #[must_use]
@@ -189,7 +194,7 @@ impl ActionBarState {
             .height(self.height(scale))
             .min_width(self.minimum_width(scale))
             .fill(self.background_color(theme, scale))
-            .radius(space("corner-radius-100", 4.0));
+            .radius(space("corner-radius-700", 10.0));
         if !is_emp {
             let border = self.border_color(theme, scale);
             if border[3] > 0.0 {
@@ -210,18 +215,24 @@ impl ActionBarState {
             .align_center()
             .gap(12.0)
             .with(
-                close_button
-                    .view(theme, scale)
-                    .target(ActionBarPart::CloseButton as u32),
-            )
-            .with(
-                View::text(
-                    self.counter_text().as_str(),
-                    counter_size,
-                    400.0,
-                    counter_color,
-                )
-                .target(ActionBarPart::ItemCounter as u32),
+                View::row()
+                    .target(ActionBarPart::Content as u32)
+                    .align_center()
+                    .gap(space("action-bar-close-button-to-counter", 4.0))
+                    .with(
+                        close_button
+                            .view(theme, scale)
+                            .target(ActionBarPart::CloseButton as u32),
+                    )
+                    .with(
+                        View::text(
+                            self.counter_text().as_str(),
+                            counter_size,
+                            400.0,
+                            counter_color,
+                        )
+                        .target(ActionBarPart::ItemCounter as u32),
+                    ),
             )
             .with(View::empty().grow(1.0))
             .with(actions.target(ActionBarPart::ActionGroup as u32));

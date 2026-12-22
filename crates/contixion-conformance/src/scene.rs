@@ -365,14 +365,12 @@ fn push_color(
     expected: Option<&str>,
     actual: [f32; 4],
 ) {
-    let parsed = expected.map_or(Some([0.0; 4]), parse_css_color);
+    // scene の null は未指定 (recipe に色の束縛がない) で、透明ではない。
+    let Some(expected) = expected else { return };
+    let parsed = parse_css_color(expected);
     let differs = parsed.is_none_or(|color| color_distance(color, actual) > COLOR_TOLERANCE);
     if differs {
-        out.push((
-            property,
-            expected.unwrap_or("none").to_owned(),
-            format!("{actual:?}"),
-        ));
+        out.push((property, expected.to_owned(), format!("{actual:?}")));
     }
 }
 

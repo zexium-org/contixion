@@ -1,6 +1,6 @@
 # contixion 準拠レポート (CONFORMANCE.md)
 
-- **対象 SDD バージョン**: 1.0.0-draft (@adobe/spectrum-design-data@4.19.0)
+- **対象 SDD バージョン**: 1.0.0-draft (@adobe/spectrum-design-data@4.28.1)
 
 | コンポーネント | 段階 | SDD | API 差分 | 寸法 | 色 | SDD 根拠なし | 挙動 | 外観 | アクセシビリティ | 判定 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -14,7 +14,7 @@
 | Asset | Extended | — | — | 4/4 合格 | 6/6 合格 | — | 3/3 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Avatar | W4 | avatar | 0 | 4/4 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Badge | W1 | badge | 0 | 6/6 合格 | 4/4 合格 | — | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| Breadcrumbs | W4 | breadcrumbs | 0 | 4/4 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Breadcrumbs | W4 | breadcrumbs | 0 | 4/4 合格 | 4/4 合格 | — | 3/3 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ButtonGroup | Extended | button-group | 0 | 6/6 合格 | 4/4 合格 | — | 3/3 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Button | W1 | button | 0 | 4/4 合格 | 4/4 合格 | — | 2/2 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Calendar | Extended | calendar | 0 | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
@@ -49,13 +49,13 @@
 | IllustratedMessage | Extended | illustrated-message | 0 | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 1/1 合格 | 0/0 合格 | **合格** |
 | InfieldButton | Extended | in-field-button | 0 | 10/10 合格 | 4/4 合格 | — | 8/8 合格 | 4/4 合格 | 1/1 合格 | **合格** |
 | Link | W1 | link | 0 | 4/4 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| Menu | W3 | menu | 0 | 10/10 合格 | 8/8 合格 | — | 19/19 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Menu | W3 | menu | 0 | 10/10 合格 | 8/8 合格 | — | 20/20 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Meter | Extended | meter | 0 | 6/6 合格 | 6/6 合格 | — | 6/6 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | Modal | Extended | — | — | 4/4 合格 | 8/8 合格 | — | 6/6 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | NumberField | W2 | number-field | 0 | 14/14 合格 | 10/10 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Overlay | W3 | — | — | 0/0 合格 | 2/2 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | PickerButton | Extended | in-field-button | — | 10/10 合格 | 4/4 合格 | — | 8/8 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| Picker | W3 | picker | 1 | 16/16 合格 | 10/10 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| Picker | W3 | picker | 1 | 16/16 合格 | 10/10 合格 | — | 4/4 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Popover | W3 | popover | 0 | 4/4 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ProgressBar | W1 | progress-bar | 0 | 4/4 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ProgressCircle | W1 | progress-circle | 0 | 6/6 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -74,7 +74,7 @@
 | Switch | W2 | switch | 0 | 8/8 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Table | W4 | table | 0 | 6/6 合格 | 4/4 合格 | — | 3/3 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Tabs | W4 | tabs | 0 | 8/8 合格 | 8/8 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| TagField | Extended | tag-field | 0 | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
+| TagField | Extended | tag-field | 0 | 0/0 合格 | 0/0 合格 | — | 3/3 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Tags | Extended | tag | 0 | 8/8 合格 | 6/6 合格 | — | 16/16 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | TextArea | Extended | text-area | 2 | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | TextField | W2 | text-field | 2 | 8/8 合格 | 6/6 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
@@ -114,14 +114,14 @@
 | BarPanel | Extended | bar-panel | 0 | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | StackItem | Extended | stack-item | 6 | 0/0 合格 | 0/0 合格 | — | 8/8 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | FloatingActionButton | Extended | floating-action-button | 0 | 4/4 合格 | 2/2 合格 | 4/4 固定 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| BottomNavigationAndroid | Extended | bottom-navigation-android | 6 | 0/0 合格 | 0/0 合格 | 8/8 固定 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
+| BottomNavigationAndroid | Extended | bottom-navigation-android | 0 | 0/0 合格 | 0/0 合格 | 8/8 固定 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | CoachIndicator | Extended | coach-indicator | 3 | 20/20 合格 | 4/4 合格 | — | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | ColorControl | Extended | color-control | 0 | 4/4 合格 | 2/2 合格 | 1/1 固定 | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | Field | Extended | field | 0 | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | FormItem | Extended | form-item | 0 | 8/8 合格 | 0/0 合格 | — | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | InFieldProgressCircle | Extended | in-field-progress-circle | 1 | 24/24 合格 | 8/8 合格 | — | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | OpacityCheckerboard | Extended | opacity-checkerboard | 4 | 8/8 合格 | 4/4 合格 | — | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
-| ScrollZoomBar | Extended | scroll-zoom-bar | 8 | 0/0 合格 | 0/0 合格 | 6/6 固定 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
+| ScrollZoomBar | Extended | scroll-zoom-bar | 0 | 0/0 合格 | 0/0 合格 | 6/6 固定 | 0/0 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | Disclosure | Extended | — | — | 2/2 合格 | 4/4 合格 | — | 5/5 合格 | 2/2 合格 | 1/1 合格 | **合格** |
 | NotificationBadge | Extended | — | — | 0/0 合格 | 6/6 合格 | — | 4/4 合格 | 3/3 合格 | 1/1 合格 | **合格** |
 | SelectBoxGroup | Extended | select-box | 11 | 16/16 合格 | 8/8 合格 | — | 6/6 合格 | 2/2 合格 | 1/1 合格 | **合格** |

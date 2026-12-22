@@ -16,25 +16,25 @@ texts = ["A"]
 name = "width_desktop"
 scale = "desktop"
 property = "width"
-token = "avatar-size-500"
+token = "visual-size-500"
 
 [[measure]]
 name = "height_desktop"
 scale = "desktop"
 property = "height"
-token = "avatar-size-500"
+token = "visual-size-500"
 
 [[measure]]
 name = "width_mobile"
 scale = "mobile"
 property = "width"
-token = "avatar-size-500"
+token = "visual-size-500"
 
 [[measure]]
 name = "height_mobile"
 scale = "mobile"
 property = "height"
-token = "avatar-size-500"
+token = "visual-size-500"
 
 [[measure]]
 name = "fill_light"

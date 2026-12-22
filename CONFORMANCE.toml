@@ -1,11 +1,11 @@
 [meta]
 spec_version = "1.0.0-draft"
 dataset_repo = "adobe/spectrum-design-data"
-dataset_ref = "@adobe/spectrum-design-data@4.19.0"
+dataset_ref = "@adobe/spectrum-design-data@4.28.1"
 layout_revision = 8
-requires_cli = "0.63.10"
+requires_cli = "0.63.21"
 source = "adobe/spectrum-design-data"
-source_url = "https://github.com/adobe/spectrum-design-data/tree/@adobe/spectrum-design-data@4.19.0"
+source_url = "https://github.com/adobe/spectrum-design-data/tree/@adobe/spectrum-design-data@4.28.1"
 
 [[components]]
 name = "Accordion"
@@ -978,7 +978,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/bottom-navigation-android.toml"
-api_diff = 6
+api_diff = 0
 
 [[components]]
 name = "CoachIndicator"
@@ -1041,7 +1041,7 @@ stage = "Extended"
 source = "sdd"
 derived = ["a11y"]
 cases = "cases/scroll-zoom-bar.toml"
-api_diff = 8
+api_diff = 0
 
 [[components]]
 name = "Disclosure"

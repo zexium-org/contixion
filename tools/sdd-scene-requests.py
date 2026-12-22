@@ -17,7 +17,9 @@ from pathlib import Path
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
 DATA = ROOT / "third_party/spectrum-design-data/packages/design-data"
 COMPARED = (
+    "action-bar",
     "action-button",
+    "avatar-group",
     "badge",
     "body",
     "button",
@@ -64,7 +66,7 @@ def requests_of(recipe):
             for scheme in SCHEMES:
                 for scale in SCALES:
                     parts = [component, size, *states, scheme, scale]
-                    yield {
+                    row = {
                         "id": "-".join(parts),
                         "component": component,
                         "size": size,
@@ -72,6 +74,26 @@ def requests_of(recipe):
                         "colorScheme": scheme,
                         "scale": scale,
                     }
+                    # slot の demo は CLI が描かないため、要求側で明示する。
+                    if component == "action-bar":
+                        row["slots"] = {
+                            "action-group": [
+                                {"component": "action-button", "options": {"label": "Label"}}
+                            ]
+                            * 3
+                        }
+                    if component == "avatar-group":
+                        row["options"] = {"label": "Label"}
+                        row["slots"] = {
+                            "default": [
+                                {
+                                    "component": "avatar",
+                                    "options": {"image": "initials", "label": "A"},
+                                }
+                            ]
+                            * 4
+                        }
+                    yield row
 
 
 def main():

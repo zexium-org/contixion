@@ -2687,6 +2687,262 @@
       "svg": "swatch-l-dark-mobile.svg",
       "scene": "swatch-l-dark-mobile.scene.json",
       "diagnostics": []
+    },
+    {
+      "id": "avatar-group-50-light-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-50-light-desktop.svg",
+      "scene": "avatar-group-50-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-50-light-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-50-light-mobile.svg",
+      "scene": "avatar-group-50-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-50-dark-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-50-dark-desktop.svg",
+      "scene": "avatar-group-50-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-50-dark-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-50-dark-mobile.svg",
+      "scene": "avatar-group-50-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-75-light-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-75-light-desktop.svg",
+      "scene": "avatar-group-75-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-75-light-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-75-light-mobile.svg",
+      "scene": "avatar-group-75-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-75-dark-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-75-dark-desktop.svg",
+      "scene": "avatar-group-75-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-75-dark-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-75-dark-mobile.svg",
+      "scene": "avatar-group-75-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-100-light-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-100-light-desktop.svg",
+      "scene": "avatar-group-100-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-100-light-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-100-light-mobile.svg",
+      "scene": "avatar-group-100-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-100-dark-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-100-dark-desktop.svg",
+      "scene": "avatar-group-100-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-100-dark-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-100-dark-mobile.svg",
+      "scene": "avatar-group-100-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-200-light-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-200-light-desktop.svg",
+      "scene": "avatar-group-200-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-200-light-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-200-light-mobile.svg",
+      "scene": "avatar-group-200-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-200-dark-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-200-dark-desktop.svg",
+      "scene": "avatar-group-200-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-200-dark-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-200-dark-mobile.svg",
+      "scene": "avatar-group-200-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-300-light-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-300-light-desktop.svg",
+      "scene": "avatar-group-300-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-300-light-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-300-light-mobile.svg",
+      "scene": "avatar-group-300-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-300-dark-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-300-dark-desktop.svg",
+      "scene": "avatar-group-300-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-300-dark-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-300-dark-mobile.svg",
+      "scene": "avatar-group-300-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-400-light-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-400-light-desktop.svg",
+      "scene": "avatar-group-400-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-400-light-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-400-light-mobile.svg",
+      "scene": "avatar-group-400-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-400-dark-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-400-dark-desktop.svg",
+      "scene": "avatar-group-400-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-400-dark-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-400-dark-mobile.svg",
+      "scene": "avatar-group-400-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-500-light-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-500-light-desktop.svg",
+      "scene": "avatar-group-500-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-500-light-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-500-light-mobile.svg",
+      "scene": "avatar-group-500-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-500-dark-desktop",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-500-dark-desktop.svg",
+      "scene": "avatar-group-500-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "avatar-group-500-dark-mobile",
+      "component": "avatar-group",
+      "platform": null,
+      "svg": "avatar-group-500-dark-mobile.svg",
+      "scene": "avatar-group-500-dark-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-bar-m-light-desktop",
+      "component": "action-bar",
+      "platform": null,
+      "svg": "action-bar-m-light-desktop.svg",
+      "scene": "action-bar-m-light-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-bar-m-light-mobile",
+      "component": "action-bar",
+      "platform": null,
+      "svg": "action-bar-m-light-mobile.svg",
+      "scene": "action-bar-m-light-mobile.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-bar-m-dark-desktop",
+      "component": "action-bar",
+      "platform": null,
+      "svg": "action-bar-m-dark-desktop.svg",
+      "scene": "action-bar-m-dark-desktop.scene.json",
+      "diagnostics": []
+    },
+    {
+      "id": "action-bar-m-dark-mobile",
+      "component": "action-bar",
+      "platform": null,
+      "svg": "action-bar-m-dark-mobile.svg",
+      "scene": "action-bar-m-dark-mobile.scene.json",
+      "diagnostics": []
     }
   ]
 }

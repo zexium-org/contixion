@@ -85,6 +85,18 @@ pub enum MeasureVariant {
     Reduce,
     /// 本体そのまま、最後の書き込みだけ実行されない。
     NoWrite,
+    /// 本体から Stack 分岐だけ除去 (count==0 / Box + pad + measure_axis)。
+    BoxFull,
+    /// 本体から kind 分岐を除去し Stack 経路を無条件実行。
+    StackFull,
+    /// kind 分岐の両経路 (loop + reduce) のみ、pad / measure_axis なし。
+    KindBoth,
+    /// Stack loop 本体 (base_main / 動的添字) のみ、barrier なし。
+    DynLoop,
+    /// 子 loop + reduce_sum + reduce_max 連鎖のみ。
+    SumReduce,
+    /// measure 本体の完全コピー (対照)。
+    RealClone,
 }
 
 impl MeasureVariant {
@@ -100,6 +112,12 @@ impl MeasureVariant {
             Self::Loop => "measure_diag_loop",
             Self::Reduce => "measure_diag_reduce",
             Self::NoWrite => "measure_diag_nowrite",
+            Self::BoxFull => "measure_diag_boxfull",
+            Self::StackFull => "measure_diag_stackfull",
+            Self::KindBoth => "measure_diag_kindboth",
+            Self::DynLoop => "measure_diag_dynloop",
+            Self::SumReduce => "measure_diag_sumreduce",
+            Self::RealClone => "measure_diag_realclone",
         }
     }
 }
@@ -117,6 +135,12 @@ pub fn measure_variant() -> Option<MeasureVariant> {
             "loop" => Some(MeasureVariant::Loop),
             "reduce" => Some(MeasureVariant::Reduce),
             "nowrite" => Some(MeasureVariant::NoWrite),
+            "boxfull" => Some(MeasureVariant::BoxFull),
+            "stackfull" => Some(MeasureVariant::StackFull),
+            "kindboth" => Some(MeasureVariant::KindBoth),
+            "dynloop" => Some(MeasureVariant::DynLoop),
+            "sumreduce" => Some(MeasureVariant::SumReduce),
+            "realclone" => Some(MeasureVariant::RealClone),
             _ => None,
         },
     )

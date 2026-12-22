@@ -863,47 +863,45 @@ fn diag_frame_words(level_start: u32) -> [u32; 10] {
 }
 
 fn diag_node_words() -> Vec<u32> {
+    // Node は 31 word (124B)。フィールド順は shader.wgsl の struct Node。
     let auto = AUTO.to_bits();
     let max = f32::MAX.to_bits();
     let node = |parent: u32, child_start: u32, child_count: u32, size: f32, margin: f32| {
         [
-            parent,
-            child_start,
-            child_count,
-            0,
-            size.to_bits(),
-            size.to_bits(),
-            0,
-            0,
-            max,
-            max,
-            0,
-            0,
-            0,
-            0,
-            margin.to_bits(),
-            margin.to_bits(),
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1.0f32.to_bits(),
-            auto,
-            0,
-            0,
+            parent,           // parent
+            child_start,      // child_start
+            child_count,      // child_count
+            0,                // kind (Box)
+            size.to_bits(),   // size[0]
+            size.to_bits(),   // size[1]
+            0,                // size_min[0]
+            0,                // size_min[1]
+            max,              // size_max[0]
+            max,              // size_max[1]
+            0,                // padding[0]
+            0,                // padding[1]
+            0,                // padding[2]
+            0,                // padding[3]
+            margin.to_bits(), // margin[0]
+            margin.to_bits(), // margin[1]
+            0,                // margin[2]
+            0,                // margin[3]
+            0,                // border[0]
+            0,                // border[1]
+            0,                // border[2]
+            0,                // border[3]
+            0,                // gap
+            0,                // axis
+            0,                // align_items
+            0,                // justify_content
+            0,                // grow
+            1.0f32.to_bits(), // shrink
+            auto,             // basis
+            0,                // scroll[0]
+            0,                // scroll[1]
         ]
     };
-    let mut root = node(u32::MAX, 0, 1, AUTO, 0.0);
-    root[4] = auto;
-    root[5] = auto;
+    let root = node(u32::MAX, 0, 1, AUTO, 0.0);
     [root, node(0, 1, 0, 24.0, 20.0)].concat()
 }
 

@@ -65,8 +65,8 @@ jobs:
       # GPU テストはアダプタ無し環境では skip される (CONTIXION_REQUIRE_GPU 未設定)。
       # 実描画の検証は下の gpu job (lavapipe) が担う。
       # Windows は gpu テストが AV (0xc0000005) で落ちる (wait 中、GPU 実行側)。
-      # stage limit 0..9 を別プロセスで回し、最初に落ちた limit の段が犯人。
-      # limit < 9 では描画結果の検証は skip され、生存だけが判定になる。
+      # stage limit 二分探索で measure 単体 (limit 1) が犯人と確定済み。
+      # raw 最小 compute と measure 発行モードを別プロセスで回し、引き金を切り分ける。
       - if: runner.os == 'Windows'
         shell: pwsh
         env:
@@ -74,15 +74,26 @@ jobs:
           RUST_BACKTRACE: "1"
         run: |
           $failed = @()
-          foreach ($limit in 0..9) {
-            $env:CONTIXION_GPU_STAGE_LIMIT = "$limit"
-            Write-Host "=== stage limit $limit ==="
-            cargo test -p contixion-gpu --all-features --test gpu blurred_shadow_decreases_with_distance -- --exact --test-threads=1 --nocapture
-            if ($LASTEXITCODE -ne 0) { $failed += $limit }
+          foreach ($test in @("diag_raw_empty64", "diag_raw_barrier_reduce", "diag_raw_sparse_measure_shape")) {
+            Write-Host "=== $test ==="
+            cargo test -p contixion-gpu --all-features --test gpu $test -- --exact --test-threads=1 --nocapture
+            if ($LASTEXITCODE -ne 0) { $failed += $test }
           }
-          Remove-Item Env:CONTIXION_GPU_STAGE_LIMIT
+          $env:CONTIXION_GPU_STAGE_LIMIT = "1"
+          foreach ($mode in @("nodispatch", "deepest", "root", "noclear", "split", "normal")) {
+            if ($mode -eq "normal") {
+              Remove-Item Env:CONTIXION_GPU_MEASURE -ErrorAction SilentlyContinue
+            } else {
+              $env:CONTIXION_GPU_MEASURE = $mode
+            }
+            Write-Host "=== measure mode $mode ==="
+            cargo test -p contixion-gpu --all-features --test gpu blurred_shadow_decreases_with_distance -- --exact --test-threads=1 --nocapture
+            if ($LASTEXITCODE -ne 0) { $failed += "measure-$mode" }
+          }
+          Remove-Item Env:CONTIXION_GPU_STAGE_LIMIT -ErrorAction SilentlyContinue
+          Remove-Item Env:CONTIXION_GPU_MEASURE -ErrorAction SilentlyContinue
           if ($failed.Count -gt 0) {
-            Write-Host "failed stage limits: $($failed -join ', ')"
+            Write-Host "failed diagnostics: $($failed -join ', ')"
             exit 1
           }
       - run: cargo test --workspace --all-features

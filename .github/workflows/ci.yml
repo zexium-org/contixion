@@ -67,9 +67,10 @@ jobs:
       # Windows は gpu テストが AV (0xc0000005) で落ちる (wait 中、GPU 実行側)。
       # 確定済み: measure 単体で落ちる。raw 最小 compute (empty/barrier/sparse)
       # と nodispatch は通過、deepest/root/noclear/split/normal は全部 AV。
-      # 今回は measure 本体の variant (CONTIXION_GPU_MEASURE_VARIANT) と
-      # 実モジュール/実データ/write_buffer/buffer_init/全 pipeline の
-      # raw 切り分けを別プロセスで回す。失敗一覧が引き金を名指しする。
+      # 第1段 variant (empty〜reduce) は全通過、nowrite は pipeline invalid、
+      # 実 measure (normal / raw real module) のみ AV。
+      # 第2段 variant: boxfull/stackfull/kindboth/dynloop/sumreduce/realclone
+      # で kind 分岐同居・動的添字・reduce 連鎖を切り分ける。
       - if: runner.os == 'Windows'
         shell: pwsh
         env:
@@ -94,7 +95,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { $failed += "measure-$mode" }
           }
           Remove-Item Env:CONTIXION_GPU_MEASURE -ErrorAction SilentlyContinue
-          foreach ($variant in @("empty", "frame", "order", "node", "writeonly", "leaf", "loop", "reduce", "nowrite")) {
+          foreach ($variant in @("nowrite", "boxfull", "stackfull", "kindboth", "dynloop", "sumreduce", "realclone")) {
             $env:CONTIXION_GPU_MEASURE_VARIANT = $variant
             Write-Host "=== measure variant $variant ==="
             cargo test -p contixion-gpu --all-features --test gpu blurred_shadow_decreases_with_distance -- --exact --test-threads=1 --nocapture

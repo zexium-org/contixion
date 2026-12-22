@@ -38,7 +38,8 @@ use contixion_widgets::{
     AlertDialogState, Coachmark, CoachmarkAction, CoachmarkState, ColorHandle, ColorHandleAction,
     ColorHandleState, ColorLoupe, ColorLoupeAction, ColorLoupeState, ContextualHelp,
     ContextualHelpAction, ContextualHelpState, InfieldButton, InfieldButtonAction,
-    InfieldButtonState, Tags, TagsAction, TagsState, Thumbnail, ThumbnailAction, ThumbnailState,
+    InfieldButtonState, TagField, TagFieldAction, TagFieldState, Tags, TagsAction, TagsState,
+    TextInputAction, Thumbnail, ThumbnailAction, ThumbnailState,
 };
 use contixion_widgets_extras::{
     FieldGroup, FieldGroupAction, FieldGroupLayout, FieldGroupState, Modal, ModalAction, ModalKind,
@@ -583,6 +584,39 @@ fn behavior_combobox(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
                 message: format!("期待値: value=Apple, 実際: {}", state.value()),
+            });
+        }
+    }
+}
+
+fn behavior_tag_field(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
+    let mut tag_field = TagField;
+    let mut state = TagFieldState::new();
+    for action_str in &b.sequence {
+        let action = match action_str.as_str() {
+            "NavigateNext" => Some(TagFieldAction::NavigateNext),
+            "NavigatePrevious" => Some(TagFieldAction::NavigatePrevious),
+            "Dismiss" => Some(TagFieldAction::Dismiss),
+            other => other
+                .strip_prefix("Input(")
+                .and_then(|rest| rest.strip_suffix(')'))
+                .map(|text| TagFieldAction::Input(TextInputAction::Insert(text.to_owned()))),
+        };
+        match action {
+            Some(action) => {
+                tag_field.reduce(&mut state, action);
+            }
+            None => failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("未知の操作: {action_str}"),
+            }),
+        }
+    }
+    for exp in &b.expected {
+        if exp != &format!("open={}", state.open) {
+            failures.push(BehaviorFailure {
+                name: b.name.clone(),
+                message: format!("期待値: {exp}, 実際: open={}", state.open),
             });
         }
     }

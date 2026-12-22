@@ -22,8 +22,13 @@ sequence = ["Key(ArrowUp)"]
 expected = ["focused=5"]
 
 [[behaviors]]
-name = "arrow_down_wraps"
+name = "arrow_down_stops_at_last"
 sequence = ["Key(End)", "Key(ArrowDown)"]
+expected = ["focused=5"]
+
+[[behaviors]]
+name = "arrow_up_stops_at_first"
+sequence = ["Key(Home)", "Key(ArrowUp)"]
 expected = ["focused=0"]
 
 [[behaviors]]

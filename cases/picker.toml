@@ -6,6 +6,21 @@ name = "select_value"
 sequence = ["Select(Option1)"]
 expected = ["selected=Option1"]
 
+[[behaviors]]
+name = "activate_opens_without_toggle_close"
+sequence = ["Activate", "Activate"]
+expected = ["open=true"]
+
+[[behaviors]]
+name = "dismiss_closes"
+sequence = ["Activate", "Dismiss"]
+expected = ["open=false"]
+
+[[behaviors]]
+name = "navigate_next_opens"
+sequence = ["NavigateNext"]
+expected = ["open=true"]
+
 [[appearance]]
 name = "picker_default_m"
 size = "m"

@@ -640,3 +640,180 @@ fn shader_node_struct_matches_layout_node_size() {
         .sum();
     assert_eq!(words * 4, std::mem::size_of::<LayoutNode>());
 }
+
+/// Windows WARP AV の切り分け用: contixion の資源を使わない最小 compute。
+/// 空 dispatch が落ちるなら wgpu/WARP 側、barrier 版だけ落ちるなら
+/// workgroup barrier、sparse 版だけ落ちるなら bind group 形状が引き金。
+fn diag_raw(name: &str, wgsl: &str, entries: &[(u32, wgpu::BindingResource<'_>)]) {
+    let Some(g) = gpu() else {
+        return;
+    };
+    eprintln!("[diag-raw] {name}: creating pipeline");
+    let module = g.device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(name),
+        source: wgpu::ShaderSource::Wgsl(wgsl.into()),
+    });
+    let pipeline = g
+        .device
+        .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some(name),
+            layout: None,
+            module: &module,
+            entry_point: Some("main"),
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+            cache: None,
+        });
+    let group = g.device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some(name),
+        layout: &pipeline.get_bind_group_layout(0),
+        entries: &entries
+            .iter()
+            .map(|(binding, resource)| wgpu::BindGroupEntry {
+                binding: *binding,
+                resource: resource.clone(),
+            })
+            .collect::<Vec<_>>(),
+    });
+    let mut encoder = g
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    {
+        let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.dispatch_workgroups(1, 1, 1);
+    }
+    eprintln!("[diag-raw] {name}: submitting");
+    g.queue.submit([encoder.finish()]);
+    eprintln!("[diag-raw] {name}: waiting");
+    let _ = g.device.poll(wgpu::PollType::wait_indefinitely());
+    eprintln!("[diag-raw] {name}: done");
+}
+
+fn diag_storage(g: &Gpu, bytes: u64) -> wgpu::Buffer {
+    g.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("diag"),
+        size: bytes,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
+
+#[test]
+fn diag_raw_empty64() {
+    diag_raw(
+        "empty64",
+        "@compute @workgroup_size(64) fn main(@builtin(local_invocation_index) t: u32) {}",
+        &[],
+    );
+}
+
+#[test]
+fn diag_raw_barrier_reduce() {
+    let Some(g) = gpu() else {
+        return;
+    };
+    let out = diag_storage(g, 256);
+    diag_raw(
+        "barrier_reduce",
+        r"
+var<workgroup> lane_values: array<f32, 64>;
+@group(0) @binding(0) var<storage, read_write> out: array<f32>;
+@compute @workgroup_size(64)
+fn main(@builtin(local_invocation_index) t: u32) {
+    lane_values[t] = f32(t);
+    workgroupBarrier();
+    for (var s = 32u; s > 0u; s = s >> 1u) {
+        if (t < s) {
+            lane_values[t] = max(lane_values[t], lane_values[t + s]);
+        }
+        workgroupBarrier();
+    }
+    if (t == 0u) {
+        out[0] = lane_values[0];
+    }
+}
+",
+        &[(0, out.as_entire_binding())],
+    );
+}
+
+/// measure と同じ bind 形状: uniform (256 間隔の 2 番目) + 疎な binding 番号
+/// (0, 1, 3, 4, 13) + 124 byte 構造体配列の読み書き。
+#[test]
+fn diag_raw_sparse_measure_shape() {
+    let Some(g) = gpu() else {
+        return;
+    };
+    let frames = g.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("diag-frames"),
+        size: 768,
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let nodes = diag_storage(g, 248);
+    let order = diag_storage(g, 8);
+    let natural = diag_storage(g, 16);
+    let children = diag_storage(g, 8);
+    let frame_binding = wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+        buffer: &frames,
+        offset: 512,
+        size: std::num::NonZeroU64::new(40),
+    });
+    diag_raw(
+        "sparse_measure_shape",
+        r"
+struct Frame {
+    view_w: f32,
+    view_h: f32,
+    node_count: u32,
+    tiles_x: u32,
+    tiles_y: u32,
+    list_capacity: u32,
+    level_start: u32,
+    level_count: u32,
+    cmd_count: u32,
+    glyph_count: u32,
+}
+struct Node {
+    parent: u32,
+    child_start: u32,
+    child_count: u32,
+    kind: u32,
+    size: array<f32, 2>,
+    size_min: array<f32, 2>,
+    size_max: array<f32, 2>,
+    padding: array<f32, 4>,
+    margin: array<f32, 4>,
+    border: array<f32, 4>,
+    gap: f32,
+    axis: u32,
+    align_items: u32,
+    justify_content: u32,
+    grow: f32,
+    shrink: f32,
+    basis: f32,
+    scroll: array<f32, 2>,
+}
+@group(0) @binding(0) var<uniform> frame: Frame;
+@group(0) @binding(1) var<storage, read> nodes: array<Node>;
+@group(0) @binding(3) var<storage, read> order: array<u32>;
+@group(0) @binding(4) var<storage, read_write> natural: array<vec2<f32>>;
+@group(0) @binding(13) var<storage, read> children: array<u32>;
+@compute @workgroup_size(64)
+fn main(@builtin(local_invocation_index) t: u32) {
+    if (t == 0u) {
+        let i = order[frame.level_start];
+        natural[i] = vec2<f32>(nodes[i].size[0] + f32(children[0]), frame.view_w);
+    }
+}
+",
+        &[
+            (0, frame_binding),
+            (1, nodes.as_entire_binding()),
+            (3, order.as_entire_binding()),
+            (13, children.as_entire_binding()),
+            (4, natural.as_entire_binding()),
+        ],
+    );
+}

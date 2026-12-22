@@ -43,12 +43,12 @@ fn select_moves_focus_and_selects() {
 }
 
 #[test]
-fn arrow_wraps_around() {
+fn arrow_stops_at_the_end() {
     let mut state = group(SelectionMode::None);
     for key in [Key::End, Key::ArrowRight] {
         let _ = ActionGroup.reduce(&mut state, ActionGroupAction::Key(key));
     }
-    assert_eq!(state.focused_index, Some(0));
+    assert_eq!(state.focused_index, Some(2));
 }
 
 #[test]

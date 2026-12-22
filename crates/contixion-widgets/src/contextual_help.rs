@@ -3,6 +3,8 @@
 //! 面の最小幅は `contextual-help-minimum-width`、見出しは `contextual-help-title-font-size`、
 //! 本文は `contextual-help-body-font-size`。ボタンの直径は `component-height-100`。
 //! 面の位置決めは `place` と `Popover` の層に任せ、ここでは面の中身だけを組む。
+//! action-button の押下で開閉し、`PressOutside` と `Dismiss` は開いているときだけ閉じる
+//! (`is_open` が `aria-expanded`、ボタンは `aria-haspopup="dialog"`)。
 
 use std::ops::{Deref, DerefMut};
 
@@ -114,6 +116,18 @@ impl ContextualHelpState {
         Role::Button
     }
 
+    /// action-button の `aria-expanded` に対応する開閉状態。
+    #[must_use]
+    pub const fn aria_expanded(&self) -> bool {
+        self.open
+    }
+
+    /// action-button の `aria-haspopup`。
+    #[must_use]
+    pub const fn aria_haspopup(&self) -> &'static str {
+        "dialog"
+    }
+
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let size = token_length("component-height-100", scale, 32.0);
@@ -173,6 +187,10 @@ pub enum ContextualHelpAction {
     Toggle,
     Open,
     Close,
+    /// 外側の押下。開いているときだけ閉じる (SDD `press-outside`)。
+    PressOutside,
+    /// 閉じる要求 (`Escape` など)。開いているときだけ閉じる。
+    Dismiss,
     SetDisabled(bool),
 }
 
@@ -193,9 +211,35 @@ impl Reducer for ContextualHelp {
             }
             ContextualHelpAction::Toggle if !state.disabled => state.open = !state.open,
             ContextualHelpAction::Open if !state.disabled => state.open = true,
-            ContextualHelpAction::Close => state.open = false,
+            ContextualHelpAction::Close
+            | ContextualHelpAction::PressOutside
+            | ContextualHelpAction::Dismiss => state.open = false,
             ContextualHelpAction::Toggle | ContextualHelpAction::Open => {}
         }
         Effect::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn act(state: &mut ContextualHelpState, action: ContextualHelpAction) {
+        let _ = ContextualHelp.reduce(state, action);
+    }
+
+    #[test]
+    fn press_outside_and_dismiss_close_only_when_open() {
+        let mut state = ContextualHelpState::new("Title", "Body");
+        assert_eq!(state.aria_haspopup(), "dialog");
+        act(&mut state, ContextualHelpAction::PressOutside);
+        assert!(!state.is_open());
+        act(&mut state, ContextualHelpAction::Toggle);
+        assert!(state.is_open() && state.aria_expanded());
+        act(&mut state, ContextualHelpAction::PressOutside);
+        assert!(!state.is_open());
+        act(&mut state, ContextualHelpAction::Open);
+        act(&mut state, ContextualHelpAction::Dismiss);
+        assert!(!state.is_open());
     }
 }

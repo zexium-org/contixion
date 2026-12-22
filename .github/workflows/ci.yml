@@ -64,6 +64,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config fontconfig fonts-noto-cjk
       # GPU テストはアダプタ無し環境では skip される (CONTIXION_REQUIRE_GPU 未設定)。
       # 実描画の検証は下の gpu job (lavapipe) が担う。
+      # Windows は gpu テストが AV (0xc0000005) で落ちるため、直列 + nocapture で
+      # 先に単独実行し、段階マーカーで落ちる場所を特定する。
+      - if: runner.os == 'Windows'
+        env:
+          CONTIXION_GPU_TRACE: "1"
+          RUST_BACKTRACE: "1"
+        run: cargo test -p contixion-gpu --all-features --test gpu -- --test-threads=1 --nocapture
       - run: cargo test --workspace --all-features
 
   docs:

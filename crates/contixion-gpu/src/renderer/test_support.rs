@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use contixion_layout::{ClipRect, Layout, LayoutRect};
 
 use super::{Renderer, RendererError, STAGES};
+use crate::trace::trace;
 
 /// マップ完了を待つ上限。
 const MAP_TIMEOUT: Duration = Duration::from_secs(10);
@@ -27,16 +28,24 @@ impl Renderer {
         let stages = STAGES
             .get(..count)
             .ok_or(RendererError::StageCount { count })?;
+        trace!("draw_prefix_and_wait: count={count}");
+        let scopes = crate::trace::DrawScopes::push(&self.device);
         let commands = self.encode_frame(s, stages)?;
         self.queue.submit([commands]);
-        self.wait()
+        trace!("draw_prefix_and_wait: submitted, waiting");
+        let result = self.wait();
+        trace!("draw_prefix_and_wait: wait done");
+        scopes.finish(&self.device, "draw_prefix_and_wait");
+        result
     }
 
     /// # Errors
     ///
     /// デバイスのポーリングに失敗すると `RendererError::Poll` を返す。
     pub fn wait(&self) -> Result<(), RendererError> {
+        trace!("wait: polling device");
         self.device.poll(wgpu::PollType::wait_indefinitely())?;
+        trace!("wait: done");
         Ok(())
     }
 
@@ -81,8 +90,10 @@ impl Renderer {
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         encoder.copy_buffer_to_buffer(source, 0, &staging, 0, Some(bytes.max(4)));
+        trace!("read_buffer: submitting copy of {bytes} bytes");
         self.queue.submit([encoder.finish()]);
         self.map_for_read(&staging)?;
+        trace!("read_buffer: mapped");
         let data = staging.slice(..).get_mapped_range()?.to_vec();
         staging.unmap();
         Ok(data)
@@ -149,8 +160,10 @@ impl Renderer {
                 depth_or_array_layers: 1,
             },
         );
+        trace!("read_pixels: submitting copy {w}x{h}");
         self.queue.submit([encoder.finish()]);
         self.map_for_read(&staging)?;
+        trace!("read_pixels: mapped");
         let mapped = staging.slice(..).get_mapped_range()?;
         let mut out = Vec::with_capacity((w * h * 4) as usize);
         for row in mapped.chunks(padded as usize).take(h as usize) {

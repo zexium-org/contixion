@@ -1,4 +1,5 @@
 use crate::Presenter;
+use crate::trace::trace;
 
 #[derive(Debug, thiserror::Error)]
 pub enum GpuError {
@@ -27,9 +28,11 @@ impl Gpu {
     pub async fn request() -> Result<Self, GpuError> {
         let instance =
             wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
+        trace!("request: instance created, requesting adapter");
         let adapter = instance
             .request_adapter(&wgpu::RequestAdapterOptions::default())
             .await?;
+        trace!("request: adapter {:?}", adapter.get_info());
         Self::from_adapter(&adapter).await
     }
 
@@ -63,9 +66,12 @@ impl Gpu {
     }
 
     async fn from_adapter(adapter: &wgpu::Adapter) -> Result<Self, GpuError> {
+        trace!("from_adapter: requesting device");
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor::default())
             .await?;
+        trace!("from_adapter: device acquired");
+        crate::trace::install_handlers(&device);
         Ok(Self {
             adapter_info: adapter.get_info(),
             device,

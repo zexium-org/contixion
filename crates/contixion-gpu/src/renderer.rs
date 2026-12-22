@@ -725,9 +725,20 @@ impl Renderer {
     /// `RendererError::UnknownStage` を返す。
     pub fn draw(&self) -> Result<Option<wgpu::SubmissionIndex>, RendererError> {
         let s = self.loaded()?;
+        let stages = match crate::trace::stage_limit() {
+            Some(limit) => {
+                trace!(
+                    "draw: stage limit {limit}/{} stages={:?}",
+                    STAGES.len(),
+                    &STAGES[..limit]
+                );
+                &STAGES[..limit]
+            }
+            None => &STAGES[..],
+        };
         trace!("draw: encoding");
         let scopes = crate::trace::DrawScopes::push(&self.device);
-        let commands = self.encode_frame(s, &STAGES)?;
+        let commands = self.encode_frame(s, stages)?;
         trace!("draw: submitting");
         let index = self.queue.submit([commands]);
         trace!("draw: submitted");

@@ -72,6 +72,15 @@ fn render(tree: &Tree, size: [u32; 2]) -> Result<Option<Scene>, RendererError> {
     };
     r.load(tree, size);
     r.draw_and_wait()?;
+    // stage limit 診断中は描画が未完なので結果検証を skip する。
+    // プロセスが生き残ったかどうかだけが判定材料になる。
+    if std::env::var("CONTIXION_GPU_STAGE_LIMIT")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .is_some_and(|limit| limit < 9)
+    {
+        return Ok(None);
+    }
     assert_eq!(r.dropped_tile_entries()?, 0);
     Ok(Some(Scene {
         pixels: r.read_pixels()?,

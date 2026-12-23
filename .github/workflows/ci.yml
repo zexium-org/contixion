@@ -95,7 +95,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { $failed += "measure-$mode" }
           }
           Remove-Item Env:CONTIXION_GPU_MEASURE -ErrorAction SilentlyContinue
-          foreach ($variant in @("nowrite", "boxfull", "stackfull", "kindboth", "dynloop", "sumreduce", "realclone")) {
+          foreach ($variant in @("empty", "frame", "order", "node", "writeonly", "leaf", "loop", "reduce", "nowrite", "boxfull", "stackfull", "kindboth", "dynloop", "sumreduce", "realclone")) {
             $env:CONTIXION_GPU_MEASURE_VARIANT = $variant
             Write-Host "=== measure variant $variant ==="
             cargo test -p contixion-gpu --all-features --test gpu blurred_shadow_decreases_with_distance -- --exact --test-threads=1 --nocapture

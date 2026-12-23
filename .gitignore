@@ -2,3 +2,4 @@
 /reference
 /.scratch
 __pycache__
+/Cargo.lock

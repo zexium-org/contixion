@@ -170,8 +170,7 @@ impl TableState {
 
     /// 行の並び `0..row_count` に対して選択の Action を適用する。
     fn apply(&mut self, action: SelectionAction<usize>) {
-        let order: Vec<usize> = (0..self.row_count).collect();
-        self.selection.apply(action, &order);
+        self.selection.apply_contiguous(action, self.row_count);
     }
 }
 

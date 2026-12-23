@@ -167,6 +167,71 @@ impl<K: Ord + Copy> Selection<K> {
     }
 }
 
+impl Selection<usize> {
+    /// `order` が `0..count` の連続行である場合の `apply`。
+    /// 仮想化リストがクリック毎に全行分の `Vec` を作らずに済む。
+    /// 範囲選択・全選択は選択集合自体がその大きさになるため、その分は確保する。
+    pub fn apply_contiguous(&mut self, action: SelectionAction<usize>, count: usize) {
+        match action {
+            SelectionAction::Click { key, modifiers } if modifiers.shift => {
+                self.range_contiguous(key, count);
+            }
+            SelectionAction::Click { key, .. } | SelectionAction::Toggle(key) => {
+                self.toggle_contiguous(key, count);
+            }
+            SelectionAction::Range(key) => self.range_contiguous(key, count),
+            SelectionAction::SelectAll => {
+                if self.mode == SelectionMode::Multiple {
+                    self.selected = (0..count).collect();
+                }
+            }
+            SelectionAction::Clear => {
+                self.selected.clear();
+                self.anchor = None;
+            }
+        }
+    }
+
+    fn toggle_contiguous(&mut self, key: usize, count: usize) {
+        if key >= count {
+            return;
+        }
+        match self.mode {
+            SelectionMode::None => {}
+            SelectionMode::Single => {
+                self.selected = if self.single_deselect && self.selected.contains(&key) {
+                    BTreeSet::new()
+                } else {
+                    BTreeSet::from([key])
+                };
+                self.anchor = Some(key);
+            }
+            SelectionMode::Multiple => {
+                if !self.selected.remove(&key) {
+                    self.selected.insert(key);
+                }
+                self.anchor = Some(key);
+            }
+        }
+    }
+
+    fn range_contiguous(&mut self, key: usize, count: usize) {
+        if self.mode != SelectionMode::Multiple {
+            self.toggle_contiguous(key, count);
+            return;
+        }
+        let Some(from) = self.anchor.filter(|&anchor| anchor < count) else {
+            self.toggle_contiguous(key, count);
+            return;
+        };
+        if key >= count {
+            self.toggle_contiguous(key, count);
+            return;
+        }
+        self.selected = (from.min(key)..=from.max(key)).collect();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -302,5 +367,31 @@ mod tests {
             [1]
         );
         assert_eq!(selection.anchor(), None);
+    }
+
+    #[test]
+    fn contiguous_matches_slice_apply_without_order_vec() {
+        let actions = [
+            click(1),
+            SelectionAction::Click {
+                key: 3,
+                modifiers: Modifiers {
+                    shift: true,
+                    ..Modifiers::default()
+                },
+            },
+            click(2),
+            SelectionAction::SelectAll,
+            SelectionAction::Clear,
+            click(9),
+        ];
+        let mut sliced = Selection::new(SelectionMode::Multiple);
+        let mut contiguous = Selection::new(SelectionMode::Multiple);
+        for action in actions {
+            sliced.apply(action, ORDER);
+            contiguous.apply_contiguous(action, ORDER.len());
+            assert_eq!(contiguous.selected(), sliced.selected());
+            assert_eq!(contiguous.anchor(), sliced.anchor());
+        }
     }
 }

@@ -290,6 +290,11 @@ impl Scene {
         if px == 0 {
             return Ok(());
         }
+        // アトラスに収まらない寸法は、ラスタライズ (px^2 確保) の前に弾く。
+        // 巨大 size で overflow / 巨大確保へ進まない。
+        if px > self.atlas.side {
+            return Err(SceneError::AtlasFull(self.atlas.side));
+        }
         let entry = if let Some(&cached) = self.icon_cache.get(&(name, px)) {
             cached
         } else {

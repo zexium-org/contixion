@@ -149,10 +149,6 @@ impl ListViewState {
         node
     }
 
-    fn order(&self) -> Vec<usize> {
-        (0..self.row_count).collect()
-    }
-
     /// `focused` の行を窓へ入れる。窓の寸法は直前の `Measured` による。
     pub fn reveal_focused(&mut self, scale: Scale) {
         if let Some(index) = self.focused {
@@ -256,13 +252,12 @@ impl Reducer for ListView {
         match action {
             ListViewAction::Click { index, modifiers } if index < state.row_count => {
                 state.focused = Some(index);
-                let order = state.order();
-                state.selection.apply(
+                state.selection.apply_contiguous(
                     SelectionAction::Click {
                         key: index,
                         modifiers,
                     },
-                    &order,
+                    state.row_count,
                 );
             }
             ListViewAction::Click { .. } => {}
@@ -271,17 +266,21 @@ impl Reducer for ListView {
             }
             ListViewAction::Activate => {
                 if let Some(index) = state.focused {
-                    let order = state.order();
                     state
                         .selection
-                        .apply(SelectionAction::Toggle(index), &order);
+                        .apply_contiguous(SelectionAction::Toggle(index), state.row_count);
                 }
             }
             ListViewAction::SelectAll => {
-                let order = state.order();
-                state.selection.apply(SelectionAction::SelectAll, &order);
+                state
+                    .selection
+                    .apply_contiguous(SelectionAction::SelectAll, state.row_count);
             }
-            ListViewAction::Clear => state.selection.apply(SelectionAction::Clear, &[]),
+            ListViewAction::Clear => {
+                state
+                    .selection
+                    .apply_contiguous(SelectionAction::Clear, state.row_count);
+            }
             ListViewAction::SetRowCount(count) => {
                 state.row_count = count;
                 state.focused = state.focused.filter(|&index| index < count);
@@ -333,6 +332,16 @@ mod tests {
 
     fn selected(state: &ListViewState) -> Vec<usize> {
         state.selection.selected().iter().copied().collect()
+    }
+
+    #[test]
+    fn click_on_huge_virtual_list_does_not_materialize_order() {
+        // 全行 Vec を作る実装では 8 GB 確保になる件数。クリック自体は O(1) で済む。
+        let mut state = ListViewState::new(1_000_000_000, SelectionMode::Multiple);
+        let _ = ListView.reduce(&mut state, click(42));
+        assert_eq!(selected(&state), [42]);
+        let _ = ListView.reduce(&mut state, shift_click(44));
+        assert_eq!(selected(&state), [42, 43, 44]);
     }
 
     /// (名前, モード, Action 列, 選択, `focused`)。

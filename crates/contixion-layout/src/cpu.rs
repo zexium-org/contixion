@@ -93,7 +93,14 @@ pub fn clip(tree: &Tree, rects: &[LayoutRect], viewport: [f32; 2]) -> Vec<ClipRe
         .map(|((node, paint), rect)| {
             let mut bounds = [0.0, 0.0, lane(viewport, 0), lane(viewport, 1)];
             let mut ancestor = node.parent_index;
-            while let Some(parent) = nodes.get(ancestor as usize) {
+            // `Tree` の field は公開のため、build 後に親循環へ改変され得る。
+            // 祖先は高々ノード数までしか辿らない (正規の木では深さ以下)。
+            let mut steps = nodes.len();
+            while steps > 0 {
+                steps -= 1;
+                let Some(parent) = nodes.get(ancestor as usize) else {
+                    break;
+                };
                 if parent.kind == LayoutKind::Clip as u32
                     && let Some(clipper) = rects.get(ancestor as usize)
                 {
@@ -143,7 +150,7 @@ fn set(rects: &mut [LayoutRect], index: usize, rect: LayoutRect) {
 
 fn level_order(tree: &Tree, level: [u32; 2]) -> &[u32] {
     tree.order
-        .get(level[0] as usize..(level[0] + level[1]) as usize)
+        .get(level[0] as usize..level[0].saturating_add(level[1]) as usize)
         .unwrap_or_default()
 }
 
@@ -652,5 +659,27 @@ mod tests {
                 field: "scroll"
             })
         );
+    }
+
+    #[test]
+    fn mutated_parent_cycle_does_not_hang_clip() -> Result<(), TreeError> {
+        let mut b = TreeBuilder::new(LayoutNode::default(), Paint::default());
+        b.add(b.root(), LayoutNode::default(), Paint::default())?;
+        let mut tree = b.build()?;
+        // 公開 field 経由の改変で自己循環を作る。
+        tree.nodes[0].parent_index = 0;
+        tree.nodes[1].parent_index = 1;
+        let rects = layout(&tree, [100.0, 100.0]);
+        assert_eq!(clip(&tree, &rects, [100.0, 100.0]).len(), 2);
+        Ok(())
+    }
+
+    #[test]
+    fn mutated_levels_do_not_overflow() -> Result<(), TreeError> {
+        let b = TreeBuilder::new(LayoutNode::default(), Paint::default());
+        let mut tree = b.build()?;
+        tree.levels = vec![[u32::MAX, 1]];
+        assert_eq!(layout(&tree, [100.0, 100.0]).len(), 1);
+        Ok(())
     }
 }

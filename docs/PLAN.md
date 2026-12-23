@@ -113,7 +113,7 @@ contixion/
     contixion-macros      #[derive(Lens)], #[derive(Prism)] (Scope の生成), view! (P5)
     contixion-runtime     Executor, Runtime (Manual, Tokio), Effect の実行, キャンセル
     contixion-layout      UI ツリー, レイアウト入力 (GPU バッファ形式), CPU 参照実装
-    contixion-gpu         wgpu, Compute Shader, 描画パイプライン
+    contixion-gpu         ngpu, Compute Shader, 描画パイプライン
     contixion-text        システムフォント解決, シェーピング, グリフ, アイコンのラスタライズ
     contixion-icons       `IconName` (393 件, SWC icons-workflow 1.12.6)  ※SD1 で出典を SDD へ変更
     contixion-input       入力型, 1 行・複数行テキスト入力 (ウィンドウ系の依存なし)
@@ -194,7 +194,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 
 ### 6.4 フォールバック
 
-- Compute Shader 非対応アダプタでは CPU レイアウト + wgpu 描画に切り替える。実行時にアダプタ能力を検査して選択する。
+- Compute Shader 非対応アダプタでは CPU レイアウト + ngpu 描画に切り替える。実行時にアダプタ能力を検査して選択する。
 
 ## 7. テキスト
 
@@ -421,7 +421,7 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | gpu | `Presenter` (Surface への転送), `Gpu::request_with_surface`, `Renderer::target_view` | 実 Surface の自動テストなし |
 | contixion | `examples/textfield.rs` (`required-features = ["gpu", "platform"]`) | 手動確認 |
 
-- 依存方向は §4 のとおり。`platform` は `input` に依存し、`widgets` は `platform` に依存しない。`Window` が `HasWindowHandle` と `HasDisplayHandle` を実装し、`Gpu::request_with_surface` が `wgpu::SurfaceTarget` として受け取る。
+- 依存方向は §4 のとおり。`platform` は `input` に依存し、`widgets` は `platform` に依存しない。`Window` が `HasWindowHandle` と `HasDisplayHandle` を実装し、`Gpu::request_with_surface` が raw-window-handle として受け取る。
 - `TextInput` の規則: カーソル移動と削除は書記素クラスタ単位。`Commit` は選択範囲を置換する。空の `Commit` は選択範囲を削除しない。プリエディット中は IME 以外の Action を無視する。`Ime::Disabled` はプリエディットを破棄する。
 - AccessKit 0.25 は `word_lengths` を持たず `word_starts` (`u8`) を持つ。255 文字を超える単語境界は出力しない。
 - クリップボード: `command` + C / X / V。貼り付けは改行を空白へ、他の制御文字を削除する (M2 で `multiline` 時に `\n` を保持)。プリエディット中と選択なしの切り取りは何もしない。OS 実装は `arboard` (Linux は x11 と wayland-data-control)。

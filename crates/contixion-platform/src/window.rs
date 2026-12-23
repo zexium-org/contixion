@@ -30,7 +30,7 @@ pub struct WindowConfig {
     pub size: [u32; 2],
 }
 
-/// ウィンドウへの共有参照。`wgpu` の `SurfaceTarget` へそのまま渡せる。
+/// ウィンドウへの共有参照。raw-window-handle としてそのまま渡せる。
 #[derive(Clone)]
 pub struct Window(Arc<winit::window::Window>);
 

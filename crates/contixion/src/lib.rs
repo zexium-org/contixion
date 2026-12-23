@@ -1,7 +1,7 @@
 //! contixion: Rust 製 GUI クレート (再エクスポート)。
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
 )]
 
 pub use contixion_core as core;

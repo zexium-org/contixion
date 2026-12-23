@@ -3,7 +3,7 @@
 //! `cases/<component>.toml` および SDD 導出テストを実行し、`CONFORMANCE.md` を生成する。
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
 )]
 
 mod accessibility;

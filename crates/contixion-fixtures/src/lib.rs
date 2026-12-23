@@ -1,7 +1,7 @@
 //! tests と benches が共有する日本語・英語・アラビア語の混在文字列と、その密配置シーン。
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・wgpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
 )]
 
 use contixion_text::{FontSystem, Scene, SceneError, Shaper, TextError, TextStyle};

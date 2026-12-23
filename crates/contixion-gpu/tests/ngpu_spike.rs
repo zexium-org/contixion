@@ -1,4 +1,4 @@
-//! ngpu 移行 Phase 1 スパイク。wgpu 経路は無傷のまま、ngpu の依存・Slang 取得・
+//! ngpu 移行 Phase 1 スパイク。ngpu の依存・Slang 取得・
 //! CI 経路（3OS + lavapipe）と最小実行形を検証する。
 //!
 //! 検証する形は移行後の本番形そのもの: 1 pass 内の依存 dispatch 列を

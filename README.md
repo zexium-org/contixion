@@ -45,7 +45,7 @@ DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックへ�
 
 ### 3. GPU レンダリング & Compute Shader レイアウト
 
-- `wgpu` によるクロスプラットフォームハードウェアアクセラレーション。
+- `ngpu` によるクロスプラットフォームハードウェアアクセラレーション。
 - GPU Compute Shader による高速並列 UI レイアウトツリー評価。
 - 角丸、枠線、ソリッドカラー、テキストクリッピングの単一バッチ描画パイプライン。
 
@@ -77,7 +77,7 @@ contixion はモジュール化されたクレート群で構成されていま�
 | [`contixion-core`](crates/contixion-core) | TCA コア（`Reducer`, `Store`, `Scope`, `Effect`） |
 | [`contixion-runtime`](crates/contixion-runtime) | 非同期 Effect ランタイム、デバウンス、キャンセル管理 |
 | [`contixion-layout`](crates/contixion-layout) | Compute Shader WGSL レイアウト、レイアウトツリービルダー |
-| [`contixion-gpu`](crates/contixion-gpu) | `wgpu` レンダラー、Present パイプライン、シェーダー管理 |
+| [`contixion-gpu`](crates/contixion-gpu) | `ngpu` レンダラー、Present パイプライン、シェーダー管理 |
 | [`contixion-text`](crates/contixion-text) | システムフォント解決、HarfBuzz シェーピング、グリフアトラス |
 | [`contixion-platform`](crates/contixion-platform) | `winit` イベントループ、ネイティブ IME、AccessKit、クリップボード |
 | [`contixion-design-data`](crates/contixion-design-data) | Spectrum Design Data 4.28.1 のトークン (cascade 解決済みの静的配列) と部品宣言の生成型 |

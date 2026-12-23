@@ -19,7 +19,7 @@ mod glyphs;
 mod test_support;
 
 pub use error::RendererError;
-use glyphs::{CLIP_CHUNK, GLYPH_CHUNK, SLOT_CHUNK, upload_changed};
+use glyphs::{CLIP_CHUNK, GLYPH_CHUNK, SLOT_CHUNK, upload_changed, upload_changed_encoded};
 pub use glyphs::{GlyphRaw, pack_glyphs};
 
 const TILE: u32 = 16;
@@ -446,12 +446,13 @@ impl Renderer {
                 pack.clips,
                 CLIP_CHUNK,
             );
-            let raw = upload_changed(
+            let raw = upload_changed_encoded(
                 queue,
                 &s.glyphs,
                 &mut s.glyph_shadow,
                 pack.glyphs,
                 GLYPH_CHUNK,
+                &gpu_types::GlyphRaw::GPU_TYPE,
             );
             if slots || clips || raw {
                 s.glyphs_pending.store(true, Ordering::Release);
@@ -503,7 +504,17 @@ impl Renderer {
         let cmds = storage(d, "cmds", u64::from(cmd_count) * 176, 176, false);
         let slots = storage(d, "slots", n * 4, 4, false);
         let glyph_slots = u64::from(glyph_count.max(1));
-        let glyphs = storage(d, "glyphs", glyph_slots * 28, 28, false);
+        // GlyphRaw storage stride follows the GPU type (28, = host).
+        let glyph_stride = gpu_types::GlyphRaw::GPU_TYPE
+            .storage_stride()
+            .expect("glyph stride") as u64;
+        let glyphs = storage(
+            d,
+            "glyphs",
+            glyph_slots * glyph_stride,
+            glyph_stride as u32,
+            false,
+        );
         let glyph_clips = storage(d, "glyph_clips", glyph_slots * 16, 16, false);
         let atlas = texture(
             d,
@@ -686,6 +697,7 @@ impl Renderer {
         s: &State,
         pass_name: &str,
     ) -> Result<(), RendererError> {
+        trace!("encode stage {pass_name}");
         let p = &self.pipelines;
         let ids = &s.ids;
         let per_node = groups_count(s.node_count, WORKGROUP);
@@ -873,4 +885,23 @@ fn dispatch(
     pass.set_bindings(&all[..=bindings.len()], &[]);
     pass.declare_uses(uses);
     pass.dispatch_workgroups(x, y, 1);
+}
+
+#[cfg(test)]
+mod stride_tests {
+    use super::gpu_types;
+
+    /// 全 GPU 型の storage stride 監査。host サイズと異なる型は
+    /// encode + stride 追随の確保が必須 (Node/Paint/GlyphRaw)。
+    #[test]
+    fn storage_strides_match_buffer_allocation() {
+        let stride = |t: &ngpu::api::GpuType<'_>| t.storage_stride().expect("stride");
+        assert_eq!(stride(&gpu_types::LayoutNode::GPU_TYPE), 144);
+        assert_eq!(stride(&gpu_types::Paint::GPU_TYPE), 112);
+        assert_eq!(stride(&gpu_types::LayoutRect::GPU_TYPE), 16);
+        assert_eq!(stride(&gpu_types::ClipRect::GPU_TYPE), 20);
+        assert_eq!(stride(&gpu_types::Cmd::GPU_TYPE), 176);
+        assert_eq!(stride(&gpu_types::GlyphRaw::GPU_TYPE), 28);
+        assert_eq!(stride(&gpu_types::Frame::GPU_TYPE), 40);
+    }
 }

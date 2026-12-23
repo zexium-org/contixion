@@ -73,10 +73,50 @@ fn render(tree: &Tree, size: [u32; 2]) -> Result<Option<Scene>, RendererError> {
     r.load(tree, size);
     r.draw_and_wait()?;
     assert_eq!(r.dropped_tile_entries()?, 0);
-    Ok(Some(Scene {
-        pixels: r.read_pixels()?,
+    let pixels = r.read_pixels()?;
+    // 診断: 全ゼロ読み戻し・部分欠落を CI ログで判別できるよう統計を出す。
+    let nonzero = pixels.iter().filter(|&&b| b != 0).count();
+    let scene = Scene {
+        pixels,
         width: size[0] as usize,
-    }))
+    };
+    eprintln!(
+        "render {size:?}: nonzero_bytes={nonzero}/{} px(0,0)={:?} px(center)={:?}",
+        scene.pixels.len(),
+        scene.px(0, 0),
+        scene.px((size[0] / 2) as usize, (size[1] / 2) as usize),
+    );
+    Ok(Some(scene))
+}
+
+/// 診断: 最小シーンを段ごとの prefix で実行し、各段後のバッファ値を出す。
+/// どの段で値が壊れるか (measure/place/clip/emit/bin/raster/readback) を
+/// CI ログ 1 本で特定するためのもの。通常の検証も兼ねる。
+#[test]
+fn diag_stage_by_stage_first_frame() -> TestResult {
+    let Some(mut r) = renderer() else {
+        return Ok(());
+    };
+    let mut b = base();
+    b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), Paint::solid(RED))?;
+    let tree = b.build()?;
+    r.load(&tree, [64, 64]);
+    for (n, stage) in contixion_gpu::STAGES.iter().enumerate() {
+        r.draw_prefix_and_wait(n + 1)?;
+        eprintln!("diag after {stage}: {}", r.diag_snapshot()?);
+    }
+    let pixels = r.read_pixels()?;
+    let scene = Scene { pixels, width: 64 };
+    let nonzero = scene.pixels.iter().filter(|&&b| b != 0).count();
+    eprintln!(
+        "diag pixels: nonzero_bytes={nonzero}/{} px(20,20)={:?} px(5,5)={:?}",
+        scene.pixels.len(),
+        scene.px(20, 20),
+        scene.px(5, 5),
+    );
+    assert_px(scene.px(20, 20), [255, 0, 0, 255], 1);
+    assert_px(scene.px(5, 5), [255, 255, 255, 255], 1);
+    Ok(())
 }
 
 fn assert_px(actual: [u8; 4], expected: [u8; 4], tolerance: u8) {
@@ -330,6 +370,17 @@ fn ten_thousand_rects_match_cpu_and_fit_tile_lists() -> TestResult {
 }
 
 fn assert_layout_eq(tree: &Tree, gpu: &contixion_layout::Layout, viewport: [f32; 2]) {
+    // 診断: 全ゼロ・ずれ・部分欠落を判別できるよう先頭の実値を出す。
+    eprintln!(
+        "layout nodes={} gpu_rects_nonzero={} gpu_rects[..2]={:?} gpu_clips[..2]={:?}",
+        tree.nodes.len(),
+        gpu.rects
+            .iter()
+            .filter(|r| r.width != 0.0 || r.height != 0.0)
+            .count(),
+        &gpu.rects[..gpu.rects.len().min(2)],
+        &gpu.clips[..gpu.clips.len().min(2)],
+    );
     let cpu = compute(tree, viewport);
     let count = tree.nodes.len();
     assert_eq!(cpu.rects.len(), count);

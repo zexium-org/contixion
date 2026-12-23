@@ -183,6 +183,33 @@ pub(super) fn upload_changed<T: Pod>(
     !ranges.is_empty()
 }
 
+/// `upload_changed` の storage stride 版。host レイアウトと structured-buffer
+/// ABI が異なる型 (`GlyphRaw`: host 28 B、storage 32 B) を encode して書く。
+pub(super) fn upload_changed_encoded<T: Pod>(
+    queue: &ngpu::api::Queue,
+    buffer: &ngpu::api::Buffer,
+    shadow: &mut Vec<T>,
+    fresh: Vec<T>,
+    chunk: usize,
+    gpu_type: &ngpu::api::GpuType<'_>,
+) -> bool {
+    let stride = gpu_type.storage_stride().expect("storage stride");
+    let ranges = dirty_ranges(shadow, &fresh, chunk);
+    for range in &ranges {
+        if let Some(part) = fresh.get(range.clone()) {
+            queue
+                .write_buffer(
+                    buffer,
+                    (range.start * stride) as u64,
+                    &gpu_type.encode_pod_slice(part).expect("encode glyphs"),
+                )
+                .expect("write_buffer");
+        }
+    }
+    *shadow = fresh;
+    !ranges.is_empty()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

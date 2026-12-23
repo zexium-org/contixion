@@ -136,4 +136,48 @@ impl Renderer {
         self.queue.read_buffer(&staging, 0, &mut out)?;
         Ok(out)
     }
+
+    /// 診断用スナップショット: 先頭数件の natural/rects/clips/cmds と
+    /// tile_count/tile_start/stats を 1 行に整形する。段ごとの prefix 実行と
+    /// 組み合わせ、どの段で値が壊れるかを CI ログから特定するためのもの。
+    ///
+    /// # Errors
+    ///
+    /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
+    pub fn diag_snapshot(&self) -> Result<String, RendererError> {
+        let s = self.loaded()?;
+        let n = u64::from(s.node_count);
+        let read = |buffer: &ngpu::api::Buffer, bytes: u64| -> Result<Vec<u8>, RendererError> {
+            let mut out = vec![0u8; bytes as usize];
+            self.queue.read_buffer(buffer, 0, &mut out)?;
+            Ok(out)
+        };
+        let natural: Vec<f32> = bytemuck::pod_collect_to_vec(&read(&s.natural, n * 8)?);
+        let layout = self.read_layout()?;
+        let cmds: Vec<f32> = bytemuck::pod_collect_to_vec(&read(
+            &s.cmds,
+            u64::from(s.node_count + s.glyph_count) * 176,
+        )?);
+        let tiles = u64::from(s.tiles[0]) * u64::from(s.tiles[1]);
+        let tile_count: Vec<u32> = bytemuck::pod_collect_to_vec(&read(&s.tile_count, tiles * 4)?);
+        let tile_start: Vec<u32> = bytemuck::pod_collect_to_vec(&read(&s.tile_start, tiles * 4)?);
+        let head =
+            |v: &[f32], count: usize| -> Vec<f32> { v.iter().take(count).copied().collect() };
+        Ok(format!(
+            "natural={:?} rects={:?} clips={:?} cmd0.bounds={:?} cmd0.rect={:?} \
+             cmd1.bounds={:?} cmd1.rect={:?} tile_count[..8]={:?} tile_count_sum={} \
+             tile_start[..8]={:?} dropped={}",
+            head(&natural, 8),
+            &layout.rects[..layout.rects.len().min(4)],
+            &layout.clips[..layout.clips.len().min(4)],
+            head(&cmds, 4),
+            head(cmds.get(4..).unwrap_or_default(), 4),
+            head(cmds.get(44..).unwrap_or_default(), 4),
+            head(cmds.get(48..).unwrap_or_default(), 4),
+            &tile_count[..tile_count.len().min(8)],
+            tile_count.iter().sum::<u32>(),
+            &tile_start[..tile_start.len().min(8)],
+            self.dropped_tile_entries()?,
+        ))
+    }
 }

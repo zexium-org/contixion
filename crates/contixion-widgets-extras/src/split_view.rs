@@ -31,6 +31,24 @@ impl SplitViewState {
     }
 
     #[must_use]
+    pub const fn with_position(mut self, position: f32) -> Self {
+        self.position = position.clamp(0.0, 1.0);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_horizontal(mut self, horizontal: bool) -> Self {
+        self.horizontal = horizontal;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_resizable(mut self, resizable: bool) -> Self {
+        self.resizable = resizable;
+        self
+    }
+
+    #[must_use]
     pub fn border_width_200(&self, scale: Scale) -> f32 {
         match resolve(TokenName::BorderWidth200, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,

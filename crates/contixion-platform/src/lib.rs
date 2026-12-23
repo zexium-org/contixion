@@ -18,7 +18,8 @@ mod input;
 pub mod window;
 
 pub use clipboard::{
-    ClipboardBackend, ClipboardCommand, SystemClipboard, clipboard_command, run_command,
+    ClipboardBackend, ClipboardCommand, ClipboardError, SystemClipboard, clipboard_command,
+    run_command,
 };
 pub use contixion_input::{
     Composition, ImeEvent, Input, Key, Modifiers, PointerButton, Preedit, TextInput,

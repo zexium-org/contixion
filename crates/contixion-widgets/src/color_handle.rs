@@ -31,6 +31,27 @@ impl ColorHandleState {
     }
 
     #[must_use]
+    pub const fn with_color(mut self, color: [f32; 4]) -> Self {
+        self.color = color;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        if disabled {
+            self.focused = false;
+        }
+        self
+    }
+
+    #[must_use]
+    pub const fn with_fill(mut self, fill: bool) -> Self {
+        self.options.has_fill = fill;
+        self
+    }
+
+    #[must_use]
     pub const fn options(&self) -> &ColorHandleOptions {
         &self.options
     }

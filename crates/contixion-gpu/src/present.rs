@@ -54,25 +54,32 @@ impl Presenter {
     }
 
     /// Surface のサイズを変える。0 は 1 に切り上げる。
-    pub fn resize(&mut self, size: [u32; 2]) {
+    ///
+    /// # Errors
+    ///
+    /// Surface のサイズ変更に失敗した場合 `GpuError` を返す。
+    /// 失敗しても次回の `present` や `resize` で再試行できるよう、要求サイズは保持する。
+    pub fn resize(&mut self, size: [u32; 2]) -> Result<(), GpuError> {
         self.size = size;
-        let _ = self.surface.resize(size[0].max(1), size[1].max(1));
+        Ok(self.surface.resize(size[0].max(1), size[1].max(1))?)
     }
 
-    /// `renderer` の最新の描画結果を表示する。表示した場合は `true`。
-    /// Surface が古い・失われた・隠れている場合は `false`。
+    /// `renderer` の最新の描画結果を表示する。表示した場合は `Ok(true)`。
+    /// `renderer` が未 `load` の場合は表示せず `Ok(false)`。
     /// `Renderer::draw` の後に呼ぶ。
-    pub fn present(&mut self, renderer: &Renderer) -> bool {
+    ///
+    /// # Errors
+    ///
+    /// Surface のフレーム取得・提出・表示、bindless id の取得に失敗した場合
+    /// `GpuError` を返す。Surface が古い・失われた場合もここに含まれる。
+    /// 呼び出し側は `resize` して再試行するか、表示を諦めるか決める。
+    pub fn present(&mut self, renderer: &Renderer) -> Result<bool, GpuError> {
         let Some(source) = renderer.target() else {
-            return false;
+            return Ok(false);
         };
-        let frame = match self.surface.begin_frame() {
-            Ok(frame) => frame,
-            Err(error) => {
-                crate::trace::trace!("present: begin_frame failed: {error}");
-                return false;
-            }
-        };
+        let frame = self.surface.begin_frame().inspect_err(|error| {
+            crate::trace::trace!("present: begin_frame failed: {error}");
+        })?;
         let (width, height) = self
             .surface
             .size()
@@ -81,7 +88,7 @@ impl Presenter {
             source.bindless_id(ResourceAccess::Read, 0),
             frame.texture().bindless_id(ResourceAccess::Write, 0),
         ) else {
-            return false;
+            return Err(GpuError::MissingBindlessId("present"));
         };
         let mut encoder = self.device.create_command_encoder(Some("present"));
         {
@@ -94,12 +101,9 @@ impl Presenter {
             ]);
             pass.dispatch_workgroups(width.div_ceil(16), height.div_ceil(16), 1);
         }
-        let Ok(commands) = encoder.finish() else {
-            return false;
-        };
-        let Ok(index) = self.queue.submit([commands]) else {
-            return false;
-        };
-        frame.present(Some(index)).is_ok()
+        let commands = encoder.finish()?;
+        let index = self.queue.submit([commands])?;
+        frame.present(Some(index))?;
+        Ok(true)
     }
 }

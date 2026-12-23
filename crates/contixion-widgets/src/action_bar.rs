@@ -48,6 +48,48 @@ impl ActionBarState {
     }
 
     #[must_use]
+    pub fn with_options(mut self, options: ActionBarOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_count(mut self, count: usize) -> Self {
+        self.count = count;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_flexible(mut self, flexible: bool) -> Self {
+        self.flexible = flexible;
+        self
+    }
+
+    #[must_use]
+    pub fn with_close_button(mut self, close_button: CloseButtonState) -> Self {
+        self.close_button = close_button;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_emphasized(mut self, emphasized: bool) -> Self {
+        self.options.is_emphasized = emphasized;
+        self
+    }
+
+    #[must_use]
+    pub fn with_text(mut self, text: impl Into<String>) -> Self {
+        self.options.text = text.into();
+        self
+    }
+
+    #[must_use]
     pub fn counter_text(&self) -> String {
         // SDD 4.28.1 の `text` option。既定値のままなら件数から作る。
         if self.options.text != "2 selected" || self.count == 2 {

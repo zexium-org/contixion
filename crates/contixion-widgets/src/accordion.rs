@@ -2,6 +2,7 @@
 //!
 //! SDD の `items`, `is_open`, `content`, `is_multiple` は未対応。項目は `items` と `open_indexes` が保持する。
 
+use contixion_design_data::components::{AccordionDensity, AccordionSize};
 use std::ops::{Deref, DerefMut};
 
 use crate::common::resolve_color_or;
@@ -56,6 +57,56 @@ impl AccordionState {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: AccordionOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_item(mut self, item: AccordionItem) -> Self {
+        self.items.push(item);
+        self
+    }
+
+    #[must_use]
+    pub fn with_items(mut self, items: impl IntoIterator<Item = AccordionItem>) -> Self {
+        self.items = items.into_iter().collect();
+        self
+    }
+
+    #[must_use]
+    pub fn with_open_indexes(mut self, indexes: impl IntoIterator<Item = usize>) -> Self {
+        self.open_indexes = indexes.into_iter().collect();
+        self.open_indexes.sort_unstable();
+        self.open_indexes.dedup();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_density(mut self, density: AccordionDensity) -> Self {
+        self.options.density = density;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_quiet(mut self, quiet: bool) -> Self {
+        self.options.is_quiet = quiet;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<AccordionSize>) -> Self {
+        self.options.size = size.into();
+        self
     }
 
     #[must_use]

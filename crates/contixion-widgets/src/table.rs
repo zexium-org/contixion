@@ -3,6 +3,7 @@
 //! 行は固定行高で、`virtual_list::visible_range` の行だけを生成する (D5)。ヘッダは `ScrollView` の外に固定する。
 //! 選択は `Selection<usize>` が所有する。行 `r` の上端は内容座標で `r * (row_height + divider_width)`。
 
+use contixion_design_data::components::{TableSize, TableSortDirection};
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
@@ -72,6 +73,66 @@ impl TableState {
             row_count,
             ..Self::default()
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: TableOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_row_count(mut self, row_count: usize) -> Self {
+        self.row_count = row_count;
+        self
+    }
+
+    #[must_use]
+    pub fn with_selection(mut self, selection: Selection<usize>) -> Self {
+        self.selection = selection;
+        self
+    }
+
+    #[must_use]
+    pub fn with_selection_mode(mut self, mode: SelectionMode) -> Self {
+        self.selection.set_mode(mode);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_density(mut self, density: TableDensity) -> Self {
+        self.options.density = density;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_hidden_header(mut self, hidden: bool) -> Self {
+        self.options.hide_header = hidden;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_quiet(mut self, quiet: bool) -> Self {
+        self.options.is_quiet = quiet;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_sortable(mut self, sortable: bool) -> Self {
+        self.options.is_sortable = sortable;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_sort_direction(mut self, direction: TableSortDirection) -> Self {
+        self.options.sort_direction = direction;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<TableSize>) -> Self {
+        self.options.size = size.into();
+        self
     }
 
     #[must_use]

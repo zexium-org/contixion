@@ -69,6 +69,42 @@ impl ListViewState {
     }
 
     #[must_use]
+    pub fn with_options(mut self, options: ListViewOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_row_count(mut self, row_count: usize) -> Self {
+        self.row_count = row_count;
+        self
+    }
+
+    #[must_use]
+    pub fn with_selection(mut self, selection: Selection<usize>) -> Self {
+        self.selection = selection;
+        self
+    }
+
+    #[must_use]
+    pub fn with_selection_mode(mut self, mode: SelectionMode) -> Self {
+        self.selection.set_mode(mode);
+        self
+    }
+
+    #[must_use]
+    pub fn with_description(mut self, description: impl Into<String>) -> Self {
+        self.options.description = Some(description.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
     pub fn row_height(scale: Scale) -> f32 {
         resolve_length_or(
             token_by_name("list-view-minimum-height"),

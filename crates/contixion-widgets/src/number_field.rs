@@ -2,6 +2,9 @@
 //!
 //! SDD に無い `value`・`min`・`max`・`step`・`readonly` は状態が持つ。
 
+use contixion_design_data::components::{
+    NumberFieldLabelPosition, NumberFieldNecessityIndicator, NumberFieldSize,
+};
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
@@ -88,6 +91,117 @@ impl NumberFieldState {
             input: TextInputState::with_text(format_number(val)),
             ..Self::default()
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: NumberFieldOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_value(mut self, value: Option<f64>) -> Self {
+        self.value = value.map(|value| self.clamp(value));
+        self.show();
+        self
+    }
+
+    #[must_use]
+    pub fn with_min(mut self, min: f64) -> Self {
+        self.min = Some(min);
+        self.value = self.value.map(|value| self.clamp(value));
+        self.show();
+        self
+    }
+
+    #[must_use]
+    pub fn with_max(mut self, max: f64) -> Self {
+        self.max = Some(max);
+        self.value = self.value.map(|value| self.clamp(value));
+        self.show();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_step(mut self, step: f64) -> Self {
+        self.step = step;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_read_only(mut self, read_only: bool) -> Self {
+        self.readonly = read_only;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.options.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_help_text(mut self, help_text: impl Into<String>) -> Self {
+        self.options.help_text = Some(help_text.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_error_message(mut self, message: impl Into<String>) -> Self {
+        self.options.error_message = Some(message.into());
+        self.options.is_error = true;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_error(mut self, error: bool) -> Self {
+        self.options.is_error = error;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_hidden_label(mut self, hidden: bool) -> Self {
+        self.options.hide_label = hidden;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_hidden_stepper(mut self, hidden: bool) -> Self {
+        self.options.hide_stepper = hidden;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_required(mut self, required: bool) -> Self {
+        self.options.is_required = required;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_label_position(mut self, position: NumberFieldLabelPosition) -> Self {
+        self.options.label_position = position;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_necessity_indicator(
+        mut self,
+        indicator: NumberFieldNecessityIndicator,
+    ) -> Self {
+        self.options.necessity_indicator = indicator;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<NumberFieldSize>) -> Self {
+        self.options.size = size.into();
+        self
     }
 
     fn clamp(&self, value: f64) -> f64 {

@@ -5,6 +5,7 @@ use std::ops::{Deref, DerefMut};
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::OptionError;
 use contixion_design_data::components::{
     ActionButtonOptions, ActionButtonPart, ActionButtonSize,
     ActionButtonState as SddActionButtonState,
@@ -17,8 +18,6 @@ use crate::view::{self, View};
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ActionButtonState {
     pub options: ActionButtonOptions,
-    /// SDD の `icon` は参照型のため生成されない。ここが唯一の表現である。
-    pub icon: Option<IconName>,
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
@@ -51,15 +50,42 @@ impl ActionButtonState {
         Self::default()
     }
 
+    /// 制約 (`ActionButtonOptions::validate`) に違反する組合せを拒否して option を差し替える。
+    /// 外部入力から組み立てる場合はこちらを使う。
+    ///
+    /// # Errors
+    ///
+    /// 組合せが制約に違反する場合は、その説明を返す (状態は作らない)。
+    pub fn try_with_options(mut self, options: ActionButtonOptions) -> Result<Self, OptionError> {
+        options.validate()?;
+        self.options = options;
+        Ok(self)
+    }
+
+    /// option を差し替える。制約違反は debug ビルドで `view` / `reduce` が検出する。
+    #[must_use]
+    pub fn with_options(mut self, options: ActionButtonOptions) -> Self {
+        self.options = options;
+        self
+    }
+
     #[must_use]
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
         self.options.label = Some(label.into());
         self
     }
 
+    /// アイコンは `options.icon` が唯一の保持先である。
     #[must_use]
     pub const fn with_icon(mut self, icon: IconName) -> Self {
-        self.icon = Some(icon);
+        self.options.icon = Some(icon);
+        self
+    }
+
+    /// ラベルを隠す (アイコンのみ)。アイコンが無い組合せは制約違反になる。
+    #[must_use]
+    pub const fn with_hide_label(mut self, hide: bool) -> Self {
+        self.options.hide_label = hide;
         self
     }
 
@@ -270,6 +296,11 @@ impl Reducer for ActionButton {
     type Action = ActionButtonAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        debug_assert!(
+            state.options.validate().is_ok(),
+            "invalid ActionButtonOptions: {:?}",
+            state.options.validate().err()
+        );
         if state.is_disabled {
             return Effect::none();
         }
@@ -292,11 +323,22 @@ impl Reducer for ActionButton {
 impl ActionButtonState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        debug_assert!(
+            self.options.validate().is_ok(),
+            "invalid ActionButtonOptions: {:?}",
+            self.options.validate().err()
+        );
         let h = self.height(scale);
         let fs = self.font_size(scale);
         let fg = self.content_color(theme, scale);
         let border = self.border_color(theme, scale);
-        let pad = if self.label.is_some() { 12.0 } else { 0.0 };
+        // アイコンが無いのにラベルを隠す組合せ (制約違反) では、release でも
+        // 空のボタンにせずラベルを出す。
+        let label = self
+            .label
+            .as_ref()
+            .filter(|_| !self.options.hide_label || self.options.icon.is_none());
+        let pad = if label.is_some() { 12.0 } else { 0.0 };
         let mut v = View::row()
             .height(h)
             .min_width(h)
@@ -309,10 +351,10 @@ impl ActionButtonState {
         if border[3] > 0.0 {
             v = v.border(self.border_width(), border);
         }
-        if let Some(name) = self.icon {
+        if let Some(name) = self.options.icon {
             v = v.with(View::icon(name, fs * 1.15, fg).target(ActionButtonPart::Icon as u32));
         }
-        if let Some(label) = &self.label {
+        if let Some(label) = label {
             v = v.with(
                 View::text(label.clone(), fs, 700.0, fg).target(ActionButtonPart::Label as u32),
             );
@@ -332,6 +374,24 @@ mod tests {
         assert!(state.options.is_selected);
         ActionButton.reduce(&mut state, ActionButtonAction::ToggleSelected);
         assert!(!state.options.is_selected);
+    }
+
+    #[test]
+    fn try_with_options_rejects_hidden_label_without_icon() {
+        let hidden_without_icon = ActionButtonOptions {
+            hide_label: true,
+            ..ActionButtonOptions::default()
+        };
+        assert!(
+            ActionButtonState::new()
+                .try_with_options(hidden_without_icon)
+                .is_err()
+        );
+        let icon_only = ActionButtonState::new()
+            .with_icon(IconName::Add)
+            .with_hide_label(true);
+        assert!(icon_only.options.validate().is_ok());
+        assert_eq!(icon_only.options.icon, Some(IconName::Add));
     }
 
     #[test]

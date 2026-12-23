@@ -48,7 +48,7 @@ fn boxed(x: f32, y: f32, w: f32, h: f32) -> LayoutNode {
 
 fn renderer() -> Option<Renderer> {
     match Gpu::request() {
-        Ok(g) => Some(Renderer::new(g.device, g.queue)),
+        Ok(g) => Some(Renderer::new(g.device, g.queue).expect("Renderer::new")),
         Err(e) => {
             assert!(
                 std::env::var_os("CONTIXION_REQUIRE_GPU").is_none(),
@@ -60,7 +60,7 @@ fn renderer() -> Option<Renderer> {
 }
 
 fn render(r: &mut Renderer, tree: &Tree, scene: &Scene) -> Result<Vec<u8>, RendererError> {
-    r.load_with_text(tree, VIEW, Some(scene));
+    r.load_with_text(tree, VIEW, Some(scene))?;
     r.draw_and_wait()?;
     assert_eq!(r.dropped_tile_entries()?, 0);
     r.read_pixels()

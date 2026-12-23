@@ -1,6 +1,9 @@
 //! contixion-widgets-extras: SDD で定義されない部品のウィジェット。
 //!
 //! SDD 部品から参照されない部品を置く。基盤は contixion-widgets-core、SDD 部品は contixion-widgets を使う。
+//!
+//! 構築は contixion-widgets と同じく、`new` / `Default` に consuming な `with_*` を重ねる。
+//! hover・focus 等の実行時状態は `with_*` を持たない。
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"

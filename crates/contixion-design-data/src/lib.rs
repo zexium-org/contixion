@@ -13,6 +13,9 @@ mod generated {
 pub mod components {
     use crate::{OptionError, StateKind, StateTrigger};
 
+    /// `workflow-icon` 参照の option (`icon`) の型。描画側と同一の型を使う。
+    pub use contixion_icons::IconName;
+
     include!(concat!(env!("OUT_DIR"), "/components.rs"));
 }
 
@@ -22,6 +25,14 @@ pub struct OptionError {
     pub component: &'static str,
     pub description: &'static str,
 }
+
+impl std::fmt::Display for OptionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.component, self.description)
+    }
+}
+
+impl std::error::Error for OptionError {}
 
 /// 状態の発生源。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -195,8 +206,8 @@ mod tests {
     };
 
     use crate::components::{
-        BUTTON_ACCESSIBILITY, ButtonOptions, ButtonState, ButtonStyle, ButtonVariant, REPORTS,
-        SddRole,
+        BUTTON_ACCESSIBILITY, BadgeOptions, ButtonOptions, ButtonState, ButtonStyle, ButtonVariant,
+        IconName, REPORTS, SddRole,
     };
     use std::cmp::Ordering;
 
@@ -247,10 +258,21 @@ mod tests {
         assert!(icon_only_without_icon.validate().is_err());
         let icon_only = ButtonOptions {
             is_label_hidden: true,
-            icon: Some(String::from("add")),
+            icon: Some(IconName::Add),
             ..ButtonOptions::default()
         };
         assert!(icon_only.validate().is_ok());
+    }
+
+    #[test]
+    fn validate_exists_without_constraints_and_icon_is_typed() {
+        // 制約のない部品にも validate があり、icon は文字列でなく IconName。
+        let badge = BadgeOptions {
+            icon: Some(IconName::Add),
+            ..BadgeOptions::default()
+        };
+        assert_eq!(badge.icon, Some(IconName::Add));
+        assert!(badge.validate().is_ok());
     }
 
     #[test]

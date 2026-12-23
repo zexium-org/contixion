@@ -30,10 +30,7 @@ pub struct ActionMenuState {
 impl Default for ActionMenuState {
     fn default() -> Self {
         Self {
-            button: ActionButtonState {
-                icon: Some(IconName::More),
-                ..ActionButtonState::new()
-            },
+            button: ActionButtonState::new().with_icon(IconName::More),
             popover: PopoverState::new(),
             menu: MenuState::new(),
         }
@@ -44,6 +41,30 @@ impl ActionMenuState {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    #[must_use]
+    pub fn with_button(mut self, button: ActionButtonState) -> Self {
+        self.button = button;
+        self
+    }
+
+    #[must_use]
+    pub fn with_popover(mut self, popover: PopoverState) -> Self {
+        self.popover = popover;
+        self
+    }
+
+    #[must_use]
+    pub fn with_menu(mut self, menu: MenuState) -> Self {
+        self.menu = menu;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.popover.open = open;
+        self
     }
 
     #[must_use]

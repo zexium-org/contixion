@@ -91,6 +91,36 @@ impl TreeViewState {
         }
     }
 
+    #[must_use]
+    pub fn with_row(mut self, row: TreeRowMeta) -> Self {
+        self.rows.push(row);
+        self
+    }
+
+    #[must_use]
+    pub fn with_rows(mut self, rows: impl IntoIterator<Item = TreeRowMeta>) -> Self {
+        self.rows = rows.into_iter().collect();
+        self
+    }
+
+    #[must_use]
+    pub fn with_expanded(mut self, ids: impl IntoIterator<Item = u64>) -> Self {
+        self.expanded = ids.into_iter().collect();
+        self
+    }
+
+    #[must_use]
+    pub fn with_selection(mut self, selection: Selection<u64>) -> Self {
+        self.selection = selection;
+        self
+    }
+
+    #[must_use]
+    pub fn with_selection_mode(mut self, mode: SelectionMode) -> Self {
+        self.selection.set_mode(mode);
+        self
+    }
+
     fn length(name: &str, scale: Scale, fallback: f32) -> f32 {
         resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
     }

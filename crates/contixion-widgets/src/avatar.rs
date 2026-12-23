@@ -37,6 +37,42 @@ impl AvatarState {
     }
 
     #[must_use]
+    pub fn with_options(mut self, options: AvatarOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_image_url(mut self, image_url: impl Into<String>) -> Self {
+        self.image_url = Some(image_url.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_alt_text(mut self, alt_text: impl Into<String>) -> Self {
+        self.alt_text = alt_text.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_show_stroke(mut self, show_stroke: bool) -> Self {
+        self.options.show_stroke = show_stroke;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_size(mut self, size: AvatarSize) -> Self {
+        self.options.size = size;
+        self
+    }
+
+    #[must_use]
     pub(crate) const fn size_token(&self) -> TokenName {
         match self.options.size {
             AvatarSize::N50 => TokenName::VisualSize50,

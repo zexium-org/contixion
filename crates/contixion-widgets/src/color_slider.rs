@@ -5,9 +5,10 @@ use std::ops::{Deref, DerefMut};
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::OptionError;
 use contixion_design_data::components::{
-    ColorSliderOptions, ColorSliderOrientation, ColorSliderPart,
-    ColorSliderState as SddColorSliderState,
+    ColorSliderChannel, ColorSliderColorSpace, ColorSliderOptions, ColorSliderOrientation,
+    ColorSliderPart, ColorSliderState as SddColorSliderState,
 };
 
 use crate::common::resolve_color_or;
@@ -121,6 +122,38 @@ impl ColorSliderState {
         Self::default()
     }
 
+    /// 制約 (`ColorSliderOptions::validate`) に違反する組合せを拒否して option を差し替える。
+    /// 外部入力から組み立てる場合はこちらを使う。
+    ///
+    /// # Errors
+    ///
+    /// 組合せが制約に違反する場合は、その説明を返す (状態は作らない)。
+    pub fn try_with_options(mut self, options: ColorSliderOptions) -> Result<Self, OptionError> {
+        options.validate()?;
+        self.options = options;
+        Ok(self)
+    }
+
+    /// option を差し替える。制約違反は debug ビルドで `view` / `reduce` が検出する。
+    #[must_use]
+    pub fn with_options(mut self, options: ColorSliderOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_channel(mut self, channel: ColorSliderChannel) -> Self {
+        self.options.channel = channel;
+        self
+    }
+
+    /// 色空間。`channel` がその色空間に無い組合せは制約違反になる。
+    #[must_use]
+    pub const fn with_color_space(mut self, color_space: Option<ColorSliderColorSpace>) -> Self {
+        self.options.color_space = color_space;
+        self
+    }
+
     #[must_use]
     pub fn active_states(&self) -> Vec<SddColorSliderState> {
         let mut states = Vec::new();
@@ -184,6 +217,11 @@ impl ColorSliderState {
 
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        debug_assert!(
+            self.options.validate().is_ok(),
+            "invalid ColorSliderOptions: {:?}",
+            self.options.validate().err()
+        );
         let is_vert = self.is_vertical();
         let thickness = self.track_width(scale);
         let radius = thickness / 2.0;
@@ -244,6 +282,11 @@ impl Reducer for ColorSlider {
     type Action = ColorSliderAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        debug_assert!(
+            state.options.validate().is_ok(),
+            "invalid ColorSliderOptions: {:?}",
+            state.options.validate().err()
+        );
         match action {
             ColorSliderAction::SetValue(v) => {
                 if !state.options.is_disabled {
@@ -268,5 +311,28 @@ impl Reducer for ColorSlider {
             }
         }
         Effect::none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn try_with_options_rejects_channel_outside_color_space() {
+        // 既定の channel は blue (rgb)。hsl との組合せは制約違反。
+        let mismatched = ColorSliderOptions {
+            color_space: Some(ColorSliderColorSpace::Hsl),
+            ..ColorSliderOptions::default()
+        };
+        assert!(
+            ColorSliderState::new()
+                .try_with_options(mismatched)
+                .is_err()
+        );
+        let matched = ColorSliderState::new()
+            .with_channel(ColorSliderChannel::Hue)
+            .with_color_space(Some(ColorSliderColorSpace::Hsl));
+        assert!(matched.options.validate().is_ok());
     }
 }

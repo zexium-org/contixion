@@ -5,6 +5,7 @@ use std::ops::{Deref, DerefMut};
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
+use contixion_design_data::OptionError;
 use contixion_design_data::components::{
     ButtonOptions, ButtonPart, ButtonSize, ButtonState as SddButtonState, ButtonStyle,
 };
@@ -23,7 +24,6 @@ pub struct ButtonState {
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
-    pub icon: Option<IconName>,
 }
 
 impl Deref for ButtonState {
@@ -54,6 +54,87 @@ impl ButtonState {
             label: label.into(),
             ..Self::default()
         }
+    }
+
+    /// 制約 (`ButtonOptions::validate`) に違反する組合せを拒否して option を差し替える。
+    /// 外部入力から組み立てる場合はこちらを使う。
+    ///
+    /// # Errors
+    ///
+    /// 組合せが制約に違反する場合は、その説明を返す (状態は作らない)。
+    pub fn try_with_options(mut self, options: ButtonOptions) -> Result<Self, OptionError> {
+        options.validate()?;
+        self.options = options;
+        Ok(self)
+    }
+
+    /// option を差し替える。制約違反は debug ビルドで `view` / `reduce` が検出する。
+    #[must_use]
+    pub fn with_options(mut self, options: ButtonOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_variant(mut self, variant: ButtonVariant) -> Self {
+        self.options.variant = variant;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_style(mut self, style: ButtonStyle) -> Self {
+        self.options.style = style;
+        self
+    }
+
+    /// アイコンは `options.icon` が唯一の保持先である。
+    #[must_use]
+    pub const fn with_icon(mut self, icon: IconName) -> Self {
+        self.options.icon = Some(icon);
+        self
+    }
+
+    /// ラベルを隠す (アイコンのみ)。アイコンが無い組合せは制約違反になる。
+    #[must_use]
+    pub const fn with_label_hidden(mut self, hidden: bool) -> Self {
+        self.options.is_label_hidden = hidden;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_label_wrapped(mut self, label_wrapped: bool) -> Self {
+        self.options.is_label_wrapped = label_wrapped;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_pending(mut self, pending: bool) -> Self {
+        self.options.is_pending = pending;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<ButtonSize>) -> Self {
+        self.options.size = size.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_static_color(mut self, static_color: ButtonStaticColor) -> Self {
+        self.options.static_color = Some(static_color);
+        self
     }
 
     #[must_use]
@@ -305,6 +386,11 @@ impl Reducer for Button {
     type Action = ButtonAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
+        debug_assert!(
+            state.options.validate().is_ok(),
+            "invalid ButtonOptions: {:?}",
+            state.options.validate().err()
+        );
         if state.options.is_disabled {
             return Effect::none();
         }
@@ -323,6 +409,11 @@ impl Reducer for Button {
 impl ButtonState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        debug_assert!(
+            self.options.validate().is_ok(),
+            "invalid ButtonOptions: {:?}",
+            self.options.validate().err()
+        );
         let fs = self.font_size(scale);
         let fg = self.content_color(theme, scale);
         let mut v = View::row()
@@ -337,10 +428,17 @@ impl ButtonState {
         if self.is_outline() {
             v = v.border(self.border_width(), self.border_color(theme, scale));
         }
-        if let Some(name) = self.icon {
+        if let Some(name) = self.options.icon {
             v = v.with(View::icon(name, fs * 1.15, fg).target(ButtonPart::Icon as u32));
         }
-        v.with(View::text(self.label.clone(), fs, 700.0, fg).target(ButtonPart::Label as u32))
+        // アイコンが無いのにラベルを隠す組合せ (制約違反) では、release でも
+        // 空のボタンにせずラベルを出す。
+        if !self.options.is_label_hidden || self.options.icon.is_none() {
+            v = v.with(
+                View::text(self.label.clone(), fs, 700.0, fg).target(ButtonPart::Label as u32),
+            );
+        }
+        v
     }
 }
 
@@ -356,6 +454,34 @@ mod tests {
         assert!(!state.accepts_activation());
         Button.reduce(&mut state, ButtonAction::SetHovered(true));
         assert!(state.hovered);
+    }
+
+    #[test]
+    fn try_with_options_rejects_invalid_combinations() {
+        let outline_accent = ButtonOptions {
+            style: ButtonStyle::Outline,
+            variant: ButtonVariant::Accent,
+            ..ButtonOptions::default()
+        };
+        assert!(
+            ButtonState::new("Save")
+                .try_with_options(outline_accent)
+                .is_err()
+        );
+        let icon_only_without_icon = ButtonOptions {
+            is_label_hidden: true,
+            ..ButtonOptions::default()
+        };
+        assert!(
+            ButtonState::new("Save")
+                .try_with_options(icon_only_without_icon)
+                .is_err()
+        );
+        let icon_only = ButtonState::new("Save")
+            .with_icon(IconName::Add)
+            .with_label_hidden(true);
+        assert!(icon_only.options.validate().is_ok());
+        assert_eq!(icon_only.options.icon, Some(IconName::Add));
     }
 
     #[test]

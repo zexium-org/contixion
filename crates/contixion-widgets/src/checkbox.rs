@@ -1,5 +1,6 @@
 //! Checkbox ウィジェット (SDD 準拠)。
 
+use contixion_design_data::components::CheckboxSize;
 use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
@@ -43,6 +44,66 @@ impl CheckboxState {
             },
             ..Self::default()
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: CheckboxOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.options.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_emphasized(mut self, emphasized: bool) -> Self {
+        self.options.is_emphasized = emphasized;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_error(mut self, error: bool) -> Self {
+        self.options.is_error = error;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_indeterminate(mut self, indeterminate: bool) -> Self {
+        self.options.is_indeterminate = indeterminate;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_read_only(mut self, read_only: bool) -> Self {
+        self.options.is_read_only = read_only;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_required(mut self, required: bool) -> Self {
+        self.options.is_required = required;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_selected(mut self, selected: bool) -> Self {
+        self.options.is_selected = selected;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<CheckboxSize>) -> Self {
+        self.options.size = size.into();
+        self
     }
 
     #[must_use]

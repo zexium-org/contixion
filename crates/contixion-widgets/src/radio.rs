@@ -3,6 +3,7 @@
 //! `is_error` は選択の有無によらず輪を否定色にする (`checkbox` の `box_color` と同じ順序で、
 //! 無効が優先する)。
 
+use contixion_design_data::components::RadioButtonSize;
 use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
@@ -45,6 +46,48 @@ impl RadioState {
             },
             ..Self::default()
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: RadioButtonOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.options.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_emphasized(mut self, emphasized: bool) -> Self {
+        self.options.is_emphasized = emphasized;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_error(mut self, error: bool) -> Self {
+        self.options.is_error = error;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_selected(mut self, selected: bool) -> Self {
+        self.options.is_selected = selected;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<RadioButtonSize>) -> Self {
+        self.options.size = size.into();
+        self
     }
 
     #[must_use]

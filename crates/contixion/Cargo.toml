@@ -23,6 +23,7 @@ contixion-runtime.workspace = true
 contixion-text.workspace = true
 contixion-widgets.workspace = true
 unicode-segmentation.workspace = true
+thiserror.workspace = true
 
 [features]
 default = []

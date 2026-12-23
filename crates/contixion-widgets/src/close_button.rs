@@ -5,6 +5,7 @@
 //! 背景は操作がないとき透明で、hover・down・keyboard-focus は `gray-200`。
 //! `close-button-*` 名のトークンは SDD に存在しない (F11)。
 
+use contixion_design_data::components::CloseButtonSize;
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
@@ -44,6 +45,30 @@ impl CloseButtonState {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: CloseButtonOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<CloseButtonSize>) -> Self {
+        self.options.size = size.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_static_color(mut self, static_color: CloseButtonStaticColor) -> Self {
+        self.options.static_color = Some(static_color);
+        self
     }
 
     #[must_use]

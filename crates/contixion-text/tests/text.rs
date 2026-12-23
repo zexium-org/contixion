@@ -303,3 +303,28 @@ fn glyph_revision_changes_on_push_and_clear() -> TestResult {
     assert_ne!(Scene::new(256).glyph_revision(), empty);
     Ok(())
 }
+
+#[test]
+fn failed_push_line_rolls_back_glyphs_and_revision() -> TestResult {
+    let mut fonts = system()?;
+    let line = shape(&mut fonts, "abcdefghijklmnopqrstuvwxyz0123456789", 16.0)?;
+    let mut scene = Scene::new(32);
+    let revision = scene.glyph_revision();
+    // 途中まで積んだ後にアトラスが満杯になる。部分的なグリフは残らない。
+    assert!(
+        scene
+            .push_line(&fonts, &line, [0.0, 20.0], WHITE, CLIP, 0)
+            .is_err()
+    );
+    assert!(scene.glyphs().is_empty());
+    assert_eq!(scene.glyph_revision(), revision);
+    // 再試行しても重複しない。
+    assert!(
+        scene
+            .push_line(&fonts, &line, [0.0, 20.0], WHITE, CLIP, 0)
+            .is_err()
+    );
+    assert!(scene.glyphs().is_empty());
+    assert_eq!(scene.glyph_revision(), revision);
+    Ok(())
+}

@@ -19,6 +19,12 @@ impl FormItemState {
     }
 
     #[must_use]
+    pub fn with_field(mut self, field: FieldState) -> Self {
+        self.field = field;
+        self
+    }
+
+    #[must_use]
     pub fn spacing(&self, scale: Scale) -> f32 {
         length_of(
             self.field.size.pick([

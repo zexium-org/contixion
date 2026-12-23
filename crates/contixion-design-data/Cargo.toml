@@ -10,6 +10,9 @@ keywords.workspace = true
 categories.workspace = true
 description = "Spectrum Design Data (SDD) のトークン (build.rs による生成コード)"
 
+[dependencies]
+contixion-icons.workspace = true
+
 [build-dependencies]
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true

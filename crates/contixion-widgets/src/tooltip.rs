@@ -1,5 +1,6 @@
 //! Tooltip ウィジェット (SDD 準拠)。
 
+use contixion_design_data::components::TooltipVariant;
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
@@ -39,6 +40,66 @@ impl TooltipState {
             },
             open: false,
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: TooltipOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.options.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_placement(mut self, placement: TooltipPlacement) -> Self {
+        self.options.placement = placement;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_variant(mut self, variant: TooltipVariant) -> Self {
+        self.options.variant = variant;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_should_flip(mut self, should_flip: bool) -> Self {
+        self.options.should_flip = should_flip;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_container_padding(mut self, padding: f64) -> Self {
+        self.options.container_padding = padding;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_max_width(mut self, max_width: f64) -> Self {
+        self.options.max_width = max_width;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_offset(mut self, offset: f64) -> Self {
+        self.options.offset = offset;
+        self
     }
 
     #[must_use]

@@ -36,6 +36,60 @@ impl PopoverState {
     }
 
     #[must_use]
+    pub fn with_options(mut self, options: PopoverOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_placement(mut self, placement: PopoverPlacement) -> Self {
+        self.options.placement = placement;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_container_padding(mut self, padding: f64) -> Self {
+        self.options.container_padding = padding;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_cross_offset(mut self, offset: f64) -> Self {
+        self.options.cross_offset = offset;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_offset(mut self, offset: f64) -> Self {
+        self.options.offset = offset;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_width(mut self, width: f64) -> Self {
+        self.options.width = Some(width);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_height(mut self, height: f64) -> Self {
+        self.options.height = Some(height);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_hidden_tip(mut self, hidden: bool) -> Self {
+        self.options.hide_tip = hidden;
+        self
+    }
+
+    #[must_use]
     pub fn tip_height(&self, scale: Scale) -> f32 {
         resolve_length_or(Some(TokenName::PopoverTipHeight), Theme::Light, scale, 8.0)
     }

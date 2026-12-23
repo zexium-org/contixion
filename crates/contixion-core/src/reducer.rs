@@ -1,4 +1,4 @@
-use crate::Effect;
+use crate::{Effect, EffectNamespace};
 
 /// `State` の変更経路。`Action` の型は enum を想定する。
 pub trait Reducer {
@@ -73,19 +73,32 @@ impl<P, C> Clone for Prism<P, C> {
 impl<P, C> Copy for Prism<P, C> {}
 
 /// 子 Reducer を親の `State`・`Action` へ持ち上げる。子の `Action` でない入力は無視し、`Effect::None` を返す。
+///
+/// 実体ごとに一意な名前空間を持ち、子の Effect の `EffectId` に付ける。同じ子
+/// Reducer を複数並べても `cancel` / `debounce` は実体ごとに独立する。逆に、
+/// 親が子の `EffectId` を直接 `cancel` しても子には届かない。取り消しは子自身の
+/// Action 経由で行う。`Scope` を作り直すと名前空間も変わるため、実行中の
+/// Effect を取り消したい間は同じ実体を使い続ける。
 pub struct Scope<PS, PA, C: Reducer> {
     child: C,
     state: Lens<PS, C::State>,
     action: Prism<PA, C::Action>,
+    namespace: EffectNamespace,
 }
 
 impl<PS, PA, C: Reducer> Scope<PS, PA, C> {
-    pub const fn new(child: C, state: Lens<PS, C::State>, action: Prism<PA, C::Action>) -> Self {
+    pub fn new(child: C, state: Lens<PS, C::State>, action: Prism<PA, C::Action>) -> Self {
         Self {
             child,
             state,
             action,
+            namespace: EffectNamespace::new(),
         }
+    }
+
+    /// この実体の名前空間。
+    pub const fn namespace(&self) -> EffectNamespace {
+        self.namespace
     }
 }
 
@@ -103,6 +116,7 @@ where
                 let action = self.action;
                 self.child
                     .reduce(self.state.get(state), child_action)
+                    .namespaced(self.namespace)
                     .map(move |a| action.embed(a))
             }
             Err(_) => Effect::none(),
@@ -110,7 +124,9 @@ where
     }
 }
 
-/// `combine` の結果。
+/// `combine` の結果。名前空間は持たないため、`Scope` を通さない Reducer 同士は
+/// `Store` の名前空間を共有し、同じ `EffectId` で干渉する。同じ Reducer を
+/// 並べる場合は `Scope` で分ける。
 pub struct Combine<A, B>(A, B);
 
 impl<A, B> Reducer for Combine<A, B>
@@ -135,6 +151,7 @@ mod tests {
     use futures::executor::block_on;
 
     use super::*;
+    use crate::EffectId;
 
     #[derive(Clone, PartialEq, Debug, Default)]
     struct Counter {
@@ -176,7 +193,43 @@ mod tests {
         Left(i32),
         LeftLater(i32),
         Right(i32),
+        LeftTimer(TimerAction),
+        RightTimer(TimerAction),
         Reset,
+    }
+
+    struct Slot;
+
+    #[derive(Clone, Debug, PartialEq)]
+    enum TimerAction {
+        Start,
+        Stop,
+        Fired,
+    }
+
+    struct TimerReducer;
+
+    impl Reducer for TimerReducer {
+        type State = Counter;
+        type Action = TimerAction;
+
+        fn reduce(&mut self, _state: &mut Counter, action: TimerAction) -> Effect<TimerAction> {
+            match action {
+                TimerAction::Start => {
+                    Effect::run(async { TimerAction::Fired }).cancellable(EffectId::of::<Slot>())
+                }
+                TimerAction::Stop => Effect::cancel(EffectId::of::<Slot>()),
+                TimerAction::Fired => Effect::none(),
+            }
+        }
+    }
+
+    fn timer_scope(
+        extract: fn(ParentAction) -> Result<TimerAction, ParentAction>,
+        embed: fn(TimerAction) -> ParentAction,
+        lens: Lens<Parent, Counter>,
+    ) -> Scope<Parent, ParentAction, TimerReducer> {
+        Scope::new(TimerReducer, lens, Prism::new(extract, embed))
     }
 
     fn left() -> Scope<Parent, ParentAction, CounterReducer> {
@@ -271,6 +324,77 @@ mod tests {
         assert_eq!(state.child_actions, 2);
         root.reduce(&mut state, ParentAction::Reset);
         assert_eq!(state, Parent::default());
+    }
+
+    #[test]
+    fn two_scopes_of_the_same_child_get_distinct_namespaces() -> Result<(), &'static str> {
+        let mut left = timer_scope(
+            |a| match a {
+                ParentAction::LeftTimer(t) => Ok(t),
+                other => Err(other),
+            },
+            ParentAction::LeftTimer,
+            Lens::new(|p| &mut p.left),
+        );
+        let mut right = timer_scope(
+            |a| match a {
+                ParentAction::RightTimer(t) => Ok(t),
+                other => Err(other),
+            },
+            ParentAction::RightTimer,
+            Lens::new(|p| &mut p.right),
+        );
+        assert_ne!(left.namespace(), right.namespace());
+        let mut state = Parent::default();
+        let Effect::Cancellable { id: left_id, .. } =
+            left.reduce(&mut state, ParentAction::LeftTimer(TimerAction::Start))
+        else {
+            return Err("left cancellable");
+        };
+        let Effect::Cancellable { id: right_id, .. } =
+            right.reduce(&mut state, ParentAction::RightTimer(TimerAction::Start))
+        else {
+            return Err("right cancellable");
+        };
+        assert_ne!(left_id, right_id);
+        assert_eq!(left_id.namespace(), left.namespace());
+        assert_eq!(right_id.namespace(), right.namespace());
+        // 同じ実体の cancel は自分の cancellable とだけ一致する。
+        let Effect::Cancel(cancel) =
+            left.reduce(&mut state, ParentAction::LeftTimer(TimerAction::Stop))
+        else {
+            return Err("cancel");
+        };
+        assert_eq!(cancel, left_id);
+        assert_ne!(cancel, right_id);
+        Ok(())
+    }
+
+    #[test]
+    fn nested_scope_keeps_the_innermost_namespace() -> Result<(), &'static str> {
+        let inner = timer_scope(
+            |a| match a {
+                ParentAction::LeftTimer(t) => Ok(t),
+                other => Err(other),
+            },
+            ParentAction::LeftTimer,
+            Lens::new(|p| &mut p.left),
+        );
+        let inner_namespace = inner.namespace();
+        let mut outer = Scope::new(
+            inner,
+            Lens::new(|p: &mut Parent| p),
+            Prism::new(Ok, |a: ParentAction| a),
+        );
+        assert_ne!(outer.namespace(), inner_namespace);
+        let mut state = Parent::default();
+        let Effect::Cancellable { id, .. } =
+            outer.reduce(&mut state, ParentAction::LeftTimer(TimerAction::Start))
+        else {
+            return Err("cancellable");
+        };
+        assert_eq!(id.namespace(), inner_namespace);
+        Ok(())
     }
 
     #[test]

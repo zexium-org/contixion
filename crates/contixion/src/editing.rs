@@ -471,11 +471,22 @@ pub trait Editor: Widgets {
                 let state = self.text_input(slot).cloned();
                 let editing = self.editing_mut();
                 if editing.clipboard.is_none() {
-                    editing.clipboard = SystemClipboard::new();
+                    match SystemClipboard::new() {
+                        Ok(clipboard) => editing.clipboard = Some(clipboard),
+                        Err(error) => eprintln!("clipboard error: {error}"),
+                    }
                 }
                 match (state, &mut editing.clipboard) {
                     (Some(state), Some(clipboard)) => {
-                        run_command(command, &state, clipboard, multiline)
+                        match run_command(command, &state, clipboard, multiline) {
+                            Ok(actions) => actions,
+                            Err(error) => {
+                                // Cut の失敗時は削除 Action が返らないため、
+                                // テキストは失われない。
+                                eprintln!("clipboard error: {error}");
+                                Vec::new()
+                            }
+                        }
                     }
                     _ => Vec::new(),
                 }

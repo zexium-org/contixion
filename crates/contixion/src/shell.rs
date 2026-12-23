@@ -32,6 +32,10 @@ const DRAG_IMAGE_OFFSET: f32 = 8.0;
 /// 殻が持つ部品: 描画面、場面、文字の整形、時計。
 pub struct Chrome {
     gfx: Option<Gfx>,
+    /// 直近の表示・リサイズが失敗したか。失敗のログを連続で出さないため。
+    gfx_failed: bool,
+    /// 直近の場面構築が失敗したか。同上。
+    scene_failed: bool,
     scene: Scene,
     pub(crate) typesetter: Typesetter,
     pub(crate) clock: Clock,
@@ -42,6 +46,8 @@ impl Chrome {
     pub fn new(fonts: FontSystem) -> Self {
         Self {
             gfx: None,
+            gfx_failed: false,
+            scene_failed: false,
             scene: Scene::new(ATLAS_SIDE),
             typesetter: Typesetter::new(fonts),
             clock: Clock::new(),
@@ -49,18 +55,38 @@ impl Chrome {
     }
 
     fn open(&mut self, window: &Window) {
-        self.gfx = Gfx::open(window);
+        // 殻の方針: GPU が使えなくてもアプリは起動し、描画なしで続行する。
+        // 失敗はここで 1 回だけ知らせる。`Gfx::open` 自体はエラーを返す。
+        match Gfx::open(window) {
+            Ok(gfx) => self.gfx = Some(gfx),
+            Err(error) => eprintln!("gpu init error: {error}"),
+        }
     }
 
     fn resize(&mut self, size: [u32; 2]) {
         if let Some(gfx) = &mut self.gfx {
-            gfx.resize(size);
+            let result = gfx.resize(size).map(|()| true);
+            self.report_gfx(result);
         }
     }
 
     fn present(&mut self, tree: &Tree, size: [u32; 2]) {
         if let Some(gfx) = &mut self.gfx {
-            gfx.present(tree, size, &self.scene);
+            let result = gfx.present(tree, size, &self.scene);
+            self.report_gfx(result);
+        }
+    }
+
+    /// 表示・リサイズの失敗を、成功を挟むまで 1 回だけ知らせる。
+    fn report_gfx(&mut self, result: Result<bool, crate::app::GfxError>) {
+        match result {
+            Ok(_) => self.gfx_failed = false,
+            Err(error) => {
+                if !self.gfx_failed {
+                    eprintln!("gpu present error: {error}");
+                }
+                self.gfx_failed = true;
+            }
         }
     }
 }
@@ -201,7 +227,15 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
             placed: &built.placed,
             icons: &built.icons,
         };
-        chrome.typesetter.push_scene(&mut chrome.scene, &drawn);
+        match chrome.typesetter.push_scene(&mut chrome.scene, &drawn) {
+            Ok(()) => chrome.scene_failed = false,
+            Err(error) => {
+                if !chrome.scene_failed {
+                    eprintln!("scene error: {error}");
+                }
+                chrome.scene_failed = true;
+            }
+        }
         let band = [header_h * sf, footer_h.mul_add(-sf, u32_f32(size[1]))];
         let Built { tree, targets, .. } = built;
         app.ui_mut().install(tree, layout, targets, band);

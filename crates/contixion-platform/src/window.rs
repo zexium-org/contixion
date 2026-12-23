@@ -22,6 +22,8 @@ use crate::input::from_window_event;
 pub enum PlatformError {
     #[error("event loop: {0}")]
     EventLoop(#[from] winit::error::EventLoopError),
+    #[error("window: {0}")]
+    Window(#[from] winit::error::OsError),
 }
 
 pub struct WindowConfig {
@@ -133,6 +135,8 @@ struct App<H> {
     handler: H,
     modifiers: Modifiers,
     running: Option<Running>,
+    /// `resumed` 内で起きた失敗。イベントループ終了後に `run` が返す。
+    error: Option<PlatformError>,
 }
 
 impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
@@ -146,7 +150,10 @@ impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
             .with_visible(false);
         let window = match event_loop.create_window(attributes) {
             Ok(window) => Arc::new(window),
-            Err(_) => return event_loop.exit(),
+            Err(error) => {
+                self.error = Some(PlatformError::from(error));
+                return event_loop.exit();
+            }
         };
         let adapter = accesskit_winit::Adapter::with_event_loop_proxy(
             event_loop,
@@ -239,7 +246,11 @@ pub fn run<H: Handler>(
         handler,
         modifiers: Modifiers::default(),
         running: None,
+        error: None,
     };
     event_loop.run_app(&mut app)?;
-    Ok(())
+    match app.error {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
 }

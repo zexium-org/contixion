@@ -1,5 +1,8 @@
 //! `FieldLabel` ウィジェット (SDD 準拠)。
 
+use contixion_design_data::components::{
+    FieldLabelLabelPosition, FieldLabelNecessityIndicator, FieldLabelSize, FieldLabelStaticColor,
+};
 use std::ops::{Deref, DerefMut};
 
 use accesskit::Role;
@@ -39,6 +42,57 @@ impl FieldLabelState {
                 ..FieldLabelOptions::default()
             },
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: FieldLabelOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.options.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_required(mut self, required: bool) -> Self {
+        self.options.is_required = required;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_label_position(mut self, position: FieldLabelLabelPosition) -> Self {
+        self.options.label_position = position;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_necessity_indicator(
+        mut self,
+        indicator: FieldLabelNecessityIndicator,
+    ) -> Self {
+        self.options.necessity_indicator = indicator;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<FieldLabelSize>) -> Self {
+        self.options.size = size.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_static_color(mut self, static_color: FieldLabelStaticColor) -> Self {
+        self.options.static_color = Some(static_color);
+        self
     }
 
     fn step(&self) -> Size {

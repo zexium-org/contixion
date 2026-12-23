@@ -3,13 +3,22 @@
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
-use contixion_gpu::{Gpu, Presenter, Renderer};
+use contixion_gpu::{Gpu, GpuError, Presenter, Renderer, RendererError};
 use contixion_layout::{Layout, Tree};
 use contixion_platform::Window;
 use contixion_platform::accesskit::{Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
 use contixion_platform::blink::until_toggle;
-use contixion_text::{FontSystem, Scene, Shaper, TextStyle};
+use contixion_text::{FontSystem, Scene, SceneError, Shaper, TextStyle};
 use contixion_widgets::view::{Measure, Placed, PlacedIcon, TextRun};
+
+/// `Gfx` の失敗。GPU 取得・表示と描画のどちらで失敗したかを保持する。
+#[derive(Debug, thiserror::Error)]
+pub enum GfxError {
+    #[error(transparent)]
+    Gpu(#[from] GpuError),
+    #[error(transparent)]
+    Renderer(#[from] RendererError),
+}
 
 /// ウィンドウの描画面。
 pub struct Gfx {
@@ -18,31 +27,42 @@ pub struct Gfx {
 }
 
 impl Gfx {
-    /// GPU を初期化する。失敗は標準エラーへ出して `None` を返す。
-    #[must_use]
-    pub fn open(window: &Window) -> Option<Self> {
-        match Gpu::request_with_surface(&window, window.size()) {
-            Ok((gpu, presenter)) => Some(Self {
-                renderer: Renderer::new(gpu.device, gpu.queue),
-                presenter,
-            }),
-            Err(error) => {
-                eprintln!("gpu init error: {error}");
-                None
-            }
-        }
+    /// GPU を初期化する。
+    ///
+    /// # Errors
+    ///
+    /// アダプタ・デバイス・Surface の取得、パイプライン作成に失敗した場合
+    /// `GfxError` を返す。
+    pub fn open(window: &Window) -> Result<Self, GfxError> {
+        let (gpu, presenter) = Gpu::request_with_surface(window, window.size())?;
+        Ok(Self {
+            renderer: Renderer::new(gpu.device, gpu.queue)?,
+            presenter,
+        })
     }
 
-    pub fn resize(&mut self, size: [u32; 2]) {
-        self.presenter.resize(size);
+    /// # Errors
+    ///
+    /// Surface のサイズ変更に失敗した場合 `GfxError` を返す。
+    pub fn resize(&mut self, size: [u32; 2]) -> Result<(), GfxError> {
+        Ok(self.presenter.resize(size)?)
     }
 
-    /// `tree` と `scene` を描いて表示する。描画に失敗したら何も表示しない。
-    pub fn present(&mut self, tree: &Tree, size: [u32; 2], scene: &Scene) {
-        self.renderer.load_with_text(tree, size, Some(scene));
-        if self.renderer.draw().is_ok() {
-            self.presenter.present(&self.renderer);
-        }
+    /// `tree` と `scene` を描いて表示する。表示した場合は `Ok(true)`。
+    ///
+    /// # Errors
+    ///
+    /// グリフの所属ノードが範囲外、GPU 資源の確保・書き込み・提出・表示に
+    /// 失敗した場合 `GfxError` を返す。失敗したフレームは表示されない。
+    pub fn present(
+        &mut self,
+        tree: &Tree,
+        size: [u32; 2],
+        scene: &Scene,
+    ) -> Result<bool, GfxError> {
+        self.renderer.load_with_text(tree, size, Some(scene))?;
+        self.renderer.draw()?;
+        Ok(self.presenter.present(&self.renderer)?)
     }
 }
 
@@ -73,7 +93,14 @@ impl Typesetter {
     }
 
     /// テキストとアイコンを、ノード自身の `ClipRect` で切り取って `scene` へ積む。不可視のノードは積まない。
-    pub fn push_scene(&mut self, scene: &mut Scene, drawn: &Drawn<'_>) {
+    ///
+    /// # Errors
+    ///
+    /// アトラス満杯等で積めなかった行・アイコンがある場合、最初に起きた
+    /// `SceneError` を返す。積めた分は `scene` に残る (行単位では原子的に
+    /// 取り消される)。整形に失敗した行は従来どおり飛ばす。
+    pub fn push_scene(&mut self, scene: &mut Scene, drawn: &Drawn<'_>) -> Result<(), SceneError> {
+        let mut first_error: Option<SceneError> = None;
         let Drawn {
             tree,
             layout,
@@ -101,13 +128,25 @@ impl Typesetter {
                 continue;
             };
             let baseline = r.y + (r.height - (line.ascent + line.descent)) / 2.0 + line.ascent;
-            let _ = scene.push_line(&self.fonts, &line, [r.x, baseline], p.run.color, clip, id);
+            if let Err(error) =
+                scene.push_line(&self.fonts, &line, [r.x, baseline], p.run.color, clip, id)
+            {
+                first_error.get_or_insert(error);
+            }
         }
         for p in *icons {
             let Some((r, clip, id)) = visible(p.node) else {
                 continue;
             };
-            let _ = scene.push_icon(p.run.name, r.width, [r.x, r.y], p.run.color, clip, id);
+            if let Err(error) =
+                scene.push_icon(p.run.name, r.width, [r.x, r.y], p.run.color, clip, id)
+            {
+                first_error.get_or_insert(error);
+            }
+        }
+        match first_error {
+            Some(error) => Err(error),
+            None => Ok(()),
         }
     }
 }

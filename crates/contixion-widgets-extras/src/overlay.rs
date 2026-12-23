@@ -30,6 +30,24 @@ impl OverlayState {
     }
 
     #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_modal(mut self, modal: bool) -> Self {
+        self.modal = modal;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_receive_focus(mut self, receive_focus: bool) -> Self {
+        self.receive_focus = receive_focus;
+        self
+    }
+
+    #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         resolve_color_or(
             Some(TokenName::OverlayColor),
@@ -121,6 +139,22 @@ impl OverlayStackState {
     #[must_use]
     pub const fn new() -> Self {
         Self { layers: Vec::new() }
+    }
+
+    #[must_use]
+    pub fn with_layer(mut self, layer: OverlayLayer) -> Self {
+        self.layers.retain(|open| open.id != layer.id);
+        self.layers.push(layer);
+        self
+    }
+
+    #[must_use]
+    pub fn with_layers(mut self, layers: impl IntoIterator<Item = OverlayLayer>) -> Self {
+        self.layers.clear();
+        for layer in layers {
+            self = self.with_layer(layer);
+        }
+        self
     }
 
     /// 背面から前面の順の層。

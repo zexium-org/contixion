@@ -1,5 +1,6 @@
 //! Swatch ウィジェット (SDD 準拠)。
 
+use contixion_design_data::components::SwatchShape;
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
@@ -52,6 +53,48 @@ impl SwatchState {
             color,
             ..Self::default()
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: SwatchOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_color(mut self, color: [f32; 4]) -> Self {
+        self.color = color;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_corner_rounding(mut self, rounding: SwatchCornerRounding) -> Self {
+        self.options.corner_rounding = rounding;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_selected(mut self, selected: bool) -> Self {
+        self.options.is_selected = selected;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_shape(mut self, shape: SwatchShape) -> Self {
+        self.options.shape = shape;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<SwatchSize>) -> Self {
+        self.options.size = size.into();
+        self
     }
 
     #[must_use]

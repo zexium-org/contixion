@@ -6,6 +6,9 @@
 //! スクロールする (SWC: 固定の高さで、超えるとスクロール)。`grows` は内容の行数に高さを合わせる。
 //! 折り返しはホストが `contixion-text` の `LineMap` で行い、各行の描画範囲を `view_with_lines` へ渡す。
 
+use contixion_design_data::components::{
+    TextFieldInputType, TextFieldLabelPosition, TextFieldNecessityIndicator, TextFieldSize,
+};
 use std::ops::{Deref, DerefMut, Range};
 
 use crate::tokens::{Scale, Theme, TokenName};
@@ -57,6 +60,142 @@ impl TextFieldState {
             input: TextInputState::with_text(text),
             ..Self::default()
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: TextFieldOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_text(mut self, text: impl Into<String>) -> Self {
+        self.input = TextInputState::with_text(text);
+        self
+    }
+
+    #[must_use]
+    pub fn with_placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.placeholder = placeholder.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_multiline(mut self, multiline: bool) -> Self {
+        self.multiline = multiline;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_grows(mut self, grows: bool) -> Self {
+        self.grows = grows;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_read_only(mut self, read_only: bool) -> Self {
+        self.readonly = read_only;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_quiet(mut self, quiet: bool) -> Self {
+        self.quiet = quiet;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.options.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_help_text(mut self, help_text: impl Into<String>) -> Self {
+        self.options.help_text = Some(help_text.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_error_message(mut self, message: impl Into<String>) -> Self {
+        self.options.error_message = Some(message.into());
+        self.options.is_error = true;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_error(mut self, error: bool) -> Self {
+        self.options.is_error = error;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_character_count(mut self, character_count: bool) -> Self {
+        self.options.has_character_count = character_count;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_hidden_label(mut self, hidden: bool) -> Self {
+        self.options.hide_label = hidden;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_required(mut self, required: bool) -> Self {
+        self.options.is_required = required;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_show_valid_icon(mut self, show_valid_icon: bool) -> Self {
+        self.options.show_valid_icon = show_valid_icon;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_input_type(mut self, input_type: TextFieldInputType) -> Self {
+        self.options.input_type = input_type;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_label_position(mut self, position: TextFieldLabelPosition) -> Self {
+        self.options.label_position = position;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_necessity_indicator(
+        mut self,
+        indicator: TextFieldNecessityIndicator,
+    ) -> Self {
+        self.options.necessity_indicator = indicator;
+        self
+    }
+
+    #[must_use]
+    pub fn with_pattern(mut self, pattern: impl Into<String>) -> Self {
+        self.options.pattern = Some(pattern.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<TextFieldSize>) -> Self {
+        self.options.size = size.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_width(mut self, width: f64) -> Self {
+        self.options.width = Some(width);
+        self
     }
 
     fn step_size(&self) -> Size {

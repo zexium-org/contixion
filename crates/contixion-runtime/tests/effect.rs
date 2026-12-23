@@ -196,3 +196,119 @@ fn debounce_ids_are_independent() {
     out.sort_unstable();
     assert_eq!(out, [1, 2]);
 }
+
+#[test]
+fn cancel_all_stops_every_task_and_the_executor_stays_usable() {
+    let h = Harness::new();
+    h.run(h.after(100, 1).cancellable(EffectId::of::<Slot>()));
+    h.run(h.after(100, 2));
+    h.run(Effect::run(async { 3 }).debounce(EffectId::of::<Other>(), MS(100)));
+    assert_eq!(h.executor.in_flight(), 2);
+    assert_eq!(h.executor.task_count(), 3);
+
+    h.executor.cancel_all();
+    assert_eq!(h.executor.in_flight(), 0);
+    assert_eq!(h.executor.task_count(), 0);
+    h.advance(200);
+    assert_eq!(h.out(), Vec::<i32>::new());
+
+    h.run(Effect::run(async { 4 }));
+    assert_eq!(h.out(), [4]);
+    assert_eq!(h.executor.task_count(), 0);
+}
+
+#[test]
+fn shutdown_stops_every_task_and_rejects_later_runs() {
+    let h = Harness::new();
+    h.run(h.after(100, 1).cancellable(EffectId::of::<Slot>()));
+    h.run(h.after(100, 2));
+
+    h.executor.shutdown();
+    assert!(h.executor.is_shutdown());
+    assert_eq!(h.executor.in_flight(), 0);
+    assert_eq!(h.executor.task_count(), 0);
+
+    h.run(h.after(10, 3).cancellable(EffectId::of::<Slot>()));
+    h.run(Effect::run(async { 4 }));
+    h.advance(200);
+    assert_eq!(h.out(), Vec::<i32>::new());
+    assert_eq!(h.executor.in_flight(), 0);
+    assert_eq!(h.executor.task_count(), 0);
+
+    h.executor.shutdown();
+}
+
+#[test]
+fn dropping_the_last_executor_clone_stops_tasks() {
+    let manual = Manual::new();
+    let out = Arc::new(Mutex::new(Vec::new()));
+    let sink = |out: &Arc<Mutex<Vec<i32>>>| {
+        let out = out.clone();
+        Arc::new(move |a| out.lock().unwrap_or_else(PoisonError::into_inner).push(a))
+    };
+    let after = |manual: &Manual, ms: u64, value: i32| {
+        let manual = manual.clone();
+        Effect::run(async move {
+            manual.sleep(MS(ms)).await;
+            value
+        })
+    };
+
+    let executor = Executor::new(manual.clone());
+    let clone = executor.clone();
+    executor.run(after(&manual, 100, 1), sink(&out));
+    manual.run_until_stalled();
+    // clone の片方を drop しても止まらない。
+    drop(clone);
+    manual.advance(MS(100));
+    assert_eq!(*out.lock().unwrap_or_else(PoisonError::into_inner), [1]);
+
+    executor.run(
+        after(&manual, 100, 2).cancellable(EffectId::of::<Slot>()),
+        sink(&out),
+    );
+    executor.run(after(&manual, 100, 3), sink(&out));
+    manual.run_until_stalled();
+    drop(executor);
+    manual.advance(MS(200));
+    assert_eq!(*out.lock().unwrap_or_else(PoisonError::into_inner), [1]);
+}
+
+#[test]
+fn direct_runs_in_distinct_namespaces_do_not_collide() {
+    use contixion_core::EffectNamespace;
+
+    let h = Harness::new();
+    let first = EffectNamespace::new();
+    let second = EffectNamespace::new();
+    let id = EffectId::of::<Slot>();
+    let sink = |h: &Harness| {
+        let out = h.out.clone();
+        Arc::new(move |a| out.lock().unwrap_or_else(PoisonError::into_inner).push(a))
+            as Arc<dyn Fn(i32) + Send + Sync>
+    };
+    h.executor.run_namespaced(
+        first,
+        Effect::run(async { 1 }).debounce(id, MS(100)),
+        sink(&h),
+    );
+    h.executor.run_namespaced(
+        second,
+        Effect::run(async { 2 }).debounce(id, MS(100)),
+        sink(&h),
+    );
+    h.manual.run_until_stalled();
+    assert_eq!(h.executor.in_flight(), 2);
+
+    // 片方の名前空間を終了しても、もう片方は残る。
+    h.executor.shutdown_namespace(first);
+    assert_eq!(h.executor.in_flight(), 1);
+    h.advance(100);
+    assert_eq!(h.out(), [2]);
+
+    // 終了した名前空間への実行は捨てられる。
+    h.executor
+        .run_namespaced(first, Effect::run(async { 3 }), sink(&h));
+    h.advance(100);
+    assert_eq!(h.out(), [2]);
+}

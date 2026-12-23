@@ -37,7 +37,8 @@ fn gpu() -> Option<&'static Gpu> {
 }
 
 fn renderer() -> Option<Renderer> {
-    gpu().map(|g| Renderer::new(g.device.clone(), g.queue.clone()))
+    // アダプタが無い場合は skip するが、パイプライン作成の失敗はテスト失敗。
+    gpu().map(|g| Renderer::new(g.device.clone(), g.queue.clone()).expect("Renderer::new"))
 }
 
 const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
@@ -70,7 +71,7 @@ fn render(tree: &Tree, size: [u32; 2]) -> Result<Option<Scene>, RendererError> {
     let Some(mut r) = renderer() else {
         return Ok(None);
     };
-    r.load(tree, size);
+    r.load(tree, size)?;
     r.draw_and_wait()?;
     assert_eq!(r.dropped_tile_entries()?, 0);
     let pixels = r.read_pixels()?;
@@ -100,7 +101,7 @@ fn diag_stage_by_stage_first_frame() -> TestResult {
     let mut b = base();
     b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), Paint::solid(RED))?;
     let tree = b.build()?;
-    r.load(&tree, [64, 64]);
+    r.load(&tree, [64, 64])?;
     for (n, stage) in contixion_gpu::STAGES.iter().enumerate() {
         r.draw_prefix_and_wait(n + 1)?;
         eprintln!("diag after {stage}: {}", r.diag_snapshot()?);
@@ -362,7 +363,7 @@ fn ten_thousand_rects_match_cpu_and_fit_tile_lists() -> TestResult {
         return Ok(());
     };
     let size = [1920, 1080];
-    r.load(&tree, size);
+    r.load(&tree, size)?;
     r.draw_and_wait()?;
     assert_eq!(r.dropped_tile_entries()?, 0);
     assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 1080.0]);
@@ -561,7 +562,7 @@ proptest! {
     ) {
         let Some(mut r) = renderer() else { return Ok(()) };
         let tree = build(&specs)?;
-        r.load(&tree, <[u32; 2]>::from(view));
+        r.load(&tree, <[u32; 2]>::from(view))?;
         r.draw_and_wait()?;
         assert_layout_eq(&tree, &r.read_layout()?, [exact(view.0), exact(view.1)]);
     }
@@ -597,7 +598,7 @@ fn justify_variants_match_cpu() -> TestResult {
             )?;
         }
         let tree = b.build()?;
-        r.load(&tree, [200, 50]);
+        r.load(&tree, [200, 50])?;
         r.draw_and_wait()?;
         assert_layout_eq(&tree, &r.read_layout()?, [200.0, 50.0]);
     }
@@ -632,7 +633,7 @@ fn wide_stack_matches_cpu_for_shrink_and_grow() -> TestResult {
             b.add(b.root(), node, Paint::solid(RED))?;
         }
         let tree = b.build()?;
-        r.load(&tree, [1920, 64]);
+        r.load(&tree, [1920, 64])?;
         r.draw_and_wait()?;
         assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 64.0]);
     }
@@ -655,7 +656,7 @@ fn clip_scroll_matches_cpu() -> TestResult {
     b.add(content, boxed(5.0, 6.0, 10.0, 10.0), Paint::solid(RED))?;
     b.add(b.root(), boxed(0.0, 40.0, 10.0, 10.0), Paint::solid(BLUE))?;
     let tree = b.build()?;
-    r.load(&tree, [64, 64]);
+    r.load(&tree, [64, 64])?;
     r.draw_and_wait()?;
     assert_layout_eq(&tree, &r.read_layout()?, [64.0, 64.0]);
     Ok(())

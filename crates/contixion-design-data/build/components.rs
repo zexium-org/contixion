@@ -1,6 +1,8 @@
 //! `data/components/*.json` から、部品ごとの型を生成する。
 //!
-//! 生成物 (D-S3 b, c): `<Name>Options` と option 値の列挙体、`Default`、`validate` (error の制約)、
+//! 生成物 (D-S3 b, c): `<Name>Options` と option 値の列挙体、`Default`、`validate` (error の制約。
+//! 制約のない部品にも常に生成し、将来の制約追加で呼び出し側が変わらないようにする)、
+//! `workflow-icon` 参照の option は文字列でなく `IconName` として生成する。
 //! `<Name>State`、`<Name>Slot`、`<Name>Part`、`<NAME>_ACCESSIBILITY`、全部品の `REPORTS`。
 //! 配列とオブジェクトの option は表現しない。`REPORTS` の `unsupported_options` に列挙する。
 //! 宣言の不整合はビルドを失敗させるが、参照先のない `contains`、`part`、`presentIn` は除外する。
@@ -48,6 +50,8 @@ enum Kind {
         default: Option<f64>,
     },
     Reference,
+    /// `$ref` が `workflow-icon` の option。描画側と同じ `IconName` で保持する。
+    Icon,
 }
 
 struct Field {
@@ -172,8 +176,14 @@ fn parse_field(component: &str, source: &str, spec: &Value) -> BuildResult<Optio
             kind,
         }))
     };
-    if spec.get("$ref").is_some() && declared.is_none() {
-        return make(Kind::Reference);
+    if let Some(reference) = spec.get("$ref").and_then(Value::as_str)
+        && declared.is_none()
+    {
+        return make(if reference.ends_with("/workflow-icon.json") {
+            Kind::Icon
+        } else {
+            Kind::Reference
+        });
     }
     if let Some(values) = spec.get("values").and_then(Value::as_array) {
         let numeric = declared == Some("number");
@@ -264,6 +274,7 @@ impl Kind {
                 }
             }
             Self::Reference => "Option<String>".to_owned(),
+            Self::Icon => "Option<IconName>".to_owned(),
         }
     }
 
@@ -288,7 +299,7 @@ impl Kind {
             Self::Number { default } => {
                 default.map_or_else(|| "None".to_owned(), |v| format!("{v:?}"))
             }
-            Self::Reference => "None".to_owned(),
+            Self::Reference | Self::Icon => "None".to_owned(),
         }
     }
 
@@ -296,7 +307,7 @@ impl Kind {
     fn derivable(&self) -> bool {
         match self {
             Self::Flag { default } => !default,
-            Self::Choice { .. } | Self::Reference => true,
+            Self::Choice { .. } | Self::Reference | Self::Icon => true,
             Self::Text { default } => default.is_none(),
             Self::Number { default } => default.is_none_or(|v| v.abs() < f64::EPSILON),
         }
@@ -603,12 +614,10 @@ fn constraints_code(
         );
         report.enforced += 1;
     }
-    if report.enforced > 0 {
-        let _ = write!(
-            out,
-            "impl {type_name} {{\n    /// error の制約に違反する組合せを検出する。\n    ///\n    /// # Errors\n    ///\n    /// 制約に違反する場合は、その説明を返す。\n    pub const fn validate(&self) -> Result<(), OptionError> {{\n{checks}        Ok(())\n    }}\n}}\n\n"
-        );
-    }
+    let _ = write!(
+        out,
+        "impl {type_name} {{\n    /// error の制約に違反する組合せを検出する。\n    ///\n    /// # Errors\n    ///\n    /// 制約に違反する場合は、その説明を返す。\n    pub const fn validate(&self) -> Result<(), OptionError> {{\n{checks}        Ok(())\n    }}\n}}\n\n"
+    );
 }
 
 struct StateEntry {

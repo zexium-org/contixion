@@ -1,5 +1,6 @@
 //! `SwatchGroup` ウィジェット (SDD 準拠)。
 
+use contixion_design_data::components::SwatchGroupSelectionMode;
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
@@ -64,6 +65,72 @@ impl SwatchGroupState {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: SwatchGroupOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_item(mut self, item: SwatchGroupItem) -> Self {
+        self.items.push(item);
+        self
+    }
+
+    #[must_use]
+    pub fn with_items(mut self, items: impl IntoIterator<Item = SwatchGroupItem>) -> Self {
+        self.items = items.into_iter().collect();
+        self
+    }
+
+    #[must_use]
+    pub fn with_selected(mut self, value: impl Into<String>) -> Self {
+        self.selected = Some(value.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_allows_empty_selection(mut self, allows: bool) -> Self {
+        self.options.allows_empty_selection = allows;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_enable_selection(mut self, enabled: bool) -> Self {
+        self.options.enable_selection = enabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_corner_radius(mut self, radius: SwatchGroupCornerRadius) -> Self {
+        self.options.corner_radius = radius;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_density(mut self, density: SwatchGroupDensity) -> Self {
+        self.options.density = density;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_selection_mode(mut self, mode: SwatchGroupSelectionMode) -> Self {
+        self.options.selection_mode = mode;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<SwatchGroupSize>) -> Self {
+        self.options.size = size.into();
+        self
     }
 
     #[must_use]

@@ -36,6 +36,30 @@ impl TopNavState {
     }
 
     #[must_use]
+    pub fn with_item(mut self, item: TopNavItem) -> Self {
+        self.items.push(item);
+        self
+    }
+
+    #[must_use]
+    pub fn with_items(mut self, items: impl IntoIterator<Item = TopNavItem>) -> Self {
+        self.items = items.into_iter().collect();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_selected_index(mut self, index: usize) -> Self {
+        self.selected_index = Some(index);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_quiet(mut self, quiet: bool) -> Self {
+        self.quiet = quiet;
+        self
+    }
+
+    #[must_use]
     pub fn item_height(&self, scale: Scale) -> f32 {
         match resolve(TokenName::TabItemHeightMedium, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,

@@ -269,10 +269,14 @@ impl Scene {
 
     /// `origin` はアイコン左上 (デバイス px)。`size` は一辺 (デバイス px、四捨五入して整数 px にする)。
     /// 同じ `(name, 整数 size)` のラスタライズ結果はキャッシュする。
+    /// `node` は所属ノードの添字で、描画先ツリーのノード数未満でなければならない。
+    /// `Scene` はノード数を知らないため、範囲の検証は `Renderer::load_with_text`
+    /// (contixion-gpu) が書き込み前に行い、範囲外はエラーになる。
     ///
     /// # Errors
     ///
     /// アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
+    /// エラー時はグリフ列と `glyph_revision` は変わらない。再試行で重複しない。
     pub fn push_icon(
         &mut self,
         name: IconName,
@@ -286,7 +290,6 @@ impl Scene {
         if px == 0 {
             return Ok(());
         }
-        self.glyph_revision = next_revision();
         let entry = if let Some(&cached) = self.icon_cache.get(&(name, px)) {
             cached
         } else {
@@ -294,6 +297,7 @@ impl Scene {
             self.icon_cache.insert((name, px), rasterized);
             rasterized
         };
+        self.glyph_revision = next_revision();
         if let Some(e) = entry {
             let [x0, y0] = [origin[0].round(), origin[1].round()];
             self.glyphs.push(GlyphInstance {
@@ -331,11 +335,16 @@ impl Scene {
         }))
     }
 
-    /// `origin` は行のベースライン左端 (デバイス px)。`node` は所属ノードの添字。
+    /// `origin` は行のベースライン左端 (デバイス px)。`node` は所属ノードの添字で、
+    /// 描画先ツリーのノード数未満でなければならない。範囲の検証は
+    /// `Renderer::load_with_text` (contixion-gpu) が書き込み前に行う。
     ///
     /// # Errors
     ///
     /// フォントを読み込めない場合 `SceneError::Font`、アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
+    /// エラー時は途中まで積んだグリフを取り消し、グリフ列と `glyph_revision` は
+    /// 呼び出し前と同じになる。再試行で重複しない (ラスタライズ済みグリフの
+    /// アトラスキャッシュは残るが、再利用されるだけで描画には現れない)。
     pub fn push_line(
         &mut self,
         fonts: &FontSystem,
@@ -345,20 +354,26 @@ impl Scene {
         clip: [f32; 4],
         node: u32,
     ) -> Result<(), SceneError> {
-        self.glyph_revision = next_revision();
+        let before = self.glyphs.len();
         for g in &line.glyphs {
             let x = origin[0] + g.x;
             let y = origin[1] + g.y;
-            if let Some((quad, atlas)) = self.instance(fonts, line, g, x, y)? {
-                self.glyphs.push(GlyphInstance {
+            match self.instance(fonts, line, g, x, y) {
+                Ok(Some((quad, atlas))) => self.glyphs.push(GlyphInstance {
                     quad,
                     clip,
                     color,
                     atlas,
                     node,
-                });
+                }),
+                Ok(None) => {}
+                Err(error) => {
+                    self.glyphs.truncate(before);
+                    return Err(error);
+                }
             }
         }
+        self.glyph_revision = next_revision();
         Ok(())
     }
 
@@ -371,9 +386,12 @@ impl Scene {
     /// - グリフ数が 64 を超える行、または保持数が 512 に達した後の新しい行は `push_line` で出す。
     ///   画像は追い出さない。
     ///
+    /// `node` の制約は `push_line` と同じ。
+    ///
     /// # Errors
     ///
     /// フォントを読み込めない場合 `SceneError::Font`、アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
+    /// エラー時はグリフ列と `glyph_revision` は変わらない。再試行で重複しない。
     pub fn push_baked(
         &mut self,
         fonts: &FontSystem,

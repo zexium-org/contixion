@@ -10,6 +10,7 @@ use std::ops::Range;
 use bytemuck::{Pod, Zeroable};
 use contixion_text::GlyphInstance;
 
+use super::RendererError;
 use crate::num::{f32_u32, u32_u16, unit_u8, usize_u32};
 
 /// 差分比較の粒度 (グリフ数)。1 チャンクは 32 x 32 B = 1024 B。
@@ -90,18 +91,23 @@ impl ClipTable {
 /// 命令配列の配置。ノード `i` の命令は `slots[i]`、その直後に所属グリフが続く。
 /// 同一ノード内の順序は `glyphs` の順。
 ///
-/// # Panics
+/// # Errors
 ///
-/// グリフの所属ノードが `node_count` 以上のとき panic する。
-#[must_use]
-pub fn pack_glyphs(node_count: usize, glyphs: &[GlyphInstance]) -> GlyphPack {
+/// グリフの所属ノードが `node_count` 以上のとき `RendererError::GlyphNode` を返す。
+pub fn pack_glyphs(
+    node_count: usize,
+    glyphs: &[GlyphInstance],
+) -> Result<GlyphPack, RendererError> {
     let mut counts = vec![0u32; node_count];
     for g in glyphs {
         let owner = g.node as usize;
-        assert!(owner < node_count, "glyph node {owner} out of range");
-        if let Some(count) = counts.get_mut(owner) {
-            *count += 1;
-        }
+        let Some(count) = counts.get_mut(owner) else {
+            return Err(RendererError::GlyphNode {
+                node: g.node,
+                node_count,
+            });
+        };
+        *count += 1;
     }
     let mut slots = Vec::with_capacity(node_count);
     let mut before = 0u32;
@@ -131,11 +137,11 @@ pub fn pack_glyphs(node_count: usize, glyphs: &[GlyphInstance]) -> GlyphPack {
             })
         })
         .collect();
-    GlyphPack {
+    Ok(GlyphPack {
         slots,
         glyphs: packed,
         clips: table.list,
-    }
+    })
 }
 
 /// `new` のうち `old` とバイト列が異なる範囲 (要素の添字)。`chunk` 要素ごとに比較し、近接する範囲は併合する。
@@ -164,27 +170,26 @@ fn dirty_ranges<T: Pod>(old: &[T], new: &[T], chunk: usize) -> Vec<Range<usize>>
 
 /// `fresh` のうち `shadow` (前回の書き込み内容) から変化した範囲だけを `buffer` へ書き込み、
 /// `shadow` を `fresh` で置き換える。1 要素でも書き込んだとき `true`。
+/// 書き込みに失敗したら `shadow` は更新しない。再試行で同じ範囲を書き直す。
 pub(super) fn upload_changed<T: Pod>(
     queue: &ngpu::api::Queue,
     buffer: &ngpu::api::Buffer,
     shadow: &mut Vec<T>,
     fresh: Vec<T>,
     chunk: usize,
-) -> bool {
+) -> Result<bool, RendererError> {
     let ranges = dirty_ranges(shadow, &fresh, chunk);
     for range in &ranges {
         if let Some(part) = fresh.get(range.clone()) {
-            queue
-                .write_buffer(
-                    buffer,
-                    (range.start * size_of::<T>()) as u64,
-                    bytemuck::cast_slice(part),
-                )
-                .expect("write_buffer");
+            queue.write_buffer(
+                buffer,
+                (range.start * size_of::<T>()) as u64,
+                bytemuck::cast_slice(part),
+            )?;
         }
     }
     *shadow = fresh;
-    !ranges.is_empty()
+    Ok(!ranges.is_empty())
 }
 
 /// `upload_changed` の storage stride 版。host レイアウトと structured-buffer
@@ -196,22 +201,20 @@ pub(super) fn upload_changed_encoded<T: Pod>(
     fresh: Vec<T>,
     chunk: usize,
     gpu_type: &ngpu::api::GpuType<'_>,
-) -> bool {
-    let stride = gpu_type.storage_stride().expect("storage stride");
+) -> Result<bool, RendererError> {
+    let stride = gpu_type.storage_stride()?;
     let ranges = dirty_ranges(shadow, &fresh, chunk);
     for range in &ranges {
         if let Some(part) = fresh.get(range.clone()) {
-            queue
-                .write_buffer(
-                    buffer,
-                    (range.start * stride) as u64,
-                    &gpu_type.encode_pod_slice(part).expect("encode glyphs"),
-                )
-                .expect("write_buffer");
+            queue.write_buffer(
+                buffer,
+                (range.start * stride) as u64,
+                &gpu_type.encode_pod_slice(part)?,
+            )?;
         }
     }
     *shadow = fresh;
-    !ranges.is_empty()
+    Ok(!ranges.is_empty())
 }
 
 #[cfg(test)]
@@ -241,7 +244,7 @@ mod tests {
 
     #[test]
     fn fields_are_packed() {
-        let pack = pack_glyphs(1, &[glyph(0, WIDE)]);
+        let pack = pack_glyphs(1, &[glyph(0, WIDE)]).expect("valid node");
         let expected = GlyphRaw {
             origin: [10.0, 20.0],
             size: 5 | (7 << 16),
@@ -258,7 +261,8 @@ mod tests {
 
     #[test]
     fn glyphs_follow_their_node_in_push_order() {
-        let pack = pack_glyphs(2, &[glyph(1, WIDE), glyph(0, WIDE), glyph(1, WIDE)]);
+        let pack =
+            pack_glyphs(2, &[glyph(1, WIDE), glyph(0, WIDE), glyph(1, WIDE)]).expect("valid nodes");
         let dest: Vec<u32> = pack.glyphs.iter().map(|g| g.dest).collect();
         assert_eq!(pack.slots, [0, 2]);
         assert_eq!(dest, [3, 1, 4]);
@@ -275,16 +279,29 @@ mod tests {
                 glyph(0, WIDE),
                 glyph(0, WIDE),
             ],
-        );
+        )
+        .expect("valid node");
         let clip: Vec<u32> = pack.glyphs.iter().map(|g| g.clip).collect();
         assert_eq!(clip, [0, 1, 0, 0]);
         assert_eq!(pack.clips, [WIDE, other]);
     }
 
     #[test]
-    #[should_panic(expected = "out of range")]
-    fn node_out_of_range_panics() {
-        let _ = pack_glyphs(1, &[glyph(1, WIDE)]);
+    fn node_out_of_range_is_an_error() {
+        assert!(matches!(
+            pack_glyphs(1, &[glyph(1, WIDE)]),
+            Err(RendererError::GlyphNode {
+                node: 1,
+                node_count: 1
+            })
+        ));
+        assert!(matches!(
+            pack_glyphs(0, &[glyph(0, WIDE)]),
+            Err(RendererError::GlyphNode {
+                node: 0,
+                node_count: 0
+            })
+        ));
     }
 
     #[test]

@@ -21,6 +21,12 @@ impl CoachIndicatorState {
     }
 
     #[must_use]
+    pub const fn with_expanded(mut self, expanded: bool) -> Self {
+        self.expanded = expanded;
+        self
+    }
+
+    #[must_use]
     pub const fn expanded(mut self, expanded: bool) -> Self {
         self.expanded = expanded;
         self

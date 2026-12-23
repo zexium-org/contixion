@@ -217,11 +217,18 @@ impl App {
         if pushed.is_err() {
             return;
         }
-        renderer.load_with_text(&tree, [w, h], Some(&self.scene));
+        if renderer
+            .load_with_text(&tree, [w, h], Some(&self.scene))
+            .is_err()
+        {
+            return;
+        }
         if renderer.draw().is_err() {
             return;
         }
-        presenter.present(renderer);
+        if presenter.present(renderer).is_err() {
+            return;
+        }
 
         let anchor = geometry.x_of(composition.ime_anchor());
         window.set_ime_cursor_area([anchor, top, anchor + 1.0, bottom]);
@@ -253,9 +260,10 @@ impl Handler for App {
     fn ready(&mut self, window: &Window) {
         window.set_ime_allowed(true);
         match Gpu::request_with_surface(&window, window.size()) {
-            Ok((gpu, presenter)) => {
-                self.gpu = Some((Renderer::new(gpu.device, gpu.queue), presenter));
-            }
+            Ok((gpu, presenter)) => match Renderer::new(gpu.device, gpu.queue) {
+                Ok(renderer) => self.gpu = Some((renderer, presenter)),
+                Err(error) => eprintln!("gpu: {error}"),
+            },
             Err(error) => eprintln!("gpu: {error}"),
         }
     }
@@ -263,8 +271,10 @@ impl Handler for App {
     fn input(&mut self, _: &Window, input: Input) {
         match &input {
             Input::Resized { width, height } => {
-                if let Some((_, presenter)) = &mut self.gpu {
-                    presenter.resize([*width, *height]);
+                if let Some((_, presenter)) = &mut self.gpu
+                    && let Err(error) = presenter.resize([*width, *height])
+                {
+                    eprintln!("gpu resize: {error}");
                 }
             }
             Input::Focus(focused) => self.focused = *focused,
@@ -295,11 +305,19 @@ impl Handler for App {
         }
         if let Some(command) = clipboard_command(&input) {
             if self.clipboard.is_none() {
-                self.clipboard = SystemClipboard::new();
+                match SystemClipboard::new() {
+                    Ok(clipboard) => self.clipboard = Some(clipboard),
+                    Err(error) => eprintln!("clipboard: {error}"),
+                }
             }
             if let Some(clipboard) = &mut self.clipboard {
-                for action in run_command(command, self.store.state(), clipboard, false) {
-                    self.send(action);
+                match run_command(command, self.store.state(), clipboard, false) {
+                    Ok(actions) => {
+                        for action in actions {
+                            self.send(action);
+                        }
+                    }
+                    Err(error) => eprintln!("clipboard: {error}"),
                 }
             }
         } else if let Some(action) = action_for(&input, false) {

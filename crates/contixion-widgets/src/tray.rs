@@ -44,6 +44,24 @@ impl TrayState {
     }
 
     #[must_use]
+    pub fn with_options(mut self, options: TrayOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub fn with_height(mut self, height: impl Into<String>) -> Self {
+        self.options.height = height.into();
+        self
+    }
+
+    #[must_use]
     pub fn top_to_content_area(&self, scale: Scale) -> f32 {
         resolve_length_or(
             Some(TokenName::TrayTopToContentArea),

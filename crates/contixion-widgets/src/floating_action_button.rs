@@ -28,6 +28,18 @@ impl FloatingActionButtonState {
     }
 
     #[must_use]
+    pub const fn with_icon(mut self, icon: IconName) -> Self {
+        self.icon = icon;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    #[must_use]
     pub const fn role(&self) -> Role {
         Role::Button
     }

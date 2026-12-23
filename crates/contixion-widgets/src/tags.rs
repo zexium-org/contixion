@@ -1,6 +1,7 @@
 //! `Tags` ウィジェット (SDD `tag` 準拠)。削除できるラベルの並び。
 //!
-//! `options` (`TagOptions`) は並び全体の大きさと無効を保持する。`label` と `is_removable` は項目 (`TagItem`) が保持する。
+//! `options` (`TagOptions`) は並び全体の大きさと無効を保持する。`label`・`icon`・`is_removable` は
+//! 項目 (`TagItem`) が保持する (SDD の `tag` は 1 項目の宣言のため、`options` の同名フィールドは使わない)。
 //! 高さは `component-height-{75,100,200}` (`S`, `M`, `L`)。`Size::XL` は `L` へ寄せる。
 //! 焦点は左右キーで 1 つずつ動き、端で止まる (折り返さない)。無効のとき `SetDisabled` 以外は無視する。
 
@@ -19,6 +20,7 @@ use crate::view::{self, View};
 pub struct TagItem {
     pub label: String,
     pub deletable: bool,
+    pub icon: Option<IconName>,
 }
 
 impl TagItem {
@@ -27,7 +29,14 @@ impl TagItem {
         Self {
             label: label.into(),
             deletable,
+            icon: None,
         }
+    }
+
+    #[must_use]
+    pub const fn with_icon(mut self, icon: IconName) -> Self {
+        self.icon = Some(icon);
+        self
     }
 }
 
@@ -149,6 +158,7 @@ impl TagsState {
                 .fill(view::gray(100, theme, scale))
                 .border(1.0, edge)
                 .radius(radius)
+                .with_all(item.icon.map(|name| View::icon(name, font, color)))
                 .with(View::text(item.label.as_str(), font, 400.0, color))
                 .with_all(
                     item.deletable

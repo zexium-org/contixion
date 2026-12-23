@@ -35,6 +35,24 @@ impl OpacityCheckerboardState {
     }
 
     #[must_use]
+    pub const fn with_size(mut self, size: CheckerSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_columns(mut self, columns: u16) -> Self {
+        self.columns = columns;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_rows(mut self, rows: u16) -> Self {
+        self.rows = rows;
+        self
+    }
+
+    #[must_use]
     pub fn square(&self, scale: Scale) -> f32 {
         let token = match self.size {
             CheckerSize::Small => TokenName::OpacityCheckerboardSquareSizeSmall,

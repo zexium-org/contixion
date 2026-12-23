@@ -20,6 +20,12 @@ impl ColorControlState {
     }
 
     #[must_use]
+    pub const fn with_color(mut self, color: [f32; 4]) -> Self {
+        self.color = color;
+        self
+    }
+
+    #[must_use]
     pub fn diameter(scale: Scale) -> f32 {
         length_of(TokenName::ColorControlTrackWidth, scale)
     }

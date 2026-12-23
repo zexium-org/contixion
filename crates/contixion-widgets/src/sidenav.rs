@@ -56,6 +56,48 @@ impl SidenavState {
     }
 
     #[must_use]
+    pub fn with_options(mut self, options: SideNavigationOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_item(mut self, item: SidenavItem) -> Self {
+        self.items.push(item);
+        self
+    }
+
+    #[must_use]
+    pub fn with_items(mut self, items: impl IntoIterator<Item = SidenavItem>) -> Self {
+        self.items = items.into_iter().collect();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_selected_index(mut self, index: usize) -> Self {
+        self.selected_index = Some(index);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub fn with_section_title(mut self, title: impl Into<String>) -> Self {
+        self.options.section_title = Some(title.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_selection_mode(mut self, mode: SideNavigationSelectionMode) -> Self {
+        self.options.selection_mode = mode;
+        self
+    }
+
+    #[must_use]
     pub fn item_height(&self, scale: Scale) -> f32 {
         match resolve(TokenName::ComponentHeight100, Theme::Light, scale) {
             Some(TokenValue::Length(v)) => v,

@@ -104,18 +104,18 @@ fn run(c: &mut Criterion) -> Result<(), Box<dyn Error>> {
         ..LayoutNode::default()
     };
     let tree = TreeBuilder::new(root, Paint::solid([1.0; 4])).build()?;
-    let mut r = Renderer::new(gpu.device.clone(), gpu.queue);
+    let mut r = Renderer::new(gpu.device.clone(), gpu.queue)?;
     let scene = dense_scene(&mut fonts, LINES, view, &style)?;
     eprintln!("glyphs {}", scene.glyphs().len());
     c.bench_function("text/scene_build", |b| {
         b.iter(|| dense_scene(&mut fonts, LINES, view, &style));
     });
-    r.load_with_text(&tree, VIEW, Some(&scene));
+    r.load_with_text(&tree, VIEW, Some(&scene))?;
     c.bench_function("frame/draw", |b| b.iter(|| r.draw_and_wait()));
     c.bench_function("frame/load_and_draw", |b| {
         b.iter(|| {
-            r.load_with_text(&tree, VIEW, Some(&scene));
-            r.draw_and_wait()
+            r.load_with_text(&tree, VIEW, Some(&scene))
+                .and_then(|()| r.draw_and_wait())
         });
     });
     let other = dense_scene(&mut fonts, LINES, view, &style)?;
@@ -123,8 +123,8 @@ fn run(c: &mut Criterion) -> Result<(), Box<dyn Error>> {
         let mut flip = false;
         b.iter(|| {
             flip = !flip;
-            r.load_with_text(&tree, VIEW, Some(if flip { &other } else { &scene }));
-            r.draw_and_wait()
+            r.load_with_text(&tree, VIEW, Some(if flip { &other } else { &scene }))
+                .and_then(|()| r.draw_and_wait())
         });
     });
     c.bench_function("frame/pack_glyphs", |b| {

@@ -3,6 +3,7 @@
 //! 本文は `input` (`TextInputState`) が持つ。編集状態 (カーソル・選択・変換中の文字) を伴うため、
 //! SDD の `value` は使わず `options.value` は常に `None` とする。
 
+use contixion_design_data::components::SearchFieldSize;
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName};
@@ -44,6 +45,68 @@ impl SearchState {
             input: TextInputState::with_text(text),
             ..Self::default()
         }
+    }
+
+    /// 先頭のアイコン。未設定なら虫眼鏡 (`IconName::Search`) を出す。
+    /// アイコンは `options.icon` が唯一の保持先である。
+    #[must_use]
+    pub const fn with_icon(mut self, icon: IconName) -> Self {
+        self.options.icon = Some(icon);
+        self
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: SearchFieldOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_text(mut self, text: impl Into<String>) -> Self {
+        self.input = TextInputState::with_text(text);
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.options.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_placeholder(mut self, placeholder: impl Into<String>) -> Self {
+        self.options.placeholder = Some(placeholder.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_help_text(mut self, help_text: impl Into<String>) -> Self {
+        self.options.help_text = Some(help_text.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_hidden_label(mut self, hidden: bool) -> Self {
+        self.options.hide_label = hidden;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<SearchFieldSize>) -> Self {
+        self.options.size = size.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_width(mut self, width: f64) -> Self {
+        self.options.width = Some(width);
+        self
     }
 
     fn step(&self) -> Size {
@@ -165,7 +228,11 @@ impl SearchState {
         let fs = view::font(step, scale);
         let subdued = view::subdued_color(theme, scale);
         let mut v = view::field(theme, scale, &style)
-            .with(View::icon(IconName::Search, fs * 1.2, subdued))
+            .with(View::icon(
+                self.options.icon.unwrap_or(IconName::Search),
+                fs * 1.2,
+                subdued,
+            ))
             .with(view::text_edit(
                 &self.input,
                 self.placeholder.as_deref().unwrap_or_default(),

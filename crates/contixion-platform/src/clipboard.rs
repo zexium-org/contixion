@@ -9,27 +9,53 @@ pub enum ClipboardCommand {
     Paste,
 }
 
+/// クリップボードの読み書きの失敗。バックエンドのメッセージを保持する。
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("clipboard: {0}")]
+pub struct ClipboardError(pub String);
+
+impl From<arboard::Error> for ClipboardError {
+    fn from(error: arboard::Error) -> Self {
+        Self(error.to_string())
+    }
+}
+
 /// テキストの読み書き。OS 実装は `SystemClipboard`。
 pub trait ClipboardBackend {
-    fn get(&mut self) -> Option<String>;
-    fn set(&mut self, text: &str);
+    /// # Errors
+    ///
+    /// 読み取りに失敗した場合 `ClipboardError` を返す。
+    /// クリップボードが空・テキストでない場合は `Ok(None)`。
+    fn get(&mut self) -> Result<Option<String>, ClipboardError>;
+    /// # Errors
+    ///
+    /// 書き込みに失敗した場合 `ClipboardError` を返す。
+    fn set(&mut self, text: &str) -> Result<(), ClipboardError>;
 }
 
 pub struct SystemClipboard(arboard::Clipboard);
 
 impl SystemClipboard {
-    pub fn new() -> Option<Self> {
-        arboard::Clipboard::new().ok().map(Self)
+    /// # Errors
+    ///
+    /// OS のクリップボードへ接続できない場合 `ClipboardError` を返す。
+    pub fn new() -> Result<Self, ClipboardError> {
+        Ok(Self(arboard::Clipboard::new()?))
     }
 }
 
 impl ClipboardBackend for SystemClipboard {
-    fn get(&mut self) -> Option<String> {
-        self.0.get_text().ok()
+    fn get(&mut self) -> Result<Option<String>, ClipboardError> {
+        match self.0.get_text() {
+            Ok(text) => Ok(Some(text)),
+            // 空・テキストでない内容は失敗ではなく「貼るものがない」。
+            Err(arboard::Error::ContentNotAvailable) => Ok(None),
+            Err(error) => Err(error.into()),
+        }
     }
 
-    fn set(&mut self, text: &str) {
-        let _ = self.0.set_text(text);
+    fn set(&mut self, text: &str) -> Result<(), ClipboardError> {
+        Ok(self.0.set_text(text)?)
     }
 }
 
@@ -70,37 +96,43 @@ fn sanitize_paste(text: &str, multiline: bool) -> String {
 
 /// コマンドを実行し、`TextInputState` へ適用する Action を返す。
 /// プリエディット中は IME が入力を所有するため何もしない。
+///
+/// # Errors
+///
+/// クリップボードの読み書きに失敗した場合 `ClipboardError` を返す。
+/// `Cut` は書き込みに成功したときだけ削除 Action を返す。
+/// 失敗時に選択範囲を消してデータを失うことはない。
 pub fn run_command(
     command: ClipboardCommand,
     state: &TextInputState,
     clipboard: &mut impl ClipboardBackend,
     multiline: bool,
-) -> Vec<TextInputAction> {
+) -> Result<Vec<TextInputAction>, ClipboardError> {
     if state.preedit.is_some() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     let selected = state.selected_text();
     match command {
         ClipboardCommand::Copy => {
             if !selected.is_empty() {
-                clipboard.set(selected);
+                clipboard.set(selected)?;
             }
-            Vec::new()
+            Ok(Vec::new())
         }
         ClipboardCommand::Cut => {
             if selected.is_empty() {
-                return Vec::new();
+                return Ok(Vec::new());
             }
-            clipboard.set(selected);
-            vec![TextInputAction::DeleteBackward]
+            clipboard.set(selected)?;
+            Ok(vec![TextInputAction::DeleteBackward])
         }
-        ClipboardCommand::Paste => clipboard
-            .get()
+        ClipboardCommand::Paste => Ok(clipboard
+            .get()?
             .map(|text| sanitize_paste(&text, multiline))
             .filter(|text| !text.is_empty())
             .map(TextInputAction::Insert)
             .into_iter()
-            .collect(),
+            .collect()),
     }
 }
 
@@ -115,13 +147,35 @@ mod tests {
     struct Memory(Option<String>);
 
     impl ClipboardBackend for Memory {
-        fn get(&mut self) -> Option<String> {
-            self.0.clone()
+        fn get(&mut self) -> Result<Option<String>, ClipboardError> {
+            Ok(self.0.clone())
         }
 
-        fn set(&mut self, text: &str) {
+        fn set(&mut self, text: &str) -> Result<(), ClipboardError> {
             self.0 = Some(text.to_owned());
+            Ok(())
         }
+    }
+
+    struct Failing;
+
+    impl ClipboardBackend for Failing {
+        fn get(&mut self) -> Result<Option<String>, ClipboardError> {
+            Err(ClipboardError("read failed".into()))
+        }
+
+        fn set(&mut self, _text: &str) -> Result<(), ClipboardError> {
+            Err(ClipboardError("write failed".into()))
+        }
+    }
+
+    fn command(
+        command: ClipboardCommand,
+        state: &TextInputState,
+        clipboard: &mut impl ClipboardBackend,
+        multiline: bool,
+    ) -> Vec<TextInputAction> {
+        run_command(command, state, clipboard, multiline).expect("clipboard")
     }
 
     fn command_key() -> Modifiers {
@@ -181,7 +235,7 @@ mod tests {
     fn copy_writes_the_selection_and_keeps_the_text() {
         let mut state = selected("a日b", 1, 4);
         let mut clipboard = Memory::default();
-        let actions = run_command(ClipboardCommand::Copy, &state, &mut clipboard, false);
+        let actions = command(ClipboardCommand::Copy, &state, &mut clipboard, false);
         apply(&mut state, actions);
         assert_eq!(clipboard.0.as_deref(), Some("日"));
         assert_eq!(state.text, "a日b");
@@ -191,7 +245,7 @@ mod tests {
     fn copy_without_selection_keeps_the_clipboard() {
         let state = selected("ab", 1, 1);
         let mut clipboard = Memory(Some("old".into()));
-        run_command(ClipboardCommand::Copy, &state, &mut clipboard, false);
+        command(ClipboardCommand::Copy, &state, &mut clipboard, false);
         assert_eq!(clipboard.0.as_deref(), Some("old"));
     }
 
@@ -199,7 +253,7 @@ mod tests {
     fn cut_writes_the_selection_and_deletes_it() {
         let mut state = selected("a日b", 1, 4);
         let mut clipboard = Memory::default();
-        let actions = run_command(ClipboardCommand::Cut, &state, &mut clipboard, false);
+        let actions = command(ClipboardCommand::Cut, &state, &mut clipboard, false);
         apply(&mut state, actions);
         assert_eq!(clipboard.0.as_deref(), Some("日"));
         assert_eq!(state.text, "ab");
@@ -210,7 +264,7 @@ mod tests {
     fn cut_without_selection_changes_nothing() {
         let mut state = selected("ab", 2, 2);
         let mut clipboard = Memory::default();
-        let actions = run_command(ClipboardCommand::Cut, &state, &mut clipboard, false);
+        let actions = command(ClipboardCommand::Cut, &state, &mut clipboard, false);
         apply(&mut state, actions);
         assert_eq!(state.text, "ab");
         assert_eq!(clipboard.0, None);
@@ -220,7 +274,7 @@ mod tests {
     fn paste_replaces_the_selection_with_sanitized_text() {
         let mut state = selected("abcd", 1, 3);
         let mut clipboard = Memory(Some("x\r\ny\u{7}z".into()));
-        let actions = run_command(ClipboardCommand::Paste, &state, &mut clipboard, false);
+        let actions = command(ClipboardCommand::Paste, &state, &mut clipboard, false);
         apply(&mut state, actions);
         assert_eq!(state.text, "ax  yzd");
         assert_eq!((state.anchor, state.cursor), (6, 6));
@@ -230,7 +284,7 @@ mod tests {
     fn multiline_paste_keeps_line_feeds_and_drops_carriage_returns() {
         let mut state = selected("", 0, 0);
         let mut clipboard = Memory(Some("x\r\ny\u{7}z".into()));
-        let actions = run_command(ClipboardCommand::Paste, &state, &mut clipboard, true);
+        let actions = command(ClipboardCommand::Paste, &state, &mut clipboard, true);
         apply(&mut state, actions);
         assert_eq!(state.text, "x\nyz");
     }
@@ -240,11 +294,11 @@ mod tests {
         let state = selected("ab", 0, 2);
         let mut clipboard = Memory(Some("\u{7}".into()));
         assert_eq!(
-            run_command(ClipboardCommand::Paste, &state, &mut clipboard, false),
+            command(ClipboardCommand::Paste, &state, &mut clipboard, false),
             Vec::new()
         );
         assert_eq!(
-            run_command(
+            command(
                 ClipboardCommand::Paste,
                 &state,
                 &mut Memory::default(),
@@ -262,16 +316,28 @@ mod tests {
             cursor: None,
         });
         let mut clipboard = Memory(Some("v".into()));
-        for command in [
+        for cmd in [
             ClipboardCommand::Copy,
             ClipboardCommand::Cut,
             ClipboardCommand::Paste,
         ] {
-            assert_eq!(
-                run_command(command, &state, &mut clipboard, false),
-                Vec::new()
-            );
+            assert_eq!(command(cmd, &state, &mut clipboard, false), Vec::new());
         }
         assert_eq!(clipboard.0.as_deref(), Some("v"));
+    }
+
+    #[test]
+    fn failed_cut_keeps_the_selection() {
+        let state = selected("a日b", 1, 4);
+        assert!(run_command(ClipboardCommand::Cut, &state, &mut Failing, false).is_err());
+        // 削除 Action は返らないため、適用してもテキストは失われない。
+        assert_eq!(state.text, "a日b");
+    }
+
+    #[test]
+    fn failed_copy_and_paste_report_errors() {
+        let state = selected("ab", 0, 2);
+        assert!(run_command(ClipboardCommand::Copy, &state, &mut Failing, false).is_err());
+        assert!(run_command(ClipboardCommand::Paste, &state, &mut Failing, false).is_err());
     }
 }

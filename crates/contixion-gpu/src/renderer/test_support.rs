@@ -115,10 +115,10 @@ impl Renderer {
         let source_id = s
             .target
             .bindless_id(ResourceAccess::Read, 0)
-            .expect("target sampled id");
+            .ok_or(RendererError::MissingBindlessId("target"))?;
         let output_id = staging
             .bindless_id(ResourceAccess::Write)
-            .expect("staging id");
+            .ok_or(RendererError::MissingBindlessId("staging"))?;
         let mut encoder = self.device.create_command_encoder(Some("read_pixels"));
         {
             let mut pass = encoder.begin_compute_pass(Some("read_pixels"));

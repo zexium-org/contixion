@@ -2,6 +2,7 @@
 //!
 //! SDD の `items` は `items` が保持する。
 
+use contixion_design_data::components::{TabsDensity, TabsKeyboardActivation, TabsSize};
 use std::ops::{Deref, DerefMut};
 
 use crate::common::resolve_color_or;
@@ -58,6 +59,72 @@ impl TabsState {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: TabsOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_item(mut self, item: TabItem) -> Self {
+        self.items.push(item);
+        self
+    }
+
+    #[must_use]
+    pub fn with_items(mut self, items: impl IntoIterator<Item = TabItem>) -> Self {
+        self.items = items.into_iter().collect();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_selected_index(mut self, index: usize) -> Self {
+        self.selected_index = index;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_compact(mut self, compact: bool) -> Self {
+        self.compact = compact;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_quiet(mut self, quiet: bool) -> Self {
+        self.quiet = quiet;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_density(mut self, density: TabsDensity) -> Self {
+        self.options.density = density;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_keyboard_activation(mut self, activation: TabsKeyboardActivation) -> Self {
+        self.options.keyboard_activation = activation;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_orientation(mut self, orientation: TabsOrientation) -> Self {
+        self.options.orientation = orientation;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_size(mut self, size: TabsSize) -> Self {
+        self.options.size = size;
+        self
     }
 
     #[must_use]

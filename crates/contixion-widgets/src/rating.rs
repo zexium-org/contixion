@@ -54,6 +54,36 @@ impl RatingState {
         state
     }
 
+    #[must_use]
+    pub fn with_options(mut self, options: RatingOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_value(mut self, value: f64) -> Self {
+        self.options.value = clamp_stars(value);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_emphasized(mut self, emphasized: bool) -> Self {
+        self.options.is_emphasized = emphasized;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<RatingSize>) -> Self {
+        self.options.size = size.into();
+        self
+    }
+
     /// 選択済みの星の数。
     #[must_use]
     pub fn stars(&self) -> usize {

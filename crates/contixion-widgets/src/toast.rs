@@ -1,5 +1,6 @@
 //! Toast ウィジェット (SDD 準拠)。
 
+use contixion_design_data::components::ToastVariant;
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
@@ -48,6 +49,48 @@ impl ToastState {
             },
             ..Self::default()
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: ToastOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub fn with_text(mut self, text: impl Into<String>) -> Self {
+        self.options.text = Some(text.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_action_label(mut self, label: impl Into<String>) -> Self {
+        self.options.action_label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_auto_dismissible(mut self, auto_dismissible: bool) -> Self {
+        self.options.is_auto_dismissible = auto_dismissible;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_timeout(mut self, timeout: f64) -> Self {
+        self.options.timeout = Some(timeout);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_variant(mut self, variant: ToastVariant) -> Self {
+        self.options.variant = variant;
+        self
     }
 
     #[must_use]

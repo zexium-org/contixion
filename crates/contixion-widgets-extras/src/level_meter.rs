@@ -122,6 +122,30 @@ impl LevelMeterState {
     }
 
     #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    #[must_use]
+    pub const fn with_size(mut self, size: Size) -> Self {
+        self.size = size;
+        self
+    }
+
+    #[must_use]
+    pub fn with_channel(mut self, level: f32) -> Self {
+        self.channels.push(Channel::new(level));
+        self
+    }
+
+    #[must_use]
+    pub fn with_levels(mut self, levels: impl IntoIterator<Item = f32>) -> Self {
+        self.channels = levels.into_iter().map(Channel::new).collect();
+        self
+    }
+
+    #[must_use]
     pub const fn channel_count(&self) -> usize {
         self.channels.len()
     }

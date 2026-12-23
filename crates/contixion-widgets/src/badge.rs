@@ -15,7 +15,6 @@ use crate::view::View;
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BadgeState {
     pub options: BadgeOptions,
-    pub icon: Option<IconName>,
 }
 
 impl Deref for BadgeState {
@@ -40,7 +39,6 @@ impl BadgeState {
                 label: Some(label.into()),
                 ..BadgeOptions::default()
             },
-            icon: None,
         }
     }
 
@@ -67,9 +65,10 @@ impl BadgeState {
         self
     }
 
+    /// アイコンは `options.icon` が唯一の保持先である。
     #[must_use]
     pub const fn with_icon(mut self, icon: IconName) -> Self {
-        self.icon = Some(icon);
+        self.options.icon = Some(icon);
         self
     }
 
@@ -155,7 +154,7 @@ impl BadgeState {
             .justify_center()
             .fill(self.background_color(theme, scale))
             .radius(self.corner_radius(scale));
-        if let Some(name) = self.icon {
+        if let Some(name) = self.options.icon {
             v = v.with(View::icon(name, fs * 1.15, fg).target(BadgePart::Icon as u32));
         }
         v.with(View::text(self.label().to_owned(), fs, 700.0, fg).target(BadgePart::Label as u32))

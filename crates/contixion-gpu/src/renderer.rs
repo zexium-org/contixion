@@ -250,39 +250,39 @@ pub struct Renderer {
     state: Option<State>,
 }
 
-fn pipeline(device: &Device, label: &str, source: &str) -> ComputePipeline {
+fn pipeline(device: &Device, label: &str, source: &str) -> Result<ComputePipeline, RendererError> {
     trace!("pipeline: creating {label}");
-    let shader = device
-        .create_shader(&ShaderDesc {
-            label: Some(label),
-            source,
-            gpu_types: GPU_TYPES,
-        })
-        .unwrap_or_else(|e| panic!("shader {label}: {e}"));
-    let pipeline = device
-        .create_compute_pipeline(&ComputePipelineDesc {
-            label: Some(label),
-            shader: &shader,
-        })
-        .unwrap_or_else(|e| panic!("pipeline {label}: {e}"));
+    let shader = device.create_shader(&ShaderDesc {
+        label: Some(label),
+        source,
+        gpu_types: GPU_TYPES,
+    })?;
+    let pipeline = device.create_compute_pipeline(&ComputePipelineDesc {
+        label: Some(label),
+        shader: &shader,
+    })?;
     trace!("pipeline: created {label}");
-    pipeline
+    Ok(pipeline)
 }
 
-fn storage(device: &Device, label: &str, bytes: u64, stride: u32, copy_src: bool) -> Buffer {
+fn storage(
+    device: &Device,
+    label: &str,
+    bytes: u64,
+    stride: u32,
+    copy_src: bool,
+) -> Result<Buffer, RendererError> {
     let mut flags = BufferFlags::COPY_DST;
     if copy_src {
         flags |= BufferFlags::COPY_SRC;
     }
-    device
-        .create_buffer(&BufferDesc {
-            label: Some(label),
-            size: bytes.max(4),
-            kind: BufferKind::Scattered,
-            element_stride: Some(stride),
-            flags,
-        })
-        .unwrap_or_else(|e| panic!("buffer {label}: {e}"))
+    Ok(device.create_buffer(&BufferDesc {
+        label: Some(label),
+        size: bytes.max(4),
+        kind: BufferKind::Scattered,
+        element_stride: Some(stride),
+        flags,
+    })?)
 }
 
 fn texture(
@@ -292,30 +292,36 @@ fn texture(
     format: TextureFormat,
     kind: TextureKind,
     flags: TextureFlags,
-) -> Texture {
-    device
-        .create_texture(&TextureDesc {
-            label: Some(label),
-            width: size[0].max(1),
-            height: size[1].max(1),
-            format,
-            kind,
-            flags,
-            mip_levels: 1,
-        })
-        .unwrap_or_else(|e| panic!("texture {label}: {e}"))
+) -> Result<Texture, RendererError> {
+    Ok(device.create_texture(&TextureDesc {
+        label: Some(label),
+        width: size[0].max(1),
+        height: size[1].max(1),
+        format,
+        kind,
+        flags,
+        mip_levels: 1,
+    })?)
 }
 
-fn buffer_id(buffer: &Buffer, access: ResourceAccess) -> BindlessId {
+fn buffer_id(
+    buffer: &Buffer,
+    access: ResourceAccess,
+    label: &'static str,
+) -> Result<BindlessId, RendererError> {
     buffer
         .bindless_id(access)
-        .expect("storage buffer has a bindless id")
+        .ok_or(RendererError::MissingBindlessId(label))
 }
 
-fn texture_id(texture: &Texture, access: ResourceAccess) -> BindlessId {
+fn texture_id(
+    texture: &Texture,
+    access: ResourceAccess,
+    label: &'static str,
+) -> Result<BindlessId, RendererError> {
     texture
         .bindless_id(access, 0)
-        .expect("texture has a bindless id")
+        .ok_or(RendererError::MissingBindlessId(label))
 }
 
 const fn groups_count(items: u32, per_group: u32) -> u32 {
@@ -328,49 +334,48 @@ fn split_groups(groups: u32) -> (u32, u32) {
 }
 
 impl Renderer {
-    /// # Panics
+    /// # Errors
     ///
-    /// Shader compilation or pipeline creation fails (programmer error or
-    /// device loss); there is no recoverable path, as with wgpu validation.
-    #[must_use]
-    pub fn new(device: Device, queue: Queue) -> Self {
+    /// シェーダのコンパイルやパイプライン作成に失敗した場合
+    /// `RendererError::Ngpu` を返す。
+    pub fn new(device: Device, queue: Queue) -> Result<Self, RendererError> {
         trace!("renderer: creating pipelines");
         let pipelines = Pipelines {
-            measure: pipeline(&device, "measure", shader_source!("shader/measure.slang")),
-            place: pipeline(&device, "place", shader_source!("shader/place.slang")),
-            clip: pipeline(&device, "clip", shader_source!("shader/clip.slang")),
-            emit: pipeline(&device, "emit", shader_source!("shader/emit.slang")),
+            measure: pipeline(&device, "measure", shader_source!("shader/measure.slang"))?,
+            place: pipeline(&device, "place", shader_source!("shader/place.slang"))?,
+            clip: pipeline(&device, "clip", shader_source!("shader/clip.slang"))?,
+            emit: pipeline(&device, "emit", shader_source!("shader/emit.slang"))?,
             emit_glyph: pipeline(
                 &device,
                 "emit_glyph",
                 shader_source!("shader/emit_glyph.slang"),
-            ),
+            )?,
             bin_count: pipeline(
                 &device,
                 "bin_count",
                 shader_source!("shader/bin_count.slang"),
-            ),
-            scan: pipeline(&device, "scan", shader_source!("shader/scan.slang")),
-            bin_fill: pipeline(&device, "bin_fill", shader_source!("shader/bin_fill.slang")),
-            bin_sort: pipeline(&device, "bin_sort", shader_source!("shader/bin_sort.slang")),
-            raster: pipeline(&device, "raster", shader_source!("shader/raster.slang")),
+            )?,
+            scan: pipeline(&device, "scan", shader_source!("shader/scan.slang"))?,
+            bin_fill: pipeline(&device, "bin_fill", shader_source!("shader/bin_fill.slang"))?,
+            bin_sort: pipeline(&device, "bin_sort", shader_source!("shader/bin_sort.slang"))?,
+            raster: pipeline(&device, "raster", shader_source!("shader/raster.slang"))?,
         };
         trace!("renderer: pipelines ready");
-        Self {
+        Ok(Self {
             device,
             queue,
             pipelines,
             state: None,
-        }
+        })
     }
 
     /// ツリーを GPU バッファへ書き込む。ノード数・深さ構成・サイズが変わらなければバッファを再利用する。
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// GPU 資源の確保や書き込みに失敗した場合。
-    pub fn load(&mut self, tree: &Tree, size: [u32; 2]) {
-        self.load_with_text(tree, size, None);
+    /// GPU 資源の確保や書き込みに失敗した場合 `RendererError` を返す。
+    pub fn load(&mut self, tree: &Tree, size: [u32; 2]) -> Result<(), RendererError> {
+        self.load_with_text(tree, size, None)
     }
 
     /// `load` に加えて、グリフとアトラスを書き込む。
@@ -380,16 +385,34 @@ impl Renderer {
     /// グリフは 1 個 32 B の `GlyphRaw` で転送し、`emit_glyph` パスが 176 B の命令へ展開する。
     /// 前回の書き込みと異なる範囲 (32 グリフ単位) だけを `write_buffer` する。
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// GPU 資源の確保や書き込みに失敗した場合。
-    pub fn load_with_text(&mut self, tree: &Tree, size: [u32; 2], text: Option<&Scene>) {
+    /// グリフの所属ノードが `tree` のノード数の範囲外の場合
+    /// `RendererError::GlyphNode`、GPU 資源の確保や書き込みに失敗した場合
+    /// `RendererError::Ngpu` 等を返す。所属ノードの検証は資源の確保や
+    /// 書き込みより前に行う。
+    pub fn load_with_text(
+        &mut self,
+        tree: &Tree,
+        size: [u32; 2],
+        text: Option<&Scene>,
+    ) -> Result<(), RendererError> {
         trace!(
             "load: nodes={} size={size:?} glyphs={}",
             tree.nodes.len(),
             text.map_or(0, |t| t.glyphs().len())
         );
         let glyphs = text.map_or(&[][..], |t| t.glyphs());
+        // Scene はノード数を知らないため、所属ノードの範囲はここで検証する。
+        // 資源確保・書き込み前に弾き、失敗時に前回の状態を壊さない。
+        for g in glyphs {
+            if g.node as usize >= tree.nodes.len() {
+                return Err(RendererError::GlyphNode {
+                    node: g.node,
+                    node_count: tree.nodes.len(),
+                });
+            }
+        }
         let glyph_count = usize_u32(glyphs.len());
         let atlas_side = text.map_or(1, |t| t.atlas().side());
         let reusable = self.state.as_ref().is_some_and(|s| {
@@ -401,52 +424,49 @@ impl Renderer {
         });
         if !reusable {
             trace!("load: creating state (buffers/textures)");
-            self.state = Some(self.create_state(tree, size, [glyph_count, atlas_side]));
+            self.state = Some(self.create_state(tree, size, [glyph_count, atlas_side])?);
             trace!("load: state created");
         }
         let Some(s) = self.state.as_mut() else {
-            return;
+            return Err(RendererError::NotLoaded);
         };
-        let write = |buffer: &Buffer, bytes: &[u8]| {
-            self.queue
-                .write_buffer(buffer, 0, bytes)
-                .expect("write_buffer");
+        let write = |buffer: &Buffer, bytes: &[u8]| -> Result<(), RendererError> {
+            Ok(self.queue.write_buffer(buffer, 0, bytes)?)
         };
         // Node/Paint storage layout pads float4 fields to 16 B alignment
         // (stride 144/112 vs host 124/100); encode into storage bytes.
         write(
             &s.nodes,
-            &gpu_types::LayoutNode::GPU_TYPE
-                .encode_pod_slice(&tree.nodes)
-                .expect("encode nodes"),
-        );
+            &gpu_types::LayoutNode::GPU_TYPE.encode_pod_slice(&tree.nodes)?,
+        )?;
         write(
             &s.paints,
-            &gpu_types::Paint::GPU_TYPE
-                .encode_pod_slice(&tree.paints)
-                .expect("encode paints"),
-        );
-        write(&s.order, bytemuck::cast_slice(&tree.order));
-        write(&s.children, bytemuck::cast_slice(&tree.children));
+            &gpu_types::Paint::GPU_TYPE.encode_pod_slice(&tree.paints)?,
+        )?;
+        write(&s.order, bytemuck::cast_slice(&tree.order))?;
+        write(&s.children, bytemuck::cast_slice(&tree.children))?;
         let Some(text) = text else {
             if !reusable {
                 let identity: Vec<u32> = (0..s.node_count).collect();
-                write(&s.slots, bytemuck::cast_slice(&identity));
+                write(&s.slots, bytemuck::cast_slice(&identity))?;
             }
-            return;
+            return Ok(());
         };
         let glyph_revision = text.glyph_revision();
         if s.glyph_revision != Some(glyph_revision) {
-            let pack = pack_glyphs(tree.nodes.len(), glyphs);
+            let pack = pack_glyphs(tree.nodes.len(), glyphs)?;
             let queue = &self.queue;
-            let slots = upload_changed(queue, &s.slots, &mut s.slot_shadow, pack.slots, SLOT_CHUNK);
+            // 失敗時は glyph_revision を進めない。再試行で未書き込み分を書き直す
+            // (書き込み済みの shadow は差分判定で省かれる)。
+            let slots =
+                upload_changed(queue, &s.slots, &mut s.slot_shadow, pack.slots, SLOT_CHUNK)?;
             let clips = upload_changed(
                 queue,
                 &s.glyph_clips,
                 &mut s.clip_shadow,
                 pack.clips,
                 CLIP_CHUNK,
-            );
+            )?;
             let raw = upload_changed_encoded(
                 queue,
                 &s.glyphs,
@@ -454,7 +474,7 @@ impl Renderer {
                 pack.glyphs,
                 GLYPH_CHUNK,
                 &gpu_types::GlyphRaw::GPU_TYPE,
-            );
+            )?;
             if slots || clips || raw {
                 s.glyphs_pending.store(true, Ordering::Release);
             }
@@ -462,24 +482,28 @@ impl Renderer {
         }
         let revision = text.atlas().revision();
         if s.atlas_revision != Some(revision) {
-            self.queue
-                .write_texture(
-                    &s.atlas,
-                    text.atlas().pixels(),
-                    &TextureDataLayout {
-                        mip_level: 0,
-                        x: 0,
-                        y: 0,
-                        width: atlas_side,
-                        height: atlas_side,
-                    },
-                )
-                .expect("write_texture atlas");
+            self.queue.write_texture(
+                &s.atlas,
+                text.atlas().pixels(),
+                &TextureDataLayout {
+                    mip_level: 0,
+                    x: 0,
+                    y: 0,
+                    width: atlas_side,
+                    height: atlas_side,
+                },
+            )?;
             s.atlas_revision = Some(revision);
         }
+        Ok(())
     }
 
-    fn create_state(&self, tree: &Tree, size: [u32; 2], text: [u32; 2]) -> State {
+    fn create_state(
+        &self,
+        tree: &Tree,
+        size: [u32; 2],
+        text: [u32; 2],
+    ) -> Result<State, RendererError> {
         let d = &self.device;
         let n = tree.nodes.len() as u64;
         let node_count = usize_u32(tree.nodes.len());
@@ -489,34 +513,28 @@ impl Renderer {
         let tile_total = u64::from(tiles[0]) * u64::from(tiles[1]);
         let list_capacity = MIN_LIST_CAPACITY.max(cmd_count.saturating_mul(LIST_ENTRIES_PER_NODE));
 
-        let node_stride = gpu_types::LayoutNode::GPU_TYPE
-            .storage_stride()
-            .expect("node stride") as u64;
-        let paint_stride = gpu_types::Paint::GPU_TYPE
-            .storage_stride()
-            .expect("paint stride") as u64;
-        let nodes = storage(d, "nodes", n * node_stride, node_stride as u32, false);
-        let paints = storage(d, "paints", n * paint_stride, paint_stride as u32, false);
-        let order = storage(d, "order", n * 4, 4, false);
-        let children = storage(d, "children", n * 4, 4, false);
-        let natural = storage(d, "natural", n * 8, 8, false);
-        let rects = storage(d, "rects", n * 16, 16, true);
-        let clips = storage(d, "clips", n * 20, 20, true);
-        let cmds = storage(d, "cmds", u64::from(cmd_count) * 176, 176, false);
-        let slots = storage(d, "slots", n * 4, 4, false);
+        let node_stride = gpu_types::LayoutNode::GPU_TYPE.storage_stride()? as u64;
+        let paint_stride = gpu_types::Paint::GPU_TYPE.storage_stride()? as u64;
+        let nodes = storage(d, "nodes", n * node_stride, node_stride as u32, false)?;
+        let paints = storage(d, "paints", n * paint_stride, paint_stride as u32, false)?;
+        let order = storage(d, "order", n * 4, 4, false)?;
+        let children = storage(d, "children", n * 4, 4, false)?;
+        let natural = storage(d, "natural", n * 8, 8, false)?;
+        let rects = storage(d, "rects", n * 16, 16, true)?;
+        let clips = storage(d, "clips", n * 20, 20, true)?;
+        let cmds = storage(d, "cmds", u64::from(cmd_count) * 176, 176, false)?;
+        let slots = storage(d, "slots", n * 4, 4, false)?;
         let glyph_slots = u64::from(glyph_count.max(1));
         // GlyphRaw storage stride follows the GPU type (32, = host; SPIR-V std430 rounds float2 struct stride to 32).
-        let glyph_stride = gpu_types::GlyphRaw::GPU_TYPE
-            .storage_stride()
-            .expect("glyph stride") as u64;
+        let glyph_stride = gpu_types::GlyphRaw::GPU_TYPE.storage_stride()? as u64;
         let glyphs = storage(
             d,
             "glyphs",
             glyph_slots * glyph_stride,
             glyph_stride as u32,
             false,
-        );
-        let glyph_clips = storage(d, "glyph_clips", glyph_slots * 16, 16, false);
+        )?;
+        let glyph_clips = storage(d, "glyph_clips", glyph_slots * 16, 16, false)?;
         let atlas = texture(
             d,
             "atlas",
@@ -524,11 +542,11 @@ impl Renderer {
             TextureFormat::R8Unorm,
             TextureKind::Interpolated,
             TextureFlags::COPY_DST,
-        );
-        let tile_count = storage(d, "tile_count", tile_total * 4, 4, true);
-        let tile_start = storage(d, "tile_start", tile_total * 4, 4, false);
-        let tile_list = storage(d, "tile_list", u64::from(list_capacity) * 4, 4, false);
-        let stats = storage(d, "stats", 4, 4, true);
+        )?;
+        let tile_count = storage(d, "tile_count", tile_total * 4, 4, true)?;
+        let tile_start = storage(d, "tile_start", tile_total * 4, 4, false)?;
+        let tile_list = storage(d, "tile_list", u64::from(list_capacity) * 4, 4, false)?;
+        let stats = storage(d, "stats", 4, 4, true)?;
         let target = texture(
             d,
             "target",
@@ -536,26 +554,26 @@ impl Renderer {
             TextureFormat::Rgba8Unorm,
             TextureKind::DirectInterpolated,
             TextureFlags::COPY_SRC,
-        );
+        )?;
 
         let ids = Ids {
-            nodes: buffer_id(&nodes, ResourceAccess::Read),
-            paints: buffer_id(&paints, ResourceAccess::Read),
-            order: buffer_id(&order, ResourceAccess::Read),
-            children: buffer_id(&children, ResourceAccess::Read),
-            natural: buffer_id(&natural, ResourceAccess::ReadWrite),
-            rects: buffer_id(&rects, ResourceAccess::ReadWrite),
-            clips: buffer_id(&clips, ResourceAccess::ReadWrite),
-            cmds: buffer_id(&cmds, ResourceAccess::ReadWrite),
-            slots: buffer_id(&slots, ResourceAccess::Read),
-            glyphs: buffer_id(&glyphs, ResourceAccess::Read),
-            glyph_clips: buffer_id(&glyph_clips, ResourceAccess::Read),
-            atlas: texture_id(&atlas, ResourceAccess::Read),
-            tile_count: buffer_id(&tile_count, ResourceAccess::ReadWrite),
-            tile_start: buffer_id(&tile_start, ResourceAccess::ReadWrite),
-            tile_list: buffer_id(&tile_list, ResourceAccess::ReadWrite),
-            stats: buffer_id(&stats, ResourceAccess::ReadWrite),
-            target: texture_id(&target, ResourceAccess::Write),
+            nodes: buffer_id(&nodes, ResourceAccess::Read, "nodes")?,
+            paints: buffer_id(&paints, ResourceAccess::Read, "paints")?,
+            order: buffer_id(&order, ResourceAccess::Read, "order")?,
+            children: buffer_id(&children, ResourceAccess::Read, "children")?,
+            natural: buffer_id(&natural, ResourceAccess::ReadWrite, "natural")?,
+            rects: buffer_id(&rects, ResourceAccess::ReadWrite, "rects")?,
+            clips: buffer_id(&clips, ResourceAccess::ReadWrite, "clips")?,
+            cmds: buffer_id(&cmds, ResourceAccess::ReadWrite, "cmds")?,
+            slots: buffer_id(&slots, ResourceAccess::Read, "slots")?,
+            glyphs: buffer_id(&glyphs, ResourceAccess::Read, "glyphs")?,
+            glyph_clips: buffer_id(&glyph_clips, ResourceAccess::Read, "glyph_clips")?,
+            atlas: texture_id(&atlas, ResourceAccess::Read, "atlas")?,
+            tile_count: buffer_id(&tile_count, ResourceAccess::ReadWrite, "tile_count")?,
+            tile_start: buffer_id(&tile_start, ResourceAccess::ReadWrite, "tile_start")?,
+            tile_list: buffer_id(&tile_list, ResourceAccess::ReadWrite, "tile_list")?,
+            stats: buffer_id(&stats, ResourceAccess::ReadWrite, "stats")?,
+            target: texture_id(&target, ResourceAccess::Write, "target")?,
         };
 
         let base_frame = Frame {
@@ -585,15 +603,15 @@ impl Renderer {
                     element_stride: None,
                     flags: BufferFlags::empty(),
                 })
-                .expect("frame buffer")
+                .map_err(RendererError::from)
             })
-            .collect();
+            .collect::<Result<_, _>>()?;
         let frame_ids: Vec<BindlessId> = frames
             .iter()
-            .map(|f| buffer_id(f, ResourceAccess::Read))
-            .collect();
+            .map(|f| buffer_id(f, ResourceAccess::Read, "frame"))
+            .collect::<Result<_, _>>()?;
 
-        State {
+        Ok(State {
             size,
             levels: tree.levels.clone(),
             node_count,
@@ -626,7 +644,7 @@ impl Renderer {
             glyph_shadow: Vec::new(),
             clip_shadow: Vec::new(),
             glyphs_pending: AtomicBool::new(false),
-        }
+        })
     }
 
     /// 1 フレーム分のパスを発行する。

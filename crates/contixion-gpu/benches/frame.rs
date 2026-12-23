@@ -77,21 +77,18 @@ fn bench(c: &mut Criterion) {
 fn run(c: &mut Criterion) -> Result<(), Box<dyn Error>> {
     let gpu = Gpu::request()?;
     eprintln!("adapter: {:?}", gpu.adapter_info);
-    let mut r = Renderer::new(gpu.device.clone(), gpu.queue);
+    let mut r = Renderer::new(gpu.device.clone(), gpu.queue)?;
     let trees = [
         ("timeline_100x100", timeline(100, 100)?),
         ("flat_10000", flat(10_000)?),
     ];
     for (name, tree) in trees {
-        r.load(&tree, [1920, 1080]);
+        r.load(&tree, [1920, 1080])?;
         c.bench_function(&format!("frame/{name}/draw"), |b| {
             b.iter(|| r.draw_and_wait());
         });
         c.bench_function(&format!("frame/{name}/load_and_draw"), |b| {
-            b.iter(|| {
-                r.load(&tree, [1920, 1080]);
-                r.draw_and_wait()
-            });
+            b.iter(|| r.load(&tree, [1920, 1080]).and_then(|()| r.draw_and_wait()));
         });
         assert_eq!(r.dropped_tile_entries()?, 0);
         let mut previous = 0.0;

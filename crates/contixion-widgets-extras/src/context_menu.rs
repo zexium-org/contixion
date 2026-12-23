@@ -26,6 +26,24 @@ impl ContextMenuState {
     }
 
     #[must_use]
+    pub const fn with_open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_at(mut self, at: [f32; 2]) -> Self {
+        self.at = at;
+        self
+    }
+
+    #[must_use]
+    pub fn with_menu(mut self, menu: MenuState) -> Self {
+        self.menu = menu;
+        self
+    }
+
+    #[must_use]
     pub const fn role(&self) -> Role {
         Role::Menu
     }

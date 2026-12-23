@@ -9,6 +9,8 @@ use crate::trace::trace;
 
 #[derive(Debug, thiserror::Error)]
 pub enum GpuError {
+    #[error("{0} の bindless id を取得できない")]
+    MissingBindlessId(&'static str),
     #[error(transparent)]
     Ngpu(#[from] NgpuError),
 }

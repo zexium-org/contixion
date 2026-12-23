@@ -2,6 +2,9 @@
 //!
 //! 値は `options.value` (未設定は `min_value`)。寸法関数は `RangeSlider` と共有し、`Size` を受け取る。
 
+use contixion_design_data::components::{
+    SliderHandleStyle, SliderLabelPosition, SliderOrientation, SliderTrackStyle,
+};
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
@@ -162,6 +165,125 @@ impl SliderState {
             },
             ..Self::default()
         }
+    }
+
+    #[must_use]
+    pub fn with_options(mut self, options: SliderOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    #[must_use]
+    pub fn with_label(mut self, label: impl Into<String>) -> Self {
+        self.options.label = Some(label.into());
+        self
+    }
+
+    #[must_use]
+    pub fn with_value(mut self, value: f64) -> Self {
+        let (min, max) = (self.options.min_value, self.options.max_value);
+        self.options.value = Some(if min <= max {
+            value.clamp(min, max)
+        } else {
+            value
+        });
+        self
+    }
+
+    #[must_use]
+    pub const fn with_min_value(mut self, min_value: f64) -> Self {
+        self.options.min_value = min_value;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_max_value(mut self, max_value: f64) -> Self {
+        self.options.max_value = max_value;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_step(mut self, step: f64) -> Self {
+        self.options.step = step;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_fill_start(mut self, fill_start: f64) -> Self {
+        self.options.fill_start = fill_start;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_fill(mut self, fill: bool) -> Self {
+        self.options.has_fill = fill;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_disabled(mut self, disabled: bool) -> Self {
+        self.options.is_disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_editable(mut self, editable: bool) -> Self {
+        self.options.is_editable = editable;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_emphasized(mut self, emphasized: bool) -> Self {
+        self.options.is_emphasized = emphasized;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_range(mut self, range: bool) -> Self {
+        self.options.is_range = range;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_handle_style(mut self, style: SliderHandleStyle) -> Self {
+        self.options.handle_style = style;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_track_style(mut self, style: SliderTrackStyle) -> Self {
+        self.options.track_style = style;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_label_position(mut self, position: SliderLabelPosition) -> Self {
+        self.options.label_position = position;
+        self
+    }
+
+    #[must_use]
+    pub const fn with_orientation(mut self, orientation: SliderOrientation) -> Self {
+        self.options.orientation = orientation;
+        self
+    }
+
+    #[must_use]
+    pub fn with_size(mut self, size: impl Into<SliderSize>) -> Self {
+        self.options.size = size.into();
+        self
+    }
+
+    #[must_use]
+    pub fn with_value_format(mut self, format: impl Into<String>) -> Self {
+        self.options.value_format = Some(format.into());
+        self
+    }
+
+    #[must_use]
+    pub const fn with_width(mut self, width: f64) -> Self {
+        self.options.width = Some(width);
+        self
     }
 
     #[must_use]

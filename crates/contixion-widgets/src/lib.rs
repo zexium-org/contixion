@@ -2,6 +2,12 @@
 //!
 //! SDD 部品から参照される SDD 定義外の基盤は contixion-widgets-core、
 //! それ以外の SDD 定義外の部品は contixion-widgets-extras に置く。
+//!
+//! 構築は `new` / `Default` に consuming な `with_*` を重ねる。`with_*` は意味のある
+//! 公開 option・field ごとに用意し、`is_disabled` は `with_disabled` のように `is_` /
+//! `has_` を落とし、`hide_label` は `with_hidden_label` とする。項目の追加は単数の
+//! `with_item` (追加) と複数の `with_items` (置換)。hover・focus・押下・スクロール等の
+//! 実行時状態と、別の field が保持する SDD option の影は `with_*` を持たない。
 #![allow(
     clippy::multiple_crate_versions,
     reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
@@ -130,6 +136,7 @@ pub use badge::{BadgeState, BadgeVariant};
 pub use button::{
     Button, ButtonAction, ButtonState, ButtonStaticColor, ButtonTreatment, ButtonVariant,
 };
+pub use contixion_design_data::OptionError;
 pub use contixion_icons::IconName;
 pub use contixion_input::{Key, Modifiers, TextInputAction};
 pub use contixion_widgets_core::num;
@@ -288,39 +295,47 @@ pub use takeover_dialog::{
 
 /// SDD 生成型 (Options / Part / Size / Variant 等)。State の `options` field 型を名指しできるよう全て再輸出する。
 pub use contixion_design_data::components::{
-    AccordionOptions, ActionBarOptions, ActionBarPart, ActionButtonOptions, ActionButtonPart,
-    ActionButtonSize, ActionGroupDensity, ActionGroupOptions, ActionGroupOrientation,
-    ActionGroupOverflowMode, ActionGroupPart, ActionGroupSize, AlertBannerOptions, AlertBannerPart,
-    AlertDialogOptions, AlertDialogPart, AvatarGroupPart, AvatarOptions, BadgeOptions, BadgePart,
-    BadgeSize, BadgeStyle, BarPanelOptions, BarPanelPart, BodyPart, BreadcrumbsOptions,
-    BreadcrumbsSeparator, ButtonGroupOptions, ButtonGroupOrientation, ButtonGroupPart,
-    ButtonGroupSize, ButtonOptions, ButtonPart, ButtonSize, ButtonStyle, CalendarOptions,
-    CalendarPart, CalendarSelectionMode, CalendarVisibleMonths, CardOptions, CardPart, CardVariant,
-    CheckboxGroupLabelPosition, CheckboxGroupOptions, CheckboxGroupOrientation, CheckboxOptions,
-    CloseButtonOptions, CloseButtonPart, CloseButtonStaticColor, CoachMarkOptions, CoachMarkPart,
-    CodePart, ColorAreaOptions, ColorAreaPart, ColorHandleOptions, ColorHandlePart,
-    ColorLoupeOptions, ColorLoupePart, ColorSliderOptions, ColorSliderOrientation, ColorSliderPart,
-    ColorWheelOptions, ColorWheelPart, ComboBoxMenuTrigger, ComboBoxOptions, ContextualHelpIcon,
-    ContextualHelpOptions, ContextualHelpPart, DateFieldGranularity, DateFieldOptions,
-    DatePickerGranularity, DatePickerLabelPosition, DatePickerOptions, DatePickerSelectionMode,
-    DetailPart, DividerOptions, DividerPart, DividerSize, DividerStaticColor, DropZoneOptions,
-    DropZonePart, FieldLabelOptions, HeadingPart, HelpTextOptions, IllustratedMessagePart,
+    AccordionDensity, AccordionOptions, AccordionSize, ActionBarOptions, ActionBarPart,
+    ActionButtonOptions, ActionButtonPart, ActionButtonSize, ActionGroupDensity,
+    ActionGroupOptions, ActionGroupOrientation, ActionGroupOverflowMode, ActionGroupPart,
+    ActionGroupSize, AlertBannerOptions, AlertBannerPart, AlertDialogOptions, AlertDialogPart,
+    AvatarGroupPart, AvatarOptions, BadgeOptions, BadgePart, BadgeSize, BadgeStyle,
+    BarPanelOptions, BarPanelPart, BodyPart, BreadcrumbsOptions, BreadcrumbsSeparator,
+    ButtonGroupOptions, ButtonGroupOrientation, ButtonGroupPart, ButtonGroupSize, ButtonOptions,
+    ButtonPart, ButtonSize, ButtonStyle, CalendarOptions, CalendarPart, CalendarSelectionMode,
+    CalendarVisibleMonths, CardOptions, CardPart, CardVariant, CheckboxGroupLabelPosition,
+    CheckboxGroupOptions, CheckboxGroupOrientation, CheckboxOptions, CheckboxSize,
+    CloseButtonOptions, CloseButtonPart, CloseButtonSize, CloseButtonStaticColor, CoachMarkOptions,
+    CoachMarkPart, CodePart, ColorAreaOptions, ColorAreaPart, ColorHandleOptions, ColorHandlePart,
+    ColorLoupeOptions, ColorLoupePart, ColorSliderChannel, ColorSliderColorSpace,
+    ColorSliderOptions, ColorSliderOrientation, ColorSliderPart, ColorWheelOptions, ColorWheelPart,
+    ComboBoxMenuTrigger, ComboBoxOptions, ContextualHelpIcon, ContextualHelpOptions,
+    ContextualHelpPart, DateFieldGranularity, DateFieldOptions, DatePickerGranularity,
+    DatePickerLabelPosition, DatePickerOptions, DatePickerSelectionMode, DetailPart,
+    DividerOptions, DividerPart, DividerSize, DividerStaticColor, DropZoneOptions, DropZonePart,
+    FieldLabelLabelPosition, FieldLabelNecessityIndicator, FieldLabelOptions, FieldLabelSize,
+    FieldLabelStaticColor, HeadingPart, HelpTextOptions, IllustratedMessagePart,
     InFieldButtonOptions, InFieldButtonPart, InFieldProgressCirclePart, InLineAlertPart,
     LinkOptions, LinkPart, LinkStaticColor, ListViewOptions, MenuOptions, MenuSelectionMode,
-    MeterOptions, MeterPart, MeterSize, NumberFieldOptions, PickerOptions, PopoverOptions,
-    ProgressBarOptions, ProgressBarPart, ProgressBarSize, ProgressBarStaticColor,
-    ProgressCircleOptions, ProgressCirclePart, ProgressCircleSize, ProgressCircleStaticColor,
-    RadioButtonOptions, RadioButtonSize, RadioGroupLabelPosition, RadioGroupOptions,
-    RadioGroupOrientation, RatingOptions, RatingSize, SearchFieldOptions,
-    SegmentedControlAlignment, SegmentedControlKeyboardActivation, SegmentedControlOptions,
-    SegmentedControlOrientation, SelectBoxOptions, SelectBoxOrientation, SelectBoxPart,
-    SideNavigationOptions, SideNavigationSelectionMode, SliderOptions, SliderSize,
-    StackItemOptions, StackItemPart, StandardDialogOptions, StandardDialogPart,
-    StandardPanelOptions, StandardPanelPart, StatusLightOptions, StatusLightPart, StatusLightSize,
-    SwatchCornerRounding, SwatchGroupCornerRadius, SwatchGroupDensity, SwatchGroupOptions,
-    SwatchGroupPart, SwatchGroupSize, SwatchOptions, SwatchPart, SwatchSize, SwitchOptions,
-    TableOptions, TabsOptions, TabsOrientation, TagFieldOptions, TagGroupPart, TagOptions, TagSize,
-    TakeoverDialogOptions, TakeoverDialogPart, TextAreaLabelPosition, TextAreaOptions,
-    TextFieldOptions, ThumbnailOptions, ThumbnailSize, TimeFieldGranularity, TimeFieldOptions,
-    TitlePart, ToastOptions, TooltipOptions, TrayOptions, TreeViewOptions,
+    MeterOptions, MeterPart, MeterSize, NumberFieldLabelPosition, NumberFieldNecessityIndicator,
+    NumberFieldOptions, NumberFieldSize, PickerOptions, PopoverOptions, ProgressBarOptions,
+    ProgressBarPart, ProgressBarSize, ProgressBarStaticColor, ProgressCircleOptions,
+    ProgressCirclePart, ProgressCircleSize, ProgressCircleStaticColor, RadioButtonOptions,
+    RadioButtonSize, RadioGroupLabelPosition, RadioGroupOptions, RadioGroupOrientation,
+    RatingOptions, RatingSize, SearchFieldOptions, SearchFieldSize, SegmentedControlAlignment,
+    SegmentedControlKeyboardActivation, SegmentedControlOptions, SegmentedControlOrientation,
+    SelectBoxOptions, SelectBoxOrientation, SelectBoxPart, SideNavigationOptions,
+    SideNavigationSelectionMode, SliderHandleStyle, SliderLabelPosition, SliderOptions,
+    SliderOrientation, SliderSize, SliderTrackStyle, StackItemOptions, StackItemPart,
+    StandardDialogOptions, StandardDialogPart, StandardPanelOptions, StandardPanelPart,
+    StatusLightOptions, StatusLightPart, StatusLightSize, SwatchCornerRounding,
+    SwatchGroupCornerRadius, SwatchGroupDensity, SwatchGroupOptions, SwatchGroupPart,
+    SwatchGroupSelectionMode, SwatchGroupSize, SwatchOptions, SwatchPart, SwatchShape, SwatchSize,
+    SwitchOptions, SwitchSize, TableOptions, TableSize, TableSortDirection, TabsDensity,
+    TabsKeyboardActivation, TabsOptions, TabsOrientation, TabsSize, TagFieldOptions, TagGroupPart,
+    TagOptions, TagSize, TakeoverDialogOptions, TakeoverDialogPart, TextAreaLabelPosition,
+    TextAreaOptions, TextFieldInputType, TextFieldLabelPosition, TextFieldNecessityIndicator,
+    TextFieldOptions, TextFieldSize, ThumbnailOptions, ThumbnailSize, TimeFieldGranularity,
+    TimeFieldOptions, TitlePart, ToastOptions, ToastVariant, TooltipOptions, TooltipVariant,
+    TrayOptions, TreeViewOptions,
 };

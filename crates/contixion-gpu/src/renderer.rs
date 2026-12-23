@@ -902,7 +902,7 @@ mod stride_tests {
         assert_eq!(stride(&gpu_types::LayoutRect::GPU_TYPE), 16);
         assert_eq!(stride(&gpu_types::ClipRect::GPU_TYPE), 20);
         assert_eq!(stride(&gpu_types::Cmd::GPU_TYPE), 176);
-        assert_eq!(stride(&gpu_types::GlyphRaw::GPU_TYPE), 28);
+        assert_eq!(stride(&gpu_types::GlyphRaw::GPU_TYPE), 32);
         assert_eq!(stride(&gpu_types::Frame::GPU_TYPE), 40);
     }
 }

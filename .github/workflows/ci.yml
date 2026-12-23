@@ -95,6 +95,10 @@ jobs:
     container: ghcr.io/koubaa/goldy/lavapipe-ci:latest
     env:
       CONTIXION_REQUIRE_GPU: "1"
+      # イメージの ENV 任せにせず ICD を明示する (GHA コンテナで
+      # イメージ ENV が引き継がれる保証に依存しない)。
+      VK_ICD_FILENAMES: /etc/goldy-lavapipe-icd.json
+      VK_LAYER_PATH: ""
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,6 +107,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # text テスト用フォント (コンテナに標準搭載なし)。
       - run: apt-get update && apt-get install -y fontconfig fonts-noto-cjk
+      # 診断: apt 適用後に lavapipe が見えるか、ICD/env/shm の状態を出す。
+      - run: |
+          env | grep -E '^(VK_|DISPLAY|HOME)=' || true
+          ls -la /etc/goldy-lavapipe-icd.json /usr/share/vulkan/icd.d/
+          df -h /dev/shm || true
+          vulkaninfo --summary
       # 診断: 最初の失敗理由 (pipeline 生成 panic 等) と段別 diag を出す。
       - env:
           CONTIXION_GPU_TRACE: "1"

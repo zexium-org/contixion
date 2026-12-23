@@ -78,7 +78,7 @@ jobs:
           RUST_BACKTRACE: "1"
         run: |
           $failed = @()
-          foreach ($test in @("diag_raw_empty64", "diag_raw_barrier_reduce", "diag_raw_sparse_measure_shape", "diag_raw_real_module_measure_zero", "diag_raw_real_module_measure_data", "diag_raw_sparse_writebuffer", "diag_raw_sparse_init_frames", "diag_raw_all_pipelines_sparse")) {
+          foreach ($test in @("diag_raw_empty64", "diag_raw_barrier_reduce", "diag_raw_sparse_measure_shape", "diag_raw_real_module_measure_zero", "diag_raw_real_module_measure_data", "diag_raw_sparse_writebuffer", "diag_raw_sparse_init_frames", "diag_raw_all_pipelines_sparse", "diag_raw_realclone_zero", "diag_raw_realclone_data", "diag_raw_nosink_zero", "diag_raw_nosink_data")) {
             Write-Host "=== $test ==="
             cargo test -p contixion-gpu --all-features --test gpu $test -- --exact --test-threads=1 --nocapture
             if ($LASTEXITCODE -ne 0) { $failed += $test }
@@ -95,7 +95,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { $failed += "measure-$mode" }
           }
           Remove-Item Env:CONTIXION_GPU_MEASURE -ErrorAction SilentlyContinue
-          foreach ($variant in @("empty", "frame", "order", "node", "writeonly", "leaf", "loop", "reduce", "nowrite", "boxfull", "stackfull", "kindboth", "dynloop", "sumreduce", "realclone")) {
+          foreach ($variant in @("empty", "frame", "order", "node", "writeonly", "leaf", "loop", "reduce", "nowrite", "boxfull", "stackfull", "kindboth", "dynloop", "sumreduce", "realclone", "nosink", "real")) {
             $env:CONTIXION_GPU_MEASURE_VARIANT = $variant
             Write-Host "=== measure variant $variant ==="
             cargo test -p contixion-gpu --all-features --test gpu blurred_shadow_decreases_with_distance -- --exact --test-threads=1 --nocapture

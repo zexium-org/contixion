@@ -119,6 +119,7 @@ mod gpu_types {
             pub color: u32,
             pub clip: u32,
             pub dest: u32,
+            pub pad: u32,
         }
     }
     // Per-frame Broadcast parameters (40 B = 10 words, over the push limit).
@@ -376,7 +377,7 @@ impl Renderer {
     /// グリフは所属ノード (`GlyphInstance::node`) の直後、次のノードの直前に描く。
     /// 同一ノード内の順序は `text.glyphs()` の順。グリフ数・アトラス辺も再利用条件に含む。
     /// アトラスは `Atlas::revision`、グリフは `Scene::glyph_revision` が前回の書き込みと異なるときだけ処理する。
-    /// グリフは 1 個 28 B の `GlyphRaw` で転送し、`emit_glyph` パスが 176 B の命令へ展開する。
+    /// グリフは 1 個 32 B の `GlyphRaw` で転送し、`emit_glyph` パスが 176 B の命令へ展開する。
     /// 前回の書き込みと異なる範囲 (32 グリフ単位) だけを `write_buffer` する。
     ///
     /// # Panics
@@ -504,7 +505,7 @@ impl Renderer {
         let cmds = storage(d, "cmds", u64::from(cmd_count) * 176, 176, false);
         let slots = storage(d, "slots", n * 4, 4, false);
         let glyph_slots = u64::from(glyph_count.max(1));
-        // GlyphRaw storage stride follows the GPU type (28, = host).
+        // GlyphRaw storage stride follows the GPU type (32, = host; SPIR-V std430 rounds float2 struct stride to 32).
         let glyph_stride = gpu_types::GlyphRaw::GPU_TYPE
             .storage_stride()
             .expect("glyph stride") as u64;

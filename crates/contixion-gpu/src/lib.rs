@@ -1,7 +1,7 @@
 //! contixion-gpu: ngpu による Compute Shader 描画パイプライン。
 //!
 //! パス: (グリフ変更時のみ) `emit_glyph` → layout (深さごと) → clip → emit → bin → raster (タイル分割)。
-//! `emit_glyph` は 28 B の `GlyphRaw` を 176 B の描画命令へ展開する。
+//! `emit_glyph` は 32 B の `GlyphRaw` を 176 B の描画命令へ展開する。
 //! 出力は `Rgba8Unorm` の premultiplied alpha。`Presenter` が Surface へ転送する。
 #![allow(
     clippy::multiple_crate_versions,

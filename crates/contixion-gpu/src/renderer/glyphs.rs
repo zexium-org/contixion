@@ -1,4 +1,4 @@
-//! グリフ命令の圧縮表現 (28 B) と、前回の書き込みとの差分範囲。
+//! グリフ命令の圧縮表現 (32 B) と、前回の書き込みとの差分範囲。
 //!
 //! CPU は 1 グリフあたり `GlyphRaw` だけを書き込む。`emit_glyph` パスが 176 B の描画命令へ展開する。
 //! 書き込み済みの内容を保持し、変化した範囲だけを `write_buffer` する。
@@ -12,7 +12,7 @@ use contixion_text::GlyphInstance;
 
 use crate::num::{f32_u32, u32_u16, unit_u8, usize_u32};
 
-/// 差分比較の粒度 (グリフ数)。1 チャンクは 32 x 28 B = 896 B。
+/// 差分比較の粒度 (グリフ数)。1 チャンクは 32 x 32 B = 1024 B。
 pub(super) const GLYPH_CHUNK: usize = 32;
 /// 差分比較の粒度 (クリップ数)。
 pub(super) const CLIP_CHUNK: usize = 64;
@@ -41,6 +41,9 @@ pub struct GlyphRaw {
     pub color: u32,
     pub clip: u32,
     pub dest: u32,
+    /// SPIR-V (std430) は float2 を含む構造体の ArrayStride を 8 の倍数へ切り上げる。
+    /// 28 B のままだと Vulkan だけ stride 32 で読み、2 個目以降がずれる。
+    pub pad: u32,
 }
 
 /// 圧縮したグリフ命令と、その展開に必要な配置表。
@@ -124,6 +127,7 @@ pub fn pack_glyphs(node_count: usize, glyphs: &[GlyphInstance]) -> GlyphPack {
                 color: u32::from_le_bytes(g.color.map(unit_u8)),
                 clip: table.intern(g.clip),
                 dest,
+                pad: 0,
             })
         })
         .collect();
@@ -184,7 +188,7 @@ pub(super) fn upload_changed<T: Pod>(
 }
 
 /// `upload_changed` の storage stride 版。host レイアウトと structured-buffer
-/// ABI が異なる型 (`GlyphRaw`: host 28 B、storage 32 B) を encode して書く。
+/// ABI が異なる型 (`GlyphRaw`: host/storage とも 32 B) を encode して書く。
 pub(super) fn upload_changed_encoded<T: Pod>(
     queue: &ngpu::api::Queue,
     buffer: &ngpu::api::Buffer,
@@ -231,8 +235,8 @@ mod tests {
     }
 
     #[test]
-    fn glyph_raw_is_28_bytes() {
-        assert_eq!(size_of::<GlyphRaw>(), 28);
+    fn glyph_raw_is_32_bytes() {
+        assert_eq!(size_of::<GlyphRaw>(), 32);
     }
 
     #[test]
@@ -245,6 +249,7 @@ mod tests {
             color: u32::from_le_bytes([255, 0, 0, 255]),
             clip: 0,
             dest: 1,
+            pad: 0,
         };
         assert_eq!(pack.glyphs, [expected]);
         assert_eq!(pack.slots, [0]);

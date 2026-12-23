@@ -27,9 +27,27 @@ impl Gpu {
     ///
     /// アダプタまたはデバイスを取得できない場合 `GpuError` を返す。
     pub fn request() -> Result<Self, GpuError> {
-        let instance = Instance::new()?;
+        // 診断: CI (lavapipe コンテナ) でアダプタ取得に失敗する際、
+        // ICD 指定が効いているか・どの段階で落ちたかをログ 1 本で判別する。
+        for key in [
+            "VK_ICD_FILENAMES",
+            "VK_DRIVER_FILES",
+            "VK_LAYER_PATH",
+            "VK_INSTANCE_LAYERS",
+            "DISPLAY",
+            "HOME",
+        ] {
+            trace!("request: env {key}={:?}", std::env::var_os(key));
+        }
+        let instance = Instance::new().inspect_err(|e| {
+            trace!("request: instance creation failed: {e}");
+        })?;
         trace!("request: instance created, requesting adapter");
-        let adapter = instance.request_adapter(&RequestAdapterOptions::default())?;
+        let adapter = instance
+            .request_adapter(&RequestAdapterOptions::default())
+            .inspect_err(|e| {
+                trace!("request: adapter request failed: {e}");
+            })?;
         trace!("request: adapter {:?}", adapter.get_info());
         Self::from_adapter(instance, &adapter)
     }
@@ -60,8 +78,14 @@ impl Gpu {
 
     fn from_adapter(instance: Instance, adapter: &ngpu::api::Adapter) -> Result<Self, GpuError> {
         trace!("from_adapter: requesting device");
-        let runtime = adapter.request_runtime(&RuntimeDescriptor::default())?;
-        let (device, queue) = Device::new(runtime)?;
+        let runtime = adapter
+            .request_runtime(&RuntimeDescriptor::default())
+            .inspect_err(|e| {
+                trace!("from_adapter: runtime request failed: {e}");
+            })?;
+        let (device, queue) = Device::new(runtime).inspect_err(|e| {
+            trace!("from_adapter: device creation failed: {e}");
+        })?;
         trace!("from_adapter: device acquired");
         Ok(Self {
             adapter_info: adapter.get_info(),

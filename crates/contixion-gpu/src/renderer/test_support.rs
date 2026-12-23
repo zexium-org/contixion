@@ -125,7 +125,7 @@ impl Renderer {
             pass.set_pipeline(&pipeline);
             pass.set_bindings(&[source_id, output_id], &[w, h]);
             pass.declare_uses(&[
-                ResourceUse::texture(&s.target, Access::READ),
+                ResourceUse::texture(&s.target, Access::READ | Access::SAMPLED),
                 ResourceUse::buffer(&staging, Access::WRITE),
             ]);
             pass.dispatch_workgroups(w.div_ceil(16), h.div_ceil(16), 1);

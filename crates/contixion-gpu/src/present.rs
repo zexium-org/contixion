@@ -89,8 +89,8 @@ impl Presenter {
             pass.set_pipeline(&self.pipeline);
             pass.set_bindings(&[source_id, output_id], &[width, height]);
             pass.declare_uses(&[
-                ResourceUse::texture(source, Access::READ),
-                ResourceUse::texture(frame.texture(), Access::WRITE),
+                ResourceUse::texture(source, Access::READ | Access::SAMPLED),
+                ResourceUse::texture(frame.texture(), Access::Write),
             ]);
             pass.dispatch_workgroups(width.div_ceil(16), height.div_ceil(16), 1);
         }

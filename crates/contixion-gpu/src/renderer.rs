@@ -411,8 +411,20 @@ impl Renderer {
                 .write_buffer(buffer, 0, bytes)
                 .expect("write_buffer");
         };
-        write(&s.nodes, bytemuck::cast_slice(&tree.nodes));
-        write(&s.paints, bytemuck::cast_slice(&tree.paints));
+        // Node/Paint storage layout pads float4 fields to 16 B alignment
+        // (stride 144/112 vs host 124/100); encode into storage bytes.
+        write(
+            &s.nodes,
+            &gpu_types::LayoutNode::GPU_TYPE
+                .encode_pod_slice(&tree.nodes)
+                .expect("encode nodes"),
+        );
+        write(
+            &s.paints,
+            &gpu_types::Paint::GPU_TYPE
+                .encode_pod_slice(&tree.paints)
+                .expect("encode paints"),
+        );
         write(&s.order, bytemuck::cast_slice(&tree.order));
         write(&s.children, bytemuck::cast_slice(&tree.children));
         let Some(text) = text else {
@@ -475,8 +487,14 @@ impl Renderer {
         let tile_total = u64::from(tiles[0]) * u64::from(tiles[1]);
         let list_capacity = MIN_LIST_CAPACITY.max(cmd_count.saturating_mul(LIST_ENTRIES_PER_NODE));
 
-        let nodes = storage(d, "nodes", n * 124, 124, false);
-        let paints = storage(d, "paints", n * 100, 100, false);
+        let node_stride = gpu_types::LayoutNode::GPU_TYPE
+            .storage_stride()
+            .expect("node stride") as u64;
+        let paint_stride = gpu_types::Paint::GPU_TYPE
+            .storage_stride()
+            .expect("paint stride") as u64;
+        let nodes = storage(d, "nodes", n * node_stride, node_stride as u32, false);
+        let paints = storage(d, "paints", n * paint_stride, paint_stride as u32, false);
         let order = storage(d, "order", n * 4, 4, false);
         let children = storage(d, "children", n * 4, 4, false);
         let natural = storage(d, "natural", n * 8, 8, false);
@@ -820,8 +838,8 @@ impl Renderer {
                     ResourceUse::buffer(&s.tile_count, Access::READ),
                     ResourceUse::buffer(&s.tile_start, Access::READ),
                     ResourceUse::buffer(&s.tile_list, Access::READ),
-                    ResourceUse::texture(&s.atlas, Access::READ),
-                    ResourceUse::texture(&s.target, Access::WRITE),
+                    ResourceUse::texture(&s.atlas, Access::READ | Access::SAMPLED),
+                    ResourceUse::texture(&s.target, Access::Write),
                 ],
                 s.tiles[0],
                 s.tiles[1],

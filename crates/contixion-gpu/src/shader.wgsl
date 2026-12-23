@@ -1148,3 +1148,54 @@ fn measure_diag_realclone(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_i
     }
     measure_diag_sink(t);
 }
+
+// measure 本体の完全コピー (sink なし)。realclone との差は sink のみ。
+@compute @workgroup_size(64)
+fn measure_diag_nosink(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
+    let idx = wg.y * MAX_GROUPS + wg.x;
+    if (idx >= frame.level_count) {
+        return;
+    }
+    let i = order[frame.level_start + idx];
+    let start = nodes[i].child_start;
+    let count = nodes[i].child_count;
+    let chunk = (count + LANES - 1u) / LANES;
+    let lo = min(t * chunk, count);
+    let hi = min(lo + chunk, count);
+    var content = vec2<f32>(0.0, 0.0);
+    if (count == 0u) {
+    } else if (nodes[i].kind == KIND_STACK) {
+        let a = nodes[i].axis;
+        let b = 1u - a;
+        var sum = 0.0;
+        var cross = 0.0;
+        for (var k = lo; k < hi; k++) {
+            let c = children[start + k];
+            sum += base_main(c, a) + nodes[c].margin[a] + nodes[c].margin[a + 2u];
+            cross = max(cross, natural[c][b] + nodes[c].margin[b] + nodes[c].margin[b + 2u]);
+        }
+        let total = reduce_sum(t, sum);
+        let cross_max = reduce_max(t, cross);
+        let main = select(0.0, total + nodes[i].gap * (f32(count) - 1.0), count > 0u);
+        content = select(vec2<f32>(cross_max, main), vec2<f32>(main, cross_max), a == 0u);
+    } else {
+        var mx = vec2<f32>(0.0, 0.0);
+        for (var k = lo; k < hi; k++) {
+            let c = children[start + k];
+            mx.x = max(mx.x, natural[c].x + nodes[c].margin[0] + nodes[c].margin[2]);
+            mx.y = max(mx.y, natural[c].y + nodes[c].margin[1] + nodes[c].margin[3]);
+        }
+        content = vec2<f32>(reduce_max(t, mx.x), reduce_max(t, mx.y));
+    }
+    let pad = vec2<f32>(
+        nodes[i].padding[0] + nodes[i].padding[2] + nodes[i].border[0] + nodes[i].border[2],
+        nodes[i].padding[1] + nodes[i].padding[3] + nodes[i].border[1] + nodes[i].border[3],
+    );
+    let result = vec2<f32>(
+        measure_axis(i, content.x + pad.x, 0u),
+        measure_axis(i, content.y + pad.y, 1u),
+    );
+    if (t == 0u) {
+        natural[i] = result;
+    }
+}

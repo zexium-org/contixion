@@ -97,6 +97,10 @@ pub enum MeasureVariant {
     SumReduce,
     /// measure 本体の完全コピー (対照)。
     RealClone,
+    /// measure 本体の完全コピー、sink なし (realclone との差は sink のみ)。
+    NoSink,
+    /// 実 measure entry を diag pipeline 文脈 (生成順のみ variant) で発行。
+    Real,
 }
 
 impl MeasureVariant {
@@ -118,6 +122,8 @@ impl MeasureVariant {
             Self::DynLoop => "measure_diag_dynloop",
             Self::SumReduce => "measure_diag_sumreduce",
             Self::RealClone => "measure_diag_realclone",
+            Self::NoSink => "measure_diag_nosink",
+            Self::Real => "measure",
         }
     }
 }
@@ -141,6 +147,8 @@ pub fn measure_variant() -> Option<MeasureVariant> {
             "dynloop" => Some(MeasureVariant::DynLoop),
             "sumreduce" => Some(MeasureVariant::SumReduce),
             "realclone" => Some(MeasureVariant::RealClone),
+            "nosink" => Some(MeasureVariant::NoSink),
+            "real" => Some(MeasureVariant::Real),
             _ => None,
         },
     )

@@ -74,8 +74,8 @@ toml = "1"
 unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-segmentation = "1"
-# ngpu 移行中。rev pin で固定し、追従は意図的な更新で行う。
-ngpu = { git = "https://github.com/zexium-org/ngpu", rev = "469333af60bf502dd3ac5199ca4d30ed0e6fd786" }
+# ngpu は常に最新（main）を使う。rev pin はしない。
+ngpu = { git = "https://github.com/zexium-org/ngpu" }
 winit = { version = "0.30", default-features = false, features = [
     "rwh_06",
     "x11",

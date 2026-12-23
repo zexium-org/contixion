@@ -12,6 +12,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# rust-cache は使わない: 復元された target が ngpu の build.rs (Slang SHA 検証)
+# を素通りし、truncate された埋め込み Slang を再利用した実績がある。
 env:
   CARGO_TERM_COLOR: always
   # ngpu 移行後、Slang の latest 取得 (GitHub API) の rate limit 回避用。
@@ -42,7 +44,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - uses: Swatinem/rust-cache@v2
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
@@ -58,7 +59,6 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
       # text テストは sans-serif + CJK フォント必須 (macOS/Windows は標準搭載)。
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config fontconfig fonts-noto-cjk
@@ -83,7 +83,6 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config
       - run: cargo doc --workspace --all-features --no-deps
@@ -104,7 +103,6 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
       # text テスト用フォント (コンテナに標準搭載なし)。
       - run: apt-get update && apt-get install -y fontconfig fonts-noto-cjk
       # 診断: apt 適用後に lavapipe が見えるか、ICD/env/shm の状態を出す。

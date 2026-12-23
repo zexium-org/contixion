@@ -5,11 +5,14 @@
 )]
 
 pub use contixion_core as core;
+pub use contixion_design_data as design_data;
+pub use contixion_icons as icons;
 pub use contixion_input as input;
 pub use contixion_layout as layout;
 pub use contixion_macros::{Lens, Prism};
 pub use contixion_runtime as runtime;
 pub use contixion_text as text;
+pub use contixion_widgets_core as widgets_core;
 pub mod host;
 pub mod item;
 pub mod overlay;

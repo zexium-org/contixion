@@ -5,7 +5,7 @@
 <h1 align="center">contixion</h1>
 
 <p align="center">
-    <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.80%2B-black.svg?style=for-the-badge" alt="Rust"></a>
+    <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/rust-1.94%2B-black.svg?style=for-the-badge" alt="Rust"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-black.svg?style=for-the-badge" alt="License: MPL-2.0"></a>
     <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum_Design_Data-4.28.1-black.svg?style=for-the-badge" alt="Spectrum Design Data Conformance"></a>
 </p>
@@ -73,15 +73,20 @@ contixion はモジュール化されたクレート群で構成されていま�
 
 | クレート名 | 役割 |
 |---|---|
-| [`contixion`](crates/contixion) | ファサードクレート（`gpu`, `platform`, `text`, `widgets` 等のフィーチャフラグ） |
+| [`contixion`](crates/contixion) | ファサードクレート（`gpu`, `platform`, `tokio` フィーチャフラグ） |
 | [`contixion-core`](crates/contixion-core) | TCA コア（`Reducer`, `Store`, `Scope`, `Effect`） |
 | [`contixion-runtime`](crates/contixion-runtime) | 非同期 Effect ランタイム、デバウンス、キャンセル管理 |
-| [`contixion-layout`](crates/contixion-layout) | Compute Shader WGSL レイアウト、レイアウトツリービルダー |
+| [`contixion-layout`](crates/contixion-layout) | Compute Shader (Slang) レイアウト、レイアウトツリービルダー |
 | [`contixion-gpu`](crates/contixion-gpu) | `ngpu` レンダラー、Present パイプライン、シェーダー管理 |
-| [`contixion-text`](crates/contixion-text) | システムフォント解決、HarfBuzz シェーピング、グリフアトラス |
+| [`contixion-text`](crates/contixion-text) | システムフォント解決、harfrust シェーピング、グリフアトラス |
 | [`contixion-platform`](crates/contixion-platform) | `winit` イベントループ、ネイティブ IME、AccessKit、クリップボード |
 | [`contixion-design-data`](crates/contixion-design-data) | Spectrum Design Data 4.28.1 のトークン (cascade 解決済みの静的配列) と部品宣言の生成型 |
 | [`contixion-widgets`](crates/contixion-widgets) | Spectrum 準拠のウィジェット Reducer & 状態定義、トークン束縛 (`tokens`) |
+| [`contixion-widgets-core`](crates/contixion-widgets-core) | SDD 部品から参照される基盤 (View / 配置 / 選択 / スクロール) |
+| [`contixion-widgets-extras`](crates/contixion-widgets-extras) | SDD 定義外の部品 |
+| [`contixion-icons`](crates/contixion-icons) | Spectrum アイコン (`IconName` 生成 enum) |
+| [`contixion-input`](crates/contixion-input) | キー・テキスト入力の型と状態遷移 |
+| [`contixion-fixtures`](crates/contixion-fixtures) | テスト用フィクスチャ |
 | [`contixion-macros`](crates/contixion-macros) | TCA / 宣言的 UI サポート用マクロ |
 | [`contixion-conformance`](crates/contixion-conformance) | SDD 適合性テストスイート (導出テスト, scene 比較) |
 
@@ -89,13 +94,13 @@ contixion はモジュール化されたクレート群で構成されていま�
 
 ### 全ウィジェット Showcase Gallery (`gallery`)
 
-42 種類のウィジェットをカテゴリ（W1〜W5）ごとに一覧表示し、操作できるギャラリーです。
+ウィジェットをカテゴリごとに一覧表示し、操作できるギャラリーです。
 
 ```bash
 cargo run -p contixion --example gallery --features gpu,platform
 ```
 
-- **タブ切替**: `1`〜`5` キー、または `←` / `→` 矢印キー、あるいはヘッダータブをクリック
+- **タブ切替**: `1`〜`9` キー、または `←` / `→` 矢印キー、あるいはヘッダータブをクリック
 - **テーマ切替**: `T` キー（Light テーマ ⇄ Dark テーマ）
 - **行送り**: `J` / `K` キー
 - **操作**: ウィジェットごとに入力方式が異なります。
@@ -103,7 +108,7 @@ cargo run -p contixion --example gallery --features gpu,platform
   - ドラッグ（Slider, ProgressBar, ColorArea, ColorSlider, ColorWheel, SplitView）
   - 文字入力（TextField, Search, NumberField, Combobox, ColorField）
   - 操作を持たないウィジェットは Icon, Divider, StatusLight, Badge, FieldLabel, HelpText, Avatar
-- **入力解除**: 文字入力中は `Esc` / `Enter`。入力中は `1`〜`5`・`T`・`J`・`K` が文字として入力されます。
+- **入力解除**: 文字入力中は `Esc` / `Enter`。入力中は `1`〜`9`・`T`・`J`・`K` が文字として入力されます。
 
 ### 日本語 IME 入力テキストフィールド (`textfield`)
 
@@ -194,7 +199,7 @@ contixion が参照・準拠している Adobe のデザインデータおよび
 - **Adobe Spectrum Design Data** ([adobe/spectrum-design-data](https://github.com/adobe/spectrum-design-data), `@adobe/spectrum-design-data@4.28.1`。トークン、部品宣言、UI アイコン)
   - ライセンス: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)**
   - 著作権表示: Copyright Adobe. All rights reserved.
-- **Spectrum 2 ワークフローアイコン** (SDD に無い 385 件。SWC icons-workflow 1.12.6 から取り込み、凍結。`crates/contixion-icons/data/workflow/`)
+- **Spectrum 2 ワークフローアイコン** (SDD に無い 393 件。SWC icons-workflow 1.12.6 から取り込み、凍結。`crates/contixion-icons/data/workflow/`)
   - ライセンス: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)**
   - 著作権表示: Copyright Adobe. All rights reserved.
 

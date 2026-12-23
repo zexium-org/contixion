@@ -16,6 +16,7 @@ mod trace;
 
 pub use context::{Gpu, GpuError};
 pub use present::Presenter;
-#[cfg(feature = "test")]
+#[cfg(feature = "test-support")]
+#[doc(hidden)]
 pub use renderer::{GlyphRaw, STAGES, pack_glyphs};
 pub use renderer::{Renderer, RendererError};

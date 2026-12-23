@@ -2,6 +2,7 @@
 name = "contixion"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 readme.workspace = true
@@ -11,6 +12,9 @@ description = "Rust 製 GUI クレート (Spectrum Design Data 準拠)"
 
 [dependencies]
 contixion-core.workspace = true
+contixion-design-data.workspace = true
+contixion-icons.workspace = true
+contixion-widgets-core.workspace = true
 contixion-widgets-extras.workspace = true
 contixion-input.workspace = true
 contixion-layout.workspace = true
@@ -24,6 +28,7 @@ unicode-segmentation.workspace = true
 default = []
 gpu = ["dep:contixion-gpu"]
 platform = ["dep:contixion-platform"]
+tokio = ["contixion-runtime/tokio"]
 
 
 [dependencies.contixion-gpu]

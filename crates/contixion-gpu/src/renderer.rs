@@ -15,7 +15,7 @@ use crate::trace::trace;
 
 mod error;
 mod glyphs;
-#[cfg(feature = "test")]
+#[cfg(feature = "test-support")]
 mod test_support;
 
 pub use error::RendererError;

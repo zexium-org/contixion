@@ -22,8 +22,9 @@ members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.94"
 license = "MPL-2.0"
-repository = "https://github.com/TeamNeoUtl/contixion"
+repository = "https://github.com/zexium-org/contixion"
 readme = "README.md"
 keywords = ["gui", "ngpu", "spectrum", "widgets", "tca"]
 categories = ["gui", "graphics"]

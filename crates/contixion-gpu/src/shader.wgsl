@@ -724,15 +724,18 @@ fn raster(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) li
 // 全 variant が measure の 5 束縛を参照し続ける (sink) ので bind group
 // layout の形状は measure と同一。実際に実行されるアクセスだけが違う。
 // sink の条件は実行時には成立しない (level_count が NONE になることはない)。
-fn measure_diag_sink() {
-    if (frame.level_count == NONE) {
+fn measure_diag_sink(t: u32) {
+    // t == 0 ガード必須: 無いと全 thread が natural[0] へ書く形になり
+    // FXC が X3694 (race condition writing to shared resource) で
+    // pipeline 生成を拒否する (variant が一切実行されなかった真因)。
+    if (t == 0u && frame.level_count == NONE) {
         natural[0] = vec2<f32>(f32(nodes[0].kind + order[0] + children[0]), frame.view_w);
     }
 }
 
 @compute @workgroup_size(64)
 fn measure_diag_empty(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) t: u32) {
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 @compute @workgroup_size(64)
@@ -740,7 +743,7 @@ fn measure_diag_frame(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invoc
     if (t == 0u) {
         natural[0] = vec2<f32>(frame.view_w, f32(frame.level_count));
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 @compute @workgroup_size(64)
@@ -753,7 +756,7 @@ fn measure_diag_order(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invoc
     if (t == 0u) {
         natural[0] = vec2<f32>(f32(i), 0.0);
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 @compute @workgroup_size(64)
@@ -769,7 +772,7 @@ fn measure_diag_node(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invoca
     if (t == 0u) {
         natural[0] = vec2<f32>(f32(start + count), f32(kind));
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 @compute @workgroup_size(64)
@@ -782,7 +785,7 @@ fn measure_diag_writeonly(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_i
     if (t == 0u) {
         natural[i] = vec2<f32>(1.0, 2.0);
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // 子なしノードの経路だけ: pad + measure_axis、loop も barrier もなし。
@@ -804,7 +807,7 @@ fn measure_diag_leaf(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invoca
     if (t == 0u) {
         natural[i] = result;
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // Box 経路の子 loop だけ: children / natural[c] / margin 読み、barrier なし。
@@ -829,7 +832,7 @@ fn measure_diag_loop(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invoca
     if (t == 0u) {
         natural[i] = mx;
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // 子 loop + reduce_max (barrier あり)。pad / measure_axis なし。
@@ -855,7 +858,7 @@ fn measure_diag_reduce(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invo
     if (t == 0u) {
         natural[i] = content;
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // measure 本体そのまま。最後の natural[i] 書き込みだけ実行されない。
@@ -907,7 +910,7 @@ fn measure_diag_nowrite(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_inv
     if (t == 0u && frame.level_count == NONE) {
         natural[i] = result;
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // --- 第2段: variant 全通過・実 measure のみ AV の切り分け ---
@@ -950,7 +953,7 @@ fn measure_diag_boxfull(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_inv
     if (t == 0u) {
         natural[i] = result;
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // kind 分岐なし、Stack 経路を無条件実行 (count==0 でも reduce する)。
@@ -990,7 +993,7 @@ fn measure_diag_stackfull(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_i
     if (t == 0u) {
         natural[i] = result;
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // kind 分岐の両経路のみ。pad / measure_axis なし、content を直接書く。
@@ -1034,7 +1037,7 @@ fn measure_diag_kindboth(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_in
     if (t == 0u) {
         natural[i] = content;
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // Stack loop 本体のみ (動的添字 + base_main)。barrier なし。
@@ -1062,7 +1065,7 @@ fn measure_diag_dynloop(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_inv
     if (t == 0u) {
         natural[i] = vec2<f32>(sum, cross);
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // 子 loop + reduce_sum→reduce_max 連鎖のみ (静的添字)。
@@ -1090,7 +1093,7 @@ fn measure_diag_sumreduce(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_i
     if (t == 0u) {
         natural[i] = vec2<f32>(total, cross_max);
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }
 
 // measure 本体の完全コピー (sink 付き)。対照: これが通れば entry 名 /
@@ -1143,5 +1146,5 @@ fn measure_diag_realclone(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_i
     if (t == 0u) {
         natural[i] = result;
     }
-    measure_diag_sink();
+    measure_diag_sink(t);
 }

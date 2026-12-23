@@ -103,4 +103,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       # text テスト用フォント (コンテナに標準搭載なし)。
       - run: apt-get update && apt-get install -y fontconfig fonts-noto-cjk
-      - run: cargo test -p contixion-gpu --all-features
+      # 診断: 最初の失敗理由 (pipeline 生成 panic 等) と段別 diag を出す。
+      - env:
+          CONTIXION_GPU_TRACE: "1"
+          RUST_BACKTRACE: "1"
+        run: cargo test -p contixion-gpu --all-features --test gpu diag_stage_by_stage_first_frame -- --exact --test-threads=1 --nocapture
+      - env:
+          CONTIXION_GPU_TRACE: "1"
+          RUST_BACKTRACE: "1"
+        run: cargo test -p contixion-gpu --all-features -- --test-threads=1 --nocapture

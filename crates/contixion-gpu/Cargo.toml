@@ -21,6 +21,7 @@ thiserror.workspace = true
 
 [dev-dependencies]
 wgpu.workspace = true
+ngpu.workspace = true
 contixion-fixtures.workspace = true
 contixion-gpu = { workspace = true, features = ["test"] }
 pollster.workspace = true

@@ -1,81 +1,73 @@
+use ngpu::api::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
+use ngpu::api::{
+    AdapterInfo, Device, Instance, NgpuError, PresentMode, Queue, RequestAdapterOptions,
+    RuntimeDescriptor, SurfaceAlphaMode, SurfaceConfig, SurfaceFormatPreference,
+};
+
 use crate::Presenter;
 use crate::trace::trace;
 
 #[derive(Debug, thiserror::Error)]
 pub enum GpuError {
-    #[error("no adapter: {0}")]
-    Adapter(#[from] wgpu::RequestAdapterError),
-    #[error("device request failed: {0}")]
-    Device(#[from] wgpu::RequestDeviceError),
-    #[error("surface creation failed: {0}")]
-    Surface(#[from] wgpu::CreateSurfaceError),
-    #[error("surface is not supported by the adapter")]
-    SurfaceUnsupported,
+    #[error(transparent)]
+    Ngpu(#[from] NgpuError),
 }
 
 pub struct Gpu {
-    pub adapter_info: wgpu::AdapterInfo,
-    pub device: wgpu::Device,
-    pub queue: wgpu::Queue,
+    pub adapter_info: AdapterInfo,
+    pub device: Device,
+    pub queue: Queue,
+    _instance: Instance,
 }
 
 impl Gpu {
-    /// 環境変数 (`WGPU_BACKEND` 等) を反映してアダプタとデバイスを取得する。
+    /// アダプタとデバイスを取得する (同期)。
     ///
     /// # Errors
     ///
     /// アダプタまたはデバイスを取得できない場合 `GpuError` を返す。
-    pub async fn request() -> Result<Self, GpuError> {
-        let instance =
-            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
+    pub fn request() -> Result<Self, GpuError> {
+        let instance = Instance::new()?;
         trace!("request: instance created, requesting adapter");
-        let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions::default())
-            .await?;
+        let adapter = instance.request_adapter(&RequestAdapterOptions::default())?;
         trace!("request: adapter {:?}", adapter.get_info());
-        Self::from_adapter(&adapter).await
+        Self::from_adapter(instance, &adapter)
     }
 
-    /// `target` (ウィンドウ) に表示できるアダプタを選び、`Presenter` を作る。`size` は物理 px。
+    /// `target` (ウィンドウ) へ表示する `Presenter` を作る。`size` は物理 px。
     ///
     /// # Errors
     ///
     /// Surface の作成、アダプタまたはデバイスの取得に失敗した場合 `GpuError` を返す。
-    pub async fn request_with_surface(
-        target: impl Into<wgpu::SurfaceTarget<'static>>,
+    pub fn request_with_surface<W>(
+        target: &W,
         size: [u32; 2],
-    ) -> Result<(Self, Presenter), GpuError> {
-        let instance =
-            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
-        let surface = instance.create_surface(target)?;
-        let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions {
-                compatible_surface: Some(&surface),
-                ..Default::default()
-            })
-            .await?;
-        let gpu = Self::from_adapter(&adapter).await?;
-        let presenter = Presenter::new(
-            surface,
-            &adapter,
-            gpu.device.clone(),
-            gpu.queue.clone(),
-            size,
-        )?;
+    ) -> Result<(Self, Presenter), GpuError>
+    where
+        W: HasWindowHandle + HasDisplayHandle,
+    {
+        let gpu = Self::request()?;
+        let config = SurfaceConfig {
+            present_mode: PresentMode::Fifo,
+            depth_format: None,
+            // 色空間変換なしで書き込むため sRGB でない形式を優先する。
+            format_preference: SurfaceFormatPreference::NonSrgb,
+            alpha_mode: SurfaceAlphaMode::Opaque,
+        };
+        let presenter = Presenter::new(&gpu.device, &gpu.queue, target, &config, size)?;
         Ok((gpu, presenter))
     }
 
-    async fn from_adapter(adapter: &wgpu::Adapter) -> Result<Self, GpuError> {
+    fn from_adapter(instance: Instance, adapter: &ngpu::api::Adapter) -> Result<Self, GpuError> {
         trace!("from_adapter: requesting device");
-        let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
-            .await?;
+        let runtime = adapter.request_runtime(&RuntimeDescriptor::default())?;
+        let (device, queue) = Device::new(runtime)?;
         trace!("from_adapter: device acquired");
-        crate::trace::install_handlers(&device);
         Ok(Self {
             adapter_info: adapter.get_info(),
             device,
             queue,
+            _instance: instance,
         })
     }
 }

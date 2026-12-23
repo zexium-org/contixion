@@ -30,7 +30,7 @@ const MERGE_GAP_CHUNKS: usize = 2;
 /// - `clip`: クリップ表の添字。
 /// - `dest`: 展開先の命令添字。
 ///
-/// 幅・高さ・アトラス座標は `Atlas` の辺以下で、辺は `wgpu` のテクスチャ寸法の上限 (16384 以下) を超えない。
+/// 幅・高さ・アトラス座標は `Atlas` の辺以下で、辺はテクスチャ寸法の上限 (16384 以下) を超えない。
 /// よって 16 bit に収まり、`u16::MAX` への飽和は起きない。
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 #[repr(C)]
@@ -161,8 +161,8 @@ fn dirty_ranges<T: Pod>(old: &[T], new: &[T], chunk: usize) -> Vec<Range<usize>>
 /// `fresh` のうち `shadow` (前回の書き込み内容) から変化した範囲だけを `buffer` へ書き込み、
 /// `shadow` を `fresh` で置き換える。1 要素でも書き込んだとき `true`。
 pub(super) fn upload_changed<T: Pod>(
-    queue: &wgpu::Queue,
-    buffer: &wgpu::Buffer,
+    queue: &ngpu::api::Queue,
+    buffer: &ngpu::api::Buffer,
     shadow: &mut Vec<T>,
     fresh: Vec<T>,
     chunk: usize,
@@ -170,11 +170,13 @@ pub(super) fn upload_changed<T: Pod>(
     let ranges = dirty_ranges(shadow, &fresh, chunk);
     for range in &ranges {
         if let Some(part) = fresh.get(range.clone()) {
-            queue.write_buffer(
-                buffer,
-                (range.start * size_of::<T>()) as u64,
-                bytemuck::cast_slice(part),
-            );
+            queue
+                .write_buffer(
+                    buffer,
+                    (range.start * size_of::<T>()) as u64,
+                    bytemuck::cast_slice(part),
+                )
+                .expect("write_buffer");
         }
     }
     *shadow = fresh;

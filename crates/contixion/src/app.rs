@@ -21,7 +21,7 @@ impl Gfx {
     /// GPU を初期化する。失敗は標準エラーへ出して `None` を返す。
     #[must_use]
     pub fn open(window: &Window) -> Option<Self> {
-        match pollster::block_on(Gpu::request_with_surface(window.clone(), window.size())) {
+        match Gpu::request_with_surface(&window, window.size()) {
             Ok((gpu, presenter)) => Some(Self {
                 renderer: Renderer::new(gpu.device, gpu.queue),
                 presenter,

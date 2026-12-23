@@ -47,7 +47,7 @@ fn boxed(x: f32, y: f32, w: f32, h: f32) -> LayoutNode {
 }
 
 fn renderer() -> Option<Renderer> {
-    match pollster::block_on(Gpu::request()) {
+    match Gpu::request() {
         Ok(g) => Some(Renderer::new(g.device, g.queue)),
         Err(e) => {
             assert!(

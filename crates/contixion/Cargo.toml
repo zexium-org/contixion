@@ -22,12 +22,9 @@ unicode-segmentation.workspace = true
 
 [features]
 default = []
-gpu = ["dep:contixion-gpu", "dep:pollster"]
+gpu = ["dep:contixion-gpu"]
 platform = ["dep:contixion-platform"]
 
-[dependencies.pollster]
-workspace = true
-optional = true
 
 [dependencies.contixion-gpu]
 workspace = true

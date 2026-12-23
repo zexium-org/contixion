@@ -252,7 +252,7 @@ impl App {
 impl Handler for App {
     fn ready(&mut self, window: &Window) {
         window.set_ime_allowed(true);
-        match pollster::block_on(Gpu::request_with_surface(window.clone(), window.size())) {
+        match Gpu::request_with_surface(&window, window.size()) {
             Ok((gpu, presenter)) => {
                 self.gpu = Some((Renderer::new(gpu.device, gpu.queue), presenter));
             }

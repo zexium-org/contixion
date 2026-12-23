@@ -1,18 +1,16 @@
 //! feature `test`: tests と benches 用の同期実行と読み戻し。
 
 use std::mem::size_of;
-use std::sync::mpsc::RecvTimeoutError;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use contixion_layout::{ClipRect, Layout, LayoutRect};
+use ngpu::api::{
+    Access, BufferDesc, BufferFlags, BufferKind, ComputePipelineDesc, ResourceAccess, ResourceUse,
+    ShaderDesc,
+};
 
 use super::{Renderer, RendererError, STAGES};
 use crate::trace::trace;
-
-/// マップ完了を待つ上限。
-const MAP_TIMEOUT: Duration = Duration::from_secs(10);
-/// 1 回の再ポーリングごとに受信を待つ時間。
-const MAP_POLL_INTERVAL: Duration = Duration::from_millis(1);
 
 impl Renderer {
     /// 先頭 `count` 個のパスだけを発行して完了まで待つ。診断用。
@@ -22,29 +20,28 @@ impl Renderer {
     ///
     /// `load` 済みでない場合 `RendererError::NotLoaded`、`count` が `STAGES.len()` を超える場合
     /// `RendererError::StageCount`、未知のパス名の場合 `RendererError::UnknownStage`、
-    /// デバイスのポーリングに失敗した場合 `RendererError::Poll` を返す。
+    /// 提出・待機に失敗した場合 `RendererError::Ngpu` を返す。
     pub fn draw_prefix_and_wait(&self, count: usize) -> Result<(), RendererError> {
         let s = self.loaded()?;
         let stages = STAGES
             .get(..count)
             .ok_or(RendererError::StageCount { count })?;
         trace!("draw_prefix_and_wait: count={count}");
-        let scopes = crate::trace::DrawScopes::push(&self.device);
         let commands = self.encode_frame(s, stages)?;
-        self.queue.submit([commands]);
+        let index = self.queue.submit([commands])?;
         trace!("draw_prefix_and_wait: submitted, waiting");
-        let result = self.wait();
+        self.queue.wait_timeout(index, Duration::from_secs(30))?;
         trace!("draw_prefix_and_wait: wait done");
-        scopes.finish(&self.device, "draw_prefix_and_wait");
-        result
+        Ok(())
     }
 
     /// # Errors
     ///
-    /// デバイスのポーリングに失敗すると `RendererError::Poll` を返す。
+    /// 待機に失敗すると `RendererError::Ngpu` を返す。
     pub fn wait(&self) -> Result<(), RendererError> {
-        trace!("wait: polling device");
-        self.device.poll(wgpu::PollType::wait_indefinitely())?;
+        trace!("wait: waiting for idle");
+        self.queue
+            .wait_until_idle_timeout(Duration::from_secs(30))?;
         trace!("wait: done");
         Ok(())
     }
@@ -53,50 +50,11 @@ impl Renderer {
     ///
     /// # Errors
     ///
-    /// `load` 済みでない場合、またはデバイスのポーリングに失敗した場合 `RendererError` を返す。
+    /// `load` 済みでない場合、または提出・待機に失敗した場合 `RendererError` を返す。
     pub fn draw_and_wait(&self) -> Result<(), RendererError> {
-        let _submission = self.draw()?;
-        self.wait()
-    }
-
-    /// コールバックは結果を受信側へ送る。デバイスを共有する別スレッドが先に待機を終えると、
-    /// 1 回の `wait` ではコールバックが届かないため、届くまで `MAP_TIMEOUT` を上限に再ポーリングする。
-    fn map_for_read(&self, staging: &wgpu::Buffer) -> Result<(), RendererError> {
-        let (sender, receiver) = std::sync::mpsc::channel();
-        staging
-            .slice(..)
-            .map_async(wgpu::MapMode::Read, move |result| {
-                sender.send(result).unwrap_or_default();
-            });
-        let deadline = Instant::now() + MAP_TIMEOUT;
-        loop {
-            self.wait()?;
-            match receiver.recv_timeout(MAP_POLL_INTERVAL) {
-                Ok(result) => return Ok(result?),
-                Err(RecvTimeoutError::Timeout) if Instant::now() < deadline => {}
-                Err(_) => return Err(RendererError::MapIncomplete),
-            }
-        }
-    }
-
-    fn read_buffer(&self, source: &wgpu::Buffer, bytes: u64) -> Result<Vec<u8>, RendererError> {
-        let staging = self.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("readback"),
-            size: bytes.max(4),
-            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        encoder.copy_buffer_to_buffer(source, 0, &staging, 0, Some(bytes.max(4)));
-        trace!("read_buffer: submitting copy of {bytes} bytes");
-        self.queue.submit([encoder.finish()]);
-        self.map_for_read(&staging)?;
-        trace!("read_buffer: mapped");
-        let data = staging.slice(..).get_mapped_range()?.to_vec();
-        staging.unmap();
-        Ok(data)
+        let index = self.draw()?;
+        self.queue.wait_timeout(index, Duration::from_secs(30))?;
+        Ok(())
     }
 
     /// `layout` と `clip` パスの出力を読み戻す。
@@ -107,8 +65,10 @@ impl Renderer {
     pub fn read_layout(&self) -> Result<Layout, RendererError> {
         let s = self.loaded()?;
         let n = u64::from(s.node_count);
-        let rects = self.read_buffer(&s.rects, n * size_of::<LayoutRect>() as u64)?;
-        let clips = self.read_buffer(&s.clips, n * size_of::<ClipRect>() as u64)?;
+        let mut rects = vec![0u8; (n * size_of::<LayoutRect>() as u64) as usize];
+        let mut clips = vec![0u8; (n * size_of::<ClipRect>() as u64) as usize];
+        self.queue.read_buffer(&s.rects, 0, &mut rects)?;
+        self.queue.read_buffer(&s.clips, 0, &mut clips)?;
         Ok(Layout {
             rects: bytemuck::pod_collect_to_vec(&rects),
             clips: bytemuck::pod_collect_to_vec(&clips),
@@ -122,55 +82,58 @@ impl Renderer {
     /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
     pub fn dropped_tile_entries(&self) -> Result<u32, RendererError> {
         let s = self.loaded()?;
-        let bytes = self.read_buffer(&s.stats, 4)?;
-        Ok(bytes.get(..4).map_or(0, bytemuck::pod_read_unaligned))
+        let mut bytes = [0u8; 4];
+        self.queue.read_buffer(&s.stats, 0, &mut bytes)?;
+        Ok(u32::from_le_bytes(bytes))
     }
 
     /// 描画結果 (RGBA8, premultiplied, 行詰め)。
     ///
     /// # Errors
     ///
-    /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
+    /// `load` 済みでない場合、または読み戻しに失敗した場合 `RendererError` を返す。
     pub fn read_pixels(&self) -> Result<Vec<u8>, RendererError> {
         let s = self.loaded()?;
         let [w, h] = s.size;
-        let padded = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
-        let staging = self.device.create_buffer(&wgpu::BufferDescriptor {
+        let bytes = u64::from(w) * u64::from(h) * 4;
+        let staging = self.device.create_buffer(&BufferDesc {
             label: Some("pixels"),
-            size: u64::from(padded) * u64::from(h),
-            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        encoder.copy_texture_to_buffer(
-            s.target.as_image_copy(),
-            wgpu::TexelCopyBufferInfo {
-                buffer: &staging,
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(padded),
-                    rows_per_image: Some(h),
-                },
-            },
-            wgpu::Extent3d {
-                width: w,
-                height: h,
-                depth_or_array_layers: 1,
-            },
-        );
-        trace!("read_pixels: submitting copy {w}x{h}");
-        self.queue.submit([encoder.finish()]);
-        self.map_for_read(&staging)?;
-        trace!("read_pixels: mapped");
-        let mapped = staging.slice(..).get_mapped_range()?;
-        let mut out = Vec::with_capacity((w * h * 4) as usize);
-        for row in mapped.chunks(padded as usize).take(h as usize) {
-            out.extend_from_slice(row.get(..(w * 4) as usize).unwrap_or_default());
+            size: bytes.max(4),
+            kind: BufferKind::Scattered,
+            element_stride: Some(4),
+            flags: BufferFlags::COPY_SRC,
+        })?;
+        let shader = self.device.create_shader(&ShaderDesc {
+            label: Some("readback"),
+            source: include_str!("../shader/readback.slang"),
+            gpu_types: &[],
+        })?;
+        let pipeline = self.device.create_compute_pipeline(&ComputePipelineDesc {
+            label: Some("readback"),
+            shader: &shader,
+        })?;
+        let source_id = s
+            .target
+            .bindless_id(ResourceAccess::Read, 0)
+            .expect("target sampled id");
+        let output_id = staging
+            .bindless_id(ResourceAccess::Write)
+            .expect("staging id");
+        let mut encoder = self.device.create_command_encoder(Some("read_pixels"));
+        {
+            let mut pass = encoder.begin_compute_pass(Some("read_pixels"));
+            pass.set_pipeline(&pipeline);
+            pass.set_bindings(&[source_id, output_id], &[w, h]);
+            pass.declare_uses(&[
+                ResourceUse::texture(&s.target, Access::READ),
+                ResourceUse::buffer(&staging, Access::WRITE),
+            ]);
+            pass.dispatch_workgroups(w.div_ceil(16), h.div_ceil(16), 1);
         }
-        drop(mapped);
-        staging.unmap();
+        let index = self.queue.submit([encoder.finish()?])?;
+        self.queue.wait_timeout(index, Duration::from_secs(30))?;
+        let mut out = vec![0u8; bytes as usize];
+        self.queue.read_buffer(&staging, 0, &mut out)?;
         Ok(out)
     }
 }

@@ -1,6 +1,6 @@
 //! `Renderer` の失敗。
 
-/// 未 `load` での描画、パス数の超過、未知のパス名、デバイスのポーリングとバッファ読み戻しの失敗。
+/// 未 `load` での描画、パス数の超過、未知のパス名、ngpu の失敗。
 #[derive(Debug, thiserror::Error)]
 pub enum RendererError {
     #[error("`load` が呼ばれていない")]
@@ -10,11 +10,5 @@ pub enum RendererError {
     #[error("未知のパス名 {0:?}")]
     UnknownStage(String),
     #[error(transparent)]
-    Poll(#[from] wgpu::PollError),
-    #[error(transparent)]
-    Map(#[from] wgpu::BufferAsyncError),
-    #[error(transparent)]
-    MappedRange(#[from] wgpu::MapRangeError),
-    #[error("バッファのマップが完了しなかった")]
-    MapIncomplete,
+    Ngpu(#[from] ngpu::api::NgpuError),
 }

@@ -42,7 +42,7 @@ fn bench(c: &mut Criterion) {
 }
 
 fn run(c: &mut Criterion) -> Result<(), Box<dyn Error>> {
-    let gpu = pollster::block_on(Gpu::request())?;
+    let gpu = Gpu::request()?;
     eprintln!("adapter: {:?}", gpu.adapter_info);
     let mut fonts = FontSystem::system()?;
     let style = TextStyle {

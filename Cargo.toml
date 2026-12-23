@@ -25,7 +25,7 @@ edition = "2024"
 license = "MPL-2.0"
 repository = "https://github.com/TeamNeoUtl/contixion"
 readme = "README.md"
-keywords = ["gui", "wgpu", "spectrum", "widgets", "tca"]
+keywords = ["gui", "ngpu", "spectrum", "widgets", "tca"]
 categories = ["gui", "graphics"]
 
 [workspace.dependencies]
@@ -54,7 +54,6 @@ criterion = "0.8"
 fontique = "0.14"
 futures = "0.3"
 harfrust = "0.16"
-pollster = "1"
 proc-macro2 = "1"
 proptest = "1"
 quote = "1"
@@ -75,7 +74,6 @@ toml = "1"
 unicode-bidi = "0.3"
 unicode-linebreak = "0.1"
 unicode-segmentation = "1"
-wgpu = "31"
 # ngpu 移行中。rev pin で固定し、追従は意図的な更新で行う。
 ngpu = { git = "https://github.com/zexium-org/ngpu", rev = "469333af60bf502dd3ac5199ca4d30ed0e6fd786" }
 winit = { version = "0.30", default-features = false, features = [

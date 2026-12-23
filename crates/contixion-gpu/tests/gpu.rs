@@ -19,7 +19,7 @@ fn exact<T: TryInto<i16>>(value: T) -> f32 {
 
 fn gpu() -> Option<&'static Gpu> {
     static GPU: OnceLock<Option<Gpu>> = OnceLock::new();
-    GPU.get_or_init(|| match pollster::block_on(Gpu::request()) {
+    GPU.get_or_init(|| match Gpu::request() {
         Ok(g) => {
             eprintln!("adapter: {:?}", g.adapter_info);
             Some(g)
@@ -610,11 +610,12 @@ fn clip_scroll_matches_cpu() -> TestResult {
     Ok(())
 }
 
-/// `shader.wgsl` の `Node` の 4 byte 語数が `LayoutNode` の大きさと一致する。GPU を使わない。
+/// GPU 側 `LayoutNode` (gpu_struct!) の語数が CPU `LayoutNode` の大きさと一致する。
+/// 実レイアウトは renderer.rs の const assert と ngpu の layout check が保証する。GPU を使わない。
 #[test]
 fn shader_node_struct_matches_layout_node_size() {
-    let body = include_str!("../src/shader.wgsl")
-        .split("struct Node {")
+    let body = include_str!("../src/renderer.rs")
+        .split("pub struct LayoutNode {")
         .nth(1)
         .and_then(|rest| rest.split('}').next())
         .unwrap_or_default();
@@ -623,10 +624,9 @@ fn shader_node_struct_matches_layout_node_size() {
         .filter_map(|line| line.split_once(':'))
         .map(|(_, ty)| ty.trim().trim_end_matches(','))
         .map(|ty| {
-            ty.strip_prefix("array<")
-                .and_then(|inner| inner.strip_suffix('>'))
-                .and_then(|inner| inner.split_once(','))
-                .map_or(1, |(_, count)| count.trim().parse().unwrap_or(0))
+            ty.strip_prefix("[f32; ")
+                .and_then(|inner| inner.strip_suffix(']'))
+                .map_or(1, |count| count.trim().parse().unwrap_or(0))
         })
         .sum();
     assert_eq!(words * 4, std::mem::size_of::<LayoutNode>());

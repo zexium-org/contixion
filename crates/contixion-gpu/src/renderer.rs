@@ -57,8 +57,6 @@ pub struct Frame {
 
 struct Pipelines {
     measure: wgpu::ComputePipeline,
-    /// 診断用: `CONTIXION_GPU_MEASURE_VARIANT` 設定時のみ measure の代わりに使う。
-    measure_diag: Option<wgpu::ComputePipeline>,
     place: wgpu::ComputePipeline,
     clip: wgpu::ComputePipeline,
     emit: wgpu::ComputePipeline,
@@ -267,13 +265,8 @@ impl Renderer {
             label: Some("contixion-gpu"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
         });
-        let measure_diag = crate::trace::measure_variant().map(|variant| {
-            trace!("renderer: measure variant {variant:?}");
-            pipeline(&device, &module, variant.entry())
-        });
         let pipelines = Pipelines {
             measure: pipeline(&device, &module, "measure"),
-            measure_diag,
             place: pipeline(&device, &module, "place"),
             clip: pipeline(&device, &module, "clip_pass"),
             emit: pipeline(&device, &module, "emit"),
@@ -501,12 +494,11 @@ impl Renderer {
         } = resources;
         let p = &self.pipelines;
         let level_count = levels as u64;
-        let measure_pipeline = p.measure_diag.as_ref().unwrap_or(&p.measure);
         let measure = (0..level_count)
             .map(|l| {
                 group(
                     d,
-                    measure_pipeline,
+                    &p.measure,
                     &[
                         (0, frame_binding(frames, l + 1)),
                         (1, nodes.as_entire_binding()),
@@ -735,17 +727,7 @@ impl Renderer {
     /// `RendererError::UnknownStage` を返す。
     pub fn draw(&self) -> Result<Option<wgpu::SubmissionIndex>, RendererError> {
         let s = self.loaded()?;
-        let stages = match crate::trace::stage_limit() {
-            Some(limit) => {
-                trace!(
-                    "draw: stage limit {limit}/{} stages={:?}",
-                    STAGES.len(),
-                    &STAGES[..limit]
-                );
-                &STAGES[..limit]
-            }
-            None => &STAGES[..],
-        };
+        let stages = &STAGES[..];
         trace!("draw: encoding");
         let scopes = crate::trace::DrawScopes::push(&self.device);
         let commands = self.encode_frame(s, stages)?;
@@ -766,38 +748,9 @@ impl Renderer {
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        let mode = crate::trace::measure_mode();
-        trace!("encode_frame: measure mode {mode:?}");
-        if mode != Some(crate::trace::MeasureMode::NoClear) {
-            encoder.clear_buffer(&s.tile_count, 0, None);
-            encoder.clear_buffer(&s.stats, 0, None);
-        }
-        if mode == Some(crate::trace::MeasureMode::SplitPass) {
-            // 診断用: 段ごとに compute pass を分ける。
-            if s.glyphs_pending.load(Ordering::Acquire) {
-                let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-                self.encode_glyph_expansion(&mut pass, s);
-            }
-            for stage in stages {
-                if *stage == "measure" {
-                    for (level, bind_group) in s.levels.iter().zip(&s.groups.measure).rev() {
-                        let mut pass =
-                            encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-                        pass.set_pipeline(self.measure_pipeline());
-                        pass.set_bind_group(0, bind_group, &[]);
-                        pass.dispatch_workgroups(
-                            level[1].min(MAX_GROUPS),
-                            level[1].div_ceil(MAX_GROUPS),
-                            1,
-                        );
-                    }
-                } else {
-                    let mut pass =
-                        encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
-                    self.encode_stage(&mut pass, s, stage)?;
-                }
-            }
-        } else {
+        encoder.clear_buffer(&s.tile_count, 0, None);
+        encoder.clear_buffer(&s.stats, 0, None);
+        {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor::default());
             if s.glyphs_pending.load(Ordering::Acquire) {
                 self.encode_glyph_expansion(&mut pass, s);
@@ -808,14 +761,6 @@ impl Renderer {
         }
         s.glyphs_pending.store(false, Ordering::Release);
         Ok(encoder.finish())
-    }
-
-    /// 診断 variant が設定されていればそちら、なければ通常の measure。
-    fn measure_pipeline(&self) -> &wgpu::ComputePipeline {
-        self.pipelines
-            .measure_diag
-            .as_ref()
-            .unwrap_or(&self.pipelines.measure)
     }
 
     fn encode_glyph_expansion(&self, pass: &mut wgpu::ComputePass<'_>, state: &State) {
@@ -843,23 +788,14 @@ impl Renderer {
         let tile_total = state.tiles[0] * state.tiles[1];
         let (selected, bind_group, count_x, count_y) = match pass_name {
             "measure" => {
-                let mode = crate::trace::measure_mode();
-                let levels: Vec<_> = state.levels.iter().zip(&state.groups.measure).collect();
-                let selected: Vec<_> = match mode {
-                    Some(crate::trace::MeasureMode::Deepest) => levels.last().into_iter().collect(),
-                    Some(crate::trace::MeasureMode::Root) => levels.first().into_iter().collect(),
-                    _ => levels.iter().rev().collect(),
-                };
-                for (level, bind_group) in selected {
-                    pass.set_pipeline(self.measure_pipeline());
-                    pass.set_bind_group(0, *bind_group, &[]);
-                    if mode != Some(crate::trace::MeasureMode::NoDispatch) {
-                        pass.dispatch_workgroups(
-                            level[1].min(MAX_GROUPS),
-                            level[1].div_ceil(MAX_GROUPS),
-                            1,
-                        );
-                    }
+                for (level, bind_group) in state.levels.iter().zip(&state.groups.measure).rev() {
+                    pass.set_pipeline(&pipelines.measure);
+                    pass.set_bind_group(0, bind_group, &[]);
+                    pass.dispatch_workgroups(
+                        level[1].min(MAX_GROUPS),
+                        level[1].div_ceil(MAX_GROUPS),
+                        1,
+                    );
                 }
                 return Ok(());
             }

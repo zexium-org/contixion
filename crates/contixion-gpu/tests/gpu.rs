@@ -1030,6 +1030,54 @@ fn diag_raw_real_module_measure_data() {
     );
 }
 
+/// 実 shader.wgsl の realclone (sink 付きコピー)、データ 0。raw 文脈で entry 差だけ分離。
+#[test]
+fn diag_raw_realclone_zero() {
+    diag_measure_shape(
+        "realclone_zero",
+        include_str!("../src/shader.wgsl"),
+        "measure_diag_realclone",
+        DiagData::FrameOnly,
+        false,
+    );
+}
+
+/// 実 shader.wgsl の realclone + 実データ。
+#[test]
+fn diag_raw_realclone_data() {
+    diag_measure_shape(
+        "realclone_data",
+        include_str!("../src/shader.wgsl"),
+        "measure_diag_realclone",
+        DiagData::All,
+        false,
+    );
+}
+
+/// 実 shader.wgsl の nosink (sink なしコピー)、データ 0。AV なら sink が回避要因。
+#[test]
+fn diag_raw_nosink_zero() {
+    diag_measure_shape(
+        "nosink_zero",
+        include_str!("../src/shader.wgsl"),
+        "measure_diag_nosink",
+        DiagData::FrameOnly,
+        false,
+    );
+}
+
+/// 実 shader.wgsl の nosink + 実データ。
+#[test]
+fn diag_raw_nosink_data() {
+    diag_measure_shape(
+        "nosink_data",
+        include_str!("../src/shader.wgsl"),
+        "measure_diag_nosink",
+        DiagData::All,
+        false,
+    );
+}
+
 /// sparse 本体 + 実データの write_buffer 先行。
 /// write_buffer の staging が引き金なら落ちる。
 #[test]

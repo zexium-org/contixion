@@ -64,49 +64,14 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config fontconfig fonts-noto-cjk
       # GPU テストはアダプタ無し環境では skip される (CONTIXION_REQUIRE_GPU 未設定)。
       # 実描画の検証は下の gpu job (lavapipe) が担う。
-      # Windows は gpu テストが AV (0xc0000005) で落ちる (wait 中、GPU 実行側)。
-      # 確定済み: measure 単体で落ちる。raw 最小 compute (empty/barrier/sparse)
-      # と nodispatch は通過、deepest/root/noclear/split/normal は全部 AV。
-      # 第1段 variant (empty〜reduce) は全通過、nowrite は pipeline invalid、
-      # 実 measure (normal / raw real module) のみ AV。
-      # 第2段 variant: boxfull/stackfull/kindboth/dynloop/sumreduce/realclone
-      # で kind 分岐同居・動的添字・reduce 連鎖を切り分ける。
+      # Windows (WARP) は measure の sink 回避策 (#13) の回帰確認として
+      # gpu テストを直列・nocapture で先に回す。落ちたら trace で段階が分かる。
       - if: runner.os == 'Windows'
         shell: pwsh
         env:
           CONTIXION_GPU_TRACE: "1"
           RUST_BACKTRACE: "1"
-        run: |
-          $failed = @()
-          foreach ($test in @("diag_raw_empty64", "diag_raw_barrier_reduce", "diag_raw_sparse_measure_shape", "diag_raw_real_module_measure_zero", "diag_raw_real_module_measure_data", "diag_raw_sparse_writebuffer", "diag_raw_sparse_init_frames", "diag_raw_all_pipelines_sparse", "diag_raw_realclone_zero", "diag_raw_realclone_data", "diag_raw_nosink_zero", "diag_raw_nosink_data")) {
-            Write-Host "=== $test ==="
-            cargo test -p contixion-gpu --all-features --test gpu $test -- --exact --test-threads=1 --nocapture
-            if ($LASTEXITCODE -ne 0) { $failed += $test }
-          }
-          $env:CONTIXION_GPU_STAGE_LIMIT = "1"
-          foreach ($mode in @("nodispatch", "normal")) {
-            if ($mode -eq "normal") {
-              Remove-Item Env:CONTIXION_GPU_MEASURE -ErrorAction SilentlyContinue
-            } else {
-              $env:CONTIXION_GPU_MEASURE = $mode
-            }
-            Write-Host "=== measure mode $mode ==="
-            cargo test -p contixion-gpu --all-features --test gpu blurred_shadow_decreases_with_distance -- --exact --test-threads=1 --nocapture
-            if ($LASTEXITCODE -ne 0) { $failed += "measure-$mode" }
-          }
-          Remove-Item Env:CONTIXION_GPU_MEASURE -ErrorAction SilentlyContinue
-          foreach ($variant in @("empty", "frame", "order", "node", "writeonly", "leaf", "loop", "reduce", "nowrite", "boxfull", "stackfull", "kindboth", "dynloop", "sumreduce", "realclone", "nosink", "real")) {
-            $env:CONTIXION_GPU_MEASURE_VARIANT = $variant
-            Write-Host "=== measure variant $variant ==="
-            cargo test -p contixion-gpu --all-features --test gpu blurred_shadow_decreases_with_distance -- --exact --test-threads=1 --nocapture
-            if ($LASTEXITCODE -ne 0) { $failed += "variant-$variant" }
-          }
-          Remove-Item Env:CONTIXION_GPU_STAGE_LIMIT -ErrorAction SilentlyContinue
-          Remove-Item Env:CONTIXION_GPU_MEASURE_VARIANT -ErrorAction SilentlyContinue
-          if ($failed.Count -gt 0) {
-            Write-Host "failed diagnostics: $($failed -join ', ')"
-            exit 1
-          }
+        run: cargo test -p contixion-gpu --all-features --test gpu -- --test-threads=1 --nocapture
       - run: cargo test --workspace --all-features
 
   docs:

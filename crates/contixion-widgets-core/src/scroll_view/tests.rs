@@ -3,12 +3,14 @@ use contixion_layout::{TreeError, compute};
 use super::action::{ScrollView, ScrollViewAction};
 use super::state::{ScrollAxes, ScrollDir, ScrollPart, ScrollViewState};
 use crate::host::hit_test;
+use crate::motion::MotionPreference;
 use crate::scroll_bar::ScrollAxis;
 use crate::tokens::{Scale, Theme};
 use crate::view::TextRun;
 use crate::view::View;
 use accesskit::Role;
 use contixion_core::Reducer;
+use std::time::Duration;
 
 const X: ScrollAxis = ScrollAxis::Horizontal;
 const Y: ScrollAxis = ScrollAxis::Vertical;
@@ -38,6 +40,8 @@ fn run(axes: ScrollAxes, content: [f32; 2], actions: &[ScrollViewAction]) -> Scr
     for &action in std::iter::once(&measured).chain(actions) {
         let _ = reducer.reduce(&mut state, action);
     }
+    // スムーズスクロールを収束させてから最終位置を見る。
+    state.tick(Duration::from_secs(2));
     state
 }
 
@@ -377,4 +381,69 @@ fn accessibility_reports_enabled_axes() {
     assert_eq!(node.scroll_y(), Some(20.0));
     assert_eq!(node.scroll_y_min(), Some(0.0));
     assert_eq!(node.scroll_y_max(), Some(200.0));
+}
+
+#[test]
+fn wheel_accumulates_target_and_glides_with_decay() {
+    let mut state = ScrollViewState::new(ScrollAxes::Vertical);
+    let mut reducer = ScrollView;
+    let _ = reducer.reduce(
+        &mut state,
+        ScrollViewAction::Measured {
+            viewport: WINDOW,
+            content: BIG,
+        },
+    );
+    let _ = reducer.reduce(&mut state, wheel(0.0, -50.0));
+    let _ = reducer.reduce(&mut state, wheel(0.0, -50.0));
+    assert!(close(state.offset[1], 0.0), "即時は動かない");
+    assert!(close(state.target_offset[1], 100.0), "目標へ積む");
+    assert!(state.animating());
+    let v0 = state.velocity()[1];
+    assert!(state.tick(Duration::from_millis(80)));
+    // 時定数 80ms で残り約 37%。
+    assert!(close(state.offset[1], 63.212), "{}", state.offset[1]);
+    assert!(state.velocity()[1] < v0, "速度は減衰する");
+    assert!(!state.tick(Duration::from_secs(2)));
+    assert!(close(state.offset[1], 100.0));
+    assert!(!state.animating());
+}
+
+#[test]
+fn glide_clamps_at_edges_and_drag_is_immediate() {
+    let mut state = run(ScrollAxes::Vertical, BIG, &[]);
+    let mut reducer = ScrollView;
+    let _ = reducer.reduce(&mut state, wheel(0.0, -10_000.0));
+    assert!(close(state.target_offset[1], 300.0), "目標は端でクランプ");
+    state.tick(Duration::from_secs(2));
+    assert!(close(state.offset[1], 300.0));
+    // ドラッグ中は即時。
+    let _ = reducer.reduce(
+        &mut state,
+        ScrollViewAction::ThumbPress { axis: Y, grab: 5.0 },
+    );
+    let _ = reducer.reduce(
+        &mut state,
+        ScrollViewAction::ThumbDrag { axis: Y, pos: 45.0 },
+    );
+    assert!(close(state.offset[1], 160.0));
+    assert!(close(state.target_offset[1], 160.0));
+    assert!(!state.animating());
+}
+
+#[test]
+fn reduced_motion_scrolls_immediately() {
+    let mut state = ScrollViewState::new(ScrollAxes::Vertical)
+        .with_motion_preference(MotionPreference::Reduced);
+    let mut reducer = ScrollView;
+    let _ = reducer.reduce(
+        &mut state,
+        ScrollViewAction::Measured {
+            viewport: WINDOW,
+            content: BIG,
+        },
+    );
+    let _ = reducer.reduce(&mut state, wheel(0.0, -50.0));
+    assert!(close(state.offset[1], 50.0));
+    assert!(!state.animating());
 }

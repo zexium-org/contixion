@@ -5,6 +5,7 @@ use contixion_core::Reducer;
 use contixion_widgets::{
     ScrollAxes, ScrollAxis, ScrollDir, ScrollView, ScrollViewAction, ScrollViewState,
 };
+use std::time::Duration;
 
 /// `"a,b"` を 2 つの数にする。
 fn pair(text: &str) -> Option<[f32; 2]> {
@@ -67,14 +68,17 @@ fn scroll_action(text: &str) -> Option<ScrollViewAction> {
         }),
         "ThumbRelease" => Some(ScrollViewAction::ThumbRelease),
         "Hover" => Some(ScrollViewAction::SetHovered(args.trim().parse().ok()?)),
+        "Tick" => Some(ScrollViewAction::Tick(Duration::from_millis(
+            args.trim().parse().ok()?,
+        ))),
         _ => None,
     }
 }
 
 /// 初期値: `axes` (vertical | horizontal | both)、`viewport` と `content` (`"w,h"`)。
 /// 操作列: `Wheel(dx,dy)`, `ScrollTo(x,y)`, `ScrollIntoView(x0,y0;x1,y1)`, `Step(axis,dir)`, `Page(axis,dir)`,
-/// `ThumbPress(axis,grab)`, `ThumbDrag(axis,pos)`, `ThumbRelease`, `Hover(bool)`。
-/// 期待値: `offset=x,y`, `dragging=bool`。
+/// `ThumbPress(axis,grab)`, `ThumbDrag(axis,pos)`, `ThumbRelease`, `Hover(bool)`, `Tick(ms)` (決定的な経過時間)。
+/// 期待値: `offset=x,y`, `target=x,y`, `animating=bool`, `dragging=bool`。
 pub(super) fn behavior_scroll_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -115,13 +119,20 @@ pub(super) fn behavior_scroll_view(b: &BehaviorTest, failures: &mut Vec<Behavior
             Some(("offset", value)) => pair(value).is_some_and(|[x, y]| {
                 (state.offset[0] - x).abs() < 1e-3 && (state.offset[1] - y).abs() < 1e-3
             }),
+            Some(("target", value)) => pair(value).is_some_and(|[x, y]| {
+                (state.target_offset[0] - x).abs() < 1e-3
+                    && (state.target_offset[1] - y).abs() < 1e-3
+            }),
+            Some(("animating", value)) => value.trim().parse().ok() == Some(state.animating()),
             Some(("dragging", value)) => value.trim().parse().ok() == Some(state.is_dragging()),
             _ => false,
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: offset={:?} dragging={}",
+                "期待値: {exp}, 実際: offset={:?} target={:?} animating={} dragging={}",
                 state.offset,
+                state.target_offset,
+                state.animating(),
                 state.is_dragging()
             ));
         }

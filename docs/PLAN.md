@@ -926,3 +926,22 @@ cases   = "cases/button.toml"
 | Q8 | `spec/` → `cases/` の改名 (D-S5) | 承認 |
 | Q9 | 準拠項目を 5 → 6 (API を追加) | 承認 |
 | Q10 | SDD への upstream 提案 (不足トークン, recipe, 部品宣言) | 起票のみ行う。実装は platform 宣言で先行 |
+
+## 25. アニメーション設計記録
+
+SDD には motion トークンの数値が存在しない (easing / motionRole の registry は暫定と明記)。
+命名だけ SDD registry に合わせ、duration と曲線は contixion 側で定義する。Adobe が策定したら差し替える。
+
+| 項目 | 定義 |
+|---|---|
+| 基盤 | `contixion-widgets-core::motion`: `Easing` (linear/ease-in/ease-out/ease-in-out/standard/decelerate/accelerate/cubic-bezier、既定曲線は Material 3 準拠)、`Tween<T: Lerp>`、`Presence` (overlay 開閉)、`BlendTransition` (色・数値の遷移) |
+| duration | enter 200ms / exit 150ms / transition 200ms / emphasis 300ms / loading 1000ms |
+| 時間の供給 | 状態は `Instant` を持たず、`tick(dt)` / `Tick(Duration)` で経過時間を注入する。決定的にテストでき、conformance は `Tick(ms)` 操作で検証する |
+| reduced-motion | `MotionPreference::Reduced` で全遷移が即時完了。入口は `Shell::set_motion_preference` と環境変数 `CONTIXION_REDUCED_MOTION`。OS 照会は platform 課題 |
+| overlay | Dialog/Popover/Menu は presence 進行率で opacity + 微小 offset。退場完了までレイヤー残置、aria は即時 |
+| 状態遷移 | Accordion 高さ、Tabs indicator、Button 系 hover/press 色を補間。静止時の描画は従来と一致 (conformance scene 不変) |
+| ProgressCircle | indeterminate は位相回転 (Reduced で静止)、determinate は表示値を補間 |
+| スムーズスクロール | `Wheel`/`Step`/`Page` は `target_offset` へ積み、時定数 80ms の指数減衰で `offset` が追随 (速度は残り距離に比例して減衰)。ドラッグ・`ScrollTo`・`ScrollIntoView`・Reduced は即時 |
+| transform | `LayoutNode` は GPU バッファ互換の固定形式のため scale/rotate は未対応。opacity は `View::opacity` の再帰 alpha 乗算で代替 |
+
+未対応: OS reduced-motion 照会、押下 scale 等の transform、ホストが全 `ScrollViewState` を一括 tick する配線 (現状は所有者が tick する)。

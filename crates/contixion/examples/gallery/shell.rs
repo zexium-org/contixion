@@ -51,6 +51,15 @@ impl Shell for GalleryApp {
         self.basics
             .progress_circle
             .tick(lap.elapsed, lap.since_start);
+        let preference = self.motion_preference();
+        self.basics.button.set_motion_preference(preference);
+        self.basics.button.tick(lap.elapsed);
+        self.basics.action_button.set_motion_preference(preference);
+        self.basics.action_button.tick(lap.elapsed);
+        self.layouts.accordion.set_motion_preference(preference);
+        self.layouts.accordion.tick(lap.elapsed);
+        self.layouts.tabs.set_motion_preference(preference);
+        self.layouts.tabs.tick(lap.elapsed);
         if self.stage != Stage::W1 {
             return;
         }
@@ -65,7 +74,12 @@ impl Shell for GalleryApp {
     }
 
     fn animating(&self) -> bool {
-        self.stage == Stage::W1 || self.basics.progress_circle.animating()
+        self.stage == Stage::W1
+            || self.basics.progress_circle.animating()
+            || self.basics.button.animating()
+            || self.basics.action_button.animating()
+            || self.layouts.accordion.animating()
+            || self.layouts.tabs.animating()
     }
 
     fn reflow(&mut self) {

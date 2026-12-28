@@ -34,7 +34,7 @@ fn probe_width(view: &View, measure: Measure<'_>) -> f32 {
     layout.rects.get(2).map_or(f32::INFINITY, |rect| rect.width)
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ActionGroupState {
     pub options: ActionGroupOptions,
     pub items: Vec<ActionButtonState>,
@@ -454,7 +454,9 @@ impl ActionGroupState {
                     self.focused_index = None;
                 }
             }
-            ActionButtonAction::SetHovered(_) | ActionButtonAction::SetActive(_) => {
+            ActionButtonAction::SetHovered(_)
+            | ActionButtonAction::SetActive(_)
+            | ActionButtonAction::Tick(_) => {
                 if let Some(item) = self.items.get_mut(index) {
                     let _ = ActionButton.reduce(item, action);
                 }

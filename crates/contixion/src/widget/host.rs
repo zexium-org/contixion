@@ -179,6 +179,31 @@ pub trait Widgets {
             .any(|&slot| self.surface_mut(slot).is_some_and(|s| s.animating()))
     }
 
+    /// ホストが保持する全スクロール (単独の `ScrollView`・一覧・表・木) へ
+    /// 経過時間を流す。まだ滑走中なら真を返す。
+    /// 殻がフレームごとに呼ぶため、所有者側の結線は不要。
+    /// メニュー内蔵スクロールは面の `tick` (`tick_surfaces`) が進める。
+    fn tick_scrolls(&mut self, dt: std::time::Duration) -> bool {
+        let preference = self.ui().motion;
+        let mut running = false;
+        for &slot in <Self::Slot as SlotKey>::ALL {
+            if let Some(scroll) = self.widget_mut(slot).and_then(Widget::scrollable) {
+                running |= scroll.tick_scroll(dt, preference);
+            }
+        }
+        running
+    }
+
+    /// 滑走中のスクロールがあるか。再描画周期の判定に使う。
+    /// メニュー内蔵分は `surfaces_animating` が含む。
+    fn scrolls_animating(&mut self) -> bool {
+        <Self::Slot as SlotKey>::ALL.iter().any(|&slot| {
+            self.widget_mut(slot)
+                .and_then(Widget::scrollable)
+                .is_some_and(|s| s.scroll_animating())
+        })
+    }
+
     /// 候補の面の項目 `index` を選び、欄へ確定する。
     fn select_dropdown(&mut self, slot: Self::Slot, index: usize) {
         super::ops_target::select_dropdown(self, slot, index)

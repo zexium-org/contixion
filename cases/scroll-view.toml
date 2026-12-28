@@ -5,8 +5,8 @@ source_url = "docs/PLAN.md"
 [[behaviors]]
 name = "wheel_down_scrolls_content_up"
 initial = { axes = "both", viewport = "100,100", content = "400,400" }
-sequence = ["Wheel(0,-50)"]
-expected = ["offset=0,50"]
+sequence = ["Wheel(0,-50)", "Tick(2000)"]
+expected = ["offset=0,50", "animating=false"]
 
 [[behaviors]]
 name = "wheel_clamps_at_start"
@@ -23,7 +23,7 @@ expected = ["offset=300,300"]
 [[behaviors]]
 name = "vertical_ignores_horizontal_wheel"
 initial = { axes = "vertical", viewport = "100,100", content = "400,400" }
-sequence = ["Wheel(-30,-10)"]
+sequence = ["Wheel(-30,-10)", "Tick(2000)"]
 expected = ["offset=0,10"]
 
 [[behaviors]]
@@ -47,7 +47,7 @@ expected = ["offset=10,100"]
 [[behaviors]]
 name = "page_forward"
 initial = { axes = "both", viewport = "100,100", content = "400,400" }
-sequence = ["Page(vertical,forward)", "Step(horizontal,forward)"]
+sequence = ["Page(vertical,forward)", "Step(horizontal,forward)", "Tick(2000)"]
 expected = ["offset=40,100"]
 
 [[behaviors]]
@@ -125,3 +125,21 @@ theme = "dark"
 path = [1, 0]
 property = "fill"
 token = "gray-500"
+
+[[behaviors]]
+name = "wheel_accumulates_target_before_tick"
+initial = { axes = "both", viewport = "100,100", content = "400,400" }
+sequence = ["Wheel(0,-50)", "Wheel(0,-50)"]
+expected = ["offset=0,0", "target=0,100", "animating=true"]
+
+[[behaviors]]
+name = "tick_glides_with_time_constant"
+initial = { axes = "vertical", viewport = "100,100", content = "400,400" }
+sequence = ["Wheel(0,-100)", "Tick(80)"]
+expected = ["offset=0,63.212", "target=0,100", "animating=true"]
+
+[[behaviors]]
+name = "wheel_target_clamps_at_end"
+initial = { axes = "vertical", viewport = "100,100", content = "400,400" }
+sequence = ["Wheel(0,-10000)", "Tick(2000)"]
+expected = ["offset=0,300", "target=0,300", "animating=false"]

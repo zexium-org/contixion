@@ -176,6 +176,22 @@ impl EditScroll {
         self.scroll != before
     }
 
+    /// スムーズスクロールを経過時間だけ進める。まだ滑走中なら真。
+    pub fn tick(
+        &mut self,
+        dt: std::time::Duration,
+        preference: contixion_widgets_core::MotionPreference,
+    ) -> bool {
+        self.scroll.set_motion_preference(preference);
+        self.scroll.tick(dt)
+    }
+
+    /// スムーズスクロールの滑走中か。
+    #[must_use]
+    pub fn animating(&self) -> bool {
+        self.scroll.animating()
+    }
+
     /// 縦のスクロールが可能か。
     #[must_use]
     pub fn scrolls_vertically(&self) -> bool {

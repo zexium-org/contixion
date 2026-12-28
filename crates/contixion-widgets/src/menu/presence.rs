@@ -12,6 +12,7 @@ impl MenuState {
 
     pub fn set_motion_preference(&mut self, preference: MotionPreference) {
         self.presence.set_preference(preference);
+        self.scroll.set_motion_preference(preference);
     }
 
     #[must_use]
@@ -50,15 +51,17 @@ impl MenuState {
         self.presence.effective_value(open)
     }
 
-    /// 開閉の遷移中か。
+    /// 開閉の遷移中か。内蔵スクロールの滑走中も含む。
     #[must_use]
     pub fn animating(&self) -> bool {
-        self.presence.is_animating()
+        self.presence.is_animating() || self.scroll.animating()
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
+    /// 時間を進める。開閉遷移と内蔵スクロールの両方を進め、まだ進行中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
-        self.presence.advance(dt)
+        let presence = self.presence.advance(dt);
+        let scroll = self.scroll.tick(dt);
+        presence || scroll
     }
 
     /// 開閉を切り替える。ホストの開閉に合わせて呼ぶ。

@@ -87,7 +87,7 @@
 | TripleCalendar | Extended | triple-calendar | — | 0/0 合格 | 0/0 合格 | — | 0/0 合格 | 0/0 合格 | 1/1 合格 | **合格** |
 | Underlay | Extended | — | — | 0/0 合格 | 2/2 合格 | — | 3/3 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | SwatchGroup | W5 | swatch-group | 0 | 8/8 合格 | 4/4 合格 | — | 1/1 合格 | 1/1 合格 | 1/1 合格 | **合格** |
-| ScrollView | NeoUtl | — | — | 4/4 合格 | 4/4 合格 | — | 10/10 合格 | 1/1 合格 | 1/1 合格 | **合格** |
+| ScrollView | NeoUtl | — | — | 4/4 合格 | 4/4 合格 | — | 13/13 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ScrollBar | NeoUtl | — | — | 4/4 合格 | 2/2 合格 | — | 0/0 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ToggleButtonGroup | Extended | action-group | — | 10/10 合格 | 8/8 合格 | — | 3/3 合格 | 1/1 合格 | 1/1 合格 | **合格** |
 | ActionButtonGroup | Extended | action-group | — | 10/10 合格 | 6/6 合格 | — | 2/2 合格 | 1/1 合格 | 1/1 合格 | **合格** |

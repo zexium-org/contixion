@@ -1,6 +1,9 @@
 //! Button ウィジェット (SDD 準拠)。
 
 use std::ops::{Deref, DerefMut};
+use std::time::Duration;
+
+use contixion_widgets_core::{BlendTransition, Easing, MotionPreference, TRANSITION_DURATION};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
@@ -13,17 +16,24 @@ pub use contixion_design_data::components::{ButtonStaticColor, ButtonVariant};
 use contixion_icons::IconName;
 
 use crate::common::{resolve_color_or, resolve_length_or};
-use crate::view::{View, gray};
+use crate::view::View;
 
 pub type ButtonTreatment = ButtonStyle;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+mod colors;
+
+/// hover/focus/active の組合せ。色遷移の端点。
+type InteractionFlags = (bool, bool, bool);
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ButtonState {
     pub label: String,
     pub options: ButtonOptions,
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
+    /// hover/press の色遷移。端点は状態の組合せで、色は描画時に合成する。
+    transition: BlendTransition<InteractionFlags>,
 }
 
 impl Deref for ButtonState {
@@ -46,6 +56,68 @@ impl ButtonState {
     #[must_use]
     pub const fn accepts_activation(&self) -> bool {
         !self.options.is_disabled && !self.options.is_pending
+    }
+
+    /// モーション設定を与える。縮小設定では色遷移が即時になる。
+    #[must_use]
+    pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
+        self.transition.set_preference(preference);
+        self
+    }
+
+    pub fn set_motion_preference(&mut self, preference: MotionPreference) {
+        self.transition.set_preference(preference);
+    }
+
+    #[must_use]
+    pub const fn motion_preference(&self) -> MotionPreference {
+        self.transition.preference()
+    }
+
+    /// 色遷移中か。
+    #[must_use]
+    pub fn animating(&self) -> bool {
+        self.transition.is_animating()
+    }
+
+    /// 時間を進める。まだ遷移中なら真を返す。
+    pub fn tick(&mut self, dt: Duration) -> bool {
+        self.transition.advance(dt)
+    }
+
+    const fn flags(&self) -> InteractionFlags {
+        (self.hovered, self.focused, self.active)
+    }
+
+    /// 現在の色の重み分布。直接代入で状態が変わった静止状態では即時に反映する。
+    fn color_weights(&self) -> Vec<(InteractionFlags, f32)> {
+        if self.flags() == self.transition.target() || self.transition.is_animating() {
+            self.transition.weights()
+        } else {
+            vec![(self.flags(), 1.0)]
+        }
+    }
+
+    /// 端点ごとの色を重みで合成する。静止時は端点の色そのもの。
+    fn blend_color(&self, color: impl Fn(&Self, InteractionFlags) -> [f32; 4]) -> [f32; 4] {
+        let weights = self.color_weights();
+        if weights.len() == 1 {
+            return color(self, weights[0].0);
+        }
+        let mut out = [0.0; 4];
+        for (flags, weight) in weights {
+            let endpoint = color(self, flags);
+            for (channel, value) in out.iter_mut().zip(endpoint) {
+                *channel += value * weight;
+            }
+        }
+        out
+    }
+
+    /// 状態の組合せが変わったら色遷移を始める。reducer から呼ぶ。
+    fn sync_transition(&mut self) {
+        self.transition
+            .set(self.flags(), TRANSITION_DURATION, Easing::Standard);
     }
 
     #[must_use]
@@ -244,121 +316,6 @@ impl ButtonState {
     }
 
     #[must_use]
-    pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.is_outline() {
-            return [0.0, 0.0, 0.0, 0.0];
-        }
-
-        if self.options.is_disabled {
-            return resolve_color_or(
-                token_by_name("gray-100"),
-                theme,
-                scale,
-                [0.9, 0.9, 0.9, 1.0],
-            );
-        }
-
-        let token_str = match self.options.variant {
-            ButtonVariant::Accent => {
-                if self.active {
-                    "accent-background-color-down"
-                } else if self.focused {
-                    "accent-background-color-key-focus"
-                } else if self.hovered {
-                    "accent-background-color-hover"
-                } else {
-                    "accent-background-color-default"
-                }
-            }
-            ButtonVariant::Negative => {
-                if self.active {
-                    "negative-background-color-down"
-                } else if self.focused {
-                    "negative-background-color-key-focus"
-                } else if self.hovered {
-                    "negative-background-color-hover"
-                } else {
-                    "negative-background-color-default"
-                }
-            }
-            ButtonVariant::Primary | ButtonVariant::Secondary => {
-                if self.active {
-                    "neutral-background-color-down"
-                } else if self.focused {
-                    "neutral-background-color-key-focus"
-                } else if self.hovered {
-                    "neutral-background-color-hover"
-                } else {
-                    "neutral-background-color-default"
-                }
-            }
-        };
-
-        resolve_color_or(
-            token_by_name(token_str),
-            theme,
-            scale,
-            [0.15, 0.45, 0.9, 1.0],
-        )
-    }
-
-    #[must_use]
-    pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if !self.is_outline() {
-            return [0.0, 0.0, 0.0, 0.0];
-        }
-
-        if self.options.is_disabled {
-            return resolve_color_or(
-                token_by_name("gray-200"),
-                theme,
-                scale,
-                [0.8, 0.8, 0.8, 1.0],
-            );
-        }
-
-        let token_str = if self.active || self.focused || self.hovered {
-            "gray-800"
-        } else {
-            "gray-300"
-        };
-
-        resolve_color_or(token_by_name(token_str), theme, scale, [0.5, 0.5, 0.5, 1.0])
-    }
-
-    #[must_use]
-    pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
-        if self.options.is_disabled {
-            return resolve_color_or(
-                token_by_name("disabled-content-color"),
-                theme,
-                scale,
-                [0.6, 0.6, 0.6, 1.0],
-            );
-        }
-
-        if self.is_outline() {
-            let token_str = if self.active {
-                "neutral-content-color-down"
-            } else if self.focused {
-                "neutral-content-color-key-focus"
-            } else if self.hovered {
-                "neutral-content-color-hover"
-            } else {
-                "neutral-content-color-default"
-            };
-            return resolve_color_or(token_by_name(token_str), theme, scale, [0.1, 0.1, 0.1, 1.0]);
-        }
-
-        match self.options.variant {
-            ButtonVariant::Accent | ButtonVariant::Negative => {
-                resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0])
-            }
-            ButtonVariant::Primary | ButtonVariant::Secondary => gray(25, theme, scale),
-        }
-    }
-
-    #[must_use]
     pub const fn accesskit_role(&self) -> Role {
         Role::Button
     }
@@ -370,6 +327,8 @@ pub enum ButtonAction {
     SetFocused(bool),
     SetActive(bool),
     Click,
+    /// 経過時間を進める。ホストのフレーム周期で送る。
+    Tick(Duration),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -391,6 +350,10 @@ impl Reducer for Button {
             "invalid ButtonOptions: {:?}",
             state.options.validate().err()
         );
+        if let ButtonAction::Tick(dt) = action {
+            state.tick(dt);
+            return Effect::none();
+        }
         if state.options.is_disabled {
             return Effect::none();
         }
@@ -399,8 +362,9 @@ impl Reducer for Button {
             ButtonAction::SetHovered(h) => state.hovered = h,
             ButtonAction::SetFocused(f) => state.focused = f,
             ButtonAction::SetActive(a) => state.active = a,
-            ButtonAction::Click => {}
+            ButtonAction::Click | ButtonAction::Tick(_) => {}
         }
+        state.sync_transition();
 
         Effect::none()
     }
@@ -443,51 +407,4 @@ impl ButtonState {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn pending_rejects_activation_keeps_feedback() {
-        let mut state = ButtonState::new("Save");
-        assert!(state.accepts_activation());
-        state.options.is_pending = true;
-        assert!(!state.accepts_activation());
-        Button.reduce(&mut state, ButtonAction::SetHovered(true));
-        assert!(state.hovered);
-    }
-
-    #[test]
-    fn try_with_options_rejects_invalid_combinations() {
-        let outline_accent = ButtonOptions {
-            style: ButtonStyle::Outline,
-            variant: ButtonVariant::Accent,
-            ..ButtonOptions::default()
-        };
-        assert!(
-            ButtonState::new("Save")
-                .try_with_options(outline_accent)
-                .is_err()
-        );
-        let icon_only_without_icon = ButtonOptions {
-            is_label_hidden: true,
-            ..ButtonOptions::default()
-        };
-        assert!(
-            ButtonState::new("Save")
-                .try_with_options(icon_only_without_icon)
-                .is_err()
-        );
-        let icon_only = ButtonState::new("Save")
-            .with_icon(IconName::Add)
-            .with_label_hidden(true);
-        assert!(icon_only.options.validate().is_ok());
-        assert_eq!(icon_only.options.icon, Some(IconName::Add));
-    }
-
-    #[test]
-    fn disabled_rejects_activation() {
-        let mut state = ButtonState::new("Save");
-        state.options.is_disabled = true;
-        assert!(!state.accepts_activation());
-    }
-}
+mod tests;

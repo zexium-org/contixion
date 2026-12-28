@@ -37,10 +37,7 @@ fn tabs_items_are_list_children_unless_quiet() {
             .map(|items| items.len()),
         Some(2)
     );
-    let quiet = TabsState {
-        quiet: true,
-        ..TabsState::new()
-    };
+    let quiet = TabsState::new().with_quiet(true);
     let mut view = strip();
     assert_eq!(
         quiet.item_children(&mut view).map(|items| items.len()),
@@ -123,4 +120,134 @@ fn scroll_host_finds_part_by_item() {
         Some((hosts[1], part))
     );
     assert_eq!(ScrollHost::of(&hosts, Probe::A, Some(99)), None);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ScrollProbe {
+    Page,
+    List,
+    Table,
+    Tree,
+    Menu,
+}
+
+impl SlotKey for ScrollProbe {
+    const ALL: &'static [Self] = &[Self::Page, Self::List, Self::Table, Self::Tree, Self::Menu];
+
+    fn capabilities(self) -> &'static [Capability] {
+        &[]
+    }
+}
+
+struct ScrollApp {
+    ui: Ui<ScrollProbe>,
+    page: crate::widgets::ScrollViewState,
+    list: crate::widgets::ListViewState,
+    table: crate::widgets::TableState,
+    tree: crate::widgets::TreeViewState,
+    menu: crate::widgets::MenuState,
+}
+
+impl Widgets for ScrollApp {
+    type Slot = ScrollProbe;
+
+    fn ui(&self) -> &Ui<ScrollProbe> {
+        &self.ui
+    }
+
+    fn ui_mut(&mut self) -> &mut Ui<ScrollProbe> {
+        &mut self.ui
+    }
+
+    fn widget(&self, slot: ScrollProbe) -> Option<&dyn Widget> {
+        let widget: &dyn Widget = match slot {
+            ScrollProbe::Page => &self.page,
+            ScrollProbe::List => &self.list,
+            ScrollProbe::Table => &self.table,
+            ScrollProbe::Tree => &self.tree,
+            ScrollProbe::Menu => &self.menu,
+        };
+        Some(widget)
+    }
+
+    fn widget_mut(&mut self, slot: ScrollProbe) -> Option<&mut dyn Widget> {
+        let widget: &mut dyn Widget = match slot {
+            ScrollProbe::Page => &mut self.page,
+            ScrollProbe::List => &mut self.list,
+            ScrollProbe::Table => &mut self.table,
+            ScrollProbe::Tree => &mut self.tree,
+            ScrollProbe::Menu => &mut self.menu,
+        };
+        Some(widget)
+    }
+}
+
+#[test]
+fn host_ticks_every_scroll_without_owner_wiring() {
+    use crate::widgets::{ScrollAxes, ScrollViewAction, SelectionMode};
+    use std::time::Duration;
+
+    let mut app = ScrollApp {
+        ui: Ui::new(MenuLayers::declared()),
+        page: crate::widgets::ScrollViewState::new(ScrollAxes::Vertical),
+        list: crate::widgets::ListViewState::new(100, SelectionMode::Single),
+        table: crate::widgets::TableState::new(100),
+        tree: crate::widgets::TreeViewState::new(SelectionMode::Single),
+        menu: crate::widgets::MenuState::new(),
+    };
+    app.ui.motion = contixion_widgets_core::MotionPreference::Full;
+    // 全スクロールを滑走状態にする (所有者は tick しない)。
+    for slot in [
+        ScrollProbe::Page,
+        ScrollProbe::List,
+        ScrollProbe::Table,
+        ScrollProbe::Tree,
+    ] {
+        let scroll = app.widget_mut(slot).and_then(Widget::scrollable).unwrap();
+        scroll.scroll(ScrollViewAction::Measured {
+            viewport: [100.0, 100.0],
+            content: [100.0, 400.0],
+        });
+        scroll.scroll(ScrollViewAction::Wheel {
+            dx: 0.0,
+            dy: -100.0,
+        });
+        assert!(scroll.scroll_animating());
+        assert_eq!(scroll.scroll_state().offset[1], 0.0);
+    }
+    app.menu.scroll.viewport = [100.0, 100.0];
+    app.menu.scroll.content = [100.0, 400.0];
+    {
+        use contixion_core::Reducer;
+        let _ = crate::widgets::ScrollView.reduce(
+            &mut app.menu.scroll,
+            ScrollViewAction::Wheel {
+                dx: 0.0,
+                dy: -100.0,
+            },
+        );
+    }
+    assert!(app.scrolls_animating());
+    assert!(app.surfaces_animating(), "メニュー内蔵も animating に含む");
+
+    // ホストの一括 tick だけで全て進む。
+    assert!(app.tick_surfaces(Duration::from_millis(80)));
+    assert!(app.tick_scrolls(Duration::from_millis(80)));
+    for offset in [
+        app.page.offset[1],
+        app.list.scroll.offset[1],
+        app.table.scroll.offset[1],
+        app.tree.scroll.offset[1],
+        app.menu.scroll.offset[1],
+    ] {
+        assert!(offset > 50.0 && offset < 100.0, "{offset}");
+    }
+
+    // 収束後は animating が落ちる。
+    assert!(!app.tick_surfaces(Duration::from_secs(2)));
+    assert!(!app.tick_scrolls(Duration::from_secs(2)));
+    assert!(!app.scrolls_animating());
+    assert!(!app.surfaces_animating());
+    assert_eq!(app.page.offset[1], 100.0);
+    assert_eq!(app.menu.scroll.offset[1], 100.0);
 }

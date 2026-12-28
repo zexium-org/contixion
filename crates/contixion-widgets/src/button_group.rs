@@ -15,7 +15,7 @@ use crate::button::{Button, ButtonAction, ButtonState};
 use crate::common::{Size, resolve_length_or};
 use crate::view::View;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ButtonGroupState {
     pub options: ButtonGroupOptions,
     pub items: Vec<ButtonState>,

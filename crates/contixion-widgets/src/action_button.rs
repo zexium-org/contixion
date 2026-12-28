@@ -1,6 +1,9 @@
 //! `ActionButton` ウィジェット (SDD 準拠)。
 
 use std::ops::{Deref, DerefMut};
+use std::time::Duration;
+
+use contixion_widgets_core::{BlendTransition, Easing, MotionPreference, TRANSITION_DURATION};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
@@ -15,12 +18,17 @@ use contixion_icons::IconName;
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+/// hover/focus/active/selected の組合せ。色遷移の端点。
+type InteractionFlags = (bool, bool, bool, bool);
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct ActionButtonState {
     pub options: ActionButtonOptions,
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
+    /// hover/press/選択の色遷移。端点は状態の組合せで、色は描画時に合成する。
+    transition: BlendTransition<InteractionFlags>,
 }
 
 impl Deref for ActionButtonState {
@@ -43,6 +51,73 @@ impl ActionButtonState {
     #[must_use]
     pub const fn accepts_activation(&self) -> bool {
         !self.options.is_disabled && !self.options.is_pending
+    }
+
+    /// モーション設定を与える。縮小設定では色遷移が即時になる。
+    #[must_use]
+    pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
+        self.transition.set_preference(preference);
+        self
+    }
+
+    pub fn set_motion_preference(&mut self, preference: MotionPreference) {
+        self.transition.set_preference(preference);
+    }
+
+    #[must_use]
+    pub const fn motion_preference(&self) -> MotionPreference {
+        self.transition.preference()
+    }
+
+    /// 色遷移中か。
+    #[must_use]
+    pub fn animating(&self) -> bool {
+        self.transition.is_animating()
+    }
+
+    /// 時間を進める。まだ遷移中なら真を返す。
+    pub fn tick(&mut self, dt: Duration) -> bool {
+        self.transition.advance(dt)
+    }
+
+    const fn flags(&self) -> InteractionFlags {
+        (
+            self.hovered,
+            self.focused,
+            self.active,
+            self.options.is_selected,
+        )
+    }
+
+    /// 現在の色の重み分布。直接代入で状態が変わった静止状態では即時に反映する。
+    fn color_weights(&self) -> Vec<(InteractionFlags, f32)> {
+        if self.flags() == self.transition.target() || self.transition.is_animating() {
+            self.transition.weights()
+        } else {
+            vec![(self.flags(), 1.0)]
+        }
+    }
+
+    /// 端点ごとの色を重みで合成する。静止時は端点の色そのもの。
+    fn blend_color(&self, color: impl Fn(&Self, InteractionFlags) -> [f32; 4]) -> [f32; 4] {
+        let weights = self.color_weights();
+        if weights.len() == 1 {
+            return color(self, weights[0].0);
+        }
+        let mut out = [0.0; 4];
+        for (flags, weight) in weights {
+            let endpoint = color(self, flags);
+            for (channel, value) in out.iter_mut().zip(endpoint) {
+                *channel += value * weight;
+            }
+        }
+        out
+    }
+
+    /// 状態の組合せが変わったら色遷移を始める。reducer から呼ぶ。
+    fn sync_transition(&mut self) {
+        self.transition
+            .set(self.flags(), TRANSITION_DURATION, Easing::Standard);
     }
 
     #[must_use]
@@ -176,6 +251,15 @@ impl ActionButtonState {
 
     #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        self.blend_color(|state, flags| state.background_color_for(flags, theme, scale))
+    }
+
+    fn background_color_for(
+        &self,
+        (hovered, focused, active, selected): InteractionFlags,
+        theme: Theme,
+        scale: Scale,
+    ) -> [f32; 4] {
         if self.is_disabled {
             return if self.is_quiet {
                 [0.0, 0.0, 0.0, 0.0]
@@ -189,7 +273,7 @@ impl ActionButtonState {
             };
         }
 
-        if self.is_selected {
+        if selected {
             if self.is_emphasized {
                 return resolve_color_or(
                     token_by_name("accent-background-color-default"),
@@ -206,11 +290,11 @@ impl ActionButtonState {
             );
         }
 
-        if self.is_quiet && !self.hovered && !self.active && !self.focused {
+        if self.is_quiet && !hovered && !active && !focused {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
-        let token_str = if self.active || self.hovered {
+        let token_str = if active || hovered {
             "gray-200"
         } else {
             "gray-100"
@@ -226,11 +310,20 @@ impl ActionButtonState {
 
     #[must_use]
     pub fn border_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        self.blend_color(|state, flags| state.border_color_for(flags, theme, scale))
+    }
+
+    fn border_color_for(
+        &self,
+        (hovered, focused, active, _selected): InteractionFlags,
+        theme: Theme,
+        scale: Scale,
+    ) -> [f32; 4] {
         if self.is_quiet || self.is_disabled {
             return [0.0, 0.0, 0.0, 0.0];
         }
 
-        let token_str = if self.active || self.focused || self.hovered {
+        let token_str = if active || focused || hovered {
             "gray-800"
         } else {
             "gray-400"
@@ -241,6 +334,15 @@ impl ActionButtonState {
 
     #[must_use]
     pub fn content_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
+        self.blend_color(|state, flags| state.content_color_for(flags, theme, scale))
+    }
+
+    fn content_color_for(
+        &self,
+        (hovered, _focused, active, selected): InteractionFlags,
+        theme: Theme,
+        scale: Scale,
+    ) -> [f32; 4] {
         if self.is_disabled {
             return resolve_color_or(
                 token_by_name("disabled-content-color"),
@@ -250,11 +352,11 @@ impl ActionButtonState {
             );
         }
 
-        if self.is_selected && self.is_emphasized {
+        if selected && self.is_emphasized {
             return resolve_color_or(token_by_name("white"), theme, scale, [1.0, 1.0, 1.0, 1.0]);
         }
 
-        let token_str = if self.active || self.hovered {
+        let token_str = if active || hovered {
             "neutral-content-color-hover"
         } else {
             "neutral-content-color-default"
@@ -280,6 +382,8 @@ pub enum ActionButtonAction {
     SetActive(bool),
     ToggleSelected,
     Click,
+    /// 経過時間を進める。ホストのフレーム周期で送る。
+    Tick(Duration),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -301,6 +405,10 @@ impl Reducer for ActionButton {
             "invalid ActionButtonOptions: {:?}",
             state.options.validate().err()
         );
+        if let ActionButtonAction::Tick(dt) = action {
+            state.tick(dt);
+            return Effect::none();
+        }
         if state.is_disabled {
             return Effect::none();
         }
@@ -313,8 +421,9 @@ impl Reducer for ActionButton {
             ActionButtonAction::ToggleSelected => {
                 state.options.is_selected = !state.options.is_selected;
             }
-            ActionButtonAction::Click => {}
+            ActionButtonAction::Click | ActionButtonAction::Tick(_) => {}
         }
+        state.sync_transition();
 
         Effect::none()
     }
@@ -364,43 +473,4 @@ impl ActionButtonState {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn activation_toggles_selected() {
-        let mut state = ActionButtonState::new();
-        ActionButton.reduce(&mut state, ActionButtonAction::ToggleSelected);
-        assert!(state.options.is_selected);
-        ActionButton.reduce(&mut state, ActionButtonAction::ToggleSelected);
-        assert!(!state.options.is_selected);
-    }
-
-    #[test]
-    fn try_with_options_rejects_hidden_label_without_icon() {
-        let hidden_without_icon = ActionButtonOptions {
-            hide_label: true,
-            ..ActionButtonOptions::default()
-        };
-        assert!(
-            ActionButtonState::new()
-                .try_with_options(hidden_without_icon)
-                .is_err()
-        );
-        let icon_only = ActionButtonState::new()
-            .with_icon(IconName::Add)
-            .with_hide_label(true);
-        assert!(icon_only.options.validate().is_ok());
-        assert_eq!(icon_only.options.icon, Some(IconName::Add));
-    }
-
-    #[test]
-    fn pending_ignores_activation_keeps_feedback() {
-        let mut state = ActionButtonState::new();
-        state.options.is_pending = true;
-        ActionButton.reduce(&mut state, ActionButtonAction::ToggleSelected);
-        assert!(!state.options.is_selected);
-        ActionButton.reduce(&mut state, ActionButtonAction::SetHovered(true));
-        assert!(state.hovered);
-    }
-}
+mod tests;

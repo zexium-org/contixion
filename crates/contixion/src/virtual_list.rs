@@ -20,7 +20,25 @@ use crate::widgets::{
 /// スクロールを内包する仮想化リスト (一覧・木・表)。
 pub trait VirtualScroll {
     fn scroll_state(&self) -> &ScrollViewState;
+    fn scroll_state_mut(&mut self) -> &mut ScrollViewState;
     fn scroll(&mut self, action: ScrollViewAction);
+
+    /// スムーズスクロールを経過時間だけ進める。まだ滑走中なら真。
+    /// モーション設定はホストの設定へ同期するため、所有者の結線は不要。
+    fn tick_scroll(
+        &mut self,
+        dt: std::time::Duration,
+        preference: contixion_widgets_core::MotionPreference,
+    ) -> bool {
+        let state = self.scroll_state_mut();
+        state.set_motion_preference(preference);
+        state.tick(dt)
+    }
+
+    /// スムーズスクロールの滑走中か。
+    fn scroll_animating(&self) -> bool {
+        self.scroll_state().animating()
+    }
 }
 
 macro_rules! impl_virtual_scroll {
@@ -28,6 +46,10 @@ macro_rules! impl_virtual_scroll {
         impl VirtualScroll for $state {
             fn scroll_state(&self) -> &ScrollViewState {
                 &self.scroll
+            }
+
+            fn scroll_state_mut(&mut self) -> &mut ScrollViewState {
+                &mut self.scroll
             }
 
             fn scroll(&mut self, action: ScrollViewAction) {
@@ -43,6 +65,10 @@ impl_virtual_scroll!(TableState, Table, TableAction);
 
 impl VirtualScroll for ScrollViewState {
     fn scroll_state(&self) -> &ScrollViewState {
+        self
+    }
+
+    fn scroll_state_mut(&mut self) -> &mut ScrollViewState {
         self
     }
 

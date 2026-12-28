@@ -26,7 +26,7 @@ use crate::view::{self, Interaction, View};
 /// SDD の `actions` スロットの上限 (`max`)。
 const MAX_ACTIONS: usize = 3;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct StackItemState {
     options: StackItemOptions,
     pub label: String,

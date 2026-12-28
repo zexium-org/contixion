@@ -1,5 +1,6 @@
 use contixion_core::{Effect, Reducer};
 use contixion_layout::{Layout, Tree};
+use std::time::Duration;
 
 use crate::host::Target;
 use crate::scroll_bar::{ScrollAxis, pick};
@@ -45,6 +46,8 @@ pub enum ScrollViewAction {
     },
     ThumbRelease,
     SetHovered(bool),
+    /// スムーズスクロールを経過時間だけ進める。
+    Tick(Duration),
 }
 
 impl ScrollViewAction {
@@ -93,7 +96,7 @@ impl Reducer for ScrollView {
                 state.viewport = viewport.map(length);
                 state.content = content.map(length);
             }
-            ScrollViewAction::ScrollTo(offset) => state.offset = offset.map(finite),
+            ScrollViewAction::ScrollTo(offset) => state.jump_to(offset),
             ScrollViewAction::ScrollIntoView { rect } => state.reveal(rect),
             ScrollViewAction::Step { axis, dir } => state.scroll_by(axis, dir.sign() * LINE_STEP),
             ScrollViewAction::Page { axis, dir } => {
@@ -108,6 +111,9 @@ impl Reducer for ScrollView {
             ScrollViewAction::ThumbDrag { axis, pos } => state.drag_thumb(axis, pos),
             ScrollViewAction::ThumbRelease => state.drag = None,
             ScrollViewAction::SetHovered(hovered) => state.hovered = hovered,
+            ScrollViewAction::Tick(dt) => {
+                state.tick(dt);
+            }
         }
         state.settle();
         Effect::none()

@@ -202,3 +202,49 @@ fn presence_reduced_and_direct_assignment_are_immediate() {
     assert_eq!(settled.effective_value(false), 0.0);
     assert!(!settled.is_present_for(false));
 }
+
+#[test]
+fn blend_transition_weights_sum_to_one_and_retarget_is_continuous() {
+    let weight_of = |blend: &BlendTransition<u32>, endpoint: u32| {
+        blend
+            .weights()
+            .iter()
+            .filter(|(e, _)| *e == endpoint)
+            .map(|(_, w)| *w)
+            .sum::<f32>()
+    };
+    let mut blend = BlendTransition::new(0_u32);
+    assert_eq!(blend.weights(), vec![(0, 1.0)]);
+    blend.set(1, TRANSITION_DURATION, Easing::Linear);
+    assert!(blend.is_animating());
+    assert!(blend.advance(Duration::from_millis(100)));
+    assert!(close(weight_of(&blend, 0), 0.5));
+    assert!(close(weight_of(&blend, 1), 0.5));
+    // 途中で別の端点へ差し替えても重み分布は連続 (跳ばない)。
+    let before = blend.weights();
+    blend.set(2, TRANSITION_DURATION, Easing::Linear);
+    assert_eq!(blend.weights(), before);
+    assert!(blend.advance(Duration::from_millis(100)));
+    let total: f32 = blend.weights().iter().map(|(_, w)| *w).sum();
+    assert!(close(total, 1.0));
+    assert!(close(weight_of(&blend, 2), 0.5));
+    assert!(!blend.advance(Duration::from_millis(500)));
+    assert_eq!(blend.weights(), vec![(2, 1.0)]);
+    assert_eq!(blend.target(), 2);
+}
+
+#[test]
+fn blend_transition_reduced_snaps_immediately() {
+    let mut blend = BlendTransition::new(0_u32);
+    blend.set_preference(MotionPreference::Reduced);
+    blend.set(1, TRANSITION_DURATION, Easing::Standard);
+    assert!(!blend.is_animating());
+    assert_eq!(blend.weights(), vec![(1, 1.0)]);
+    // 遷移中に縮小設定へ変えると遷移先へ寄る。
+    let mut blend = BlendTransition::new(0_u32);
+    blend.set(1, TRANSITION_DURATION, Easing::Linear);
+    blend.advance(Duration::from_millis(50));
+    blend.set_preference(MotionPreference::Reduced);
+    assert!(!blend.is_animating());
+    assert_eq!(blend.weights(), vec![(1, 1.0)]);
+}

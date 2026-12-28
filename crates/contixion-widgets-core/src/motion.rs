@@ -392,8 +392,10 @@ pub fn advance_tweens<T: Lerp>(tweens: &mut [Tween<T>], dt: Duration) -> bool {
     running
 }
 
+mod blend;
 mod presence;
 
+pub use blend::BlendTransition;
 pub use presence::Presence;
 
 #[cfg(test)]

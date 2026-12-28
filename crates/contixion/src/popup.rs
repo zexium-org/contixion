@@ -17,7 +17,7 @@ pub enum Popup {
     /// ポインタの位置で開く面。基準の矩形は使わない。
     Context(ContextMenuState),
     /// ボタンの矩形に付く面。
-    Action(ActionMenuState),
+    Action(Box<ActionMenuState>),
     /// 開いている見出しの矩形に付く面。
     Bar(MenuBarState),
     /// 欄の下に開く候補の面。

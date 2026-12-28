@@ -33,8 +33,8 @@ pub use contixion_core::Reducer as __Reducer;
 pub use host::{PointerCapture, Target, hit_test};
 pub use interactive::Interactive;
 pub use motion::{
-    EMPHASIS_DURATION, ENTER_DURATION, EXIT_DURATION, Easing, LOADING_DURATION, Lerp,
-    MotionPreference, MotionRole, Presence, TRANSITION_DURATION, Tween, advance_tweens,
+    BlendTransition, EMPHASIS_DURATION, ENTER_DURATION, EXIT_DURATION, Easing, LOADING_DURATION,
+    Lerp, MotionPreference, MotionRole, Presence, TRANSITION_DURATION, Tween, advance_tweens,
 };
 pub use palette::Palette;
 pub use placement::place;

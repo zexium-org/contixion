@@ -166,7 +166,7 @@ impl MenuSurface for ContextMenuState {
 
 impl MenuSurface for ActionMenuState {
     fn popup(&self) -> Option<Popup> {
-        Some(Popup::Action(self.clone()))
+        Some(Popup::Action(Box::new(self.clone())))
     }
 
     fn hover(&mut self, level: usize, index: usize) {

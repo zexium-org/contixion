@@ -11,7 +11,7 @@ use crate::card::{Card, CardAction, CardState};
 use crate::tokens::{Scale, Theme};
 use crate::view::View;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct UserCardState {
     pub card: CardState,
     pub avatar: AvatarState,

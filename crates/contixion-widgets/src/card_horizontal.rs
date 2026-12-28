@@ -10,7 +10,7 @@ use crate::card::{Card, CardAction, CardState};
 use crate::tokens::{Scale, Theme};
 use crate::view::View;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CardHorizontalState {
     pub card: CardState,
 }

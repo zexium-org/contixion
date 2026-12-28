@@ -11,7 +11,7 @@ use crate::common::Size;
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct CollectionCardState {
     pub card: CardState,
     pub items: Vec<String>,

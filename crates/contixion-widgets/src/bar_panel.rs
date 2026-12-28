@@ -18,7 +18,7 @@ use crate::divider::{DividerOrientation, DividerState};
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct BarPanelState {
     options: BarPanelOptions,
     actions: Vec<ActionButtonState>,

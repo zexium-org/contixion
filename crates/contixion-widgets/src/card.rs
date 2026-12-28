@@ -18,7 +18,7 @@ use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{CardOptions, CardPart, CardVariant};
 use contixion_icons::IconName;
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct CardState {
     pub options: CardOptions,
     pub title: String,

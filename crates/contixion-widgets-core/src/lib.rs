@@ -34,7 +34,7 @@ pub use host::{PointerCapture, Target, hit_test};
 pub use interactive::Interactive;
 pub use motion::{
     EMPHASIS_DURATION, ENTER_DURATION, EXIT_DURATION, Easing, LOADING_DURATION, Lerp,
-    MotionPreference, MotionRole, TRANSITION_DURATION, Tween, advance_tweens,
+    MotionPreference, MotionRole, Presence, TRANSITION_DURATION, Tween, advance_tweens,
 };
 pub use palette::Palette;
 pub use placement::place;

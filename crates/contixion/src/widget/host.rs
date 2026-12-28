@@ -154,6 +154,29 @@ pub trait Widgets {
         if let Some(dropdown) = self.widget_mut(slot).and_then(Widget::dropdown_mut) {
             dropdown.toggle();
         }
+        let open = self.dropdown_open(slot);
+        if let Some(surface) = self.surface_mut(slot) {
+            surface.set_open(open);
+        }
+    }
+
+    /// 全ての面へ経過時間を流す。まだ遷移中の面があれば真を返す。
+    /// 殻がフレームごとに呼ぶため、アプリ側の結線は不要。
+    fn tick_surfaces(&mut self, dt: std::time::Duration) -> bool {
+        let mut running = false;
+        for &slot in <Self::Slot as SlotKey>::ALL {
+            if let Some(surface) = self.surface_mut(slot) {
+                running |= surface.tick(dt);
+            }
+        }
+        running
+    }
+
+    /// 遷移中の面があるか。再描画周期の判定に使う。
+    fn surfaces_animating(&mut self) -> bool {
+        <Self::Slot as SlotKey>::ALL
+            .iter()
+            .any(|&slot| self.surface_mut(slot).is_some_and(|s| s.animating()))
     }
 
     /// 候補の面の項目 `index` を選び、欄へ確定する。

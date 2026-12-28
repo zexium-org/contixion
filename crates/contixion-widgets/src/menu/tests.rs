@@ -138,3 +138,22 @@ fn submenu_aria_wiring_reaches_view_and_accesskit_node() {
 fn min_width_equals_the_platform_token() {
     assert_eq!(platform_px("menu-minimum-width"), Some(MIN_WIDTH));
 }
+
+#[test]
+fn presence_enters_and_exits() {
+    let mut state = fixture(SelectionMode::None);
+    // 既定は開いた状態で静止 (単独描画は従来どおり)。
+    assert!(state.is_open() && state.is_present() && !state.animating());
+    let _ = Menu.reduce(&mut state, MenuAction::Close);
+    assert!(!state.is_open() && state.is_present() && state.is_exiting());
+    let _ = Menu.reduce(&mut state, MenuAction::Tick(Duration::from_millis(75)));
+    let mid = state.view(Theme::Light, Scale::Desktop);
+    assert!(mid.node_count() > 1 && mid.paint.fill[3] < 1.0);
+    let _ = Menu.reduce(&mut state, MenuAction::Tick(Duration::from_millis(500)));
+    assert!(!state.is_present());
+    assert_eq!(state.view(Theme::Light, Scale::Desktop).node_count(), 1);
+    let _ = Menu.reduce(&mut state, MenuAction::Open);
+    assert!(state.is_open() && state.is_present() && state.animating());
+    let _ = Menu.reduce(&mut state, MenuAction::Tick(Duration::from_millis(500)));
+    assert_eq!(state.presence_value(), 1.0);
+}

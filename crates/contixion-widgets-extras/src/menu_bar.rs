@@ -8,6 +8,8 @@
 //! `ArrowRight` は、`Submenu` の項目なら開き、そうでなければ右隣のメニューへ移る。
 //! 他のキーは開いている `Menu` へ渡す。項目が実行されると閉じる。ニーモニックは対象外。
 
+use std::time::Duration;
+
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -21,6 +23,8 @@ use contixion_widgets::{Menu, MenuAction, MenuPart, MenuSite, MenuState, Popover
 pub struct MenuBarState {
     pub menus: Vec<(String, MenuState)>,
     pub open: Option<usize>,
+    /// 退場中のメニューの見出し。完了まで面と基準を残す。
+    closing: Option<usize>,
     /// 閉じている間にキーで選んでいる見出し。
     pub focused: Option<usize>,
 }
@@ -32,9 +36,51 @@ impl MenuBarState {
     }
 
     #[must_use]
-    pub fn with_menu(mut self, label: impl Into<String>, menu: MenuState) -> Self {
+    pub fn with_menu(mut self, label: impl Into<String>, mut menu: MenuState) -> Self {
+        menu.snap_open(false);
         self.menus.push((label.into(), menu));
         self
+    }
+
+    /// 面を描くべき見出し。退場中はその見出しを返す。
+    #[must_use]
+    pub fn overlay_index(&self) -> Option<usize> {
+        self.open.or_else(|| {
+            self.closing.filter(|&index| {
+                self.menus
+                    .get(index)
+                    .is_some_and(|(_, menu)| menu.is_exiting())
+            })
+        })
+    }
+
+    /// 面を描くべきか。退場の完了までは真。
+    #[must_use]
+    pub fn is_present(&self) -> bool {
+        self.overlay_index().is_some()
+    }
+
+    /// 開閉の遷移中か。
+    #[must_use]
+    pub fn animating(&self) -> bool {
+        self.menus.iter().any(|(_, menu)| menu.animating())
+    }
+
+    /// 時間を進める。まだ遷移中なら真を返す。
+    pub fn tick(&mut self, dt: Duration) -> bool {
+        let mut running = false;
+        for (_, menu) in &mut self.menus {
+            running |= menu.tick(dt);
+        }
+        if self.closing.is_some_and(|index| {
+            !self
+                .menus
+                .get(index)
+                .is_some_and(|(_, menu)| menu.is_exiting())
+        }) {
+            self.closing = None;
+        }
+        running
     }
 
     #[must_use]
@@ -76,7 +122,10 @@ impl MenuBarState {
         viewport: [f32; 2],
         tag: impl Fn(MenuPart) -> u32,
     ) -> Vec<View> {
-        let Some((_, menu)) = self.open.and_then(|index| self.menus.get(index)) else {
+        let Some(index) = self.overlay_index() else {
+            return Vec::new();
+        };
+        let Some((_, menu)) = self.menus.get(index) else {
             return Vec::new();
         };
         let site = MenuSite {
@@ -85,21 +134,50 @@ impl MenuBarState {
             offset: 0.0,
             viewport,
         };
-        menu.levels(theme, scale, measure, site, tag)
+        menu.levels_with_presence(
+            theme,
+            scale,
+            measure,
+            site,
+            tag,
+            menu.presence_value_for(self.open == Some(index)),
+        )
     }
 
     fn open_menu(&mut self, index: usize, last: bool) {
+        if self.menus.get(index).is_none() {
+            return;
+        }
+        if let Some(previous) = self.open.filter(|&previous| previous != index) {
+            if let Some((_, menu)) = self.menus.get_mut(previous) {
+                menu.set_open(false);
+            }
+            self.closing = Some(previous);
+        }
         let Some((_, menu)) = self.menus.get_mut(index) else {
             return;
         };
         menu.reset();
+        menu.set_open(true);
         if last {
             menu.focus_last();
         } else {
             menu.focus_first();
         }
         self.open = Some(index);
+        if self.closing == Some(index) {
+            self.closing = None;
+        }
         self.focused = Some(index);
+    }
+
+    fn close_menu(&mut self) {
+        if let Some(index) = self.open.take() {
+            if let Some((_, menu)) = self.menus.get_mut(index) {
+                menu.set_open(false);
+            }
+            self.closing = Some(index);
+        }
     }
 
     /// `index` から `forward` 方向へ隣の見出し。端で回る。
@@ -117,8 +195,12 @@ impl MenuBarState {
             return Effect::none();
         };
         let effect = Menu.reduce(menu, action);
-        if menu.activated().is_some() {
-            self.open = None;
+        if self
+            .open
+            .and_then(|index| self.menus.get(index))
+            .is_some_and(|(_, menu)| menu.activated().is_some())
+        {
+            self.close_menu();
         }
         effect.map(MenuBarAction::Menu)
     }
@@ -135,7 +217,7 @@ impl MenuBarState {
             .is_some_and(|(_, menu)| menu.focused_opens_submenu());
         match key {
             Key::Escape if at_root => {
-                self.open = None;
+                self.close_menu();
                 Effect::none()
             }
             Key::ArrowLeft if at_root => {
@@ -177,6 +259,8 @@ pub enum MenuBarAction {
     Key(Key),
     /// 開いているメニューへ渡す。
     Menu(MenuAction),
+    /// 経過時間を進める。
+    Tick(Duration),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -190,7 +274,7 @@ impl Reducer for MenuBar {
         match action {
             MenuBarAction::Open(index) => {
                 if state.open == Some(index) {
-                    state.open = None;
+                    state.close_menu();
                 } else {
                     state.open_menu(index, false);
                     if let Some((_, menu)) = state.menus.get_mut(index) {
@@ -206,7 +290,10 @@ impl Reducer for MenuBar {
                     }
                 }
             }
-            MenuBarAction::Close => state.open = None,
+            MenuBarAction::Close => state.close_menu(),
+            MenuBarAction::Tick(dt) => {
+                state.tick(dt);
+            }
             MenuBarAction::Key(key) => return state.key(key),
             MenuBarAction::Menu(action) => return state.forward(action),
         }

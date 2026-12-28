@@ -268,6 +268,7 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
 fn frame<A: Shell>(app: &mut A, window: &Window) {
     app.blink();
     let lap = app.chrome_mut().clock.lap();
+    app.tick_surfaces(lap.elapsed);
     app.tick(lap);
     let size = window.size();
     let sf = f64_f32(window.scale_factor());
@@ -401,7 +402,9 @@ impl<A: Shell> Handler for Hosted<A> {
             .ui()
             .focus
             .is_some_and(|slot| slot.can(Capability::Ime));
-        let animate = (self.0.animating() || self.0.ui().drag.pending()).then_some(FRAME_PERIOD);
+        let animate =
+            (self.0.animating() || self.0.surfaces_animating() || self.0.ui().drag.pending())
+                .then_some(FRAME_PERIOD);
         self.0.chrome_mut().clock.deadline(blink, animate)
     }
 }

@@ -307,6 +307,37 @@ impl View {
         None
     }
 
+    /// 自身と子孫の全ての色の alpha へ `alpha` (0.0..=1.0 に丸める) を乗算する。
+    /// 面の入場・退場の不透明度に使う。`1.0` では何も変えない。
+    #[must_use]
+    pub fn opacity(mut self, alpha: f32) -> Self {
+        self.opacity_in_place(alpha.clamp(0.0, 1.0));
+        self
+    }
+
+    fn opacity_in_place(&mut self, alpha: f32) {
+        if alpha >= 1.0 {
+            return;
+        }
+        for color in [
+            &mut self.paint.fill,
+            &mut self.paint.fill_end,
+            &mut self.paint.border_color,
+            &mut self.paint.shadow_color,
+        ] {
+            color[3] *= alpha;
+        }
+        if let Some(text) = &mut self.text {
+            text.color[3] *= alpha;
+        }
+        if let Some(icon) = &mut self.icon {
+            icon.color[3] *= alpha;
+        }
+        for child in &mut self.children {
+            child.opacity_in_place(alpha);
+        }
+    }
+
     /// 全ての長さ・角丸・影・文字サイズを `k` 倍する (表示倍率)。
     #[must_use]
     pub fn scaled(mut self, k: f32) -> Self {

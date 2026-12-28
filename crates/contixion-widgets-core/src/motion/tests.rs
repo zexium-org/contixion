@@ -163,3 +163,42 @@ fn advance_tweens_reports_any_running() {
     assert!(tweens[0].is_finished() && tweens[1].is_running());
     assert!(!advance_tweens(&mut tweens, Duration::from_millis(200)));
 }
+
+#[test]
+fn presence_enters_exits_and_reverses_continuously() {
+    let mut presence = Presence::closed();
+    assert!(!presence.is_present() && !presence.is_animating());
+    presence.set_open(true);
+    assert!(presence.is_open() && presence.is_present() && presence.is_animating());
+    assert!(presence.advance(Duration::from_millis(100)));
+    let mid = presence.value();
+    assert!(mid > 0.0 && mid < 1.0);
+    // 途中反転は現在値から連続。
+    presence.set_open(false);
+    assert!(!presence.is_open() && presence.is_exiting());
+    assert!(close(presence.value(), mid));
+    assert!(presence.advance(Duration::from_millis(75)));
+    assert!(presence.value() < mid && presence.is_present());
+    assert!(!presence.advance(Duration::from_millis(500)));
+    assert_eq!(presence.value(), 0.0);
+    assert!(!presence.is_present() && !presence.is_exiting());
+}
+
+#[test]
+fn presence_reduced_and_direct_assignment_are_immediate() {
+    let mut presence = Presence::closed();
+    presence.set_preference(MotionPreference::Reduced);
+    presence.set_open(true);
+    assert_eq!(presence.value(), 1.0);
+    assert!(!presence.is_animating());
+    presence.set_open(false);
+    assert_eq!(presence.value(), 0.0);
+    assert!(!presence.is_present());
+    // 論理開閉の直接代入 (静止状態) は即時反映する。
+    let settled = Presence::closed();
+    assert_eq!(settled.effective_value(true), 1.0);
+    assert!(settled.is_present_for(true));
+    let settled = Presence::open();
+    assert_eq!(settled.effective_value(false), 0.0);
+    assert!(!settled.is_present_for(false));
+}

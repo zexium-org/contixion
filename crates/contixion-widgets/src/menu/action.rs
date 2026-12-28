@@ -23,6 +23,12 @@ pub enum MenuAction {
     SetDisabled(bool),
     /// 根の階層のスクロール。
     Scroll(ScrollViewAction),
+    /// 根の面を開く (入場遷移の開始)。開閉の概念はホストが持つ。
+    Open,
+    /// 根の面を閉じる (退場遷移の開始)。完了まで面は残る。
+    Close,
+    /// 経過時間を進める。ホストのフレーム周期で送る。
+    Tick(Duration),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -33,7 +39,16 @@ impl Reducer for Menu {
     type Action = MenuAction;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
-        if state.disabled && !matches!(action, MenuAction::SetDisabled(_) | MenuAction::Dismiss) {
+        if state.disabled
+            && !matches!(
+                action,
+                MenuAction::SetDisabled(_)
+                    | MenuAction::Dismiss
+                    | MenuAction::Open
+                    | MenuAction::Close
+                    | MenuAction::Tick(_)
+            )
+        {
             return Effect::none();
         }
         match action {
@@ -60,6 +75,11 @@ impl Reducer for Menu {
             }
             MenuAction::ClearTypeahead => state.typeahead.clear(),
             MenuAction::Dismiss => state.dismiss(),
+            MenuAction::Open => state.set_open(true),
+            MenuAction::Close => state.set_open(false),
+            MenuAction::Tick(dt) => {
+                state.tick(dt);
+            }
             MenuAction::Scroll(action) => {
                 return ScrollView
                     .reduce(&mut state.scroll, action)

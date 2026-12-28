@@ -31,6 +31,7 @@ use contixion_design_data::components::{MenuOptions, MenuSelectionMode};
 use contixion_icons::IconName;
 use contixion_input::Key;
 use contixion_layout::compute;
+use contixion_widgets_core::{MotionPreference, Presence};
 
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::placement::place;
@@ -41,6 +42,7 @@ use crate::view::{self, Measure, View};
 
 mod action;
 mod item;
+mod presence;
 mod render;
 mod state;
 

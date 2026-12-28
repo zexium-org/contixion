@@ -5,6 +5,8 @@
 //! ボタンのキー: 閉じている間、`Enter`, `Space`, `ArrowDown` は先頭、`ArrowUp` は末尾の項目へフォーカスして開く。
 //! 開いている間、根の階層の `Escape` で閉じる。他のキーは `Menu` へ渡す。項目が実行されると閉じる。
 
+use std::time::Duration;
+
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
 use contixion_core::{Effect, Lens, Prism, Reducer, Scope};
@@ -29,10 +31,12 @@ pub struct ActionMenuState {
 
 impl Default for ActionMenuState {
     fn default() -> Self {
+        let mut menu = MenuState::new();
+        menu.snap_open(false);
         Self {
             button: ActionButtonState::new().with_icon(IconName::More),
             popover: PopoverState::new(),
-            menu: MenuState::new(),
+            menu,
         }
     }
 }
@@ -51,20 +55,42 @@ impl ActionMenuState {
 
     #[must_use]
     pub fn with_popover(mut self, popover: PopoverState) -> Self {
+        self.menu.snap_open(popover.open);
         self.popover = popover;
         self
     }
 
     #[must_use]
-    pub fn with_menu(mut self, menu: MenuState) -> Self {
+    pub fn with_menu(mut self, mut menu: MenuState) -> Self {
+        menu.snap_open(self.popover.open);
         self.menu = menu;
         self
     }
 
     #[must_use]
-    pub const fn with_open(mut self, open: bool) -> Self {
-        self.popover.open = open;
+    pub fn with_open(mut self, open: bool) -> Self {
+        self.popover = self.popover.with_open(open);
+        self.menu.snap_open(open);
         self
+    }
+
+    /// 面を描くべきか。退場の完了までは真。
+    #[must_use]
+    pub fn is_present(&self) -> bool {
+        self.popover.open || self.menu.is_exiting()
+    }
+
+    /// 開閉の遷移中か。
+    #[must_use]
+    pub fn animating(&self) -> bool {
+        self.popover.animating() || self.menu.animating()
+    }
+
+    /// 時間を進める。まだ遷移中なら真を返す。
+    pub fn tick(&mut self, dt: Duration) -> bool {
+        let popover = self.popover.tick(dt);
+        let menu = self.menu.tick(dt);
+        popover || menu
     }
 
     #[must_use]
@@ -89,7 +115,7 @@ impl ActionMenuState {
         viewport: [f32; 2],
         tag: impl Fn(MenuPart) -> u32,
     ) -> Vec<View> {
-        if !self.popover.open {
+        if !self.is_present() {
             return Vec::new();
         }
         let site = MenuSite {
@@ -98,7 +124,14 @@ impl ActionMenuState {
             offset: GAP,
             viewport,
         };
-        self.menu.levels(theme, scale, measure, site, tag)
+        self.menu.levels_with_presence(
+            theme,
+            scale,
+            measure,
+            site,
+            tag,
+            self.menu.presence_value_for(self.popover.open),
+        )
     }
 }
 
@@ -110,6 +143,8 @@ pub enum ActionMenuAction {
     Menu(MenuAction),
     /// ボタンにフォーカスがあるとき、または開いている間のキー。
     Key(Key),
+    /// 経過時間を進める。
+    Tick(Duration),
 }
 
 type ChildScope<C> = Scope<ActionMenuState, ActionMenuAction, C>;
@@ -197,6 +232,10 @@ impl Reducer for ActionMenu {
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         let effect = match action {
+            ActionMenuAction::Tick(dt) => {
+                state.tick(dt);
+                Effect::none()
+            }
             ActionMenuAction::Key(key) => Self::key(state, key),
             ActionMenuAction::Button(ActionButtonAction::Click) => {
                 if state.popover.open {
@@ -215,7 +254,11 @@ impl Reducer for ActionMenu {
             }
         };
         if state.popover.open && state.menu.activated().is_some() {
-            state.popover.open = false;
+            state.popover.set_open(false);
+        }
+        // 面の存在遷移を論理開閉へ同期する (`aria-expanded` は即時)。
+        if state.menu.is_open() != state.popover.open {
+            state.menu.set_open(state.popover.open);
         }
         effect
     }

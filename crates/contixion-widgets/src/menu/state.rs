@@ -1,7 +1,7 @@
 use super::*;
 
 /// SDD の `items` は生成されない。`items` が項目を保持する。
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MenuState {
     pub options: MenuOptions,
     pub items: Vec<MenuItemData>,
@@ -20,10 +20,34 @@ pub struct MenuState {
     pub max_height: Option<f32>,
     /// 根の階層のスクロール。
     pub scroll: ScrollViewState,
+    /// 根の面の存在遷移。開閉の概念はホストが持ち、`MenuAction::Open` / `Close` で伝える。
+    /// 既定は開いた状態で静止し、単独描画 (`view` / `levels`) は従来どおり。
+    pub(super) presence: Presence,
     pub(super) typeahead: String,
     pub(super) activated: Option<Vec<usize>>,
     /// 根の階層で `Dismiss` / `Escape` を受けた。ホストが閉じて `take_dismissed` で読み出す。
     pub(super) dismissed: bool,
+}
+
+impl Default for MenuState {
+    fn default() -> Self {
+        Self {
+            options: MenuOptions::default(),
+            items: Vec::new(),
+            selected_index: None,
+            focused: None,
+            hovered: None,
+            active: None,
+            disabled: false,
+            open_submenu: Vec::new(),
+            max_height: None,
+            scroll: ScrollViewState::default(),
+            presence: Presence::open(),
+            typeahead: String::new(),
+            activated: None,
+            dismissed: false,
+        }
+    }
 }
 
 impl Deref for MenuState {

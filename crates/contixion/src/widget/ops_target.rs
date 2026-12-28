@@ -41,7 +41,7 @@ pub(super) fn popups<W: Widgets + ?Sized>(app: &mut W) -> Popups<W::Slot> {
         .filter_map(|&slot| {
             let dropdown = app.dropdown_open(slot);
             let surface = app.surface_mut(slot)?;
-            if !(dropdown || surface.is_open()) {
+            if !(dropdown || surface.is_present()) {
                 return None;
             }
             let item = surface.anchor_item();

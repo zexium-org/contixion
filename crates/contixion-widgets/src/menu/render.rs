@@ -182,7 +182,19 @@ impl MenuState {
     /// 根の階層の面。サブメニューと `max_height` は反映しない。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        self.view_with_presence(theme, scale, self.presence_value())
+    }
+
+    /// 進行率 `presence` を指定して描く。論理開閉をホストが持つ場合に、
+    /// [`MenuState::presence_value_for`] の実効値を渡す。
+    #[must_use]
+    pub fn view_with_presence(&self, theme: Theme, scale: Scale, presence: f32) -> View {
+        if presence <= 0.0 {
+            return View::empty();
+        }
         self.level_view(Look::new(self, theme, scale), 0, None, None)
+            .at(0.0, (1.0 - presence) * 4.0)
+            .opacity(presence)
     }
 
     /// 開いている全階層の面。背面から前面の順で、各 `View` は `at` で画面座標へ置いてある。
@@ -199,6 +211,23 @@ impl MenuState {
         site: MenuSite,
         tag: impl Fn(MenuPart) -> u32,
     ) -> Vec<View> {
+        self.levels_with_presence(theme, scale, measure, site, tag, self.presence_value())
+    }
+
+    /// 進行率 `presence` を指定して全階層を描く。[`MenuState::view_with_presence`] 参照。
+    #[must_use]
+    pub fn levels_with_presence(
+        &self,
+        theme: Theme,
+        scale: Scale,
+        measure: Measure<'_>,
+        site: MenuSite,
+        tag: impl Fn(MenuPart) -> u32,
+        presence: f32,
+    ) -> Vec<View> {
+        if presence <= 0.0 {
+            return Vec::new();
+        }
         let look = Look::new(self, theme, scale);
         let border = border_width(scale);
         let mut views = Vec::with_capacity(self.open_submenu.len() + 1);
@@ -235,7 +264,7 @@ impl MenuState {
             if let Some([row_x, row_y, width, height]) = probed.row {
                 parent = [x + row_x, y + row_y, width, height];
             }
-            views.push(view.at(x, y));
+            views.push(view.opacity(presence).at(x, y + (1.0 - presence) * 4.0));
         }
         views
     }

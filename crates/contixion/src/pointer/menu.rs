@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use contixion_core::Reducer;
 
 use crate::popup::Popup;
@@ -19,6 +21,20 @@ pub trait MenuSurface {
     fn is_open(&self) -> bool {
         false
     }
+    /// 面を描くべきか。退場の完了までは真。既定は `is_open`。
+    fn is_present(&self) -> bool {
+        self.is_open()
+    }
+    /// 開閉の遷移中か。
+    fn animating(&self) -> bool {
+        false
+    }
+    /// 経過時間を進める。まだ遷移中なら真を返す。
+    fn tick(&mut self, _dt: Duration) -> bool {
+        false
+    }
+    /// 論理開閉を面の存在遷移へ伝える。開閉を外側が持つ面で使う。
+    fn set_open(&mut self, _open: bool) {}
     /// 押下が面の一部として扱われる `item` か。外側の押下で閉じる判定に使う。
     fn owns(&self, _item: Option<usize>) -> bool {
         true
@@ -58,6 +74,23 @@ fn label_of(menu: &mut MenuState) -> Option<String> {
 impl MenuSurface for MenuState {
     fn popup(&self) -> Option<Popup> {
         Some(Popup::Options(self.clone()))
+    }
+
+    /// 論理開閉は欄 (ドロップダウン) が持つため、退場中だけを存在として返す。
+    fn is_present(&self) -> bool {
+        self.is_exiting()
+    }
+
+    fn animating(&self) -> bool {
+        MenuState::animating(self)
+    }
+
+    fn tick(&mut self, dt: Duration) -> bool {
+        MenuState::tick(self, dt)
+    }
+
+    fn set_open(&mut self, open: bool) {
+        MenuState::set_open(self, open);
     }
 
     fn hover(&mut self, level: usize, index: usize) {
@@ -106,6 +139,18 @@ impl MenuSurface for ContextMenuState {
         self.open
     }
 
+    fn is_present(&self) -> bool {
+        ContextMenuState::is_present(self)
+    }
+
+    fn animating(&self) -> bool {
+        ContextMenuState::animating(self)
+    }
+
+    fn tick(&mut self, dt: Duration) -> bool {
+        ContextMenuState::tick(self, dt)
+    }
+
     fn owns(&self, item: Option<usize>) -> bool {
         item.is_some()
     }
@@ -146,6 +191,18 @@ impl MenuSurface for ActionMenuState {
         self.popover.open
     }
 
+    fn is_present(&self) -> bool {
+        ActionMenuState::is_present(self)
+    }
+
+    fn animating(&self) -> bool {
+        ActionMenuState::animating(self)
+    }
+
+    fn tick(&mut self, dt: Duration) -> bool {
+        ActionMenuState::tick(self, dt)
+    }
+
     fn press_trigger(&mut self, _item: Option<usize>) {
         let action = ActionMenuAction::Button(ActionButtonAction::Click);
         let _ = ActionMenu.reduce(self, action);
@@ -158,7 +215,7 @@ impl MenuSurface for ActionMenuState {
 
 impl MenuSurface for MenuBarState {
     fn anchor_item(&self) -> Option<usize> {
-        self.open
+        self.overlay_index()
     }
 
     fn popup(&self) -> Option<Popup> {
@@ -185,6 +242,18 @@ impl MenuSurface for MenuBarState {
 
     fn is_open(&self) -> bool {
         self.open.is_some()
+    }
+
+    fn is_present(&self) -> bool {
+        MenuBarState::is_present(self)
+    }
+
+    fn animating(&self) -> bool {
+        MenuBarState::animating(self)
+    }
+
+    fn tick(&mut self, dt: Duration) -> bool {
+        MenuBarState::tick(self, dt)
     }
 
     fn hover_trigger(&mut self, item: usize) {

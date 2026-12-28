@@ -7,20 +7,25 @@
 //! `description`・`footer`・操作ラベルは描かない。
 
 use std::ops::{Deref, DerefMut};
+use std::time::Duration;
 
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{StandardDialogOptions, StandardDialogPart};
 use contixion_icons::IconName;
+use contixion_widgets_core::{MotionPreference, Presence};
 
 use crate::common::{resolve_color_or, resolve_length_or};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DialogState {
     pub options: StandardDialogOptions,
+    /// 論理的な開閉。即時に切り替わり、`aria` 等はこちらを反映する。
     pub open: bool,
     pub dismissable: bool,
+    /// 表示の存在遷移。退場の完了まで面を残す。
+    presence: Presence,
 }
 
 impl Default for DialogState {
@@ -29,6 +34,7 @@ impl Default for DialogState {
             options: StandardDialogOptions::default(),
             open: true,
             dismissable: true,
+            presence: Presence::open(),
         }
     }
 }
@@ -63,6 +69,57 @@ impl DialogState {
     pub const fn with_show_image(mut self, show_image: bool) -> Self {
         self.options.show_image = show_image;
         self
+    }
+
+    /// モーション設定を与える。縮小設定では開閉が即時になる。
+    #[must_use]
+    pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
+        self.presence.set_preference(preference);
+        self
+    }
+
+    pub fn set_motion_preference(&mut self, preference: MotionPreference) {
+        self.presence.set_preference(preference);
+    }
+
+    #[must_use]
+    pub const fn motion_preference(&self) -> MotionPreference {
+        self.presence.preference()
+    }
+
+    /// 論理的に開いているか。
+    #[must_use]
+    pub const fn is_open(&self) -> bool {
+        self.open
+    }
+
+    /// 面を描くべきか。退場の完了までは真。
+    #[must_use]
+    pub fn is_present(&self) -> bool {
+        self.presence.is_present_for(self.open)
+    }
+
+    /// 表示の進行率 `0.0..=1.0`。
+    #[must_use]
+    pub fn presence_value(&self) -> f32 {
+        self.presence.effective_value(self.open)
+    }
+
+    /// 開閉の遷移中か。
+    #[must_use]
+    pub fn animating(&self) -> bool {
+        self.presence.is_animating()
+    }
+
+    /// 時間を進める。まだ遷移中なら真を返す。
+    pub fn tick(&mut self, dt: Duration) -> bool {
+        self.presence.advance(dt)
+    }
+
+    /// 開閉を切り替える。論理開閉は即時、表示は遷移する。
+    pub fn set_open(&mut self, open: bool) {
+        self.open = open;
+        self.presence.set_open(open);
     }
 
     #[must_use]
@@ -105,6 +162,8 @@ impl DialogState {
 pub enum DialogAction {
     Dismiss,
     Open,
+    /// 経過時間を進める。ホストのフレーム周期で送る。
+    Tick(Duration),
 }
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -118,11 +177,14 @@ impl Reducer for Dialog {
         match action {
             DialogAction::Dismiss => {
                 if state.dismissable {
-                    state.open = false;
+                    state.set_open(false);
                 }
             }
             DialogAction::Open => {
-                state.open = true;
+                state.set_open(true);
+            }
+            DialogAction::Tick(dt) => {
+                state.tick(dt);
             }
         }
         Effect::none()
@@ -152,9 +214,10 @@ impl DialogState {
     }
 
     fn render(&self, theme: Theme, scale: Scale, cover: Option<View>, content: Vec<View>) -> View {
-        if !self.open {
+        if !self.is_present() {
             return View::empty();
         }
+        let presence = self.presence_value();
         let fs = view::font(crate::common::Size::L, scale);
         let color = self.content_color(theme, scale);
         let mut head = View::row()
@@ -202,6 +265,8 @@ impl DialogState {
             )
             .with_all(content);
         view::surface(theme, scale)
+            .at(0.0, (1.0 - presence) * 8.0)
+            .opacity(presence)
             .min_width(self.min_width(scale))
             .max_width(self.max_width(scale))
             .stretch()
@@ -273,5 +338,36 @@ mod tests {
         targets(&plain, &mut found);
         assert!(!found.contains(&(StandardDialogPart::CoverImage as u32)));
         assert!(view.node_count() > plain.node_count());
+    }
+    #[test]
+    fn presence_enters_and_exits() {
+        let mut dialog = Dialog;
+        let mut state = DialogState::new("title");
+        dialog.reduce(&mut state, DialogAction::Dismiss);
+        assert!(!state.is_open() && state.is_present() && state.animating());
+        // 退場中も面は残り、半透明になる。
+        dialog.reduce(
+            &mut state,
+            DialogAction::Tick(std::time::Duration::from_millis(75)),
+        );
+        let mid = state.view(Theme::Light, Scale::Desktop);
+        assert!(mid.node_count() > 1);
+        assert!(state.presence_value() > 0.0 && state.presence_value() < 1.0);
+        assert!(mid.paint.fill[3] < 1.0);
+        dialog.reduce(
+            &mut state,
+            DialogAction::Tick(std::time::Duration::from_millis(500)),
+        );
+        assert!(!state.is_present());
+        assert_eq!(state.view(Theme::Light, Scale::Desktop).node_count(), 1);
+        // 再び開くと入場し、完了で不透明に戻る。
+        dialog.reduce(&mut state, DialogAction::Open);
+        assert!(state.is_open() && state.is_present());
+        dialog.reduce(
+            &mut state,
+            DialogAction::Tick(std::time::Duration::from_millis(500)),
+        );
+        assert_eq!(state.presence_value(), 1.0);
+        assert!(!state.animating());
     }
 }

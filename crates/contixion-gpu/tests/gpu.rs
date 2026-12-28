@@ -666,7 +666,7 @@ fn clip_scroll_matches_cpu() -> TestResult {
 /// 実レイアウトは renderer.rs の const assert と ngpu の layout check が保証する。GPU を使わない。
 #[test]
 fn shader_node_struct_matches_layout_node_size() {
-    let body = include_str!("../src/renderer.rs")
+    let body = include_str!("../src/renderer/types.rs")
         .split("pub struct LayoutNode {")
         .nth(1)
         .and_then(|rest| rest.split('}').next())

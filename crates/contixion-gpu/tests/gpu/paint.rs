@@ -1,0 +1,188 @@
+use super::*;
+
+#[test]
+fn fill_and_background() -> TestResult {
+    let mut b = base();
+    b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), Paint::solid(RED))?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    assert_px(s.px(20, 20), [255, 0, 0, 255], 1);
+    assert_px(s.px(5, 5), [255, 255, 255, 255], 1);
+    assert_px(s.px(40, 40), [255, 255, 255, 255], 1);
+    assert_px(s.px(9, 20), [255, 255, 255, 255], 1);
+    assert_px(s.px(10, 20), [255, 0, 0, 255], 1);
+    Ok(())
+}
+
+#[test]
+fn rounded_corner_is_transparent_and_edge_is_opaque() -> TestResult {
+    let mut b = base();
+    let paint = Paint {
+        corner_radius: [10.0; 4],
+        ..Paint::solid(RED)
+    };
+    b.add(b.root(), boxed(16.0, 16.0, 32.0, 32.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    assert_px(s.px(16, 16), [255, 255, 255, 255], 1);
+    assert_px(s.px(47, 47), [255, 255, 255, 255], 1);
+    assert_px(s.px(32, 16), [255, 0, 0, 255], 1);
+    assert_px(s.px(32, 32), [255, 0, 0, 255], 1);
+    Ok(())
+}
+
+#[test]
+fn horizontal_gradient_interpolates_end_to_end() -> TestResult {
+    let mut b = base();
+    let paint = Paint {
+        fill_end: BLUE,
+        ..Paint::solid(RED)
+    };
+    b.add(b.root(), boxed(0.0, 0.0, 64.0, 8.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    let (left, mid, right) = (s.px(0, 4), s.px(32, 4), s.px(63, 4));
+    assert!(left[0] > 245 && left[2] < 10, "{left:?}");
+    assert!(right[2] > 245 && right[0] < 10, "{right:?}");
+    assert!(
+        mid[0].abs_diff(128) < 6 && mid[2].abs_diff(128) < 6,
+        "{mid:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn vertical_gradient_uses_angle() -> TestResult {
+    let mut b = base();
+    let paint = Paint {
+        fill_end: BLUE,
+        gradient_angle: std::f32::consts::FRAC_PI_2,
+        ..Paint::solid(RED)
+    };
+    b.add(b.root(), boxed(0.0, 0.0, 8.0, 64.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    assert!(s.px(4, 0)[0] > 245);
+    assert!(s.px(4, 63)[2] > 245);
+    assert!(s.px(0, 32)[0].abs_diff(s.px(7, 32)[0]) < 2);
+    Ok(())
+}
+
+#[test]
+fn hard_shadow_is_offset_and_below_fill() -> TestResult {
+    let mut b = base();
+    let paint = Paint {
+        shadow_color: BLACK,
+        shadow_offset: [8.0, 8.0],
+        ..Paint::solid(RED)
+    };
+    b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    assert_px(s.px(35, 35), [0, 0, 0, 255], 1);
+    assert_px(s.px(20, 20), [255, 0, 0, 255], 1);
+    assert_px(s.px(9, 35), [255, 255, 255, 255], 1);
+    assert_px(s.px(40, 40), [255, 255, 255, 255], 1);
+    Ok(())
+}
+
+#[test]
+fn blurred_shadow_decreases_with_distance() -> TestResult {
+    let mut b = base();
+    let paint = Paint {
+        shadow_color: [0.0, 0.0, 0.0, 1.0],
+        shadow_blur: 8.0,
+        ..Paint::solid(RED)
+    };
+    b.add(b.root(), boxed(20.0, 20.0, 24.0, 24.0), paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    let at = |d: usize| s.px(43 + d, 32)[0];
+    assert!(
+        at(1) < at(3) && at(3) < at(6),
+        "{} {} {}",
+        at(1),
+        at(3),
+        at(6)
+    );
+    assert_eq!(s.px(43 + 9, 32)[0], 255);
+    Ok(())
+}
+
+#[test]
+fn clip_node_cuts_descendants() -> TestResult {
+    let mut b = base();
+    let clip = LayoutNode {
+        kind: LayoutKind::Clip as u32,
+        ..boxed(0.0, 0.0, 20.0, 20.0)
+    };
+    let c = b.add(b.root(), clip, Paint::solid(WHITE))?;
+    b.add(c, boxed(0.0, 0.0, 40.0, 40.0), Paint::solid(GREEN))?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    assert_px(s.px(10, 10), [0, 255, 0, 255], 1);
+    assert_px(s.px(19, 19), [0, 255, 0, 255], 1);
+    assert_px(s.px(20, 20), [255, 255, 255, 255], 1);
+    assert_px(s.px(30, 30), [255, 255, 255, 255], 1);
+    Ok(())
+}
+
+#[test]
+fn later_sibling_and_child_paint_above() -> TestResult {
+    let mut b = base();
+    let first = b.add(b.root(), boxed(0.0, 0.0, 30.0, 30.0), Paint::solid(RED))?;
+    b.add(first, boxed(10.0, 10.0, 30.0, 30.0), Paint::solid(GREEN))?;
+    b.add(b.root(), boxed(20.0, 0.0, 30.0, 30.0), Paint::solid(BLUE))?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    assert_px(s.px(5, 5), [255, 0, 0, 255], 1);
+    assert_px(s.px(15, 15), [0, 255, 0, 255], 1);
+    assert_px(s.px(25, 5), [0, 0, 255, 255], 1);
+    assert_px(s.px(25, 15), [0, 0, 255, 255], 1);
+    Ok(())
+}
+
+#[test]
+fn border_draws_ring_between_outer_and_inner_rect() -> TestResult {
+    let mut b = base();
+    let node = LayoutNode {
+        border: [2.0; 4],
+        ..boxed(10.0, 10.0, 30.0, 30.0)
+    };
+    let paint = Paint {
+        border_color: BLUE,
+        ..Paint::solid(RED)
+    };
+    b.add(b.root(), node, paint)?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    assert_px(s.px(10, 25), [0, 0, 255, 255], 1);
+    assert_px(s.px(11, 25), [0, 0, 255, 255], 1);
+    assert_px(s.px(12, 25), [255, 0, 0, 255], 1);
+    assert_px(s.px(25, 25), [255, 0, 0, 255], 1);
+    assert_px(s.px(38, 25), [0, 0, 255, 255], 1);
+    Ok(())
+}
+
+#[test]
+fn tile_boundary_spanning_rect_is_continuous() -> TestResult {
+    let mut b = base();
+    b.add(b.root(), boxed(10.0, 10.0, 100.0, 100.0), Paint::solid(RED))?;
+    let Some(s) = render(&b.build()?, [130, 130])? else {
+        return Ok(());
+    };
+    for x in 10..110 {
+        assert_px(s.px(x, 60), [255, 0, 0, 255], 1);
+    }
+    assert_px(s.px(110, 60), [255, 255, 255, 255], 1);
+    Ok(())
+}

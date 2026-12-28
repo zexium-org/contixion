@@ -251,3 +251,78 @@ fn host_ticks_every_scroll_without_owner_wiring() {
     assert_eq!(app.page.offset[1], 100.0);
     assert_eq!(app.menu.scroll.offset[1], 100.0);
 }
+
+#[test]
+fn form_widgets_receive_items_and_keys_through_host_traits() {
+    use crate::tokens::{Scale, Theme};
+    use crate::widgets::{
+        CalendarDate, CalendarState, CheckboxGroupState, DateFieldState, RatingState,
+        TagFieldState, YearMonth,
+    };
+    use contixion_input::{Input, Key, Modifiers};
+
+    let key = |key| Input::Key {
+        key,
+        modifiers: Modifiers::default(),
+    };
+
+    // Calendar: 入れ子の日セルへ序数 tag が付き、序数で日を選べる。
+    let mut calendar = CalendarState::new()
+        .with_month(YearMonth::new(2026, 12).unwrap())
+        .with_date(CalendarDate::new(2026, 12, 1).unwrap());
+    let mut view = calendar.view(Theme::Light, Scale::Desktop);
+    calendar.tag_items(&mut view, &|item| 1000 + item.unwrap_or(0) as u32);
+    fn tags(view: &View, out: &mut Vec<u32>) {
+        if let Some(tag) = view.target.filter(|tag| *tag >= 1000) {
+            out.push(tag);
+        }
+        for child in &view.children {
+            tags(child, out);
+        }
+    }
+    let mut found = Vec::new();
+    tags(&view, &mut found);
+    assert_eq!(found.len(), 2 + 31, "前月・次月・12月の日");
+    assert!(calendar.key(&key(Key::ArrowRight)));
+    assert_eq!(
+        calendar.focused(),
+        CalendarDate::new(2026, 12, 2),
+        "矢印で焦点が進む"
+    );
+
+    // CheckboxGroup: ラベル付き外装の本体の子が項目になる。
+    let mut group = CheckboxGroupState::new()
+        .with_label("Notifications")
+        .with_item("Email")
+        .with_item("Push");
+    let mut view = group.view(Theme::Light, Scale::Desktop);
+    assert_eq!(
+        group.item_children(&mut view).map(|items| items.len()),
+        Some(2)
+    );
+    assert!(group.key(&key(Key::ArrowDown)));
+    assert!(group.key(&Input::Text(" ".into())));
+    assert_eq!(group.selected(), vec![0]);
+
+    // DateField: 数字入力が区間へ入る。
+    let mut date = DateFieldState::new();
+    assert!(date.key(&key(Key::ArrowRight)));
+    assert_eq!(date.segments().focused(), Some(0));
+    assert!(date.key(&Input::Text("12".into())));
+    assert_eq!(date.segments().focused(), Some(1));
+    assert!(date.key(&Input::Text("28".into())));
+    assert_eq!(date.segments().focused(), Some(2));
+
+    // Rating: 矢印で増減する。
+    let mut rating = RatingState::new(3.0);
+    assert!(rating.key(&key(Key::ArrowRight)));
+    assert_eq!(rating.stars(), 4);
+
+    // TagField: Enter で入力がタグになり、空入力の Backspace で末尾が消える。
+    let mut tag_field = TagFieldState::new().with_tag("Rust");
+    tag_field.input.text = "Design".into();
+    assert!(tag_field.key(&key(Key::Enter)));
+    assert_eq!(tag_field.tags.items.len(), 2);
+    assert!(tag_field.key(&key(Key::Backspace)));
+    assert_eq!(tag_field.tags.items.len(), 1);
+}

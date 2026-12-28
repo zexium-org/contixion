@@ -8,13 +8,8 @@ use crate::widgets::View;
 /// ウィジェット全体と、項目ごとの子 (`Widget::item_children`) をヒット対象にする。
 pub(super) fn target_widget<W: Widgets + ?Sized>(app: &W, slot: W::Slot, widget: View) -> View {
     let mut widget = widget.target(WidgetId::new(slot, None).tag());
-    if let Some(items) = app
-        .widget(slot)
-        .and_then(|state| state.item_children(&mut widget))
-    {
-        for (index, item) in items.iter_mut().enumerate() {
-            item.target = Some(WidgetId::new(slot, Some(index)).tag());
-        }
+    if let Some(state) = app.widget(slot) {
+        state.tag_items(&mut widget, &|item| WidgetId::new(slot, item).tag());
     }
     widget
 }

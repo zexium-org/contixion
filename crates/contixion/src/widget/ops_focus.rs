@@ -64,7 +64,7 @@ pub(super) fn focus_widget<W: Widgets + ?Sized>(app: &mut W, slot: W::Slot, on: 
         if !on {
             group.focused_index = None;
         }
-    } else if slot.can(Capability::Text)
+    } else if (slot.can(Capability::Text) || slot.can(Capability::Keys))
         && let Some(widget) = app.interactive_mut(slot)
     {
         widget.set_focused(on);
@@ -78,7 +78,7 @@ pub(super) fn press_focus_target<W: Widgets + ?Sized>(
 ) -> Option<Option<W::Slot>> {
     match hit.filter(|hit| app.takes_focus(hit.slot)) {
         None => Some(None),
-        Some(hit) if app.holds_focus(hit.slot) => Some(Some(hit.slot)),
+        Some(hit) if app.holds_focus(hit.slot) || hit.item.is_some() => Some(Some(hit.slot)),
         Some(_) => None,
     }
 }

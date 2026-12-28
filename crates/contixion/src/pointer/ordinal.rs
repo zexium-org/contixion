@@ -3,10 +3,16 @@ use contixion_core::Reducer;
 use crate::num::{f32_usize, usize_f32};
 use crate::widgets::{
     Accordion, AccordionAction, AccordionState, ActionBar, ActionBarAction, ActionBarState,
-    Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, ButtonGroupState, CloseButtonAction, Menu,
-    MenuAction, MenuState, Sidenav, SidenavAction, SidenavState, SwatchGroup, SwatchGroupAction,
-    SwatchGroupState, Table, TableAction, TableState, Tabs, TabsAction, TabsState, TopNav,
-    TopNavAction, TopNavState,
+    Breadcrumbs, BreadcrumbsAction, BreadcrumbsState, ButtonGroupState, Calendar, CalendarAction,
+    CalendarHit, CalendarState, CheckboxGroup, CheckboxGroupAction, CheckboxGroupState,
+    CloseButtonAction, DateField, DateFieldAction, DateFieldState, DatePicker, DatePickerAction,
+    DatePickerState, Menu, MenuAction, MenuState, RadioGroup, RadioGroupAction, RadioGroupState,
+    Rating, RatingAction, RatingState, SegmentAction, SegmentedControl, SegmentedControlAction,
+    SegmentedControlState, SegmentedField, SelectBoxGroup, SelectBoxGroupAction,
+    SelectBoxGroupState, Sidenav, SidenavAction, SidenavState, SwatchGroup, SwatchGroupAction,
+    SwatchGroupState, Table, TableAction, TableState, Tabs, TabsAction, TabsState, TagField,
+    TagFieldAction, TagFieldState, TagGroup, TagGroupAction, TagGroupState, Tags, TagsAction,
+    TagsState, TimeField, TimeFieldAction, TimeFieldState, TopNav, TopNavAction, TopNavState,
 };
 use contixion_layout::LayoutRect;
 use std::f32::consts::TAU;
@@ -159,6 +165,124 @@ impl Ordinal for TabsState {
     }
 }
 
+macro_rules! impl_ordinal {
+    ($($state:ty, $reducer:ident, $action:expr);+ $(;)?) => {$(
+        impl Ordinal for $state {
+            fn select_ordinal(&mut self, ordinal: usize) {
+                let _ = $reducer.reduce(self, $action(ordinal));
+            }
+        }
+    )+};
+}
+
+impl_ordinal! {
+    RatingState, Rating, RatingAction::Select;
+    SelectBoxGroupState, SelectBoxGroup, SelectBoxGroupAction::Toggle;
+    TagsState, Tags, TagsAction::Remove;
+}
+
+impl Ordinal for CheckboxGroupState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let _ = CheckboxGroup.reduce(self, CheckboxGroupAction::SetFocused(Some(ordinal)));
+        let _ = CheckboxGroup.reduce(self, CheckboxGroupAction::Toggle(ordinal));
+    }
+}
+
+impl Ordinal for RadioGroupState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let _ = RadioGroup.reduce(self, RadioGroupAction::SetFocused(Some(ordinal)));
+        let _ = RadioGroup.reduce(self, RadioGroupAction::Select(ordinal));
+    }
+}
+
+impl Ordinal for SegmentedControlState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let _ = SegmentedControl.reduce(self, SegmentedControlAction::SetFocused(Some(ordinal)));
+        let _ = SegmentedControl.reduce(self, SegmentedControlAction::Select(ordinal));
+    }
+}
+
+/// 区間の子は区間と区切りの交互なので、偶数の序数だけが区間を指す。
+const fn segment_index(ordinal: usize) -> Option<usize> {
+    if ordinal.is_multiple_of(2) {
+        Some(ordinal / 2)
+    } else {
+        None
+    }
+}
+
+impl Ordinal for SegmentedField {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if let Some(index) = segment_index(ordinal) {
+            self.reduce(SegmentAction::SetFocused(Some(index)));
+        }
+    }
+}
+
+impl Ordinal for DateFieldState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if let Some(index) = segment_index(ordinal) {
+            let action = DateFieldAction::Segment(SegmentAction::SetFocused(Some(index)));
+            let _ = DateField.reduce(self, action);
+        }
+    }
+}
+
+impl Ordinal for TimeFieldState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if let Some(index) = segment_index(ordinal) {
+            let action = TimeFieldAction::Segment(SegmentAction::SetFocused(Some(index)));
+            let _ = TimeField.reduce(self, action);
+        }
+    }
+}
+
+impl Ordinal for DatePickerState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if let Some(index) = segment_index(ordinal) {
+            let action = DatePickerAction::Start(SegmentAction::SetFocused(Some(index)));
+            let _ = DatePicker.reduce(self, action);
+        }
+    }
+}
+
+impl Ordinal for TagFieldState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let action = TagFieldAction::Tags(TagsAction::Remove(ordinal));
+        let _ = TagField.reduce(self, action);
+    }
+}
+
+impl Ordinal for TagGroupState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        let action = TagGroupAction::Tags(TagsAction::Remove(ordinal));
+        let _ = TagGroup.reduce(self, action);
+    }
+}
+
+/// Calendar の項目序数: 0 が前月、1 が次月、2 以降が表示中の日を月順に並べたもの。
+#[must_use]
+pub fn calendar_hit(state: &CalendarState, ordinal: usize) -> Option<CalendarHit> {
+    match ordinal {
+        0 => Some(CalendarHit::Previous),
+        1 => Some(CalendarHit::Next),
+        _ => state
+            .months()
+            .into_iter()
+            .flat_map(|month| (1..=month.days()).filter_map(move |day| month.date(day)))
+            .nth(ordinal - 2)
+            .map(CalendarHit::Day),
+    }
+}
+
+impl Ordinal for CalendarState {
+    fn select_ordinal(&mut self, ordinal: usize) {
+        if let Some(hit) = calendar_hit(self, ordinal) {
+            let _ = Calendar.reduce(self, CalendarAction::Activate(hit));
+        }
+    }
+}
+
 /// 子の序数で、項目単位のホバーと押下を受けるウィジェット。`None` は解除。
 pub trait ItemInteractive {
     fn set_item_hovered(&mut self, ordinal: Option<usize>);
@@ -197,4 +321,59 @@ impl ItemInteractive for SidenavState {
     fn set_item_active(&mut self, ordinal: Option<usize>) {
         let _ = Sidenav.reduce(self, SidenavAction::SetActive(ordinal));
     }
+}
+
+macro_rules! impl_item_interactive {
+    ($($state:ty, $reducer:ident, $action:ident);+ $(;)?) => {$(
+        impl ItemInteractive for $state {
+            fn set_item_hovered(&mut self, ordinal: Option<usize>) {
+                let _ = $reducer.reduce(self, $action::SetHovered(ordinal));
+            }
+
+            fn set_item_active(&mut self, ordinal: Option<usize>) {
+                let _ = $reducer.reduce(self, $action::SetActive(ordinal));
+            }
+        }
+    )+};
+}
+
+impl_item_interactive! {
+    CheckboxGroupState, CheckboxGroup, CheckboxGroupAction;
+    RadioGroupState, RadioGroup, RadioGroupAction;
+    SegmentedControlState, SegmentedControl, SegmentedControlAction;
+    TagsState, Tags, TagsAction;
+}
+
+impl ItemInteractive for RatingState {
+    fn set_item_hovered(&mut self, ordinal: Option<usize>) {
+        let _ = Rating.reduce(self, RatingAction::Preview(ordinal));
+    }
+
+    fn set_item_active(&mut self, ordinal: Option<usize>) {
+        let _ = Rating.reduce(self, RatingAction::SetActive(ordinal.is_some()));
+    }
+}
+
+impl ItemInteractive for TagGroupState {
+    fn set_item_hovered(&mut self, ordinal: Option<usize>) {
+        let action = TagGroupAction::Tags(TagsAction::SetHovered(ordinal));
+        let _ = TagGroup.reduce(self, action);
+    }
+
+    fn set_item_active(&mut self, ordinal: Option<usize>) {
+        let action = TagGroupAction::Tags(TagsAction::SetActive(ordinal));
+        let _ = TagGroup.reduce(self, action);
+    }
+}
+
+impl ItemInteractive for CalendarState {
+    fn set_item_hovered(&mut self, ordinal: Option<usize>) {
+        let date = ordinal.and_then(|ordinal| match calendar_hit(self, ordinal) {
+            Some(CalendarHit::Day(date)) => Some(date),
+            _ => None,
+        });
+        let _ = Calendar.reduce(self, CalendarAction::SetHovered(date));
+    }
+
+    fn set_item_active(&mut self, _ordinal: Option<usize>) {}
 }

@@ -1,7 +1,12 @@
 use super::*;
 
 pub(super) struct GalleryApp {
-    pub(super) stage: Stage,
+    /// 検索欄。名前の部分一致でカードを絞る。
+    pub(super) gallery_search: SearchState,
+    /// 直近の検索クエリ。変化したら先頭へ戻す。
+    pub(super) last_query: String,
+    /// サイドナビで選んだカテゴリ (強調表示用)。
+    pub(super) nav_category: Option<Category>,
     pub(super) theme: Theme,
     pub(super) scale: Scale,
     /// 描画面、場面、文字の整形、時計。
@@ -27,7 +32,8 @@ pub(super) struct GalleryApp {
     pub(super) order: Vec<usize>,
 
     pub(super) text_field: TextFieldState,
-    pub(super) text_area: TextFieldState,
+    pub(super) text_area: TextAreaState,
+    pub(super) inputs: InputSamples,
     pub(super) forms: Forms,
 
     pub(super) overlays: Overlays,
@@ -39,7 +45,7 @@ pub(super) struct GalleryApp {
 
 contixion::editor_fields!(GalleryApp, editing, chrome, scale);
 
-pub(super) type StageItem = (Slot, &'static str, String, View);
+pub(super) type StageItem = (Slot, Category, &'static str, &'static str, String, View);
 
 contixion::widget_slots!(GalleryApp, ui, pub(super) enum Slot {
     Button => basics.button,
@@ -104,6 +110,70 @@ contixion::widget_slots!(GalleryApp, ui, pub(super) enum Slot {
     Meter => basics.meter [Drag],
     LevelMeter,
     Dropzone => dropzone,
+    GallerySearch => gallery_search [Text, Ime],
+    AlertBanner,
+    AlertDialog,
+    InlineAlert,
+    ContextualHelp,
+    Coachmark,
+    CoachIndicator,
+    IllustratedMessage,
+    NotificationBadge,
+    Body,
+    Heading,
+    Title,
+    Detail,
+    Code,
+    Thumbnail,
+    Asset,
+    AvatarGroup,
+    UserCard,
+    CardHorizontal,
+    CollectionCard,
+    Steplist,
+    StackItem,
+    Calendar => inputs.calendar [Keys],
+    DateField => inputs.date_field [Text],
+    DatePicker => inputs.date_picker [Text],
+    TimeField => inputs.time_field [Text],
+    SegmentedField => inputs.segmented_field [Keys],
+    CheckboxGroup => inputs.checkbox_group [Keys],
+    RadioGroup => inputs.radio_group [Keys],
+    Rating => inputs.rating [Keys],
+    SegmentedControl => inputs.segmented_control [Keys],
+    SelectBox => inputs.select_box [Keys],
+    SelectBoxGroup => inputs.select_box_group [Keys],
+    TagField => inputs.tag_field [Text, Ime],
+    Tags => inputs.tags [Keys],
+    TagGroup => inputs.tag_group [Keys],
+    FieldGroup => inputs.field_group,
+    FormItem => inputs.form_item,
+    Field => inputs.field,
+    InfieldButton => inputs.infield_button [Keys],
+    InFieldProgressCircle => inputs.in_field_progress,
+    Disclosure => inputs.disclosure [Keys],
+    TextInput,
+    ColorControl,
+    ColorHandle,
+    ColorLoupe,
+    OpacityCheckerboard,
+    BarPanel,
+    StandardPanel,
+    BottomNavigationAndroid,
+    FloatingActionButton,
+    ScrollZoomBar,
+    Modal,
+    Underlay,
+    OverlayStack,
+    TakeoverDialog,
+    HeadingActions,
+    HeadingInputs,
+    HeadingColor,
+    HeadingNavigation,
+    HeadingCollections,
+    HeadingOverlays,
+    HeadingStatus,
+    HeadingTypography,
 }
 menus {
     Picker => overlays.picker_menu,
@@ -136,13 +206,12 @@ impl GalleryApp {
         app.overlays.picker.value = Some(PICKER_OPTIONS[0].into());
         app.overlays.combobox = ComboboxState::with_value("Spectrum").with_items(COMBOBOX_OPTIONS);
         app.forms.search.placeholder = Some("Search widgets...".into());
-        app.text_area = TextFieldState {
-            multiline: true,
-            placeholder: "Notes".into(),
-            ..TextFieldState::new(
-                "日本語の折り返しを確認する長い文章です。変換中の文字も行内に表示されます。\nSecond line with English words that wrap at word boundaries.\n\nالسطر الرابع",
-            )
-        };
+        app.gallery_search.placeholder = Some("コンポーネント名で検索".into());
+        app.text_area = TextAreaState::new(
+            "日本語の折り返しを確認する長い文章です。変換中の文字も行内に表示されます。\nSecond line with English words that wrap at word boundaries.\n\nالسطر الرابع",
+        )
+        .with_label("Notes");
+        app.text_area.placeholder = "Notes".into();
         app.layouts.avatar.alt_text = "Adobe Spectrum".into();
         app.layouts.accordion.open_indexes = vec![0];
         app.layouts.sidenav.selected_index = Some(0);
@@ -160,10 +229,20 @@ impl GalleryApp {
         app
     }
 
-    pub(super) fn set_stage(&mut self, window: &Window, stage: Stage) {
-        self.reset_and_apply(window);
-        self.stage = stage;
-        self.scroll_page_to_top();
+    /// カテゴリ見出しへアンカージャンプする。検索中は絞り込みを解いてから跳ぶ。
+    pub(super) fn jump_to(&mut self, category: Category) {
+        self.nav_category = Some(category);
+        if !self.gallery_search.input.text.is_empty() {
+            self.gallery_search = SearchState::new("");
+            self.last_query.clear();
+            self.scroll_page_to_top();
+            return;
+        }
+        if let Some(rect) = self.ui.anchor_of(category.heading_slot(), None) {
+            let delta = rect[1] - (TOOLBAR_H + 8.0);
+            let target = (self.scroll.offset[1] + delta).max(0.0);
+            self.scroll_page(ScrollViewAction::ScrollTo([0.0, target]));
+        }
     }
 
     pub(super) fn sample_accordion() -> AccordionState {
@@ -250,7 +329,9 @@ impl GalleryApp {
 
     pub(super) fn build(fonts: FontSystem) -> Self {
         Self {
-            stage: Stage::W1,
+            gallery_search: SearchState::new(""),
+            last_query: String::new(),
+            nav_category: None,
             theme: Theme::Light,
             scale: Scale::Desktop,
             chrome: Chrome::new(fonts),
@@ -268,7 +349,8 @@ impl GalleryApp {
             order: (0..VIRTUAL_ROWS).collect(),
 
             text_field: TextFieldState::new("Contixion UI"),
-            text_area: TextFieldState::default(),
+            text_area: TextAreaState::new(""),
+            inputs: InputSamples::new(),
             forms: Forms::new(),
 
             overlays: Overlays::new(),
@@ -289,40 +371,6 @@ impl GalleryApp {
             400.0,
             view::content_color(self.theme, self.scale, false),
         )
-    }
-
-    pub(super) fn header(&self, lw: f32, bar_bg: [f32; 4], text: [f32; 4]) -> View {
-        let tab_w = 2.0f32.mul_add(-HEADER_INSET, lw) / usize_f32(Stage::ALL.len());
-        let mut header = View::row()
-            .size(lw, HEADER_H)
-            .pad(HEADER_INSET, 10.0, HEADER_INSET, 10.0)
-            .fill(bar_bg);
-        for stage in Stage::ALL {
-            let active = stage == self.stage;
-            header = header.with(
-                View::row()
-                    .size(tab_w, 40.0)
-                    .radius(6.0)
-                    .fill(if active {
-                        view::token_color("accent-background-color-default", self.theme, self.scale)
-                    } else {
-                        view::CLEAR
-                    })
-                    .align_center()
-                    .justify_center()
-                    .with(View::text(
-                        stage.label(),
-                        13.0,
-                        if active { 700.0 } else { 500.0 },
-                        if active {
-                            view::token_color("static-white-text-color", self.theme, self.scale)
-                        } else {
-                            text
-                        },
-                    )),
-            );
-        }
-        header
     }
 
     pub(super) fn stage_m5_items(&self) -> Vec<StageItem> {
@@ -352,58 +400,5 @@ impl GalleryApp {
                 ) => ("Rows: {TABLE_ROWS}, Selected: {}", self.layouts.big_table.selection.selected().len());
             Dropzone, "Dropzone", self.dropzone => ("Dropped: {}, Last: {}", self.dropped.len(), self.dropped.last().map_or("-", String::as_str));
         )
-    }
-
-    pub(super) fn cards(&self, columns: usize, card_w: f32) -> View {
-        let Palette {
-            card_bg,
-            card_border,
-            text,
-            sub,
-            ..
-        } = self.theme.palette(self.scale);
-        let items = self.current_stage_items();
-        let mut content = View::column().pad(24.0, 16.0, 24.0, 16.0).gap(16.0);
-        for chunk in items.chunks(columns) {
-            let mut row = View::row().gap(16.0).stretch();
-            for (slot, role, info, widget) in chunk.iter().cloned() {
-                let card = View::column()
-                    .width(card_w)
-                    .pad_all(16.0)
-                    .gap(10.0)
-                    .fill(card_bg)
-                    .border(1.0, card_border)
-                    .radius(8.0);
-                let widget = self.scrolled(slot, widget);
-                let (card, widget) = self.target_card(slot, card, widget);
-                row = row.with(
-                    card.with(View::text(format!("{slot:?}"), 15.0, 700.0, text))
-                        .with(View::text(
-                            format!("Role: {role} | {info}"),
-                            11.0,
-                            400.0,
-                            sub,
-                        ))
-                        .with(View::row().pad_y(8.0).with(widget)),
-                );
-            }
-            content = content.with(row);
-        }
-        content
-    }
-
-    pub(super) fn footer(lw: f32, lh: f32, bg: [f32; 4], text: [f32; 4]) -> View {
-        View::row()
-            .size(lw, FOOTER_H)
-            .at(0.0, lh - FOOTER_H)
-            .pad_x(20.0)
-            .align_center()
-            .fill(bg)
-            .with(View::text(
-                "Keys: [1..6] / [Left/Right]: 段階切替 | [Wheel/↑↓/PgUp/PgDn]: スクロール | [T]: Theme | [Esc/Enter]: 入力解除 | [Click/Drag/Type]: 各ウィジェット操作",
-                12.0,
-                500.0,
-                text,
-            ))
     }
 }

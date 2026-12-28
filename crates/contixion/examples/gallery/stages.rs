@@ -1,18 +1,23 @@
 use super::*;
 
 impl GalleryApp {
-    pub(super) fn current_stage_items(&self) -> Vec<StageItem> {
-        match self.stage {
-            Stage::W1 => self.stage_w1_items(),
-            Stage::W2 => self.stage_w2_items(),
-            Stage::W3 => self.stage_w3_items(),
-            Stage::W4 => self.stage_w4_items(),
-            Stage::W5 => self.stage_w5_items(),
-            Stage::M1 => self.stage_m1_items(),
-            Stage::M3 => self.stage_m3_items(),
-            Stage::M4 => self.stage_m4_items(),
-            Stage::M5 => self.stage_m5_items(),
-        }
+    /// 全カード (116 件)。カテゴリ分けはレジストリが決める。
+    pub(super) fn all_items(&self) -> Vec<StageItem> {
+        let mut items = Vec::new();
+        items.extend(self.stage_w1_items());
+        items.extend(self.stage_w2_items());
+        items.extend(self.stage_w3_items());
+        items.extend(self.stage_w4_items());
+        items.extend(self.stage_w5_items());
+        items.extend(self.stage_m1_items());
+        items.extend(self.stage_m3_items());
+        items.extend(self.stage_m4_items());
+        items.extend(self.stage_m5_items());
+        items.extend(self.stage_feedback_items());
+        items.extend(self.stage_content_items());
+        items.extend(self.stage_input_items());
+        items.extend(self.stage_foundation_items());
+        items
     }
 
     pub(super) fn stage_w1_items(&self) -> Vec<StageItem> {
@@ -37,8 +42,8 @@ impl GalleryApp {
             self;
             TextField, "TextInput", self.text_field => ("Text: {}", self.text_field.input.text);
             TextArea, "MultilineTextInput", @view self.text_area
-                    .view_with_lines(self.theme, self.scale, self.editing.lines())
-                    .width(self.editing.width()) => ("Lines: {}", self.editing.lines().len());
+                    .field_view(self.theme, self.scale, self.editing.lines())
+                    .width(self.editing.width()) => ("Lines: {}, Chars: {}", self.editing.lines().len(), self.text_area.character_count());
             Checkbox, "CheckBox", self.forms.checkbox => ("Checked: {}", self.forms.checkbox.is_selected);
             Radio, "RadioButton", self.forms.radio => ("Checked: {}", self.forms.radio.is_selected);
             Switch, "Switch", self.forms.switch => ("Checked: {}", self.forms.switch.is_selected);
@@ -239,20 +244,35 @@ impl GalleryApp {
         Some(format!("Row {row}"))
     }
 
-    pub(super) fn shortcut(&mut self, window: &Window, text: &str) {
-        if let Some(stage) = Stage::from_shortcut(text) {
-            self.set_stage(window, stage);
-            return;
-        }
+    pub(super) fn shortcut(&mut self, _window: &Window, text: &str) {
         match text {
-            "m" | "M" if self.stage == Stage::M4 => self.arm_keyboard(),
-            "t" | "T" => {
-                self.theme = match self.theme {
-                    Theme::Light => Theme::Dark,
-                    Theme::Dark => Theme::Light,
-                };
-            }
+            "m" | "M" => self.arm_keyboard(),
+            "t" | "T" => self.toggle_theme(),
+            "s" | "S" => self.toggle_scale(),
+            "r" | "R" => self.toggle_motion(),
             _ => {}
         }
+    }
+
+    pub(super) fn toggle_theme(&mut self) {
+        self.theme = match self.theme {
+            Theme::Light => Theme::Dark,
+            Theme::Dark => Theme::Light,
+        };
+    }
+
+    pub(super) fn toggle_scale(&mut self) {
+        self.scale = match self.scale {
+            Scale::Desktop => Scale::Mobile,
+            Scale::Mobile => Scale::Desktop,
+        };
+    }
+
+    pub(super) fn toggle_motion(&mut self) {
+        let next = match self.motion_preference() {
+            MotionPreference::Full => MotionPreference::Reduced,
+            MotionPreference::Reduced => MotionPreference::Full,
+        };
+        self.set_motion_preference(next);
     }
 }

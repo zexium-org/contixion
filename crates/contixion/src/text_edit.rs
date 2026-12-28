@@ -9,7 +9,8 @@ use contixion_text::{FontSystem, LineMap, Shaper, TextStyle, Vertical};
 use contixion_widgets::{
     Combobox, ComboboxAction, ComboboxState, NumberField, NumberFieldAction, NumberFieldState,
     ScrollAxes, ScrollAxis, ScrollView, ScrollViewAction, ScrollViewState, Search, SearchAction,
-    SearchState, Size, TextField, TextFieldAction, TextFieldState,
+    SearchState, Size, TagField, TagFieldAction, TagFieldState, TextArea, TextAreaAction,
+    TextAreaState, TextField, TextFieldAction, TextFieldState,
 };
 use contixion_widgets_extras::{ColorField, ColorFieldAction, ColorFieldState};
 use unicode_segmentation::UnicodeSegmentation;
@@ -86,6 +87,73 @@ impl TextEdit for TextFieldState {
         self.multiline
     }
 }
+impl TextEdit for TextAreaState {
+    fn input(&self) -> &TextInputState {
+        &self.input
+    }
+
+    fn dispatch(&mut self, action: TextInputAction) {
+        let _ = TextArea.reduce(self, TextAreaAction::Input(action));
+    }
+
+    fn size(&self) -> Size {
+        Size::from(self.size)
+    }
+
+    fn nodes(&self) -> (usize, Option<usize>) {
+        (Self::text_node(), self.caret_node_in(&[]))
+    }
+
+    fn nodes_in(&self, lines: &[Range<usize>]) -> (usize, Option<usize>) {
+        (Self::text_node(), self.caret_node_in(lines))
+    }
+
+    fn line_node(&self, lines: &[Range<usize>], line: usize) -> Option<usize> {
+        Self::line_node(self, lines, line)
+    }
+
+    fn multiline(&self) -> bool {
+        true
+    }
+}
+
+impl TextEdit for TagFieldState {
+    fn input(&self) -> &TextInputState {
+        &self.input
+    }
+
+    fn dispatch(&mut self, action: TextInputAction) {
+        let _ = TagField.reduce(self, TagFieldAction::Input(action));
+    }
+
+    fn size(&self) -> Size {
+        Size::from(self.size)
+    }
+
+    fn nodes(&self) -> (usize, Option<usize>) {
+        // 根、候補面があるときの外側の列、ラベル、積み重ね、本体、タグの並びの順。
+        let outer = usize::from(self.open && !self.matches().is_empty());
+        let label = if self.label.is_some() && !self.hide_label {
+            2
+        } else {
+            0
+        };
+        let tags = 1 + self
+            .tags
+            .items
+            .iter()
+            .map(|item| 2 + usize::from(item.icon.is_some()) + usize::from(item.deletable))
+            .sum::<usize>();
+        let text = outer + 1 + label + 1 + 1 + tags;
+        let caret = self
+            .focused
+            .then(|| crate::widgets::view::caret_offset(&self.input))
+            .flatten()
+            .map(|offset| text + offset);
+        (text, caret)
+    }
+}
+
 impl_text_edit!(SearchState, Search, SearchAction);
 impl_text_edit!(ComboboxState, Combobox, ComboboxAction);
 impl_text_edit!(NumberFieldState, NumberField, NumberFieldAction);

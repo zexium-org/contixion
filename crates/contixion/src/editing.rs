@@ -270,6 +270,8 @@ pub trait Editor: Widgets {
             let at = self.ui().pointer;
             self.drag_hit(hit, at);
             None
+        } else if hit.item.is_some() && self.has_items(hit.slot) {
+            self.press_item(hit)
         } else if hit.slot.can(Capability::Text) {
             self.press_field(window, hit);
             None
@@ -307,7 +309,9 @@ pub trait Editor: Widgets {
             self.reveal_rows(slot, self.scale());
             return true;
         }
-        self.edit(window, input) || self.scroll_page_key(input)
+        self.widget_key(Some(slot), input)
+            || self.edit(window, input)
+            || self.scroll_page_key(input)
     }
 
     /// 入力状態を初期化する。フォーカス・ホバー・押下・層を解く。押下の解放で生じた出来事を返す。

@@ -10,17 +10,14 @@ impl Shell for GalleryApp {
 
     fn parts(&mut self, [lw, lh]: [f32; 2]) -> Parts {
         let Palette {
-            bg,
-            bar_bg,
-            text,
-            sub,
-            ..
+            bg, bar_bg, sub, ..
         } = self.theme.palette(self.scale);
 
-        let header = self.header(lw, bar_bg, text);
-
-        let columns = f32_usize(((lw - 48.0 + 16.0) / (360.0 + 16.0)).floor()).max(1);
-        let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), lw - 48.0) / usize_f32(columns);
+        // ツールバーとサイドナビは固定表示。本文はその下を単一縦スクロールする。
+        let header = self.chrome_view(lw, lh);
+        let avail = lw - NAV_W - 48.0;
+        let columns = f32_usize(((avail + 16.0) / (360.0 + 16.0)).floor()).max(1);
+        let card_w = 16.0f32.mul_add(-usize_f32(columns - 1), avail) / usize_f32(columns);
         self.update_area(Slot::TextArea, card_w);
         let content = self.cards(columns, card_w);
 
@@ -30,7 +27,8 @@ impl Shell for GalleryApp {
             theme: self.theme,
             bg,
             header,
-            header_h: HEADER_H,
+            // 帯は画面全体。固定表示の検索欄もヒット対象にする。
+            header_h: 0.0,
             content,
             footer,
             footer_h: FOOTER_H,
@@ -42,7 +40,7 @@ impl Shell for GalleryApp {
         (slot == Slot::ListView).then_some(ROW_KIND)
     }
 
-    /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
+    /// 内部ドラッグ中の端スクロールと、合成した音量信号で `LevelMeter` を進める。
     fn tick(&mut self, lap: Lap) {
         self.tick_row_drag(lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
         self.basics
@@ -60,8 +58,15 @@ impl Shell for GalleryApp {
         self.layouts.accordion.tick(lap.elapsed);
         self.layouts.tabs.set_motion_preference(preference);
         self.layouts.tabs.tick(lap.elapsed);
-        if self.stage != Stage::W1 {
-            return;
+        self.inputs.in_field_progress = self
+            .inputs
+            .in_field_progress
+            .with_motion_preference(preference);
+        self.inputs.in_field_progress.tick(lap.since_start);
+        // 検索クエリが変わったら先頭へ戻す。
+        if self.gallery_search.input.text != self.last_query {
+            self.last_query = self.gallery_search.input.text.clone();
+            self.scroll_page_to_top();
         }
         let t = lap.since_start.as_secs_f32();
         self.basics.level_meter.send(LevelMeterAction::Update {
@@ -74,12 +79,13 @@ impl Shell for GalleryApp {
     }
 
     fn animating(&self) -> bool {
-        self.stage == Stage::W1
+        self.motion_preference() == MotionPreference::Full
             || self.basics.progress_circle.animating()
             || self.basics.button.animating()
             || self.basics.action_button.animating()
             || self.layouts.accordion.animating()
             || self.layouts.tabs.animating()
+            || self.inputs.in_field_progress.animating()
     }
 
     fn reflow(&mut self) {
@@ -89,18 +95,33 @@ impl Shell for GalleryApp {
 
     fn press_chrome(&mut self, window: &Window, [x, y]: [f32; 2]) -> bool {
         let sf = f64_f32(window.scale_factor());
-        if y >= HEADER_H * sf {
-            return false;
+        let (x, y) = (x / sf, y / sf);
+        if y < TOOLBAR_H {
+            // 検索欄は通常のヒット配送へ渡す。
+            if (SEARCH_X..SEARCH_X + SEARCH_W).contains(&x) {
+                return false;
+            }
+            for index in 0..3 {
+                if (chip_x(index)..chip_x(index) + CHIP_W).contains(&x) {
+                    match index {
+                        0 => self.toggle_theme(),
+                        1 => self.toggle_scale(),
+                        _ => self.toggle_motion(),
+                    }
+                    return true;
+                }
+            }
+            return true;
         }
-        let [width, _] = window.size();
-        let inset = HEADER_INSET * sf;
-        let extent = 2.0f32.mul_add(-inset, u32_f32(width));
-        if let Some(&stage) =
-            equal_cell(x, inset, extent, Stage::ALL.len()).and_then(|index| Stage::ALL.get(index))
-        {
-            self.set_stage(window, stage);
+        if x < NAV_W {
+            let row = f32_usize(((y - TOOLBAR_H - 12.0) / (NAV_ROW_H + 4.0)).floor());
+            if let Some(&category) = Category::ALL.get(row) {
+                self.reset_and_apply(window);
+                self.jump_to(category);
+            }
+            return true;
         }
-        true
+        false
     }
 
     fn apply(&mut self, event: PointerEvent<Slot>) {
@@ -127,17 +148,8 @@ impl Shell for GalleryApp {
     }
 
     fn unhandled(&mut self, window: &Window, input: &Input) {
-        match input {
-            Input::Text(text) => self.shortcut(window, text),
-            Input::Key {
-                key: Key::ArrowRight,
-                ..
-            } => self.set_stage(window, self.stage.next()),
-            Input::Key {
-                key: Key::ArrowLeft,
-                ..
-            } => self.set_stage(window, self.stage.prev()),
-            _ => {}
+        if let Input::Text(text) = input {
+            self.shortcut(window, text);
         }
     }
 }

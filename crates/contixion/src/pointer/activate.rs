@@ -5,12 +5,14 @@ use crate::widgets::{
     ActionBar, ActionBarAction, ActionBarState, Card, CardAction, CardState, Checkbox,
     CheckboxAction, CheckboxState, CloseButton, CloseButtonAction, CloseButtonState, ColorArea,
     ColorAreaAction, ColorAreaState, ColorSlider, ColorSliderAction, ColorSliderState, ColorWheel,
-    ColorWheelAction, ColorWheelState, Dialog, DialogAction, DialogState, Meter, MeterAction,
-    MeterState, NumberField, NumberFieldAction, NumberFieldState, Overlay, OverlayAction,
-    OverlayState, Popover, PopoverAction, PopoverState, ProgressBar, ProgressBarAction,
-    ProgressBarState, ProgressCircle, ProgressCircleAction, ProgressCircleState, Radio,
-    RadioAction, RadioState, RangeSlider, RangeSliderAction, RangeSliderState, Search,
-    SearchAction, SearchState, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
+    ColorWheelAction, ColorWheelState, DatePicker, DatePickerAction, DatePickerState, Dialog,
+    DialogAction, DialogState, Disclosure, DisclosureAction, DisclosureState, InfieldButton,
+    InfieldButtonAction, InfieldButtonState, Meter, MeterAction, MeterState, NumberField,
+    NumberFieldAction, NumberFieldState, Overlay, OverlayAction, OverlayState, Popover,
+    PopoverAction, PopoverState, ProgressBar, ProgressBarAction, ProgressBarState, ProgressCircle,
+    ProgressCircleAction, ProgressCircleState, Radio, RadioAction, RadioState, RangeSlider,
+    RangeSliderAction, RangeSliderState, Search, SearchAction, SearchState, SelectBox,
+    SelectBoxAction, SelectBoxState, Slider, SliderAction, SliderState, SplitView, SplitViewAction,
     SplitViewState, Swatch, SwatchAction, SwatchState, Switch, SwitchAction, SwitchState, Toast,
     ToastAction, ToastState, Tooltip, TooltipAction, TooltipState, Tray, TrayAction, TrayState,
 };
@@ -31,6 +33,13 @@ impl SidePress for SearchState {
             let _ = Search.reduce(self, SearchAction::Clear);
         }
         clearable
+    }
+}
+
+impl SidePress for DatePickerState {
+    fn press_side(&mut self, _upper: bool) -> bool {
+        let _ = DatePicker.reduce(self, DatePickerAction::ToggleOpen);
+        true
     }
 }
 
@@ -94,6 +103,13 @@ impl_activatable!(ActionBarState, ActionBar, ActionBarAction::Open);
 impl_activatable!(CardState, Card, CardAction::ToggleSelected);
 impl_activatable!(SwatchState, Swatch, SwatchAction::ToggleSelected);
 impl_activatable!(CloseButtonState, CloseButton, CloseButtonAction::Click);
+impl_activatable!(SelectBoxState, SelectBox, SelectBoxAction::Activate);
+impl_activatable!(
+    InfieldButtonState,
+    InfieldButton,
+    InfieldButtonAction::Click
+);
+impl_activatable!(DisclosureState, Disclosure, DisclosureAction::Toggle);
 impl_activatable!(DialogState, Dialog, DialogAction, open => Dismiss, Open);
 impl_activatable!(ToastState, Toast, ToastAction, open => Close, Open);
 impl_activatable!(TrayState, Tray, TrayAction, open => Close, Open);

@@ -277,7 +277,14 @@ pub trait Widgets {
 
     /// 押下でフォーカスを保ち、キーを受ける種類か。選択グループか、仮想化リスト。
     fn holds_focus(&self, slot: Self::Slot) -> bool {
-        slot.can(Capability::List) || self.group(slot).is_some()
+        slot.can(Capability::List) || slot.can(Capability::Keys) || self.group(slot).is_some()
+    }
+
+    /// フォーカス中のウィジェットへキー・文字入力を送る。消費したら `true`。
+    fn widget_key(&mut self, focus: Option<Self::Slot>, input: &Input) -> bool {
+        focus
+            .and_then(|slot| self.widget_mut(slot))
+            .is_some_and(|widget| widget.key(input))
     }
 
     /// ページ全体をスクロールする部品の種類。

@@ -19,6 +19,8 @@ use crate::widgets::{
     RangeSliderState, ScrollViewState, SliderState, SwatchGroupState, TableState, TreeViewState,
 };
 
+use contixion_input::Input;
+
 use super::*;
 
 /// 状態の種類によらず、ホストが引く操作の入口。持たない操作は `None` / 何もしない。
@@ -85,6 +87,18 @@ pub trait Widget {
     /// この状態が作った `view` のうち、項目ごとにヒット対象とする子の並び。項目を子として持たなければ `None`。
     fn item_children<'v>(&self, _view: &'v mut View) -> Option<&'v mut Vec<View>> {
         None
+    }
+    /// 項目ごとの子へ、項目の序数から作る `tag` を付ける。入れ子の項目を持つ状態は上書きする。
+    fn tag_items(&self, view: &mut View, tag: &dyn Fn(Option<usize>) -> u32) {
+        if let Some(items) = self.item_children(view) {
+            for (index, item) in items.iter_mut().enumerate() {
+                item.target = Some(tag(Some(index)));
+            }
+        }
+    }
+    /// フォーカス中のキー・文字入力。消費したら `true`。
+    fn key(&mut self, _input: &Input) -> bool {
+        false
     }
 }
 
@@ -214,6 +228,7 @@ macro_rules! impl_widget {
         )+
     };
 }
+pub(super) use impl_widget;
 
 impl_widget! {
     ButtonState { interactive, hover, hold_active, click_button }

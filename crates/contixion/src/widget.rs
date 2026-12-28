@@ -1,6 +1,7 @@
 //! スロット (ホストが並べる部品の種類) からウィジェットを引く表と、表を介した共通の操作。
 
 mod dispatch;
+mod forms;
 mod host;
 mod id;
 mod input;

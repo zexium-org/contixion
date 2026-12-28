@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use contixion_layout::{Layout, LayoutRect, Tree};
+use contixion_widgets_core::MotionPreference;
 
 use crate::overlay::OverlayHost;
 use crate::virtual_list::RowDrag;
@@ -94,6 +95,8 @@ pub struct Ui<S> {
     pub layers: MenuLayers<S>,
     /// 行の押下から解放までの内部ドラッグ。
     pub drag: RowDrag,
+    /// モーション設定。既定は環境変数 `CONTIXION_REDUCED_MOTION` から読む。
+    pub motion: MotionPreference,
 }
 
 impl<S: SlotKey> Ui<S> {
@@ -117,7 +120,13 @@ impl<S: SlotKey> Ui<S> {
             focus: None,
             layers,
             drag: RowDrag::default(),
+            motion: MotionPreference::from_env(),
         }
+    }
+
+    /// モーション設定を差し替える (設定画面・OS 照会の反映口)。
+    pub fn set_motion_preference(&mut self, preference: MotionPreference) {
+        self.motion = preference;
     }
 
     /// 1 フレームの結果と、操作を受ける帯 `band` を取り込む。ホストの対象でない `tag` は索引に入れない。

@@ -45,6 +45,12 @@ impl Shell for GalleryApp {
     /// 内部ドラッグ中の端スクロールを進め、W1 を表示している間は合成した音量信号で `LevelMeter` を進める。
     fn tick(&mut self, lap: Lap) {
         self.tick_row_drag(lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
+        self.basics
+            .progress_circle
+            .set_motion_preference(self.motion_preference());
+        self.basics
+            .progress_circle
+            .tick(lap.elapsed, lap.since_start);
         if self.stage != Stage::W1 {
             return;
         }
@@ -59,7 +65,7 @@ impl Shell for GalleryApp {
     }
 
     fn animating(&self) -> bool {
-        self.stage == Stage::W1
+        self.stage == Stage::W1 || self.basics.progress_circle.animating()
     }
 
     fn reflow(&mut self) {

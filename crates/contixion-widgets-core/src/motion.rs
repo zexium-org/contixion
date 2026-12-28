@@ -77,6 +77,38 @@ impl MotionPreference {
     pub const fn role_duration(self, role: MotionRole) -> Duration {
         self.effective_duration(role.duration())
     }
+
+    /// 環境変数の値から設定を読む。`1`/`true`/`yes`/`on` (大小無視) は
+    /// [`Self::Reduced`]、それ以外 (未設定含む) は [`Self::Full`]。
+    #[must_use]
+    pub fn from_env_value(value: Option<&str>) -> Self {
+        match value.map(str::trim) {
+            Some(v)
+                if ["1", "true", "yes", "on"]
+                    .iter()
+                    .any(|word| v.eq_ignore_ascii_case(word)) =>
+            {
+                Self::Reduced
+            }
+            _ => Self::Full,
+        }
+    }
+
+    /// 環境変数 `CONTIXION_REDUCED_MOTION` から設定を読む。
+    /// OS の reduced-motion 照会が無い間の入り口。
+    #[must_use]
+    pub fn from_env() -> Self {
+        Self::from_env_value(std::env::var("CONTIXION_REDUCED_MOTION").ok().as_deref())
+    }
+
+    /// ローディング周期の位相 (周回 `0.0..1.0`)。[`Self::Reduced`] では常に `0.0` で静止する。
+    #[must_use]
+    pub fn loading_phase(self, elapsed: Duration) -> f32 {
+        if self.is_reduced() {
+            return 0.0;
+        }
+        (elapsed.as_secs_f32() / LOADING_DURATION.as_secs_f32()).rem_euclid(1.0)
+    }
 }
 
 /// イージング曲線。入力は正規化時間 `0.0..=1.0`、出力は進行率。
@@ -298,6 +330,12 @@ impl<T: Lerp> Tween<T> {
         self.elapsed >= self.duration
     }
 
+    /// 進行中かどうか。再描画周期が要るかの判定に使う。
+    #[must_use]
+    pub fn is_running(&self) -> bool {
+        !self.is_finished()
+    }
+
     /// 生の進行率 `0.0..=1.0`。時間ゼロでは `1.0`。
     #[must_use]
     pub fn progress(&self) -> f32 {
@@ -344,131 +382,15 @@ impl<T: Lerp> Tween<T> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const ALL: [Easing; 8] = [
-        Easing::Linear,
-        Easing::EaseIn,
-        Easing::EaseOut,
-        Easing::EaseInOut,
-        Easing::Standard,
-        Easing::Decelerate,
-        Easing::Accelerate,
-        Easing::CubicBezier {
-            x1: 0.34,
-            y1: 1.56,
-            x2: 0.64,
-            y2: 1.0,
-        },
-    ];
-
-    fn close(left: f32, right: f32) -> bool {
-        (left - right).abs() < 1e-4
+/// 複数の遷移をまとめて `dt` 進める。まだ進行中のものがあれば真を返す。
+/// アプリの `tick` から状態群へ時間を流し、`animating` 判定に使う転送ヘルパー。
+pub fn advance_tweens<T: Lerp>(tweens: &mut [Tween<T>], dt: Duration) -> bool {
+    let mut running = false;
+    for tween in tweens {
+        running |= !tween.advance(dt);
     }
-
-    #[test]
-    fn easing_endpoints_are_exact() {
-        for easing in ALL {
-            assert!(close(easing.apply(0.0), 0.0), "{easing:?}");
-            assert!(close(easing.apply(1.0), 1.0), "{easing:?}");
-            assert!(close(easing.apply(-0.5), 0.0), "{easing:?}");
-            assert!(close(easing.apply(1.5), 1.0), "{easing:?}");
-        }
-    }
-
-    #[test]
-    fn easing_is_monotonic_without_overshoot() {
-        for easing in &ALL[..7] {
-            let mut prev = 0.0;
-            for step in 1..=100 {
-                let value = easing.apply(step as f32 / 100.0);
-                assert!(value >= prev, "{easing:?} step {step}");
-                prev = value;
-            }
-        }
-    }
-
-    #[test]
-    fn easing_shapes_match_roles() {
-        // ease-in は前半遅く、ease-out は前半速い。
-        assert!(Easing::EaseIn.apply(0.5) < 0.5);
-        assert!(Easing::EaseOut.apply(0.5) > 0.5);
-        assert!(close(Easing::EaseInOut.apply(0.5), 0.5));
-        assert!(close(Easing::Linear.apply(0.25), 0.25));
-        assert!(Easing::Decelerate.apply(0.5) > Easing::Standard.apply(0.5));
-        assert!(Easing::Accelerate.apply(0.5) < 0.5);
-    }
-
-    #[test]
-    fn cubic_bezier_allows_overshoot() {
-        let easing = ALL[7];
-        assert!(easing.apply(0.7) > 1.0);
-    }
-
-    #[test]
-    fn lerp_covers_scalar_color_and_vector() {
-        assert!(close(0.0_f32.lerp(10.0, 0.25), 2.5));
-        let color = [0.0, 0.2, 0.4, 0.0].lerp([1.0, 0.6, 0.8, 1.0], 0.5);
-        assert!(close(color[0], 0.5) && close(color[3], 0.5));
-        let point = [0.0, 10.0].lerp([10.0, 20.0], 0.5);
-        assert!(close(point[0], 5.0) && close(point[1], 15.0));
-    }
-
-    #[test]
-    fn tween_runs_from_to() {
-        let mut tween = Tween::new(0.0_f32, 100.0, ENTER_DURATION, Easing::Linear);
-        assert!(close(tween.value(), 0.0));
-        assert!(!tween.advance(Duration::from_millis(100)));
-        assert!(close(tween.value(), 50.0));
-        assert!(tween.advance(Duration::from_millis(500)));
-        assert!(close(tween.value(), 100.0));
-        assert!(close(tween.progress(), 1.0));
-    }
-
-    #[test]
-    fn retarget_keeps_value_continuous() {
-        let mut tween = Tween::new(0.0_f32, 100.0, ENTER_DURATION, Easing::Standard);
-        tween.advance(Duration::from_millis(80));
-        let before = tween.value();
-        tween.retarget(0.0, EXIT_DURATION);
-        assert!(close(tween.value(), before));
-        assert!(!tween.is_finished());
-        tween.advance(EXIT_DURATION);
-        assert!(close(tween.value(), 0.0));
-    }
-
-    #[test]
-    fn reduced_motion_completes_immediately() {
-        let tween = Tween::with_preference(
-            0.0_f32,
-            100.0,
-            ENTER_DURATION,
-            Easing::Standard,
-            MotionPreference::Reduced,
-        );
-        assert!(tween.is_finished());
-        assert!(close(tween.value(), 100.0));
-        assert_eq!(
-            MotionPreference::Reduced.role_duration(MotionRole::Enter),
-            Duration::ZERO
-        );
-        assert_eq!(
-            MotionPreference::Full.role_duration(MotionRole::Exit),
-            EXIT_DURATION
-        );
-    }
-
-    #[test]
-    fn role_durations_are_fixed() {
-        assert_eq!(MotionRole::Enter.duration(), Duration::from_millis(200));
-        assert_eq!(MotionRole::Exit.duration(), Duration::from_millis(150));
-        assert_eq!(
-            MotionRole::Transition.duration(),
-            Duration::from_millis(200)
-        );
-        assert_eq!(MotionRole::Emphasis.duration(), Duration::from_millis(300));
-        assert_eq!(MotionRole::Loading.duration(), Duration::from_millis(1000));
-    }
+    running
 }
+
+#[cfg(test)]
+mod tests;

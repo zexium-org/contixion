@@ -1,6 +1,9 @@
 //! `ProgressCircle` ウィジェット (SDD 準拠)。
 
 use std::ops::{Deref, DerefMut};
+use std::time::Duration;
+
+use contixion_widgets_core::{Easing, MotionPreference, MotionRole, Tween};
 
 use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
@@ -16,6 +19,11 @@ use crate::num::{f32_usize, range_ratio};
 pub struct ProgressCircleState {
     pub options: ProgressCircleOptions,
     pub over_background: bool,
+    /// 不確定表示の回転位相 (周回 `0.0..1.0`)。`tick` が進める。
+    phase: f32,
+    /// 表示中の進捗率。値の変化を補間する。
+    displayed: Tween<f32>,
+    preference: MotionPreference,
 }
 
 /// 値域の既定は `0..1` (SDD の `0..100` を上書きする)。
@@ -28,6 +36,9 @@ impl Default for ProgressCircleState {
                 ..ProgressCircleOptions::default()
             },
             over_background: false,
+            phase: 0.0,
+            displayed: Tween::new(0.0, 0.0, Duration::ZERO, Easing::Standard),
+            preference: MotionPreference::Full,
         }
     }
 }
@@ -53,10 +64,68 @@ impl ProgressCircleState {
     }
 
     #[must_use]
-    pub const fn with_value(mut self, value: f64) -> Self {
+    pub fn with_value(mut self, value: f64) -> Self {
         self.options.value = Some(value.clamp(self.options.min_value, self.options.max_value));
         self.options.is_indeterminate = false;
+        let ratio = self.ratio();
+        self.displayed = Tween::new(ratio, ratio, Duration::ZERO, Easing::Standard);
         self
+    }
+
+    /// モーション設定を与える。[`MotionPreference::Reduced`] では表示値を即時値へ寄せ、位相を止める。
+    #[must_use]
+    pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
+        self.set_motion_preference(preference);
+        self
+    }
+
+    pub fn set_motion_preference(&mut self, preference: MotionPreference) {
+        self.preference = preference;
+        if preference.is_reduced() {
+            self.phase = 0.0;
+            let ratio = self.ratio();
+            self.displayed = Tween::new(ratio, ratio, Duration::ZERO, Easing::Standard);
+        }
+    }
+
+    #[must_use]
+    pub const fn motion_preference(&self) -> MotionPreference {
+        self.preference
+    }
+
+    /// 現在の値の進捗率 `0.0..=1.0`。不確定では四分円の `0.25`。
+    #[must_use]
+    pub fn ratio(&self) -> f32 {
+        self.options.value.map_or(0.25, |value| {
+            range_ratio(value, self.options.min_value, self.options.max_value)
+        })
+    }
+
+    /// 補間中の表示進捗率。
+    #[must_use]
+    pub fn displayed_ratio(&self) -> f32 {
+        self.displayed.value()
+    }
+
+    /// 不確定表示の回転位相 (周回)。
+    #[must_use]
+    pub const fn phase(&self) -> f32 {
+        self.phase
+    }
+
+    /// 時間を進める。`dt` は前フレームからの経過、`since_start` は起動からの経過。
+    /// 不確定では位相を回し、確定では表示値を目標へ寄せる。
+    pub fn tick(&mut self, dt: Duration, since_start: Duration) {
+        self.displayed.advance(dt);
+        if self.is_indeterminate() {
+            self.phase = self.preference.loading_phase(since_start);
+        }
+    }
+
+    /// 再描画周期が要るか (回転中、または値の補間中)。
+    #[must_use]
+    pub fn animating(&self) -> bool {
+        (self.is_indeterminate() && !self.preference.is_reduced()) || self.displayed.is_running()
     }
 
     #[must_use]
@@ -180,6 +249,12 @@ impl Reducer for ProgressCircle {
                 let options = &mut state.options;
                 options.value = val.map(|v| v.clamp(options.min_value, options.max_value));
                 options.is_indeterminate = options.value.is_none();
+                let ratio = state.ratio();
+                state.displayed.retarget_with_preference(
+                    ratio,
+                    MotionRole::Transition.duration(),
+                    state.preference,
+                );
             }
         }
         Effect::none()
@@ -194,9 +269,16 @@ impl ProgressCircleState {
         let d = self.diameter(scale);
         let t = self.thickness(scale);
         let r = (d - t) / 2.0;
-        let sweep = self.options.value.map_or(0.25, |value| {
-            range_ratio(value, self.options.min_value, self.options.max_value)
-        });
+        let sweep = if self.is_indeterminate() {
+            0.25
+        } else {
+            self.displayed_ratio()
+        };
+        let from = if self.is_indeterminate() {
+            self.phase
+        } else {
+            0.0
+        };
         let fill = self.fill_color(theme, scale);
         let count = f32_usize(
             ((std::f32::consts::TAU * r * sweep) / (t * 0.4))
@@ -208,6 +290,53 @@ impl ProgressCircleState {
             .size(d, d)
             .radius(d / 2.0)
             .with(view::ring(d, t, self.track_color(theme, scale)))
-            .with_all(view::arc_dots(d, r, t, 0.0, sweep, count, |_| fill))
+            .with_all(view::arc_dots(d, r, t, from, sweep, count, |_| fill))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn indeterminate_phase_rotates_and_reduced_freezes() {
+        let mut state = ProgressCircleState::indeterminate();
+        assert!(state.animating());
+        state.tick(Duration::from_millis(250), Duration::from_millis(250));
+        assert!((state.phase() - 0.25).abs() < 1e-6);
+        state.tick(Duration::from_millis(1000), Duration::from_millis(1250));
+        assert!((state.phase() - 0.25).abs() < 1e-6, "1周期で戻る");
+
+        let mut reduced =
+            ProgressCircleState::indeterminate().with_motion_preference(MotionPreference::Reduced);
+        assert!(!reduced.animating());
+        reduced.tick(Duration::from_millis(250), Duration::from_millis(250));
+        assert_eq!(reduced.phase(), 0.0);
+    }
+
+    #[test]
+    fn value_change_tweens_displayed_ratio() {
+        let mut state = ProgressCircleState::new().with_value(0.0);
+        let mut reducer = ProgressCircle;
+        reducer.reduce(&mut state, ProgressCircleAction::SetValue(Some(1.0)));
+        assert_eq!(state.ratio(), 1.0);
+        assert!(state.animating());
+        state.tick(Duration::from_millis(100), Duration::from_millis(100));
+        let mid = state.displayed_ratio();
+        assert!(mid > 0.0 && mid < 1.0, "中間値 {mid}");
+        state.tick(Duration::from_millis(100), Duration::from_millis(200));
+        assert_eq!(state.displayed_ratio(), 1.0);
+        assert!(!state.animating());
+    }
+
+    #[test]
+    fn reduced_value_change_is_immediate() {
+        let mut state = ProgressCircleState::new()
+            .with_value(0.0)
+            .with_motion_preference(MotionPreference::Reduced);
+        let mut reducer = ProgressCircle;
+        reducer.reduce(&mut state, ProgressCircleAction::SetValue(Some(0.8)));
+        assert_eq!(state.displayed_ratio(), 0.8);
+        assert!(!state.animating());
     }
 }

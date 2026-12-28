@@ -13,6 +13,7 @@ use contixion_text::{FontSystem, Scene};
 use contixion_widgets::num::{f64_f32, u32_f32};
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::view::{Built, View, token_color};
+use contixion_widgets_core::{Lerp, MotionPreference, Tween, advance_tweens};
 
 use crate::app::{Clock, Drawn, Gfx, Lap, Typesetter, window_tree};
 use crate::editing::Editor;
@@ -39,6 +40,8 @@ pub struct Chrome {
     scene: Scene,
     pub(crate) typesetter: Typesetter,
     pub(crate) clock: Clock,
+    /// モーション設定。`Ui::motion` と同期し、`Shell::set_motion_preference` で差し替える。
+    pub motion: MotionPreference,
 }
 
 impl Chrome {
@@ -51,6 +54,7 @@ impl Chrome {
             scene: Scene::new(ATLAS_SIDE),
             typesetter: Typesetter::new(fonts),
             clock: Clock::new(),
+            motion: MotionPreference::from_env(),
         }
     }
 
@@ -141,6 +145,23 @@ pub trait Shell: Editor + 'static {
     /// 時間で変わる表示があるか。`true` の間は周期で再描画する。
     fn animating(&self) -> bool {
         false
+    }
+
+    /// 現在のモーション設定。既定は環境変数 `CONTIXION_REDUCED_MOTION` 由来。
+    fn motion_preference(&self) -> MotionPreference {
+        self.ui().motion
+    }
+
+    /// モーション設定を差し替える。`Ui` と `Chrome` の両方へ反映する。
+    fn set_motion_preference(&mut self, preference: MotionPreference) {
+        self.ui_mut().set_motion_preference(preference);
+        self.chrome_mut().motion = preference;
+    }
+
+    /// 遷移群を `lap` だけ進め、まだ進行中なら真を返す。
+    /// `tick` で状態群へ時間を流し、結果を `animating` 判定へ合成する転送ヘルパー。
+    fn advance_tweens<T: Lerp>(&mut self, tweens: &mut [Tween<T>], lap: Lap) -> bool {
+        advance_tweens(tweens, lap.elapsed)
     }
 
     /// リストの操作で木が変わったとき、行を表示する前に状態を整える。

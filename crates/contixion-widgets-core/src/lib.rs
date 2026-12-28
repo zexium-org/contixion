@@ -14,6 +14,7 @@
 pub mod common;
 pub mod host;
 pub mod interactive;
+pub mod motion;
 pub mod num;
 pub mod palette;
 pub mod placement;
@@ -31,6 +32,10 @@ pub use common::Size;
 pub use contixion_core::Reducer as __Reducer;
 pub use host::{PointerCapture, Target, hit_test};
 pub use interactive::Interactive;
+pub use motion::{
+    EMPHASIS_DURATION, ENTER_DURATION, EXIT_DURATION, Easing, LOADING_DURATION, Lerp,
+    MotionPreference, MotionRole, TRANSITION_DURATION, Tween,
+};
 pub use palette::Palette;
 pub use placement::place;
 pub use scroll_bar::{ScrollAxis, ScrollBarState};

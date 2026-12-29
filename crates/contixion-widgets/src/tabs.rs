@@ -20,14 +20,24 @@ use contixion_design_data::components::{TabsOptions, TabsOrientation};
 pub struct TabItem {
     pub label: String,
     pub disabled: bool,
+    /// 閉じる印を持つ。
+    pub closable: bool,
 }
 
 impl TabItem {
+    /// 閉じる印を持たせる。
+    #[must_use]
+    pub const fn with_closable(mut self, closable: bool) -> Self {
+        self.closable = closable;
+        self
+    }
+
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
             disabled: false,
+            closable: false,
         }
     }
 }
@@ -271,6 +281,10 @@ impl Reducer for Tabs {
 }
 
 use crate::view::{self, View};
+use contixion_icons::IconName;
+
+/// 閉じる印の `View::target`。ホストが項目の番号へ置き換える。
+pub const TAB_CLOSE_PART: u32 = 1;
 
 impl TabsState {
     #[must_use]
@@ -313,9 +327,13 @@ impl TabsState {
             } else {
                 view::CLEAR
             };
+            let close = item
+                .closable
+                .then(|| View::icon(IconName::Close, fs, color).target(TAB_CLOSE_PART));
             let label = View::row()
                 .min_height(self.item_height(scale))
                 .align_center()
+                .gap(8.0)
                 .radius(4.0)
                 .border(view::RING_WIDTH, ring)
                 .with(View::text(
@@ -323,7 +341,8 @@ impl TabsState {
                     fs,
                     if selected { 700.0 } else { 400.0 },
                     color,
-                ));
+                ))
+                .with_all(close);
             // 遷移中は indicator を添字空間の区間 [位置, 位置+1] として扱い、
             // 各項目内では比率 (margin/width 相当) で切り取る。静止時は従来どおり。
             let indicator = if animating {

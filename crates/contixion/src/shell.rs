@@ -196,7 +196,7 @@ pub trait Shell: Editor + 'static {
     /// 入力状態を初期化し、押下の解放で生じた出来事を `apply` へ流す。
     fn reset_and_apply(&mut self, window: &Window) {
         for event in self.reset_input(window) {
-            self.apply(event);
+            self.apply(window, event);
         }
     }
 
@@ -205,8 +205,25 @@ pub trait Shell: Editor + 'static {
         false
     }
 
+    /// 副ボタンの押下。アプリが受理したら `true`。既定ではメニューの面を開く。
+    fn secondary_pressed(&mut self, _window: &Window, _hit: Hit<Self::Slot>) -> bool {
+        false
+    }
+
+    /// `Capability::Drag` の部品が、ドラッグで値を変えたかもしれない。
+    fn dragged(&mut self, _window: &Window, _hit: Hit<Self::Slot>) {}
+
+    /// 部品の上のホイール。消費したら `true` (既定のスクロールを行わない)。
+    fn wheel_widget(&mut self, _hit: Hit<Self::Slot>, _delta: [f32; 2]) -> bool {
+        false
+    }
+    /// 仮想化リストの行を、押した行の上で放した。
+    fn row_clicked(&mut self, _window: &Window, _hit: Hit<Self::Slot>) {}
+    /// `Capability::Drag` の部品を放した。部品の外で放した場合も呼ぶ。
+    fn drag_ended(&mut self, _window: &Window, _hit: Hit<Self::Slot>) {}
+
     /// ライブラリが状態へ反映しなかった出来事のうち、アプリの状態へ結ぶもの。
-    fn apply(&mut self, _event: PointerEvent<Self::Slot>) {}
+    fn apply(&mut self, _window: &Window, _event: PointerEvent<Self::Slot>) {}
 
     /// 受理されたファイルの落下。
     fn accept_files(&mut self, _paths: &[PathBuf]) {}
@@ -400,8 +417,12 @@ fn press<A: Shell>(app: &mut A, window: &Window, shift: bool) {
     let hit = app.ui().hit_at(point);
     match app.pointer_pressed(window, hit, shift) {
         Some(PointerEvent::Rows(hit)) => press_rows(app, hit),
-        Some(event) => app.apply(event),
+        Some(event) => app.apply(window, event),
         None => {}
+    }
+    // 押下した位置へ値が動く部品があるため、移動前にも知らせる。
+    if let Some(held) = dragging(app) {
+        app.dragged(window, held);
     }
 }
 
@@ -415,9 +436,28 @@ fn press_rows<A: Shell>(app: &mut A, hit: Hit<A::Slot>) {
     }
 }
 
-fn release<A: Shell>(app: &mut A) {
+/// 押下して `Capability::Drag` の部品をつかんでいる対象。
+fn dragging<A: Shell>(app: &A) -> Option<Hit<A::Slot>> {
+    app.ui()
+        .captured()
+        .filter(|hit| hit.slot.can(Capability::Drag))
+}
+
+fn release<A: Shell>(app: &mut A, window: &Window) {
+    let held = dragging(app);
+    let under = app.ui().hit_at(app.ui().pointer);
+    let row = app.ui().captured().filter(|held| {
+        held.slot.can(Capability::Virtual)
+            && under.is_some_and(|hit| hit.slot == held.slot && hit.item == held.item)
+    });
     for event in app.pointer_released() {
-        app.apply(event);
+        app.apply(window, event);
+    }
+    if let Some(row) = row {
+        app.row_clicked(window, row);
+    }
+    if let Some(held) = held {
+        app.drag_ended(window, held);
     }
 }
 
@@ -427,6 +467,9 @@ fn moved<A: Shell>(app: &mut A, window: &Window) {
     app.hover_page(inside);
     let hit = app.ui().hit_at(point);
     app.pointer_moved(hit);
+    if let Some(held) = dragging(app) {
+        app.dragged(window, held);
+    }
     if let Some(Grab { slot, item, button }) = app.ui().canvas.grab() {
         send_canvas(app, window, slot, item, CanvasInput::Drag { button });
     } else if let Some(hit) = canvas_hit(app) {
@@ -451,10 +494,12 @@ fn pointer_button<A: Shell>(
     }
     match (button, pressed) {
         (PointerButton::Primary, true) => press(app, window, modifiers.shift),
-        (PointerButton::Primary, false) => release(app),
+        (PointerButton::Primary, false) => release(app, window),
         (PointerButton::Secondary, true) => {
             let hit = app.ui().hit_at(app.ui().pointer);
-            app.press_secondary(hit);
+            if !hit.is_some_and(|hit| app.secondary_pressed(window, hit)) {
+                app.press_secondary(hit);
+            }
         }
         _ => {}
     }
@@ -485,7 +530,12 @@ fn dispatch<A: Shell>(app: &mut A, window: &Window, input: Input) {
                     let input = CanvasInput::Wheel { delta: [dx, dy] };
                     send_canvas(app, window, hit.slot, hit.item, input);
                 }
-                None => app.wheel(dx, dy),
+                None => {
+                    let hit = app.ui().hit_at(app.ui().pointer);
+                    if !hit.is_some_and(|hit| app.wheel_widget(hit, [dx, dy])) {
+                        app.wheel(dx, dy);
+                    }
+                }
             }
         }
         Input::Modifiers(modifiers) => app.ui_mut().modifiers = modifiers,

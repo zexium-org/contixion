@@ -124,7 +124,7 @@ impl Shell for GalleryApp {
         false
     }
 
-    fn apply(&mut self, event: PointerEvent<Slot>) {
+    fn apply(&mut self, _window: &Window, event: PointerEvent<Slot>) {
         match event {
             PointerEvent::Activated(Slot::CloseButton)
             | PointerEvent::Item {

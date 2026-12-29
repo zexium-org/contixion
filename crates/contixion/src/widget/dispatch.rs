@@ -25,6 +25,10 @@ pub trait Dropdown {
     fn toggle(&mut self);
     /// 候補 `label` を選んで確定する。
     fn commit(&mut self, label: String);
+    /// 候補の面の基準にする項目。`None` は欄の全体。
+    fn anchor_item(&self) -> Option<usize> {
+        None
+    }
 }
 
 impl Dropdown for PickerState {

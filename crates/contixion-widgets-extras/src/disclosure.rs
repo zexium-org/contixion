@@ -10,11 +10,13 @@ use contixion_icons::IconName;
 use crate::common::Size;
 use crate::view::{self, View};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DisclosureState {
     pub title: String,
     pub content: String,
     pub size: Size,
+    /// 見出しの色。`None` はテーマの本文色。
+    pub color: Option<[f32; 4]>,
     open: bool,
     disabled: bool,
 }
@@ -26,6 +28,7 @@ impl DisclosureState {
             title: title.into(),
             content: content.into(),
             size: Size::M,
+            color: None,
             open: false,
             disabled: false,
         }
@@ -67,7 +70,9 @@ impl DisclosureState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let font = view::font(self.size, scale);
-        let color = view::content_color(theme, scale, self.disabled);
+        let color = self
+            .color
+            .unwrap_or_else(|| view::content_color(theme, scale, self.disabled));
         let arrow = if self.open {
             IconName::ChevronDown
         } else {
@@ -82,7 +87,7 @@ impl DisclosureState {
         View::column()
             .gap(4.0)
             .with(header)
-            .with_all(self.open.then(|| {
+            .with_all((self.open && !self.content.is_empty()).then(|| {
                 View::text(self.content.as_str(), font, 400.0, color).margin(
                     icon_size + 8.0,
                     0.0,

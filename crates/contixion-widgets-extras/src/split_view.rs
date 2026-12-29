@@ -114,6 +114,38 @@ impl Reducer for SplitView {
 use crate::view::{self, View};
 
 impl SplitViewState {
+    /// `size` の面を `position` で 2 分割し、`panes` を余白なしで置く。区切り線の太さは `bar`。
+    #[must_use]
+    pub fn view_sized(
+        &self,
+        theme: Theme,
+        scale: Scale,
+        [width, height]: [f32; 2],
+        bar: f32,
+        [before, after]: [View; 2],
+    ) -> View {
+        let stacked = self.horizontal;
+        let main = if stacked { height } else { width };
+        let first = self.position.clamp(0.0, 1.0) * (main - bar).max(0.0);
+        let color = if self.focused {
+            Self::focus_color(theme, scale)
+        } else {
+            view::gray(300, theme, scale)
+        };
+        let sized = |v: View, length: f32| {
+            if stacked {
+                v.size(width, length)
+            } else {
+                v.size(length, height)
+            }
+        };
+        let root = if stacked { View::column() } else { View::row() };
+        root.size(width, height)
+            .with(sized(before, first))
+            .with(sized(View::boxed().fill(color), bar))
+            .with(sized(after, (main - bar - first).max(0.0)))
+    }
+
     /// `panes` の先頭 2 要素を 2 つのペインへ入れる。`horizontal` が真ならペインを縦に積む。
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, panes: Vec<View>) -> View {

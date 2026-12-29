@@ -35,11 +35,14 @@ pub(super) fn popups<W: Widgets + ?Sized>(app: &mut W) -> Popups<W::Slot> {
         .iter()
         .filter_map(|&slot| {
             let dropdown = app.dropdown_open(slot);
+            let anchor = dropdown
+                .then(|| app.widget(slot)?.dropdown()?.anchor_item())
+                .flatten();
             let surface = app.surface_mut(slot)?;
             if !(dropdown || surface.is_present()) {
                 return None;
             }
-            let item = surface.anchor_item();
+            let item = surface.anchor_item().or(anchor);
             let popup = surface.popup()?;
             Some((slot, app.ui().anchor_of(slot, item), popup))
         })
@@ -74,6 +77,13 @@ pub(super) fn press_item<W: Widgets + ?Sized>(
     if slot.can(Capability::Virtual) {
         return Some(PointerEvent::Rows(hit));
     }
+    if app
+        .widget(slot)
+        .is_some_and(|widget| widget.dropdown().is_some())
+    {
+        app.toggle_dropdown(slot);
+        return None;
+    }
     if app.has_items(slot) {
         match hit.item {
             Some(ordinal) => {
@@ -95,13 +105,6 @@ pub(super) fn press_item<W: Widgets + ?Sized>(
             slot,
             item: hit.item,
         });
-    }
-    if app
-        .widget(slot)
-        .is_some_and(|widget| widget.dropdown().is_some())
-    {
-        app.toggle_dropdown(slot);
-        return None;
     }
     if app.surface_mut(slot).is_some() {
         app.activate_menu(hit);

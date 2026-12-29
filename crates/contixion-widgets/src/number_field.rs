@@ -24,6 +24,11 @@ pub struct NumberFieldState {
     pub max: Option<f64>,
     pub step: f64,
     pub readonly: bool,
+    /// 表示する小数の桁数。`None` は値のまま。
+    pub precision: Option<usize>,
+    /// 横ドラッグ 1 px あたりの増減。0 はドラッグで変えない。
+    pub scrub_rate: f64,
+    scrub: Option<Scrub>,
     pub hovered: bool,
     pub focused: bool,
 }
@@ -38,6 +43,9 @@ impl Default for NumberFieldState {
             max: None,
             step: 1.0,
             readonly: false,
+            precision: None,
+            scrub_rate: 0.0,
+            scrub: None,
             hovered: false,
             focused: false,
         }
@@ -58,14 +66,23 @@ impl DerefMut for NumberFieldState {
     }
 }
 
-fn format_number(value: Option<f64>) -> String {
-    value.map_or_else(String::new, |v| {
-        if v.fract() == 0.0 {
-            format!("{v:.0}")
-        } else {
-            v.to_string()
-        }
+fn format_number(value: Option<f64>, precision: Option<usize>) -> String {
+    value.map_or_else(String::new, |v| match precision {
+        Some(digits) => format!("{v:.digits$}"),
+        None if v.fract() == 0.0 => format!("{v:.0}"),
+        None => v.to_string(),
     })
+}
+
+/// クリックとドラッグを分ける移動量 (px)。
+const SCRUB_START: f32 = 3.0;
+
+/// 押下から解放までの横ドラッグ。
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Scrub {
+    from_x: f32,
+    from_value: f64,
+    moved: bool,
 }
 
 /// 数値欄が受け付ける編集。挿入は数字・小数点・負号に限り、IME は受け付けない。
@@ -88,7 +105,7 @@ impl NumberFieldState {
     pub fn new(val: Option<f64>) -> Self {
         Self {
             value: val,
-            input: TextInputState::with_text(format_number(val)),
+            input: TextInputState::with_text(format_number(val, None)),
             ..Self::default()
         }
     }
@@ -210,8 +227,46 @@ impl NumberFieldState {
     }
 
     /// `value` の表記を入力欄へ反映し、カーソルを末尾へ置く。
+    /// 値と表示を差し替える。
+    pub fn set_value(&mut self, value: Option<f64>) {
+        self.value = value.map(|value| self.clamp(value));
+        self.show();
+    }
+
+    /// ポインタ位置 `x` へのドラッグ。最初の呼び出しが起点になる。
+    pub fn scrub_to(&mut self, x: f32) {
+        if self.scrub_rate == 0.0 || self.readonly || self.options.is_disabled {
+            return;
+        }
+        let Some(scrub) = &mut self.scrub else {
+            self.scrub = self.value.map(|from_value| Scrub {
+                from_x: x,
+                from_value,
+                moved: false,
+            });
+            return;
+        };
+        let dx = x - scrub.from_x;
+        scrub.moved |= dx.abs() >= SCRUB_START;
+        if scrub.moved {
+            let value = f64::from(dx).mul_add(self.scrub_rate, scrub.from_value);
+            self.set_value(Some(value));
+        }
+    }
+
+    /// 押下中のドラッグが値を動かし始めたか。
+    #[must_use]
+    pub fn is_scrubbing(&self) -> bool {
+        self.scrub.is_some_and(|scrub| scrub.moved)
+    }
+
+    /// ドラッグを終える。値を動かしていたなら `true`。
+    pub fn end_scrub(&mut self) -> bool {
+        self.scrub.take().is_some_and(|scrub| scrub.moved)
+    }
+
     fn show(&mut self) {
-        let text = format_number(self.value);
+        let text = format_number(self.value, self.precision);
         let end = text.len();
         self.input.text = text;
         self.input.anchor = end;

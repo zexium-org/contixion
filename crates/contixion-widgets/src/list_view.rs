@@ -167,6 +167,27 @@ impl ListViewState {
         label: impl Fn(usize) -> String,
         tag: impl Fn(ListViewPart) -> u32,
     ) -> View {
+        let font = view::font(Size::M, scale);
+        let color = view::content_color(theme, scale, false);
+        self.view_rows(
+            theme,
+            scale,
+            size,
+            |index| View::text(label(index), font, 400.0, color),
+            tag,
+        )
+    }
+
+    /// `view_with` の行の中身を `content` で組む版。
+    #[must_use]
+    pub fn view_rows(
+        &self,
+        theme: Theme,
+        scale: Scale,
+        size: [f32; 2],
+        content: impl Fn(usize) -> View,
+        tag: impl Fn(ListViewPart) -> u32,
+    ) -> View {
         let width = size[0].max(Self::min_width(scale));
         let height = size[1];
         let row_height = Self::row_height(scale);
@@ -178,8 +199,6 @@ impl ListViewState {
             OVERSCAN,
         );
         let (top, bottom) = spacer_heights(&range, row_height, self.row_count);
-        let font = view::font(Size::M, scale);
-        let color = view::content_color(theme, scale, false);
         let selected_fill = view::gray(100, theme, scale);
         let focus_color = view::token_color("focus-indicator-color", theme, scale);
         let radius = resolve_length_or(
@@ -206,7 +225,7 @@ impl ListViewState {
                     view::CLEAR
                 })
                 .target(tag(ListViewPart::Row(index)))
-                .with(View::text(label(index), font, 400.0, color));
+                .with(content(index));
             if self.focused == Some(index) {
                 row.border(2.0, focus_color)
             } else {

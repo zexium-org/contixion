@@ -16,6 +16,8 @@ pub const POPUP: usize = 1000;
 const LEVEL: usize = 1000;
 /// メニューの面のスクロール部品の区分の始点。
 const POPUP_SCROLL: usize = 100 * LEVEL;
+/// タブの閉じる印の区分の始点。項目は `TAB_CLOSE + タブの番号`。
+pub const TAB_CLOSE: usize = 1 << 20;
 /// 仮想化リストの開閉記号の区分の始点。
 pub const DISCLOSURE: usize = 1 << 21;
 /// 仮想化リストのスクロール部品の区分の始点。

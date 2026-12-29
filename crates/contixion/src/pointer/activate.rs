@@ -114,6 +114,12 @@ impl_activatable!(DialogState, Dialog, DialogAction, open => Dismiss, Open);
 impl_activatable!(ToastState, Toast, ToastAction, open => Close, Open);
 impl_activatable!(TrayState, Tray, TrayAction, open => Close, Open);
 
+impl Draggable for NumberFieldState {
+    fn drag_to(&mut self, _area: LayoutRect, [x, _]: [f32; 2], _scale: Scale) {
+        self.scrub_to(x);
+    }
+}
+
 impl Draggable for ProgressBarState {
     fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2], _scale: Scale) {
         let (min, max) = (self.min_value, self.max_value);
@@ -177,9 +183,9 @@ impl Draggable for SplitViewState {
 }
 
 impl Draggable for SliderState {
-    /// 子の 2 番目 (序数 1) がトラック。
+    /// 子の 2 番目 (序数 1) がトラック。見出しが無ければ全体がトラック。
     fn area_item(&self) -> Option<usize> {
-        Some(1)
+        self.bare_width.is_none().then_some(1)
     }
 
     fn drag_to(&mut self, area: LayoutRect, [x, _]: [f32; 2], _scale: Scale) {

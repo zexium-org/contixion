@@ -10,6 +10,7 @@ mod ops_layers;
 mod ops_rows;
 mod ops_scroll;
 mod ops_target;
+mod pool;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -18,6 +19,7 @@ pub use dispatch::{Dispatch, DragEnd, DropTarget, Dropdown, PointerEvent};
 pub use host::Widgets;
 pub use id::{Capability, Hit, ScrollHost, SlotKey, WidgetId, along, scroll_item};
 pub use input::{first_consumed, scroll_key_action, space_key};
+pub use pool::Pool;
 pub use state::Widget;
 
 use input::{land_drag, visit_drop_targets};

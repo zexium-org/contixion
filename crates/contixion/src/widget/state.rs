@@ -1,9 +1,10 @@
 //! 状態の種類によらない操作の入口 `Widget` と各状態への実装。
 
-use crate::item::row_of;
+use crate::item::{TAB_CLOSE, row_of};
 use crate::pointer::{Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress};
 use crate::text_edit::TextEdit;
 use crate::virtual_list::{Rows, VirtualScroll};
+use crate::widgets::TAB_CLOSE_PART;
 use crate::widgets::{
     AccordionState, BreadcrumbsState, CardState, CheckboxState, CloseButtonState, ColorAreaState,
     ColorFieldState, ColorSliderState, ColorWheelState, DialogState, MeterState, NumberFieldState,
@@ -243,7 +244,7 @@ impl_widget! {
     CheckboxState { interactive, activatable, hover }
     RadioState { interactive, activatable, hover }
     SwitchState { interactive, activatable, hover }
-    NumberFieldState { interactive, hover, text_edit, side_press }
+    NumberFieldState { interactive, hover, draggable, text_edit, side_press }
     PickerState { interactive, hover, dropdown }
     ComboboxState { interactive, hover, text_edit, dropdown }
     ColorAreaState { interactive, draggable, hold_focus }
@@ -277,6 +278,24 @@ impl_widget! {
 /// 縦置きと控えめな表示では項目が根の子、それ以外では一覧の子。
 impl Widget for TabsState {
     impl_widget!(@ ordinal);
+
+    fn tag_items(&self, view: &mut View, tag: &dyn Fn(Option<usize>) -> u32) {
+        /// 項目の中の閉じる印を、その項目の閉じる番号にする。
+        fn tag_close(view: &mut View, target: u32) {
+            if view.target == Some(TAB_CLOSE_PART) {
+                view.target = Some(target);
+            }
+            for child in &mut view.children {
+                tag_close(child, target);
+            }
+        }
+        if let Some(items) = self.item_children(view) {
+            for (index, item) in items.iter_mut().enumerate() {
+                item.target = Some(tag(Some(index)));
+                tag_close(item, tag(Some(TAB_CLOSE + index)));
+            }
+        }
+    }
 
     fn item_children<'v>(&self, view: &'v mut View) -> Option<&'v mut Vec<View>> {
         if self.is_vertical() || self.quiet {

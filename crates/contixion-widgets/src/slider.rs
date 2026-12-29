@@ -22,6 +22,8 @@ pub struct SliderState {
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
+    /// 見出しを持たず軌道だけを描く場合の幅。
+    pub bare_width: Option<f32>,
 }
 
 impl Deref for SliderState {
@@ -374,6 +376,10 @@ impl SliderState {
             active: self.active,
         }
         .when(!self.is_disabled);
+        if let Some(width) = self.bare_width {
+            let track = SliderTrack { width, ..track };
+            return view::slider_track(&track, [0.0, track.center_x(at)], &[(at, state)]);
+        }
         let control = view::slider_track(&track, [0.0, track.center_x(at)], &[(at, state)]);
         labeled(
             step,

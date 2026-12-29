@@ -179,7 +179,7 @@ pub use breadcrumbs::{BreadcrumbItem, Breadcrumbs, BreadcrumbsAction, Breadcrumb
 pub use card::{Card, CardAction, CardState};
 pub use sidenav::{Sidenav, SidenavAction, SidenavItem, SidenavState};
 pub use table::{Table, TableAction, TableDensity, TablePart, TableState};
-pub use tabs::{TabItem, Tabs, TabsAction, TabsState};
+pub use tabs::{TAB_CLOSE_PART, TabItem, Tabs, TabsAction, TabsState};
 
 pub use action_bar::{ActionBar, ActionBarAction, ActionBarState};
 pub use action_group::{ActionGroup, ActionGroupAction, ActionGroupState};

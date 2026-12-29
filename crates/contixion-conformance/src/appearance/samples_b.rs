@@ -81,10 +81,7 @@ pub(super) fn sample_tree_view(theme: Theme, scale: Scale) -> View {
 pub(super) fn sample_tabs(theme: Theme, scale: Scale) -> View {
     let mut v = TabsState::new();
     for name in ["Tab 1", "Tab 2", "Tab 3"] {
-        v.items.push(TabItem {
-            label: name.into(),
-            disabled: false,
-        });
+        v.items.push(TabItem::new(name));
     }
     v.selected_index = 0;
     v.view(theme, scale)

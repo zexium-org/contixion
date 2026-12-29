@@ -284,6 +284,24 @@ use crate::view::{self, View};
 impl PickerState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
+        let field = self.field_view(theme, scale);
+        if !self.open || self.items.is_empty() {
+            return field;
+        }
+        // 開いている間は項目のメニューを欄の下に組む。浮かせる配置はホストの層が行う。
+        let mut menu = MenuState::new();
+        menu.items = self.items.clone();
+        menu.focused = self.focused_index;
+        menu.selected_index = self.selected_index();
+        View::column()
+            .gap(4.0)
+            .with(field)
+            .with(menu.view(theme, scale))
+    }
+
+    /// 候補の面を含まない欄だけの `View`。面をホストの層で浮かせる場合に使う。
+    #[must_use]
+    pub fn field_view(&self, theme: Theme, scale: Scale) -> View {
         let size = Size::from(self.options.size);
         let style = view::FieldStyle {
             size,
@@ -295,7 +313,7 @@ impl PickerState {
             ..view::FieldStyle::default()
         };
         let value = self.value.as_deref().unwrap_or_default();
-        let field = view::field(theme, scale, &style)
+        view::field(theme, scale, &style)
             .aria(self.aria())
             .with(
                 view::field_text(
@@ -313,19 +331,7 @@ impl PickerState {
                     .with_size(size)
                     .with_disabled(self.is_disabled)
                     .field_view(theme, scale),
-            );
-        if !self.open || self.items.is_empty() {
-            return field;
-        }
-        // 開いている間は項目のメニューを欄の下に組む。浮かせる配置はホストの層が行う。
-        let mut menu = MenuState::new();
-        menu.items = self.items.clone();
-        menu.focused = self.focused_index;
-        menu.selected_index = self.selected_index();
-        View::column()
-            .gap(4.0)
-            .with(field)
-            .with(menu.view(theme, scale))
+            )
     }
 }
 

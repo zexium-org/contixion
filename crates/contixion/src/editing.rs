@@ -15,7 +15,7 @@ use crate::tokens::Scale;
 use crate::virtual_list::Followup;
 use crate::widget::{Capability, Hit, PointerEvent, SlotKey, Widget, Widgets};
 use crate::widgets::view::{self, View};
-use crate::widgets::{ScrollAxes, ScrollViewAction, Size};
+use crate::widgets::{ScrollAxes, ScrollPart, ScrollViewAction, Size};
 
 /// 編集中の欄の状態。
 pub struct Editing {
@@ -346,8 +346,17 @@ pub trait Editor: Widgets {
             return;
         }
         let hosts = self.scroll_hosts();
-        let target = hot
-            .filter(|&slot| hosts.iter().any(|host| host.slot == slot))
+        // 子の部品の上でも、それを包む埋め込みのスクロール部品へ送る。
+        let pointer = self.ui().pointer;
+        let around = hosts.iter().find(|host| {
+            !host.is_page()
+                && self
+                    .ui()
+                    .hits_within(pointer, host.slot, host.item(ScrollPart::Viewport))
+        });
+        let target = around
+            .map(|host| host.slot)
+            .or_else(|| hot.filter(|&slot| hosts.iter().any(|host| host.slot == slot)))
             .or_else(|| self.page_slot());
         if let Some(slot) = target {
             self.send_scroll(slot, action);

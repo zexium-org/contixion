@@ -164,6 +164,28 @@ impl<S: SlotKey> Ui<S> {
         self.nodes.get(&WidgetId::new(slot, item).tag()).copied()
     }
 
+    /// `point` の最前面の対象が、`slot` / `item` の対象かその子孫か。
+    #[must_use]
+    pub fn hits_within(&self, point: [f32; 2], slot: S, item: Option<usize>) -> bool {
+        let (Some(tree), Some(hit), Some(outer)) =
+            (&self.tree, self.hit_at(point), self.node_of(slot, item))
+        else {
+            return false;
+        };
+        // ノードは前順で並ぶため、子孫は `outer` から末尾の子孫までの連続した範囲になる。
+        let mut last = outer;
+        while let Some(node) = tree.nodes.get(last)
+            && node.child_count > 0
+        {
+            let end = node.child_start as usize + node.child_count as usize - 1;
+            let Some(&child) = tree.children.get(end) else {
+                break;
+            };
+            last = child as usize;
+        }
+        (outer..=last).contains(&tree.index(hit.target.node))
+    }
+
     /// 直前のフレームの `slot` / `item` の矩形 (物理 px)。
     #[must_use]
     pub fn rect_of(&self, slot: S, item: Option<usize>) -> Option<LayoutRect> {

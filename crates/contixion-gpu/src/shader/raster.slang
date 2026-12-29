@@ -42,8 +42,39 @@ float4 shade_glyph(Scattered<Cmd> cmds, Interpolated<float> atlas, uint ci,
     return under(acc, c.fill.rgb, c.fill.a * cov * box_coverage(p, c.clip));
 }
 
-float4 shade(Scattered<Cmd> cmds, Interpolated<float> atlas, uint ci,
-             float2 p, float4 acc_in) {
+float4 image_bilinear(Interpolated<float4> image, float2 texel, int2 last) {
+    float2 q = texel - 0.5;
+    float2 lo = floor(q);
+    float2 f = q - lo;
+    int2 a = clamp(int2(lo), int2(0), last);
+    int2 b = clamp(int2(lo) + 1, int2(0), last);
+    float4 top = lerp(image.Load(int3(a.x, a.y, 0)), image.Load(int3(b.x, a.y, 0)), f.x);
+    float4 bottom = lerp(image.Load(int3(a.x, b.y, 0)), image.Load(int3(b.x, b.y, 0)), f.x);
+    return lerp(top, bottom, f.y);
+}
+
+// 縮小時は 1 画素が覆う範囲を格子状に平均し、折り返し雑音を防ぐ。
+float4 sample_image(Interpolated<float4> image, float2 p, float2 lo, float2 hi) {
+    uint width;
+    uint height;
+    image.GetDimensions(width, height);
+    float2 extent = float2(float(width), float(height));
+    float2 footprint = extent / max(hi - lo, float2(1.0));
+    int2 taps = clamp(int2(ceil(footprint)), int2(1), int2(IMAGE_TAPS));
+    float2 corner = (p - lo) * footprint - footprint * 0.5;
+    float4 sum = float4(0.0);
+    for (int y = 0; y < taps.y; y++) {
+        for (int x = 0; x < taps.x; x++) {
+            float2 at = (float2(float(x), float(y)) + 0.5) / float2(taps);
+            sum += image_bilinear(image, corner + footprint * at,
+                                  int2(int(width), int(height)) - 1);
+        }
+    }
+    return saturate(sum / float(taps.x * taps.y));
+}
+
+float4 shade(Scattered<Cmd> cmds, Interpolated<float> atlas, Interpolated<float4> image,
+             uint ci, float2 p, float4 acc_in) {
     Cmd c = cmds[ci];
     if (uint(c.gradient.w) == KIND_ATLAS) {
         return shade_glyph(cmds, atlas, ci, p, acc_in);
@@ -85,6 +116,9 @@ float4 shade(Scattered<Cmd> cmds, Interpolated<float> atlas, uint ci,
             t = clamp(dot(p - center, dir) / span + 0.5, 0.0, 1.0);
         }
         float4 fill = lerp(c.fill, c.fill_end, t);
+        if (uint(c.gradient.w) == KIND_IMAGE) {
+            fill *= sample_image(image, p, lo, hi);
+        }
         acc = under(acc, fill.rgb, fill.a * outer);
     }
 
@@ -113,6 +147,7 @@ float4 shade(Scattered<Cmd> cmds, Interpolated<float> atlas, uint ci,
 void cs_main(Scattered<Cmd> cmds, Scattered<Interlocked<uint>> tile_count,
              Scattered<uint> tile_start, Scattered<uint> tile_list,
              DirectSpatial<float4> output, Interpolated<float> atlas,
+             Interpolated<float4> image,
              Frame frame, GroupId wg, GroupThreadId gt) {
     uint t = wg.y * frame.tiles_x + wg.x;
     uint px = wg.x * TILE + gt.x;
@@ -122,7 +157,7 @@ void cs_main(Scattered<Cmd> cmds, Scattered<Interlocked<uint>> tile_count,
     uint len = tile_len(tile_start, tile_count, frame, t);
     float4 acc = float4(0.0);
     for (uint k = len; k > 0u; k--) {
-        acc = shade(cmds, atlas, tile_list[start + k - 1u], p, acc);
+        acc = shade(cmds, atlas, image, tile_list[start + k - 1u], p, acc);
         if (acc.w >= OPAQUE) {
             break;
         }

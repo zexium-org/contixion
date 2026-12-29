@@ -10,6 +10,13 @@ use crate::widgets::{
 };
 use contixion_input::Key;
 
+/// 実行された項目。`path` は外側の階層からの添字の列で、`MenuBar` では先頭が見出しの添字。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MenuPick {
+    pub path: Vec<usize>,
+    pub label: String,
+}
+
 /// 階層メニューを持つ面。`level` は階層、`index` はその階層の項目。
 pub trait MenuSurface {
     fn hover(&mut self, level: usize, index: usize);
@@ -45,8 +52,8 @@ pub trait MenuSurface {
     fn press_trigger(&mut self, _item: Option<usize>) {}
     /// 論理 px の位置 `at` で開く。位置で開く概念を持たない面では何もしない。
     fn open_at(&mut self, _at: [f32; 2]) {}
-    /// 実行された項目のラベルを取り出す。
-    fn take_label(&mut self) -> Option<String> {
+    /// 実行された項目を取り出す。
+    fn take_pick(&mut self) -> Option<MenuPick> {
         None
     }
     /// キー操作を受ける先頭の項目へフォーカスを置く。
@@ -63,12 +70,12 @@ pub trait MenuSurface {
     }
 }
 
-fn label_of(menu: &mut MenuState) -> Option<String> {
+fn pick_of(menu: &mut MenuState) -> Option<MenuPick> {
     let path = menu.take_activated()?;
-    Some(
-        menu.item(&path)
-            .map_or_else(String::new, |item| item.label.clone()),
-    )
+    let label = menu
+        .item(&path)
+        .map_or_else(String::new, |item| item.label.clone());
+    Some(MenuPick { path, label })
 }
 
 impl MenuSurface for MenuState {
@@ -107,8 +114,8 @@ impl MenuSurface for MenuState {
 
     fn close(&mut self) {}
 
-    fn take_label(&mut self) -> Option<String> {
-        label_of(self)
+    fn take_pick(&mut self) -> Option<MenuPick> {
+        pick_of(self)
     }
 }
 
@@ -159,8 +166,8 @@ impl MenuSurface for ContextMenuState {
         let _ = ContextMenu.reduce(self, ContextMenuAction::Open { at });
     }
 
-    fn take_label(&mut self) -> Option<String> {
-        label_of(&mut self.menu)
+    fn take_pick(&mut self) -> Option<MenuPick> {
+        pick_of(&mut self.menu)
     }
 }
 
@@ -208,8 +215,8 @@ impl MenuSurface for ActionMenuState {
         let _ = ActionMenu.reduce(self, action);
     }
 
-    fn take_label(&mut self) -> Option<String> {
-        label_of(&mut self.menu)
+    fn take_pick(&mut self) -> Option<MenuPick> {
+        pick_of(&mut self.menu)
     }
 }
 
@@ -266,8 +273,15 @@ impl MenuSurface for MenuBarState {
         }
     }
 
-    fn take_label(&mut self) -> Option<String> {
-        self.menus.iter_mut().find_map(|(_, menu)| label_of(menu))
+    fn take_pick(&mut self) -> Option<MenuPick> {
+        self.menus
+            .iter_mut()
+            .enumerate()
+            .find_map(|(index, (_, menu))| {
+                let mut pick = pick_of(menu)?;
+                pick.path.insert(0, index);
+                Some(pick)
+            })
     }
 
     fn focus_first(&mut self) {

@@ -28,12 +28,37 @@ impl Renderer {
             raster: pipeline(&device, "raster", shader_source!("shader/raster.slang"))?,
         };
         trace!("renderer: pipelines ready");
+        let image = blank_image(&device, &queue)?;
         Ok(Self {
             device,
             queue,
             pipelines,
+            image,
             state: None,
         })
+    }
+
+    /// 描画に使う GPU。画像を同じ GPU 上で作るアプリが複製して使う。
+    #[must_use]
+    pub const fn gpu(&self) -> (&Device, &Queue) {
+        (&self.device, &self.queue)
+    }
+
+    /// `FillSource::Image` のノードが描く画像を差し替える。`None` は透明にする。
+    ///
+    /// # Errors
+    ///
+    /// `image` がサンプル可能でない場合 `RendererError::MissingBindlessId`、
+    /// 透明な画像の作成に失敗した場合 `RendererError::Ngpu` を返す。失敗時は前の画像を保つ。
+    pub fn set_image(&mut self, image: Option<&Texture>) -> Result<(), RendererError> {
+        self.image = match image {
+            Some(image) => {
+                texture_id(image, ResourceAccess::Read, "image")?;
+                image.clone()
+            }
+            None => blank_image(&self.device, &self.queue)?,
+        };
+        Ok(())
     }
 
     /// ツリーを GPU バッファへ書き込む。ノード数・深さ構成・サイズが変わらなければバッファを再利用する。
@@ -101,7 +126,7 @@ impl Renderer {
             Ok(self.queue.write_buffer(buffer, 0, bytes)?)
         };
         // Node/Paint storage layout pads float4 fields to 16 B alignment
-        // (stride 144/112 vs host 124/100); encode into storage bytes.
+        // (stride 144/112 vs host 124/104); encode into storage bytes.
         write(
             &s.nodes,
             &gpu_types::LayoutNode::GPU_TYPE.encode_pod_slice(&tree.nodes)?,

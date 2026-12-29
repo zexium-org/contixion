@@ -2,9 +2,11 @@
 
 use std::collections::HashMap;
 
+use contixion_input::Modifiers;
 use contixion_layout::{Layout, LayoutRect, Tree};
 use contixion_widgets_core::MotionPreference;
 
+use crate::canvas::CanvasPointer;
 use crate::overlay::OverlayHost;
 use crate::virtual_list::RowDrag;
 use crate::widget::{Capability, Hit, SlotKey, WidgetId};
@@ -19,6 +21,8 @@ pub struct MenuLayers<S> {
     pub armed: bool,
     /// 最後に実行された項目のラベル。
     pub log: String,
+    /// 実行され、アプリへまだ伝えていない項目の面と経路。
+    pub(crate) picked: Option<(S, Vec<usize>)>,
 }
 
 impl<S: SlotKey> MenuLayers<S> {
@@ -38,6 +42,7 @@ impl<S: SlotKey> MenuLayers<S> {
                 .find(|slot| slot.can(Capability::Keyboard)),
             armed: false,
             log: String::new(),
+            picked: None,
         }
     }
 
@@ -86,12 +91,17 @@ pub struct Ui<S> {
     /// 論理 px あたりの物理 px。
     pub dpi: f32,
     pub shift: bool,
+    /// 修飾キーの現在の押下状態。
+    pub modifiers: Modifiers,
     /// 操作を受ける帯 (物理 px の [上, 下])。`install` が設定する。
     band: [f32; 2],
     pub hot: Option<S>,
     pub hot_item: Option<usize>,
     pub pressed: PointerCapture,
     pub focus: Option<S>,
+    /// `Shell::focus_moved` へ最後に伝えたフォーカス。
+    pub(crate) notified_focus: Option<S>,
+    pub(crate) canvas: CanvasPointer<S>,
     pub layers: MenuLayers<S>,
     /// 行の押下から解放までの内部ドラッグ。
     pub drag: RowDrag,
@@ -113,11 +123,14 @@ impl<S: SlotKey> Ui<S> {
             pointer: [0.0, 0.0],
             dpi: 1.0,
             shift: false,
+            modifiers: Modifiers::default(),
             band: [0.0, f32::INFINITY],
             hot: None,
             hot_item: None,
             pressed: PointerCapture::default(),
             focus: None,
+            notified_focus: None,
+            canvas: CanvasPointer::default(),
             layers,
             drag: RowDrag::default(),
             motion: MotionPreference::from_env(),
@@ -165,6 +178,12 @@ impl<S: SlotKey> Ui<S> {
         Some([r.x / k, r.y / k, r.width / k, r.height / k])
     }
 
+    /// ポインタの論理 px の位置。
+    #[must_use]
+    pub fn pointer_at(&self) -> [f32; 2] {
+        self.pointer.map(|axis| axis / self.dpi)
+    }
+
     #[must_use]
     pub fn hit_of(&self, target: Target) -> Option<Hit<S>> {
         let id = WidgetId::from_tag(target.tag)?;
@@ -172,7 +191,10 @@ impl<S: SlotKey> Ui<S> {
         Some(Hit {
             slot,
             item: id.item(),
-            widget: self.node_of(slot, None)?,
+            // 位置で開く面は部品全体の矩形を持たない。その場合は対象自身の矩形とする。
+            widget: self
+                .node_of(slot, None)
+                .or_else(|| self.node_of(slot, id.item()))?,
             target,
         })
     }
@@ -210,6 +232,8 @@ impl<S: SlotKey> Ui<S> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::widgets::view::View;
+    use contixion_layout::compute;
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum Probe {
@@ -237,5 +261,20 @@ mod tests {
         assert_eq!(layers.keyboard(), Some(Probe::Bar));
         assert_eq!(layers.id_of(Probe::Bar), Some(2));
         assert_eq!(layers.id_of(Probe::Plain), None);
+    }
+
+    #[test]
+    fn surface_item_hits_without_a_whole_widget_target() {
+        let tag = WidgetId::new(Probe::Menu, Some(3)).tag();
+        let screen = View::boxed()
+            .size(100.0, 100.0)
+            .with(View::boxed().size(40.0, 20.0).target(tag));
+        let measure = |_: &_| [0.0, 0.0];
+        let built = screen.build(&measure).expect("build");
+        let layout = compute(&built.tree, [100.0, 100.0]);
+        let mut host = Ui::new(MenuLayers::<Probe>::declared());
+        host.install(built.tree, layout, built.targets, [0.0, 100.0]);
+        let hit = host.hit_at([5.0, 5.0]).expect("hit");
+        assert_eq!((hit.slot, hit.item), (Probe::Menu, Some(3)));
     }
 }

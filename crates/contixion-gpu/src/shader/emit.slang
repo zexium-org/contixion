@@ -32,6 +32,6 @@ void cs_main(BufRO<LayoutNode> nodes, BufRO<Paint> paints, Scattered<LayoutRect>
     cmd.shadow_color = paints[i].shadow_color;
     cmd.shadow = float4(paints[i].shadow_offset.x, paints[i].shadow_offset.y,
                         paints[i].shadow_blur, paints[i].shadow_spread);
-    cmd.gradient = float4(dir.x, dir.y, span, 0.0);
+    cmd.gradient = float4(dir.x, dir.y, span, float(paints[i].source));
     cmds[slots[i]] = cmd;
 }

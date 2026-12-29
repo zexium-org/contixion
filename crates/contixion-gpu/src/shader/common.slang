@@ -20,6 +20,8 @@ static const uint TILE = 16u;
 static const uint SCAN_THREADS = 256u;
 static const float OPAQUE = 0.999;
 static const uint KIND_ATLAS = 1u;
+static const uint KIND_IMAGE = 2u;
+static const int IMAGE_TAPS = 4;
 static const uint LANES = 64u;
 static const uint MAX_GROUPS = 65535u;
 

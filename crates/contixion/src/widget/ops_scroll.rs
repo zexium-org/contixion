@@ -16,10 +16,25 @@ pub(super) fn page_body<W: Widgets + ?Sized>(
     scale: Scale,
     window: [f32; 2],
     content: View,
-) -> Option<View> {
-    let host = *app.scroll_hosts().iter().find(|host| host.is_page())?;
-    let scroll = app.widget_mut(host.slot)?.scrollable()?.scroll_state();
-    Some(scroll.view_with(theme, scale, window, content, |part| host.tag(part)))
+) -> View {
+    let host = app
+        .scroll_hosts()
+        .iter()
+        .copied()
+        .find(|host| host.is_page());
+    let scroll = host.and_then(|host| Some((host, app.widget_mut(host.slot)?.scrollable()?)));
+    let [width, height] = window;
+    match scroll {
+        Some((host, scroll)) => {
+            let tag = |part| host.tag(part);
+            scroll
+                .scroll_state()
+                .view_with(theme, scale, window, content, tag)
+        }
+        None => View::clip()
+            .size(width.max(0.0), height.max(0.0))
+            .with(content),
+    }
 }
 
 /// 全てのスクロール部品の窓と内容の寸法を、直前の配置から測って状態へ送る。状態が変わったら `true`。

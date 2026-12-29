@@ -15,6 +15,7 @@ mod renderer;
 mod trace;
 
 pub use context::{Gpu, GpuError};
+pub use ngpu::api::{Device, Queue, Texture};
 pub use present::Presenter;
 #[cfg(feature = "test-support")]
 #[doc(hidden)]

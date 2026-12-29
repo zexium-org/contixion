@@ -117,11 +117,11 @@ pub(super) fn select_dropdown<W: Widgets + ?Sized>(app: &mut W, slot: W::Slot, i
         return;
     };
     menu.activate(0, index);
-    let Some(label) = menu.take_label() else {
+    let Some(pick) = menu.take_pick() else {
         return;
     };
     if let Some(dropdown) = app.widget_mut(slot).and_then(Widget::dropdown_mut) {
-        dropdown.commit(label);
+        dropdown.commit(pick.label);
     }
 }
 

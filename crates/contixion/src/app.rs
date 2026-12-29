@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
-use contixion_gpu::{Gpu, GpuError, Presenter, Renderer, RendererError};
+use contixion_gpu::{Device, Gpu, GpuError, Presenter, Queue, Renderer, RendererError, Texture};
 use contixion_layout::{Layout, Tree};
 use contixion_platform::Window;
 use contixion_platform::accesskit::{Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
@@ -39,6 +39,21 @@ impl Gfx {
             renderer: Renderer::new(gpu.device, gpu.queue)?,
             presenter,
         })
+    }
+
+    /// `View::image` が描く画像の作成に使う GPU。
+    #[must_use]
+    pub const fn gpu(&self) -> (&Device, &Queue) {
+        self.renderer.gpu()
+    }
+
+    /// `View::image` が描く画像を差し替える。
+    ///
+    /// # Errors
+    ///
+    /// `image` がサンプル可能でない場合 `GfxError` を返す。
+    pub fn set_image(&mut self, image: Option<&Texture>) -> Result<(), GfxError> {
+        Ok(self.renderer.set_image(image)?)
     }
 
     /// # Errors

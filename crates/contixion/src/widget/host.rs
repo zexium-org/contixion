@@ -336,13 +336,8 @@ pub trait Widgets {
     }
 
     /// ページ全体のスクロール部品の窓へ `content` を入れた画面。`window` は窓の寸法 (論理 px)。
-    fn page_body(
-        &mut self,
-        theme: Theme,
-        scale: Scale,
-        window: [f32; 2],
-        content: View,
-    ) -> Option<View> {
+    /// ページ全体のスクロール部品を持たないアプリでは、`content` を窓の寸法の面へそのまま置く。
+    fn page_body(&mut self, theme: Theme, scale: Scale, window: [f32; 2], content: View) -> View {
         super::ops_scroll::page_body(self, theme, scale, window, content)
     }
 
@@ -458,7 +453,7 @@ pub trait Widgets {
         super::ops_layers::dismiss_outside(self, hit)
     }
 
-    /// メニューの操作の後始末。実行された項目のラベルを控え、層を同期する。
+    /// メニューの操作の後始末。実行された項目を控え、層を同期する。
     fn after_menu(&mut self) {
         super::ops_layers::after_menu(self)
     }
@@ -480,6 +475,11 @@ pub trait Widgets {
     /// 副ボタンの押下。外側を閉じ、ポインタの位置で開く面があれば開く。
     fn press_secondary(&mut self, hit: Option<Hit<Self::Slot>>) {
         super::ops_layers::press_secondary(self, hit)
+    }
+
+    /// `slot` の面を、論理 px の位置 `at` で開いて最前面へ置く。
+    fn open_surface(&mut self, slot: Self::Slot, at: [f32; 2]) {
+        super::ops_layers::open_surface(self, slot, at)
     }
 
     /// 全ての層の面を閉じ、キー操作を解除する。

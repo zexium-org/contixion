@@ -25,6 +25,12 @@ impl Modifiers {
             self.ctrl && !self.alt
         }
     }
+
+    /// Alt 単独のショートカット。macOS の Option は文字入力に使うため、常に偽。
+    #[must_use]
+    pub const fn alternate(self) -> bool {
+        !cfg!(target_os = "macos") && self.alt && !self.ctrl && !self.logo
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,7 +48,9 @@ pub enum Key {
     Enter,
     Escape,
     Tab,
-    /// 小文字の文字キー。`Modifiers::command` と組み合わせるショートカット用。
+    /// ファンクションキー。値は 1〜12。
+    F(u8),
+    /// 小文字の文字キー。`Modifiers::command` か Alt と組み合わせるショートカット用。
     Character(char),
 }
 
@@ -91,6 +99,8 @@ pub enum Input {
         modifiers: Modifiers,
     },
     Focus(bool),
+    /// 修飾キーの押下状態が変わった。
+    Modifiers(Modifiers),
     /// OS のファイルがウィンドウの上へ入った。winit は 1 ファイルにつき 1 回届けるため、変換は `paths` を 1 件にする。
     FileHovered {
         paths: Vec<PathBuf>,

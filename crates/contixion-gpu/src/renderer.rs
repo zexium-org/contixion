@@ -36,7 +36,8 @@ pub use error::RendererError;
 use glyphs::{CLIP_CHUNK, GLYPH_CHUNK, SLOT_CHUNK, upload_changed, upload_changed_encoded};
 pub use glyphs::{GlyphRaw, pack_glyphs};
 use helpers::{
-    buffer_id, dispatch, groups_count, pipeline, split_groups, storage, texture, texture_id,
+    blank_image, buffer_id, dispatch, groups_count, pipeline, split_groups, storage, texture,
+    texture_id,
 };
 pub use state::Renderer;
 use state::{Ids, Pipelines, State};

@@ -64,12 +64,24 @@ const fn named_key(key: NamedKey) -> Option<Key> {
         NamedKey::Enter => Some(Key::Enter),
         NamedKey::Escape => Some(Key::Escape),
         NamedKey::Tab => Some(Key::Tab),
+        NamedKey::F1 => Some(Key::F(1)),
+        NamedKey::F2 => Some(Key::F(2)),
+        NamedKey::F3 => Some(Key::F(3)),
+        NamedKey::F4 => Some(Key::F(4)),
+        NamedKey::F5 => Some(Key::F(5)),
+        NamedKey::F6 => Some(Key::F(6)),
+        NamedKey::F7 => Some(Key::F(7)),
+        NamedKey::F8 => Some(Key::F(8)),
+        NamedKey::F9 => Some(Key::F(9)),
+        NamedKey::F10 => Some(Key::F(10)),
+        NamedKey::F11 => Some(Key::F(11)),
+        NamedKey::F12 => Some(Key::F(12)),
         _ => None,
     }
 }
 
 /// 押下された 1 キーを入力へ変換する。`text` は修飾キーを除いた入力文字列。
-/// 名前付きキーは `Input::Key`。`command` 付きの文字キーは `Input::Key`。
+/// 名前付きキーは `Input::Key`。`command` か Alt 付きの文字キーは `Input::Key`。
 /// それ以外で制御文字を含まない `text` は `Input::Text`。
 #[must_use]
 pub fn key_input(logical: &WinitKey, text: Option<&str>, modifiers: Modifiers) -> Option<Input> {
@@ -78,7 +90,7 @@ pub fn key_input(logical: &WinitKey, text: Option<&str>, modifiers: Modifiers) -
     {
         return Some(Input::Key { key, modifiers });
     }
-    if modifiers.command() {
+    if modifiers.command() || modifiers.alternate() {
         let WinitKey::Character(s) = logical else {
             return None;
         };
@@ -95,12 +107,12 @@ pub fn key_input(logical: &WinitKey, text: Option<&str>, modifiers: Modifiers) -
         .map(|t| Input::Text(t.to_owned()))
 }
 
-/// winit のウィンドウイベントを入力へ変換する。`ModifiersChanged` は `modifiers` を更新して `None` を返す。
+/// winit のウィンドウイベントを入力へ変換する。`ModifiersChanged` は `modifiers` も更新する。
 pub fn from_window_event(event: &WindowEvent, modifiers: &mut Modifiers) -> Option<Input> {
     match event {
         WindowEvent::ModifiersChanged(m) => {
             *modifiers = modifiers_from(m.state());
-            None
+            Some(Input::Modifiers(*modifiers))
         }
         WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
             key_input(&event.logical_key, event.text.as_deref(), *modifiers)
@@ -217,7 +229,15 @@ mod tests {
                 NONE,
                 Some(Input::Text(" ".into())),
             ),
-            (WinitKey::Named(NamedKey::F1), None, NONE, None),
+            (
+                WinitKey::Named(NamedKey::F1),
+                None,
+                NONE,
+                Some(Input::Key {
+                    key: Key::F(1),
+                    modifiers: NONE,
+                }),
+            ),
             (
                 character("a"),
                 Some("a"),
@@ -303,6 +323,20 @@ mod tests {
             key_input(&character("@"), Some("@"), altgr),
             Some(Input::Text("@".into()))
         );
+    }
+
+    #[test]
+    fn alt_character_is_a_shortcut_on_non_macos() {
+        let alt = Modifiers { alt: true, ..NONE };
+        let expected = if cfg!(target_os = "macos") {
+            Input::Text("s".into())
+        } else {
+            Input::Key {
+                key: Key::Character('s'),
+                modifiers: alt,
+            }
+        };
+        assert_eq!(key_input(&character("s"), Some("s"), alt), Some(expected));
     }
 
     #[test]

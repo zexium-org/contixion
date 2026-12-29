@@ -1,6 +1,7 @@
 use contixion_icons::IconName;
 use contixion_layout::{
-    AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, NodeId, Paint, TreeBuilder, TreeError,
+    AUTO, Align, Axis, FillSource, Justify, LayoutKind, LayoutNode, NodeId, Paint, TreeBuilder,
+    TreeError,
 };
 
 use super::types::{
@@ -73,6 +74,14 @@ impl View {
     pub fn icon(name: IconName, size: f32, color: [f32; 4]) -> Self {
         let mut v = Self::boxed().size(size, size);
         v.icon = Some(IconRun { name, size, color });
+        v
+    }
+
+    /// `w` × `h` いっぱいに、レンダラーへ設定した画像を描く。
+    #[must_use]
+    pub fn image(w: f32, h: f32) -> Self {
+        let mut v = Self::boxed().size(w, h).fill([1.0; 4]);
+        v.paint.source = FillSource::Image as u32;
         v
     }
 

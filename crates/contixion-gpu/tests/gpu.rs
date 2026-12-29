@@ -4,8 +4,8 @@ use std::sync::OnceLock;
 
 use contixion_gpu::{Gpu, Renderer, RendererError};
 use contixion_layout::{
-    AUTO, Align, Axis, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree, TreeBuilder,
-    TreeError, compute,
+    AUTO, Align, Axis, FillSource, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree,
+    TreeBuilder, TreeError, compute,
 };
 use proptest::prelude::*;
 use proptest::test_runner::FileFailurePersistence;

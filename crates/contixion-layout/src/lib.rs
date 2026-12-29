@@ -12,6 +12,7 @@ mod tree;
 
 pub use cpu::{Layout, clip, compute, layout};
 pub use node::{
-    AUTO, Align, Axis, ClipRect, Justify, LayoutKind, LayoutNode, LayoutRect, NONE, Paint,
+    AUTO, Align, Axis, ClipRect, FillSource, Justify, LayoutKind, LayoutNode, LayoutRect, NONE,
+    Paint,
 };
 pub use tree::{NodeId, Tree, TreeBuilder, TreeError};

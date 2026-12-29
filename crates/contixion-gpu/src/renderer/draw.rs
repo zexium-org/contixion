@@ -220,6 +220,7 @@ impl Renderer {
                     ids.tile_list,
                     ids.target,
                     ids.atlas,
+                    texture_id(&self.image, ResourceAccess::Read, "image")?,
                 ],
                 s.frame_ids[0],
                 &[
@@ -228,6 +229,7 @@ impl Renderer {
                     ResourceUse::buffer(&s.tile_start, Access::READ),
                     ResourceUse::buffer(&s.tile_list, Access::READ),
                     ResourceUse::texture(&s.atlas, Access::READ | Access::SAMPLED),
+                    ResourceUse::texture(&self.image, Access::READ | Access::SAMPLED),
                     ResourceUse::texture(&s.target, Access::Write),
                 ],
                 s.tiles[0],

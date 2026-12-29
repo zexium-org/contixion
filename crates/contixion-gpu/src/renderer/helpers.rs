@@ -58,6 +58,30 @@ pub(super) fn texture(
     })?)
 }
 
+/// 画像が未設定の間に束縛する、透明な 1 画素。
+pub(super) fn blank_image(device: &Device, queue: &Queue) -> Result<Texture, RendererError> {
+    let image = texture(
+        device,
+        "blank_image",
+        [1, 1],
+        TextureFormat::Rgba8Unorm,
+        TextureKind::Interpolated,
+        TextureFlags::COPY_DST,
+    )?;
+    queue.write_texture(
+        &image,
+        &[0; 4],
+        &TextureDataLayout {
+            mip_level: 0,
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+        },
+    )?;
+    Ok(image)
+}
+
 pub(super) fn buffer_id(
     buffer: &Buffer,
     access: ResourceAccess,

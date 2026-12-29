@@ -34,6 +34,7 @@ pub(super) mod gpu_types {
             pub shadow_blur: f32,
             pub shadow_spread: f32,
             pub gradient_angle: f32,
+            pub source: u32,
         }
     }
     ngpu::gpu_struct! {

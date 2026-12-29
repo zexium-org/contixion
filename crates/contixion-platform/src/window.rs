@@ -12,7 +12,7 @@ use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 
 use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
-use winit::window::{WindowAttributes, WindowId};
+use winit::window::{CursorIcon, WindowAttributes, WindowId};
 
 use contixion_input::{Input, Modifiers};
 
@@ -30,6 +30,42 @@ pub struct WindowConfig {
     pub title: String,
     /// 論理 px。
     pub size: [u32; 2],
+}
+
+/// ポインタの形。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Cursor {
+    #[default]
+    Default,
+    /// 押せる対象。
+    Pointer,
+    /// 掴んで動かせる対象。
+    Grab,
+    /// 掴んで動かしている間。
+    Grabbing,
+    /// 左右の寸法変更。
+    ResizeHorizontal,
+    /// 上下の寸法変更。
+    ResizeVertical,
+    /// 文字の選択。
+    Text,
+    /// 操作できない対象。
+    NotAllowed,
+}
+
+impl From<Cursor> for CursorIcon {
+    fn from(cursor: Cursor) -> Self {
+        match cursor {
+            Cursor::Default => Self::Default,
+            Cursor::Pointer => Self::Pointer,
+            Cursor::Grab => Self::Grab,
+            Cursor::Grabbing => Self::Grabbing,
+            Cursor::ResizeHorizontal => Self::EwResize,
+            Cursor::ResizeVertical => Self::NsResize,
+            Cursor::Text => Self::Text,
+            Cursor::NotAllowed => Self::NotAllowed,
+        }
+    }
 }
 
 /// ウィンドウへの共有参照。raw-window-handle としてそのまま渡せる。
@@ -51,6 +87,14 @@ impl Window {
 
     pub fn request_redraw(&self) {
         self.0.request_redraw();
+    }
+
+    pub fn set_title(&self, title: &str) {
+        self.0.set_title(title);
+    }
+
+    pub fn set_cursor(&self, cursor: Cursor) {
+        self.0.set_cursor(CursorIcon::from(cursor));
     }
 
     pub fn set_ime_allowed(&self, allowed: bool) {
@@ -122,6 +166,14 @@ pub trait Handler: 'static {
     fn deadline(&mut self) -> Option<Instant> {
         None
     }
+    /// OS からの終了要求。`false` は閉じずに続行する。
+    fn close_requested(&mut self, _window: &Window) -> bool {
+        true
+    }
+    /// アプリが終了を決めたか。`true` になった時点でイベントループを終える。
+    fn finished(&self) -> bool {
+        false
+    }
 }
 
 struct Running {
@@ -173,7 +225,13 @@ impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
         };
         running.adapter.process_event(&running.window.0, &event);
         match &event {
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                if self.handler.close_requested(&running.window) {
+                    event_loop.exit();
+                } else {
+                    running.window.request_redraw();
+                }
+            }
             WindowEvent::RedrawRequested => {
                 self.handler.redraw(&running.window);
                 running
@@ -198,6 +256,9 @@ impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if self.handler.finished() {
+            return event_loop.exit();
+        }
         event_loop.set_control_flow(
             self.handler
                 .deadline()

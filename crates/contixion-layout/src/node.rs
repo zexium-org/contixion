@@ -99,6 +99,16 @@ impl Default for LayoutNode {
     }
 }
 
+/// 塗りの出どころ。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum FillSource {
+    /// `fill` から `fill_end` への補間。
+    Color = 0,
+    /// レンダラーに設定した画像を矩形いっぱいに伸縮し、`fill` を乗算する。値 1 はグリフの命令が使う。
+    Image = 2,
+}
+
 /// レイアウト出力: 矩形。
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 #[repr(C)]
@@ -139,6 +149,8 @@ pub struct Paint {
     pub shadow_blur: f32,
     pub shadow_spread: f32,
     pub gradient_angle: f32,
+    /// `FillSource` の値。
+    pub source: u32,
 }
 
 impl Default for Paint {
@@ -160,6 +172,7 @@ impl Paint {
             shadow_blur: 0.0,
             shadow_spread: 0.0,
             gradient_angle: 0.0,
+            source: FillSource::Color as u32,
         }
     }
 

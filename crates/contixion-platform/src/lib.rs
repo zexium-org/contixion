@@ -25,4 +25,4 @@ pub use contixion_input::{
     Composition, ImeEvent, Input, Key, Modifiers, PointerButton, Preedit, TextInput,
     TextInputAction, TextInputState, action_for, goal_from_px, px_from_goal,
 };
-pub use window::{Handler, PlatformError, Waker, Window, WindowConfig, run};
+pub use window::{Cursor, Handler, PlatformError, Waker, Window, WindowConfig, run};

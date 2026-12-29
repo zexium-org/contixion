@@ -399,7 +399,7 @@ impl MenuState {
             Key::Escape => self.dismiss(),
             Key::Character(' ') if self.typeahead.is_empty() => self.activate_focused(),
             Key::Character(c) => return self.type_char(c),
-            Key::PageUp | Key::PageDown | Key::Backspace | Key::Delete | Key::Tab => {}
+            Key::PageUp | Key::PageDown | Key::Backspace | Key::Delete | Key::Tab | Key::F(_) => {}
         }
         Effect::none()
     }

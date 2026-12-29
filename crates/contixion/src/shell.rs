@@ -4,10 +4,11 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+use contixion_gpu::{Device, Queue, Texture};
 use contixion_layout::{Tree, compute};
 use contixion_platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion_platform::{
-    Handler, Input, PlatformError, PointerButton, Waker, Window, WindowConfig,
+    Cursor, Handler, Input, Modifiers, PlatformError, PointerButton, Waker, Window, WindowConfig,
 };
 use contixion_text::{FontSystem, Scene};
 use contixion_widgets::num::{f64_f32, u32_f32};
@@ -16,6 +17,7 @@ use contixion_widgets::view::{Built, View, token_color};
 use contixion_widgets_core::{Lerp, MotionPreference, Tween, advance_tweens};
 
 use crate::app::{Clock, Drawn, Gfx, Lap, Typesetter, window_tree};
+use crate::canvas::{CanvasEvent, CanvasInput, Grab};
 use crate::editing::Editor;
 use crate::virtual_list::Followup;
 use crate::widget::{Capability, Hit, PointerEvent, SlotKey};
@@ -64,6 +66,20 @@ impl Chrome {
         match Gfx::open(window) {
             Ok(gfx) => self.gfx = Some(gfx),
             Err(error) => eprintln!("gpu init error: {error}"),
+        }
+    }
+
+    /// `View::image` が描く画像の作成に使う GPU。GPU が使えなければ `None`。
+    #[must_use]
+    pub fn gpu(&self) -> Option<(&Device, &Queue)> {
+        self.gfx.as_ref().map(Gfx::gpu)
+    }
+
+    /// `View::image` が描く画像を差し替える。`None` は透明にする。
+    pub fn set_image(&mut self, image: Option<&Texture>) {
+        if let Some(gfx) = &mut self.gfx {
+            let result = gfx.set_image(image).map(|()| true);
+            self.report_gfx(result);
         }
     }
 
@@ -195,6 +211,39 @@ pub trait Shell: Editor + 'static {
     /// 受理されたファイルの落下。
     fn accept_files(&mut self, _paths: &[PathBuf]) {}
 
+    /// `Capability::Canvas` の種類への操作。
+    fn canvas(&mut self, _window: &Window, _event: CanvasEvent<Self::Slot>) {}
+
+    /// メニューの面 `slot` の項目が実行された。`path` は外側の階層からの添字の列。
+    fn menu_picked(&mut self, _window: &Window, _slot: Self::Slot, _path: &[usize]) {}
+
+    /// キー・文字入力を、フォーカス中の部品より先に受ける。消費したら `true`。
+    /// メニューの面が開いている間は呼ばれない。
+    fn intercept_key(&mut self, _window: &Window, _input: &Input) -> bool {
+        false
+    }
+
+    /// フォーカスが `from` から移った後。移った先は `Ui::focus`。
+    fn focus_moved(&mut self, _from: Option<Self::Slot>) {}
+
+    /// 現在のポインタの形。入力のたびに反映する。
+    fn cursor(&self) -> Cursor {
+        Cursor::Default
+    }
+
+    /// `Waker::wake` の後。
+    fn wake(&mut self, _window: &Window) {}
+
+    /// OS からの終了要求。`false` は閉じずに続行する。
+    fn close_requested(&mut self) -> bool {
+        true
+    }
+
+    /// アプリが終了を決めたか。
+    fn finished(&self) -> bool {
+        false
+    }
+
     /// 殻が扱わない入力。
     fn unhandled(&mut self, _window: &Window, _input: &Input) {}
 }
@@ -221,7 +270,7 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
         let at = app.ui().pointer.map(|axis| axis / sf);
         let drag_image = drag_label.map(|label| drag_view(label, theme, scale, at));
         let popups = app.popups();
-        let body = app.page_body(theme, scale, [lw, lh - header_h - footer_h], content)?;
+        let body = app.page_body(theme, scale, [lw, lh - header_h - footer_h], content);
         let (built, layout) = app.chrome_mut().typesetter.measuring(|measure| {
             let screen = View::boxed()
                 .size(lw, lh)
@@ -289,6 +338,60 @@ fn frame<A: Shell>(app: &mut A, window: &Window) {
     app.ui_mut().tree = Some(tree);
 }
 
+/// 描画面へ、現在のポインタ位置と修飾キーで `input` を渡す。
+fn send_canvas<A: Shell>(
+    app: &mut A,
+    window: &Window,
+    slot: A::Slot,
+    item: Option<usize>,
+    input: CanvasInput,
+) {
+    let (at, modifiers) = (app.ui().pointer_at(), app.ui().modifiers);
+    app.canvas(
+        window,
+        CanvasEvent {
+            slot,
+            item,
+            at,
+            modifiers,
+            input,
+        },
+    );
+}
+
+/// 描画面の押下。外側の面を閉じ、フォーカスを外してから渡す。
+fn press_canvas<A: Shell>(app: &mut A, window: &Window, hit: Hit<A::Slot>, button: PointerButton) {
+    app.dismiss_outside(Some(hit));
+    app.dismiss_dropdowns(Some(hit.slot));
+    app.focus_on_press(window, Some(hit));
+    notify_focus(app);
+    let at = app.ui().pointer_at();
+    let grab = Grab {
+        slot: hit.slot,
+        item: hit.item,
+        button,
+    };
+    if let Some(clicks) = app.ui_mut().canvas.press(grab, at, Instant::now()) {
+        let input = CanvasInput::Press { button, clicks };
+        send_canvas(app, window, hit.slot, hit.item, input);
+    }
+}
+
+/// 前回伝えた後にフォーカスが移っていれば、アプリへ伝える。
+fn notify_focus<A: Shell>(app: &mut A) {
+    let ui = app.ui_mut();
+    if ui.focus != ui.notified_focus {
+        let from = std::mem::replace(&mut ui.notified_focus, ui.focus);
+        app.focus_moved(from);
+    }
+}
+
+fn canvas_hit<A: Shell>(app: &A) -> Option<Hit<A::Slot>> {
+    app.ui()
+        .hit_at(app.ui().pointer)
+        .filter(|hit| hit.slot.can(Capability::Canvas))
+}
+
 fn press<A: Shell>(app: &mut A, window: &Window, shift: bool) {
     let point = app.ui().pointer;
     if app.press_chrome(window, point) {
@@ -318,12 +421,43 @@ fn release<A: Shell>(app: &mut A) {
     }
 }
 
-fn moved<A: Shell>(app: &mut A) {
+fn moved<A: Shell>(app: &mut A, window: &Window) {
     let point = app.ui().pointer;
     let inside = app.ui().in_band(point);
     app.hover_page(inside);
     let hit = app.ui().hit_at(point);
     app.pointer_moved(hit);
+    if let Some(Grab { slot, item, button }) = app.ui().canvas.grab() {
+        send_canvas(app, window, slot, item, CanvasInput::Drag { button });
+    } else if let Some(hit) = canvas_hit(app) {
+        send_canvas(app, window, hit.slot, hit.item, CanvasInput::Hover);
+    }
+}
+
+fn pointer_button<A: Shell>(
+    app: &mut A,
+    window: &Window,
+    button: PointerButton,
+    pressed: bool,
+    modifiers: Modifiers,
+) {
+    app.ui_mut().modifiers = modifiers;
+    if pressed {
+        if let Some(hit) = canvas_hit(app) {
+            return press_canvas(app, window, hit, button);
+        }
+    } else if let Some(Grab { slot, item, button }) = app.ui_mut().canvas.release(button) {
+        return send_canvas(app, window, slot, item, CanvasInput::Release { button });
+    }
+    match (button, pressed) {
+        (PointerButton::Primary, true) => press(app, window, modifiers.shift),
+        (PointerButton::Primary, false) => release(app),
+        (PointerButton::Secondary, true) => {
+            let hit = app.ui().hit_at(app.ui().pointer);
+            app.press_secondary(hit);
+        }
+        _ => {}
+    }
 }
 
 fn dispatch<A: Shell>(app: &mut A, window: &Window, input: Input) {
@@ -337,28 +471,24 @@ fn dispatch<A: Shell>(app: &mut A, window: &Window, input: Input) {
         }
         Input::PointerMoved { x, y } => {
             app.ui_mut().pointer = [x, y];
-            moved(app);
+            moved(app, window);
         }
         Input::PointerButton {
-            button: PointerButton::Primary,
+            button,
             pressed,
             modifiers,
-        } => {
-            if pressed {
-                press(app, window, modifiers.shift);
-            } else {
-                release(app);
+        } => pointer_button(app, window, button, pressed, modifiers),
+        Input::Wheel { dx, dy, modifiers } => {
+            app.ui_mut().modifiers = modifiers;
+            match canvas_hit(app) {
+                Some(hit) => {
+                    let input = CanvasInput::Wheel { delta: [dx, dy] };
+                    send_canvas(app, window, hit.slot, hit.item, input);
+                }
+                None => app.wheel(dx, dy),
             }
         }
-        Input::PointerButton {
-            button: PointerButton::Secondary,
-            pressed: true,
-            ..
-        } => {
-            let hit = app.ui().hit_at(app.ui().pointer);
-            app.press_secondary(hit);
-        }
-        Input::Wheel { dx, dy, .. } => app.wheel(dx, dy),
+        Input::Modifiers(modifiers) => app.ui_mut().modifiers = modifiers,
         other => app.unhandled(window, &other),
     }
 }
@@ -366,31 +496,58 @@ fn dispatch<A: Shell>(app: &mut A, window: &Window, input: Input) {
 fn route<A: Shell>(app: &mut A, window: &Window, input: Input) {
     if !matches!(
         input,
-        Input::PointerMoved { .. } | Input::Resized { .. } | Input::Focus(_)
+        Input::PointerMoved { .. } | Input::Resized { .. } | Input::Focus(_) | Input::Modifiers(_)
     ) {
         app.chrome_mut().clock.touch();
     }
-    if !app.route_key(window, &input, A::reflow) {
+    let intercepted = matches!(input, Input::Key { .. } | Input::Text(_))
+        && app.ui().layers.host.frontmost().is_none()
+        && !app.composing()
+        && app.intercept_key(window, &input);
+    if !intercepted && !app.route_key(window, &input, A::reflow) {
         dispatch(app, window, input);
     }
+    if let Some((slot, path)) = app.ui_mut().layers.picked.take() {
+        app.menu_picked(window, slot, &path);
+    }
+    notify_focus(app);
 }
 
-struct Hosted<A>(A);
+struct Hosted<A> {
+    app: A,
+    /// 最後にウィンドウへ設定したポインタの形。
+    cursor: Cursor,
+}
 
 impl<A: Shell> Handler for Hosted<A> {
     fn ready(&mut self, window: &Window) {
-        self.0.chrome_mut().open(window);
+        self.app.chrome_mut().open(window);
     }
 
     fn input(&mut self, window: &Window, input: Input) {
-        route(&mut self.0, window, input);
+        route(&mut self.app, window, input);
+        let cursor = self.app.cursor();
+        if cursor != self.cursor {
+            self.cursor = cursor;
+            window.set_cursor(cursor);
+        }
         window.request_redraw();
     }
 
-    fn wake(&mut self, _window: &Window) {}
+    fn wake(&mut self, window: &Window) {
+        self.app.wake(window);
+    }
+
+    fn close_requested(&mut self, _window: &Window) -> bool {
+        self.app.close_requested()
+    }
+
+    fn finished(&self) -> bool {
+        self.app.finished()
+    }
 
     fn redraw(&mut self, window: &Window) {
-        frame(&mut self.0, window);
+        frame(&mut self.app, window);
     }
 
     fn accessibility_tree(&mut self) -> TreeUpdate {
@@ -401,17 +558,17 @@ impl<A: Shell> Handler for Hosted<A> {
 
     fn deadline(&mut self) -> Option<Instant> {
         let blink = self
-            .0
+            .app
             .ui()
             .focus
             .is_some_and(|slot| slot.can(Capability::Ime));
-        let animate = (self.0.animating()
-            || self.0.surfaces_animating()
-            || self.0.scrolls_animating()
-            || self.0.editing().scroll.animating()
-            || self.0.ui().drag.pending())
+        let animate = (self.app.animating()
+            || self.app.surfaces_animating()
+            || self.app.scrolls_animating()
+            || self.app.editing().scroll.animating()
+            || self.app.ui().drag.pending())
         .then_some(FRAME_PERIOD);
-        self.0.chrome_mut().clock.deadline(blink, animate)
+        self.app.chrome_mut().clock.deadline(blink, animate)
     }
 }
 
@@ -424,5 +581,8 @@ pub fn run<A: Shell>(
     config: WindowConfig,
     make: impl FnOnce(Waker) -> A,
 ) -> Result<(), PlatformError> {
-    contixion_platform::run(config, |waker| Hosted(make(waker)))
+    contixion_platform::run(config, |waker| Hosted {
+        app: make(waker),
+        cursor: Cursor::Default,
+    })
 }

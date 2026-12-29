@@ -13,6 +13,7 @@ pub use contixion_macros::{Lens, Prism};
 pub use contixion_runtime as runtime;
 pub use contixion_text as text;
 pub use contixion_widgets_core as widgets_core;
+pub mod canvas;
 pub mod host;
 pub mod item;
 pub mod overlay;

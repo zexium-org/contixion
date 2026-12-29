@@ -80,5 +80,7 @@ pub struct Renderer {
     pub(super) device: Device,
     pub(super) queue: Queue,
     pub(super) pipelines: Pipelines,
+    /// `FillSource::Image` のノードが描く画像。未設定の間は透明な 1 画素。
+    pub(super) image: Texture,
     pub(super) state: Option<State>,
 }

@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::item::popup_item;
-use crate::pointer::MenuSurface;
 use crate::widgets::ActionGroupAction;
 use contixion_input::{Input, Key};
 
@@ -44,14 +43,16 @@ pub(super) fn dismiss_outside<W: Widgets + ?Sized>(app: &mut W, hit: Option<Hit<
     }
 }
 
-/// メニューの操作の後始末。実行された項目のラベルを控え、層を同期する。
+/// メニューの操作の後始末。実行された項目を控え、層を同期する。
 pub(super) fn after_menu<W: Widgets + ?Sized>(app: &mut W) {
     let slots = app.ui().layers.slots().to_vec();
-    let label = slots
+    let picked = slots
         .into_iter()
-        .find_map(|slot| app.surface_mut(slot).and_then(MenuSurface::take_label));
-    if let Some(label) = label {
-        app.ui_mut().layers.log = label;
+        .find_map(|slot| Some((slot, app.surface_mut(slot)?.take_pick()?)));
+    if let Some((slot, pick)) = picked {
+        let layers = &mut app.ui_mut().layers;
+        layers.log = pick.label;
+        layers.picked = Some((slot, pick.path));
     }
     app.sync_layers();
 }
@@ -118,11 +119,16 @@ pub(super) fn activate_menu<W: Widgets + ?Sized>(app: &mut W, hit: Hit<W::Slot>)
 pub(super) fn press_secondary<W: Widgets + ?Sized>(app: &mut W, hit: Option<Hit<W::Slot>>) {
     app.dismiss_outside(hit);
     if let Some(hit) = hit.filter(|hit| hit.item.is_none()) {
-        let ui = app.ui();
-        let at = [ui.pointer[0] / ui.dpi, ui.pointer[1] / ui.dpi];
-        if let Some(surface) = app.surface_mut(hit.slot) {
-            surface.open_at(at);
-        }
+        let at = app.ui().pointer_at();
+        app.open_surface(hit.slot, at);
+    }
+    app.sync_layers();
+}
+
+/// `slot` の面を、論理 px の位置 `at` で開いて最前面へ置く。
+pub(super) fn open_surface<W: Widgets + ?Sized>(app: &mut W, slot: W::Slot, at: [f32; 2]) {
+    if let Some(surface) = app.surface_mut(slot) {
+        surface.open_at(at);
     }
     app.sync_layers();
 }

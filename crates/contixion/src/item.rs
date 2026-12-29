@@ -1,7 +1,7 @@
 //! `WidgetId` の項目部 (24 bit) の区分。種類の性質 (`Capability`) ごとに、同じ数値を別の意味で読む。
 //!
 //! - 通常: 子の序数。
-//! - `Popup` (メニューの面を持つ種類): 項目は `POPUP + 階層 × 100 + 添字`、面のスクロール部品は `POPUP × 10 + 部位`。
+//! - `Popup` (メニューの面を持つ種類): 項目は `POPUP + 階層 × LEVEL + 添字`、面のスクロール部品は `POPUP_SCROLL + 部位`。
 //! - `Virtual` (仮想化リスト): 行は添字または id、開閉記号は `DISCLOSURE + id`、
 //!   窓のスクロール部品は `VIRTUAL_SCROLL + 部位`。
 //!
@@ -12,6 +12,10 @@ use crate::widgets::{ListViewPart, MenuPart, ScrollPart, TablePart, TreeViewPart
 
 /// メニューの面の項目の区分の始点。
 pub const POPUP: usize = 1000;
+/// メニューの 1 階層に割り当てる項目の数。
+const LEVEL: usize = 1000;
+/// メニューの面のスクロール部品の区分の始点。
+const POPUP_SCROLL: usize = 100 * LEVEL;
 /// 仮想化リストの開閉記号の区分の始点。
 pub const DISCLOSURE: usize = 1 << 21;
 /// 仮想化リストのスクロール部品の区分の始点。
@@ -21,15 +25,15 @@ pub const VIRTUAL_SCROLL: usize = 1 << 22;
 #[must_use]
 pub fn popup_item(item: Option<usize>) -> Option<(usize, usize)> {
     item.and_then(|item| item.checked_sub(POPUP))
-        .map(|n| (n / 100, n % 100))
+        .map(|n| (n / LEVEL, n % LEVEL))
 }
 
 /// メニューの面の部位の `tag`。
 #[must_use]
 pub fn menu_tag<S: SlotKey>(slot: S, part: MenuPart) -> u32 {
     let item = match part {
-        MenuPart::Item { level, index } => POPUP + level * 100 + index,
-        MenuPart::Scroll(part) => POPUP * 10 + scroll_item(part).unwrap_or(0),
+        MenuPart::Item { level, index } => POPUP + level * LEVEL + index,
+        MenuPart::Scroll(part) => POPUP_SCROLL + scroll_item(part).unwrap_or(0),
     };
     WidgetId::new(slot, Some(item)).tag()
 }
@@ -130,7 +134,7 @@ mod tests {
 
     #[test]
     fn popup_items_round_trip() {
-        assert_eq!(popup_item(Some(POPUP + 205)), Some((2, 5)));
+        assert_eq!(popup_item(Some(POPUP + 2 * LEVEL + 5)), Some((2, 5)));
         assert_eq!(popup_item(Some(3)), None);
         assert_eq!(popup_item(None), None);
     }

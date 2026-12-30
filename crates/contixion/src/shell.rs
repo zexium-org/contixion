@@ -1,6 +1,7 @@
 //! アプリ殻の駆動: フレーム (blink・tick・compose・present) と、`Handler` への入力配送。
 //! アプリが渡すのは `Shell` の固有部分 (1 フレームの部品 `Parts`、出来事の結線) だけ。
 
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -8,7 +9,8 @@ use contixion_gpu::{Device, Queue, Texture};
 use contixion_layout::{Tree, compute};
 use contixion_platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion_platform::{
-    Cursor, Handler, Input, Modifiers, PlatformError, PointerButton, Waker, Window, WindowConfig,
+    ChildWindow, Cursor, Handler, Input, Modifiers, PlatformError, PointerButton, Waker, Window,
+    WindowConfig, WindowKey,
 };
 use contixion_text::{FontSystem, Scene};
 use contixion_widgets::num::{f64_f32, u32_f32};
@@ -260,6 +262,21 @@ pub trait Shell: Editor + 'static {
     fn finished(&self) -> bool {
         false
     }
+
+    /// 開いておく子ウィンドウ。
+    fn windows(&mut self) -> Vec<ChildWindow> {
+        Vec::new()
+    }
+
+    /// 以後の呼び出しが対象にするウィンドウ。子ウィンドウを持つアプリは、
+    /// `ui`・`chrome`・`editing` が `window` の面を指すようにする。
+    fn activate(&mut self, _window: WindowKey) {}
+
+    /// 子ウィンドウの終了要求。`windows` から外すと閉じる。
+    fn close_window(&mut self, _window: WindowKey) {}
+
+    /// 子ウィンドウを破棄する直前。面の状態と描画面を手放す。
+    fn window_closed(&mut self, _window: WindowKey) {}
 
     /// 殻が扱わない入力。
     fn unhandled(&mut self, _window: &Window, _input: &Input) {}
@@ -565,48 +582,13 @@ fn route<A: Shell>(app: &mut A, window: &Window, input: Input) {
 
 struct Hosted<A> {
     app: A,
-    /// 最後にウィンドウへ設定したポインタの形。
-    cursor: Cursor,
+    /// 開いているウィンドウと、最後に設定したポインタの形。
+    cursors: HashMap<WindowKey, Cursor>,
 }
 
-impl<A: Shell> Handler for Hosted<A> {
-    fn ready(&mut self, window: &Window) {
-        self.app.chrome_mut().open(window);
-    }
-
-    fn input(&mut self, window: &Window, input: Input) {
-        route(&mut self.app, window, input);
-        let cursor = self.app.cursor();
-        if cursor != self.cursor {
-            self.cursor = cursor;
-            window.set_cursor(cursor);
-        }
-        window.request_redraw();
-    }
-
-    fn wake(&mut self, window: &Window) {
-        self.app.wake(window);
-    }
-
-    fn close_requested(&mut self, _window: &Window) -> bool {
-        self.app.close_requested()
-    }
-
-    fn finished(&self) -> bool {
-        self.app.finished()
-    }
-
-    fn redraw(&mut self, window: &Window) {
-        frame(&mut self.app, window);
-    }
-
-    fn accessibility_tree(&mut self) -> TreeUpdate {
-        window_tree(A::LABEL)
-    }
-
-    fn access_action(&mut self, _window: &Window, _request: ActionRequest) {}
-
-    fn deadline(&mut self) -> Option<Instant> {
+impl<A: Shell> Hosted<A> {
+    /// 選んでいる面の、次の再描画時刻。
+    fn surface_deadline(&mut self) -> Option<Instant> {
         let blink = self
             .app
             .ui()
@@ -622,6 +604,72 @@ impl<A: Shell> Handler for Hosted<A> {
     }
 }
 
+impl<A: Shell> Handler for Hosted<A> {
+    fn ready(&mut self, window: &Window) {
+        self.app.activate(window.key());
+        self.cursors.insert(window.key(), Cursor::Default);
+        self.app.chrome_mut().open(window);
+    }
+
+    fn input(&mut self, window: &Window, input: Input) {
+        self.app.activate(window.key());
+        route(&mut self.app, window, input);
+        let cursor = self.app.cursor();
+        if self.cursors.insert(window.key(), cursor) != Some(cursor) {
+            window.set_cursor(cursor);
+        }
+    }
+
+    fn wake(&mut self, window: &Window) {
+        self.app.activate(window.key());
+        self.app.wake(window);
+    }
+
+    fn children(&mut self) -> Vec<ChildWindow> {
+        self.app.windows()
+    }
+
+    fn closed(&mut self, window: &Window) {
+        self.cursors.remove(&window.key());
+        self.app.window_closed(window.key());
+    }
+
+    fn close_requested(&mut self, window: &Window) -> bool {
+        self.app.activate(window.key());
+        if window.key() == WindowKey::MAIN {
+            self.app.close_requested()
+        } else {
+            self.app.close_window(window.key());
+            false
+        }
+    }
+
+    fn finished(&self) -> bool {
+        self.app.finished()
+    }
+
+    fn redraw(&mut self, window: &Window) {
+        self.app.activate(window.key());
+        frame(&mut self.app, window);
+    }
+
+    fn accessibility_tree(&mut self) -> TreeUpdate {
+        window_tree(A::LABEL)
+    }
+
+    fn access_action(&mut self, _window: &Window, _request: ActionRequest) {}
+
+    fn deadline(&mut self) -> Option<Instant> {
+        let keys: Vec<WindowKey> = self.cursors.keys().copied().collect();
+        keys.into_iter()
+            .filter_map(|key| {
+                self.app.activate(key);
+                self.surface_deadline()
+            })
+            .min()
+    }
+}
+
 /// `make` が作るアプリをウィンドウで実行する。
 ///
 /// # Errors
@@ -633,6 +681,6 @@ pub fn run<A: Shell>(
 ) -> Result<(), PlatformError> {
     contixion_platform::run(config, |waker| Hosted {
         app: make(waker),
-        cursor: Cursor::Default,
+        cursors: HashMap::new(),
     })
 }

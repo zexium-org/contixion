@@ -15,6 +15,7 @@ pub mod accessibility;
 pub mod blink;
 pub mod clipboard;
 mod input;
+mod owner;
 pub mod window;
 
 pub use clipboard::{
@@ -25,4 +26,6 @@ pub use contixion_input::{
     Composition, ImeEvent, Input, Key, Modifiers, PointerButton, Preedit, TextInput,
     TextInputAction, TextInputState, action_for, goal_from_px, px_from_goal,
 };
-pub use window::{Cursor, Handler, PlatformError, Waker, Window, WindowConfig, run};
+pub use window::{
+    ChildWindow, Cursor, Handler, PlatformError, Waker, Window, WindowConfig, WindowKey, run,
+};

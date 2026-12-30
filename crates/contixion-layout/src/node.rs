@@ -107,6 +107,10 @@ pub enum FillSource {
     Color = 0,
     /// レンダラーに設定した画像を矩形いっぱいに伸縮し、`fill` を乗算する。値 1 はグリフの命令が使う。
     Image = 2,
+    /// 矩形の左上から右下への線分。太さは `shadow_spread`、色は `fill`。
+    SegmentDown = 3,
+    /// 矩形の左下から右上への線分。`SegmentDown` と同じ指定。
+    SegmentUp = 4,
 }
 
 /// レイアウト出力: 矩形。

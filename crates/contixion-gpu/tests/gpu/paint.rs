@@ -188,6 +188,34 @@ fn tile_boundary_spanning_rect_is_continuous() -> TestResult {
 }
 
 #[test]
+fn segment_covers_its_diagonal_and_axis_aligned_lines() -> TestResult {
+    let mut b = base();
+    let segment = |source: FillSource| Paint {
+        source: source as u32,
+        shadow_spread: 4.0,
+        ..Paint::solid(RED)
+    };
+    b.add(
+        b.root(),
+        boxed(4.0, 4.0, 40.0, 40.0),
+        segment(FillSource::SegmentUp),
+    )?;
+    b.add(
+        b.root(),
+        boxed(10.0, 56.0, 40.0, 0.0),
+        segment(FillSource::SegmentDown),
+    )?;
+    let Some(s) = render(&b.build()?, [64, 64])? else {
+        return Ok(());
+    };
+    assert_px(s.px(24, 23), [255, 0, 0, 255], 1);
+    assert_px(s.px(8, 8), [255, 255, 255, 255], 1);
+    assert_px(s.px(30, 55), [255, 0, 0, 255], 1);
+    assert_px(s.px(30, 60), [255, 255, 255, 255], 1);
+    Ok(())
+}
+
+#[test]
 fn image_node_is_scaled_clipped_and_composited_in_order() -> TestResult {
     use ngpu::api::{TextureDataLayout, TextureDesc, TextureFlags, TextureFormat, TextureKind};
 

@@ -85,6 +85,24 @@ impl View {
         v
     }
 
+    /// `boxed` の親の内側原点を基準に、`from` から `to` への太さ `width` の線分を描く。
+    #[must_use]
+    pub fn line(from: [f32; 2], to: [f32; 2], width: f32, color: [f32; 4]) -> Self {
+        let size = [(to[0] - from[0]).abs(), (to[1] - from[1]).abs()];
+        let down = (to[0] - from[0]) * (to[1] - from[1]) >= 0.0;
+        let mut v = Self::boxed()
+            .size(size[0], size[1])
+            .at(from[0].min(to[0]), from[1].min(to[1]))
+            .fill(color);
+        v.paint.source = if down {
+            FillSource::SegmentDown
+        } else {
+            FillSource::SegmentUp
+        } as u32;
+        v.paint.shadow_spread = width;
+        v
+    }
+
     #[must_use]
     pub const fn size(mut self, w: f32, h: f32) -> Self {
         self.layout.size = [w, h];

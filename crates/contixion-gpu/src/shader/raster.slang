@@ -87,6 +87,14 @@ float4 shade(Scattered<Cmd> cmds, Interpolated<float> atlas, Interpolated<float4
     float clip_cov = box_coverage(p, c.clip);
     float2 lo = float2(c.rect.x, c.rect.y);
     float2 hi = float2(c.rect.z, c.rect.w);
+    if (uint(c.gradient.w) >= KIND_SEGMENT_DOWN) {
+        bool up = uint(c.gradient.w) == KIND_SEGMENT_UP;
+        float2 a = up ? float2(lo.x, hi.y) : lo;
+        float2 ab = (up ? float2(hi.x, lo.y) : hi) - a;
+        float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+        float d = length(p - a - ab * t) - c.shadow.w * 0.5;
+        return under(acc, c.fill.rgb, c.fill.a * coverage(d) * clip_cov);
+    }
     float4 rad = c.radius;
 
     if (p.x > lo.x - 0.5 && p.x < hi.x + 0.5 && p.y > lo.y - 0.5 && p.y < hi.y + 0.5) {

@@ -21,6 +21,8 @@ static const uint SCAN_THREADS = 256u;
 static const float OPAQUE = 0.999;
 static const uint KIND_ATLAS = 1u;
 static const uint KIND_IMAGE = 2u;
+static const uint KIND_SEGMENT_DOWN = 3u;
+static const uint KIND_SEGMENT_UP = 4u;
 static const int IMAGE_TAPS = 4;
 static const uint LANES = 64u;
 static const uint MAX_GROUPS = 65535u;
@@ -92,6 +94,10 @@ float measure_axis(BufRO<LayoutNode> nodes, uint i, float natural, uint k) {
 float4 paint_bounds(Scattered<LayoutRect> rects, BufRO<Paint> paints, uint i) {
     LayoutRect r = rects[i];
     float4 b = float4(r.x, r.y, r.x + r.width, r.y + r.height);
+    if (paints[i].source >= KIND_SEGMENT_DOWN) {
+        float reach = paints[i].shadow_spread * 0.5 + 1.0;
+        return b + float4(-reach, -reach, reach, reach);
+    }
     if (paints[i].shadow_color.w > 0.0) {
         float e = paints[i].shadow_spread + paints[i].shadow_blur;
         float ox = paints[i].shadow_offset.x;

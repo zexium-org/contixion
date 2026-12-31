@@ -39,8 +39,8 @@ pub struct Chrome {
     gfx: Option<Gfx>,
     /// 直近の表示・リサイズが失敗したか。失敗のログを連続で出さないため。
     gfx_failed: bool,
-    /// 直近の場面構築が失敗したか。同上。
-    scene_failed: bool,
+    /// 直近の画面の構築が失敗したか。同上。
+    compose_failed: bool,
     scene: Scene,
     pub(crate) typesetter: Typesetter,
     pub(crate) clock: Clock,
@@ -54,12 +54,19 @@ impl Chrome {
         Self {
             gfx: None,
             gfx_failed: false,
-            scene_failed: false,
+            compose_failed: false,
             scene: Scene::new(ATLAS_SIDE),
             typesetter: Typesetter::new(fonts),
             clock: Clock::new(),
             motion: MotionPreference::from_env(),
         }
+    }
+
+    fn report_compose(&mut self, stage: &str, error: &dyn std::fmt::Display) {
+        if !self.compose_failed {
+            eprintln!("{stage} error: {error}");
+        }
+        self.compose_failed = true;
     }
 
     fn open(&mut self, window: &Window) {
@@ -308,7 +315,7 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
         let drag_image = drag_label.map(|label| drag_view(label, theme, scale, at));
         let popups = app.popups();
         let body = app.page_body(theme, scale, [lw, lh - header_h - footer_h], content);
-        let (built, layout) = app.chrome_mut().typesetter.measuring(|measure| {
+        let composed = app.chrome_mut().typesetter.measuring(|measure| {
             let screen = View::boxed()
                 .size(lw, lh)
                 .fill(bg)
@@ -318,10 +325,18 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
                 .with_all(popups.views(theme, scale, measure, viewport))
                 .with_all(drag_image)
                 .scaled(sf);
-            let built = screen.build(measure).ok()?;
-            let layout = compute(&built.tree, extent);
-            Some((built, layout))
-        })?;
+            screen.build(measure).map(|built| {
+                let layout = compute(&built.tree, extent);
+                (built, layout)
+            })
+        });
+        let (built, layout) = match composed {
+            Ok(composed) => composed,
+            Err(error) => {
+                app.chrome_mut().report_compose("layout", &error);
+                return None;
+            }
+        };
         if app.measure_scrolls(&built, &layout) && retry {
             retry = false;
             continue;
@@ -335,13 +350,8 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
             icons: &built.icons,
         };
         match chrome.typesetter.push_scene(&mut chrome.scene, &drawn) {
-            Ok(()) => chrome.scene_failed = false,
-            Err(error) => {
-                if !chrome.scene_failed {
-                    eprintln!("scene error: {error}");
-                }
-                chrome.scene_failed = true;
-            }
+            Ok(()) => chrome.compose_failed = false,
+            Err(error) => chrome.report_compose("scene", &error),
         }
         let band = [header_h * sf, footer_h.mul_add(-sf, u32_f32(size[1]))];
         let Built { tree, targets, .. } = built;

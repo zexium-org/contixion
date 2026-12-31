@@ -48,6 +48,7 @@ pub enum Justify {
 /// レイアウトノード (GPU バッファ互換)。
 ///
 /// 配列の添字: `size`, `min`, `max`, `scroll` は [x, y]。`padding`, `margin`, `border` は [左, 上, 右, 下]。
+/// `margin` は負にできる。子は親の原点より左・上に置かれ、`Clip` の外側は描かれない。
 /// `parent_index`, `child_start`, `child_count` (`Tree::children` 内の範囲) は `TreeBuilder` が設定する。
 /// `scroll` は `kind == Clip` のノードだけが使い、子の原点を `-scroll` だけ移動する。自身の矩形と `Clip` 矩形は動かない。
 /// 構造体の大きさは `contixion-gpu` の `shader.wgsl` の `Node` と一致させる (4 byte × 31)。

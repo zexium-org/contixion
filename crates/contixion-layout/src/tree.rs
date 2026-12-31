@@ -216,11 +216,11 @@ fn validate(node: u32, n: &LayoutNode) -> Result<(), TreeError> {
     {
         return bad("min/max");
     }
-    for (field, values) in [
-        ("padding", &n.padding),
-        ("margin", &n.margin),
-        ("border", &n.border),
-    ] {
+    // margin は位置の指定を兼ねるため、負を許す。
+    if !finite_all(&n.margin) {
+        return bad("margin");
+    }
+    for (field, values) in [("padding", &n.padding), ("border", &n.border)] {
         if !finite_all(values) || values.iter().any(|&v| v < 0.0) {
             return bad(field);
         }

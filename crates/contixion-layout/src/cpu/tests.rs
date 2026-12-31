@@ -197,6 +197,28 @@ fn clip_intersects_ancestor_clip_rects() -> Result<(), TreeError> {
     Ok(())
 }
 
+#[test]
+fn negative_margin_places_child_outside_the_origin() -> Result<(), TreeError> {
+    let holder = LayoutNode {
+        kind: LayoutKind::Clip as u32,
+        ..LayoutNode::default()
+    };
+    let mut b = TreeBuilder::new(LayoutNode::default(), Paint::default());
+    let c = b.add(b.root(), holder, Paint::default())?;
+    b.add(
+        c,
+        LayoutNode {
+            margin: [-11.0, -82.0, 0.0, 0.0],
+            ..sized(5.0, 100.0)
+        },
+        Paint::default(),
+    )?;
+    let out = rects_of(b, [100.0, 100.0]);
+    assert_eq!(out.get(1), Some(&rect(0.0, 0.0, 0.0, 18.0)));
+    assert_eq!(out.get(2), Some(&rect(-11.0, -82.0, 5.0, 100.0)));
+    Ok(())
+}
+
 fn scrolled(kind: LayoutKind, scroll: [f32; 2]) -> Result<Layout, TreeError> {
     let holder = LayoutNode {
         kind: kind as u32,

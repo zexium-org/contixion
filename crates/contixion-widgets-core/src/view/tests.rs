@@ -1,6 +1,15 @@
 use accesskit::{HasPopup, NodeId as AccessNodeId, Role};
 
+use contixion_icons::IconName;
+
 use super::types::{Aria, View};
+
+#[test]
+fn icon_node_does_not_shrink() {
+    let view = View::icon(IconName::Color, 18.0, [1.0; 4]);
+    assert_eq!(view.layout.size, [18.0, 18.0]);
+    assert_eq!(view.layout.shrink, 0.0);
+}
 
 #[test]
 fn aria_is_collected_in_preorder_and_converts_to_accesskit() {

@@ -153,9 +153,11 @@ impl Typesetter {
             let Some((r, clip, id)) = visible(p.node) else {
                 continue;
             };
-            if let Err(error) =
-                scene.push_icon(p.run.data, r.width, [r.x, r.y], p.run.color, clip, id)
-            {
+            // 矩形が正方形でない場合も、短辺に合わせて中央へ置く。
+            // 幅だけで描くと高さ方向へはみ出し、クリップで潰れて見える。
+            let side = r.width.min(r.height);
+            let origin = [r.x + (r.width - side) / 2.0, r.y + (r.height - side) / 2.0];
+            if let Err(error) = scene.push_icon(p.run.data, side, origin, p.run.color, clip, id) {
                 first_error.get_or_insert(error);
             }
         }

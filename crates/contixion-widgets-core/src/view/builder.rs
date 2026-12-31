@@ -79,6 +79,9 @@ impl View {
     #[must_use]
     pub fn mask(data: &'static IconData, size: f32, color: [f32; 4]) -> Self {
         let mut v = Self::boxed().size(size, size);
+        // 主軸の縮小で幅だけが変わると矩形が正方形でなくなり、
+        // 描画側が幅基準で描くため形が歪んで見える。アイコンは縮めない。
+        v.layout.shrink = 0.0;
         v.icon = Some(IconRun { data, size, color });
         v
     }

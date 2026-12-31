@@ -154,7 +154,7 @@ impl Typesetter {
                 continue;
             };
             if let Err(error) =
-                scene.push_icon(p.run.name, r.width, [r.x, r.y], p.run.color, clip, id)
+                scene.push_icon(p.run.data, r.width, [r.x, r.y], p.run.color, clip, id)
             {
                 first_error.get_or_insert(error);
             }

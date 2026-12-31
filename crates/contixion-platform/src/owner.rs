@@ -72,8 +72,11 @@ pub(crate) fn adopt(child: &Window, parent: &Window) {
     ) else {
         return;
     };
-    let (RawDisplayHandle::Xlib(display), RawWindowHandle::Xlib(child), RawWindowHandle::Xlib(parent)) =
-        (display.as_raw(), child.as_raw(), parent.as_raw())
+    let (
+        RawDisplayHandle::Xlib(display),
+        RawWindowHandle::Xlib(child),
+        RawWindowHandle::Xlib(parent),
+    ) = (display.as_raw(), child.as_raw(), parent.as_raw())
     else {
         return;
     };

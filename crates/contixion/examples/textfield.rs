@@ -363,6 +363,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         WindowConfig {
             title: "contixion textfield".into(),
             size: [640, 160],
+            position: None,
         },
         move |waker: Waker| App {
             store: Store::with_waker(

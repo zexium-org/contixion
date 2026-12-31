@@ -333,7 +333,7 @@ fn failed_push_line_rolls_back_glyphs_and_revision() -> TestResult {
 fn push_icon_larger_than_atlas_is_rejected_before_rasterizing() {
     let mut scene = Scene::new(256);
     let result = scene.push_icon(
-        contixion_icons::IconName::Add,
+        contixion_icons::data(contixion_icons::IconName::Add),
         1.0e9,
         [0.0, 0.0],
         WHITE,

@@ -73,7 +73,7 @@ fn analyze(view: &View) -> Analysis {
     }
     for icon in &icons {
         let Some(&r) = layout.rects.get(tree.index(icon.node)) else {
-            problems.push(format!("アイコン {:?} の矩形がない", icon.run.name));
+            problems.push(format!("アイコン {:?} の矩形がない", icon.run.name()));
             continue;
         };
         let contained = r.x >= root.x - tol
@@ -83,7 +83,7 @@ fn analyze(view: &View) -> Analysis {
         if !contained {
             problems.push(format!(
                 "アイコン {:?} がウィジェットの矩形からはみ出す",
-                icon.run.name
+                icon.run.name()
             ));
         }
     }

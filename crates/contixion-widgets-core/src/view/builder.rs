@@ -1,4 +1,4 @@
-use contixion_icons::IconName;
+use contixion_icons::{IconData, IconName, data};
 use contixion_layout::{
     AUTO, Align, Axis, FillSource, Justify, LayoutKind, LayoutNode, NodeId, Paint, TreeBuilder,
     TreeError,
@@ -72,8 +72,14 @@ impl View {
     /// 一辺 `size` の正方形にアイコンを描く。
     #[must_use]
     pub fn icon(name: IconName, size: f32, color: [f32; 4]) -> Self {
+        Self::mask(data(name), size, color)
+    }
+
+    /// 一辺 `size` の正方形に、アイコン集にない `data` を描く。
+    #[must_use]
+    pub fn mask(data: &'static IconData, size: f32, color: [f32; 4]) -> Self {
         let mut v = Self::boxed().size(size, size);
-        v.icon = Some(IconRun { name, size, color });
+        v.icon = Some(IconRun { data, size, color });
         v
     }
 

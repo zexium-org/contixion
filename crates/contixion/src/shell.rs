@@ -275,6 +275,9 @@ pub trait Shell: Editor + 'static {
     /// 子ウィンドウの終了要求。`windows` から外すと閉じる。
     fn close_window(&mut self, _window: WindowKey) {}
 
+    /// 選んでいるウィンドウが動いた。
+    fn moved(&mut self, _window: &Window) {}
+
     /// 子ウィンドウを破棄する直前。面の状態と描画面を手放す。
     fn window_closed(&mut self, _window: WindowKey) {}
 
@@ -627,6 +630,11 @@ impl<A: Shell> Handler for Hosted<A> {
 
     fn children(&mut self) -> Vec<ChildWindow> {
         self.app.windows()
+    }
+
+    fn moved(&mut self, window: &Window) {
+        self.app.activate(window.key());
+        self.app.moved(window);
     }
 
     fn closed(&mut self, window: &Window) {

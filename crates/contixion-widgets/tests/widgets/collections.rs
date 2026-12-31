@@ -304,7 +304,7 @@ fn symbols_are_icons() -> TestResult {
     assert_eq!(texts.len(), 1);
     assert_eq!(icons.len(), 1);
     let icon = icons.first().ok_or("icon がありません")?;
-    assert_eq!(icon.run.name, IconName::Checkmark);
+    assert_eq!(icon.run.name(), Some(IconName::Checkmark));
     let gray = contixion_widgets::view::gray(800, Theme::Dark, Scale::Desktop);
     assert!(
         icon.run

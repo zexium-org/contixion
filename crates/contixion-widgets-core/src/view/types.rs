@@ -1,5 +1,5 @@
 use accesskit::{HasPopup, Node as AccessNode, NodeId as AccessNodeId, Role};
-use contixion_icons::IconName;
+use contixion_icons::{IconData, IconName, data};
 use contixion_layout::{AUTO, LayoutNode, NodeId, Paint, Tree};
 
 use crate::host::Target;
@@ -20,9 +20,19 @@ pub struct TextRun {
 /// アイコン。`size` は一辺、`color` は塗り。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct IconRun {
-    pub name: IconName,
+    pub data: &'static IconData,
     pub size: f32,
     pub color: [f32; 4],
+}
+
+impl IconRun {
+    /// アイコン集の名前。`View::mask` の独自データは `None`。
+    #[must_use]
+    pub fn name(&self) -> Option<IconName> {
+        IconName::ALL
+            .into_iter()
+            .find(|&name| std::ptr::eq(data(name), self.data))
+    }
 }
 
 /// ノードのアクセシビリティ注釈。ホストは `Built::aria` から AccessKit のツリーを組む。

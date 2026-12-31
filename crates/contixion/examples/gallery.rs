@@ -98,6 +98,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = WindowConfig {
         title: "contixion - All Widgets Showcase Gallery".to_string(),
         size: [1080, 720],
+        position: None,
     };
     let fonts = FontSystem::system()?;
     run(config, move |_| GalleryApp::new(fonts))?;

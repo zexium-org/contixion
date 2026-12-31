@@ -32,6 +32,8 @@ pub struct WindowConfig {
     pub title: String,
     /// 論理 px。
     pub size: [u32; 2],
+    /// 開く位置 (外枠の左上、物理 px)。位置を指定できない環境では無視する。
+    pub position: Option<[i32; 2]>,
 }
 
 /// ウィンドウの識別子。
@@ -43,7 +45,7 @@ impl WindowKey {
     pub const MAIN: Self = Self(0);
 }
 
-/// 主ウィンドウに所有される子ウィンドウ。`Handler::children` が返す間だけ開く。
+/// 主ウィンドウ以外のウィンドウ。`Handler::children` が返す間だけ開く。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChildWindow {
     /// `WindowKey::MAIN` 以外。
@@ -53,6 +55,10 @@ pub struct ChildWindow {
     pub size: [u32; 2],
     /// 開いている間、他のウィンドウの押下・ホイール・キー入力を受け付けない。
     pub modal: bool,
+    /// 主ウィンドウに所有させる。`false` は独立したウィンドウ。
+    pub owned: bool,
+    /// 開くときの位置。`WindowConfig::position` と同じ扱い。
+    pub position: Option<[i32; 2]>,
 }
 
 /// ポインタの形。
@@ -114,6 +120,13 @@ impl Window {
     #[must_use]
     pub fn scale_factor(&self) -> f64 {
         self.inner.scale_factor()
+    }
+
+    /// 外枠の左上 (物理 px)。位置を取得できない環境 (Wayland) では `None`。
+    #[must_use]
+    pub fn position(&self) -> Option<[i32; 2]> {
+        let position = self.inner.outer_position().ok()?;
+        Some([position.x, position.y])
     }
 
     pub fn request_redraw(&self) {
@@ -201,6 +214,8 @@ pub trait Handler: 'static {
     fn children(&mut self) -> Vec<ChildWindow> {
         Vec::new()
     }
+    /// ウィンドウが動いた。
+    fn moved(&mut self, _window: &Window) {}
     /// 子ウィンドウを破棄する直前。`window` の描画面はここで手放す。
     fn closed(&mut self, _window: &Window) {}
     /// OS からの終了要求。主ウィンドウは `false` で閉じずに続行する。
@@ -237,16 +252,25 @@ impl<H: Handler> App<H> {
         event_loop: &ActiveEventLoop,
         child: Option<ChildWindow>,
     ) -> Result<(), PlatformError> {
-        let (key, title, size) = match &child {
-            Some(child) => (child.key, child.title.clone(), child.size),
-            None => (WindowKey::MAIN, self.config.title.clone(), self.config.size),
+        let (key, title, size, position) = match &child {
+            Some(child) => (child.key, child.title.clone(), child.size, child.position),
+            None => (
+                WindowKey::MAIN,
+                self.config.title.clone(),
+                self.config.size,
+                self.config.position,
+            ),
         };
         let mut attributes = WindowAttributes::default()
             .with_title(title)
             .with_inner_size(LogicalSize::new(size[0], size[1]))
             .with_visible(false);
+        if let Some([x, y]) = position {
+            attributes = attributes.with_position(PhysicalPosition::new(x, y));
+        }
         let parent = child
             .as_ref()
+            .filter(|child| child.owned)
             .and_then(|_| self.find(WindowKey::MAIN))
             .map(|running| Arc::clone(&running.window.inner));
         if let Some(parent) = &parent {
@@ -256,11 +280,8 @@ impl<H: Handler> App<H> {
         if let Some(parent) = &parent {
             owner::adopt(&inner, parent);
         }
-        let adapter = accesskit_winit::Adapter::with_event_loop_proxy(
-            event_loop,
-            &inner,
-            self.proxy.clone(),
-        );
+        let adapter =
+            accesskit_winit::Adapter::with_event_loop_proxy(event_loop, &inner, self.proxy.clone());
         inner.set_visible(true);
         if child.is_some() {
             inner.focus_window();
@@ -314,7 +335,11 @@ impl<H: Handler> App<H> {
                 .find(|running| running.window.key == child.key);
             match open {
                 Some(running) => {
-                    if running.child.as_ref().is_some_and(|old| old.title != child.title) {
+                    if running
+                        .child
+                        .as_ref()
+                        .is_some_and(|old| old.title != child.title)
+                    {
                         running.window.set_title(&child.title);
                     }
                     running.child = Some(child);
@@ -385,6 +410,7 @@ impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
                     self.redraw_all();
                 }
             }
+            WindowEvent::Moved(_) => self.handler.moved(&running.window),
             WindowEvent::RedrawRequested => {
                 self.handler.redraw(&running.window);
                 running

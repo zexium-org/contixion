@@ -1,13 +1,12 @@
 //! アイコンのラスタライズ。`IconData` の各レイヤーを `px` × `px` の R8 カバレッジへ合成する。
 
-use contixion_icons::{IconName, data};
+use contixion_icons::IconData;
 use swash::zeno::{Format, Mask, Origin, Transform};
 
 use crate::num::{u32_f32, unit_u8};
 
 /// 戻り値は `px * px` byte。レイヤーは同色の source-over で重ねる。
-pub fn rasterize(name: IconName, px: u32) -> Vec<u8> {
-    let icon = data(name);
+pub fn rasterize(icon: &IconData, px: u32) -> Vec<u8> {
     let [sx, sy] = [
         u32_f32(px) / icon.view_box[0],
         u32_f32(px) / icon.view_box[1],

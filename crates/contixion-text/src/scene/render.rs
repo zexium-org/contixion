@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use contixion_icons::IconName;
+use contixion_icons::IconData;
 use swash::scale::{Render, ScaleContext, Source};
 use swash::zeno::{Format, Vector};
 
@@ -19,7 +19,7 @@ pub struct Scene {
     atlas_cache: HashMap<AtlasKey, Option<AtlasEntry>>,
     baked: HashMap<u64, Vec<Baked>>,
     baked_len: usize,
-    icon_cache: HashMap<(IconName, u32), Option<AtlasEntry>>,
+    icon_cache: HashMap<(usize, u32), Option<AtlasEntry>>,
     scale: ScaleContext,
     glyph_revision: u64,
 }
@@ -74,7 +74,7 @@ impl Scene {
     /// エラー時はグリフ列と `glyph_revision` は変わらない。再試行で重複しない。
     pub fn push_icon(
         &mut self,
-        name: IconName,
+        icon: &'static IconData,
         size: f32,
         origin: [f32; 2],
         color: [f32; 4],
@@ -90,11 +90,13 @@ impl Scene {
         if px > self.atlas.side {
             return Err(SceneError::AtlasFull(self.atlas.side));
         }
-        let entry = if let Some(&cached) = self.icon_cache.get(&(name, px)) {
+        // `'static` のデータはアドレスが内容を一意に指す。
+        let key = (std::ptr::from_ref(icon).addr(), px);
+        let entry = if let Some(&cached) = self.icon_cache.get(&key) {
             cached
         } else {
-            let rasterized = self.rasterize_icon(name, px)?;
-            self.icon_cache.insert((name, px), rasterized);
+            let rasterized = self.rasterize_icon(icon, px)?;
+            self.icon_cache.insert(key, rasterized);
             rasterized
         };
         self.glyph_revision = next_revision();
@@ -113,10 +115,10 @@ impl Scene {
 
     fn rasterize_icon(
         &mut self,
-        name: IconName,
+        icon: &IconData,
         px: u32,
     ) -> Result<Option<AtlasEntry>, SceneError> {
-        let data = crate::icon::rasterize(name, px);
+        let data = crate::icon::rasterize(icon, px);
         if data.iter().all(|&c| c == 0) {
             return Ok(None);
         }

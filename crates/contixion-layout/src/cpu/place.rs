@@ -50,14 +50,27 @@ pub(super) fn place(
         };
         let origin = [origin[0] - shift[0], origin[1] - shift[1]];
         for child in children(nodes, list, natural, node) {
+            let margin = child.node.margin;
+            // `align: Stretch` のときだけ、寸法未指定の子を内側いっぱいに広げる。
+            // 重ねた面の下の子が自然寸法へ縮んでずれるのを防ぐ opt-in。
+            let extent = |axis: usize| {
+                if node.align == Align::Stretch as u32 && lane(child.node.size, axis) == AUTO {
+                    (lane(inner, axis) - lane(margin, axis) - lane(margin, axis + 2))
+                        .max(0.0)
+                        .max(lane(child.node.min, axis))
+                        .min(lane(child.node.max, axis))
+                } else {
+                    lane(child.natural, axis)
+                }
+            };
             set(
                 rects,
                 child.index,
                 LayoutRect {
-                    x: origin[0] + child.node.margin[0],
-                    y: origin[1] + child.node.margin[1],
-                    width: child.natural[0],
-                    height: child.natural[1],
+                    x: origin[0] + margin[0],
+                    y: origin[1] + margin[1],
+                    width: extent(0),
+                    height: extent(1),
                 },
             );
         }

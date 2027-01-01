@@ -42,6 +42,8 @@ impl View {
     }
 
     /// 子を内側の原点 + `margin` へ重ねて置く。
+    /// `stretch()` を付けると寸法未指定の子だけ内側いっぱいに広がる
+    /// (重ねた面の下の子が自然寸法へ縮んでずれるのを防ぐ)。
     #[must_use]
     pub fn boxed() -> Self {
         Self::with_kind(LayoutKind::Box, Axis::Row)

@@ -275,7 +275,12 @@ impl SidenavState {
                             view::gray(50, theme, scale),
                         ))
                         .at(RAIL_ICON + 18.0, (RAIL_ITEM_H - 26.0) / 2.0);
-                    row = View::boxed().height(RAIL_ITEM_H).with(row).with(tip);
+                    // stretch が無いと行が自然寸法へ縮み、アイコンが左へずれる。
+                    row = View::boxed()
+                        .height(RAIL_ITEM_H)
+                        .stretch()
+                        .with(row)
+                        .with(tip);
                 }
             } else {
                 row = row.pad_x(12.0 - view::RING_WIDTH).gap(10.0);
@@ -318,6 +323,34 @@ mod tests {
         assert_eq!(count(None), count(Some(0)));
         assert!(count(Some(3)) > count(None));
         assert_eq!(badge_text(Some(120)).as_deref(), Some("99+"));
+    }
+
+    #[test]
+    fn hover_tooltip_does_not_shift_icon() {
+        // ホバーでツールチップを重ねても、項目とアイコンの位置は動かない。
+        let icon_rect = |state: &SidenavState| {
+            // ホストが固定幅のレールへ収める形を再現する。
+            let view = View::column()
+                .width(64.0)
+                .stretch()
+                .with(state.view(Theme::Dark, Scale::Desktop));
+            let measure = |run: &crate::view::TextRun| {
+                [
+                    f32::from(u16::try_from(run.text.chars().count()).unwrap_or(0)) * 8.0,
+                    16.0,
+                ]
+            };
+            let built = view.build(&measure).expect("build");
+            let rects = contixion_layout::compute(&built.tree, [64.0, 200.0]).rects;
+            rects
+                .into_iter()
+                .find(|r| r.width == RAIL_ICON && r.height == RAIL_ICON)
+                .expect("icon rect")
+        };
+        let mut state = rail(None);
+        let plain = icon_rect(&state);
+        state.hovered = Some(0);
+        assert_eq!(icon_rect(&state), plain);
     }
 
     #[test]

@@ -253,6 +253,31 @@ fn clip_scroll_moves_descendants_and_keeps_clip_rect() -> Result<(), TreeError> 
 }
 
 #[test]
+fn box_stretch_fills_auto_child_and_keeps_sized_child() -> Result<(), TreeError> {
+    let holder = LayoutNode {
+        kind: LayoutKind::Box as u32,
+        align: Align::Stretch as u32,
+        ..sized(64.0, 48.0)
+    };
+    let mut b = TreeBuilder::new(LayoutNode::default(), Paint::default());
+    let c = b.add(b.root(), holder, Paint::default())?;
+    // 寸法未指定の子は内側いっぱい、明示寸法の子 (ツールチップ等) はそのまま。
+    b.add(c, LayoutNode::default(), Paint::default())?;
+    b.add(
+        c,
+        LayoutNode {
+            margin: [40.0, 11.0, 0.0, 0.0],
+            ..sized(30.0, 26.0)
+        },
+        Paint::default(),
+    )?;
+    let out = rects_of(b, [100.0, 100.0]);
+    assert_eq!(out.get(2), Some(&rect(0.0, 0.0, 64.0, 48.0)));
+    assert_eq!(out.get(3), Some(&rect(40.0, 11.0, 30.0, 26.0)));
+    Ok(())
+}
+
+#[test]
 fn scroll_is_ignored_unless_kind_is_clip() -> Result<(), TreeError> {
     let out = scrolled(LayoutKind::Box, [7.0, 11.0])?;
     assert_eq!(out.rects.get(2), Some(&rect(3.0, 4.0, 200.0, 300.0)));

@@ -21,19 +21,19 @@ pub enum GfxError {
 }
 
 /// ウィンドウの描画面。
-pub struct Gfx {
+pub struct Gfx<'w> {
     renderer: Renderer,
-    presenter: Presenter,
+    presenter: Presenter<'w>,
 }
 
-impl Gfx {
+impl<'w> Gfx<'w> {
     /// GPU を初期化する。
     ///
     /// # Errors
     ///
     /// アダプタ・デバイス・Surface の取得、パイプライン作成に失敗した場合
     /// `GfxError` を返す。
-    pub fn open(window: &Window) -> Result<Self, GfxError> {
+    pub fn open(window: &'w Window) -> Result<Self, GfxError> {
         let (gpu, presenter) = Gpu::request_with_surface(window, window.size())?;
         Ok(Self {
             renderer: Renderer::new(gpu.device, gpu.queue)?,

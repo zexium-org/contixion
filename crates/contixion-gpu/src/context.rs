@@ -59,10 +59,10 @@ impl Gpu {
     /// # Errors
     ///
     /// Surface の作成、アダプタまたはデバイスの取得に失敗した場合 `GpuError` を返す。
-    pub fn request_with_surface<W>(
-        target: &W,
+    pub fn request_with_surface<'w, W>(
+        target: &'w W,
         size: [u32; 2],
-    ) -> Result<(Self, Presenter), GpuError>
+    ) -> Result<(Self, Presenter<'w>), GpuError>
     where
         W: HasWindowHandle + HasDisplayHandle,
     {

@@ -35,8 +35,8 @@ const DRAG_IMAGE_SIZE: [f32; 2] = [96.0, 28.0];
 const DRAG_IMAGE_OFFSET: f32 = 8.0;
 
 /// 殻が持つ部品: 描画面、場面、文字の整形、時計。
-pub struct Chrome {
-    gfx: Option<Gfx>,
+pub struct Chrome<'w> {
+    gfx: Option<Gfx<'w>>,
     /// 直近の表示・リサイズが失敗したか。失敗のログを連続で出さないため。
     gfx_failed: bool,
     /// 直近の画面の構築が失敗したか。同上。

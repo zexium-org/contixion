@@ -127,5 +127,7 @@ uint tile_len(Scattered<uint> tile_start, Scattered<Interlocked<uint>> tile_coun
               Frame frame, uint t) {
     uint start = tile_start[t];
     uint room = start < frame.list_capacity ? frame.list_capacity - start : 0u;
-    return min(InterlockedLoad(tile_count[t]), room);
+    // A tile holds each cmd at most once; capping by cmd_count keeps a
+    // corrupt count from turning bin_sort/raster into a GPU timeout.
+    return min(min(InterlockedLoad(tile_count[t]), room), frame.cmd_count);
 }

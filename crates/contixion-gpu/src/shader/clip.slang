@@ -9,7 +9,10 @@ void cs_main(BufRO<LayoutNode> nodes, BufRO<Paint> paints, Scattered<LayoutRect>
     }
     float4 c = float4(0.0, 0.0, frame.view_w, frame.view_h);
     uint p = nodes[i].parent_index;
-    while (p != NONE) {
+    // Depth is bounded by node_count in a valid tree; the bound also
+    // stops a corrupt parent chain from looping forever on the GPU.
+    for (uint depth = 0u; depth < frame.node_count && p != NONE && p < frame.node_count;
+         depth++) {
         if (nodes[p].kind == KIND_CLIP) {
             LayoutRect r = rects[p];
             c.x = max(c.x, r.x);

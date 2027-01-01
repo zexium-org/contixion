@@ -5,7 +5,7 @@ pub(super) fn swing(center: f32, amplitude: f32, hz: f32, phase: f32, t: f32) ->
     amplitude.mul_add((TAU * hz).mul_add(t, phase).sin(), center)
 }
 
-impl Shell for GalleryApp<'_> {
+impl Shell for GalleryApp {
     const LABEL: &'static str = "contixion Gallery";
 
     fn parts(&mut self, [lw, lh]: [f32; 2]) -> Parts {

@@ -11,7 +11,7 @@ fn row(views: Vec<View>) -> View {
     View::row().gap(12.0).align_center().with_all(views)
 }
 
-impl GalleryApp<'_> {
+impl GalleryApp {
     fn v(&self, state: &impl ViewOf) -> View {
         state.view_of(self.theme, self.scale)
     }

@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) struct GalleryApp<'w> {
+pub(super) struct GalleryApp {
     /// 検索欄。名前の部分一致でカードを絞る。
     pub(super) gallery_search: SearchState,
     /// 直近の検索クエリ。変化したら先頭へ戻す。
@@ -10,7 +10,7 @@ pub(super) struct GalleryApp<'w> {
     pub(super) theme: Theme,
     pub(super) scale: Scale,
     /// 描画面、場面、文字の整形、時計。
-    pub(super) chrome: Chrome<'w>,
+    pub(super) chrome: Chrome,
     /// ヒット索引、ポインタ・ホバー・押下・フォーカス、メニューの層。
     pub(super) ui: Ui<Slot>,
     /// 文字入力欄の編集状態。
@@ -186,7 +186,7 @@ scrolls [
     ScrollHost::window(Slot::VirtualTable),
 ]);
 
-impl GalleryApp<'_> {
+impl GalleryApp {
     pub(super) fn new(fonts: FontSystem) -> Self {
         let mut app = Self::build(fonts);
         app.overlays.popover.open = true;

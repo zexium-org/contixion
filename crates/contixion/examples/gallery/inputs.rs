@@ -139,7 +139,7 @@ impl InputSamples {
     }
 }
 
-impl GalleryApp<'_> {
+impl GalleryApp {
     /// フォーム・日時・選択 21 件 (TextInputState の併記カードを含む)。
     pub(super) fn stage_input_items(&self) -> Vec<StageItem> {
         let inputs = &self.inputs;

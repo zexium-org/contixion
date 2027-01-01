@@ -78,7 +78,7 @@ macro_rules! editor_fields {
                 &mut self.$editing
             }
 
-            fn chrome_mut(&mut self) -> &mut $crate::shell::Chrome<'_> {
+            fn chrome_mut(&mut self) -> &mut $crate::shell::Chrome {
                 &mut self.$chrome
             }
 
@@ -93,7 +93,7 @@ macro_rules! editor_fields {
 pub trait Editor: Widgets {
     fn editing(&self) -> &Editing;
     fn editing_mut(&mut self) -> &mut Editing;
-    fn chrome_mut(&mut self) -> &mut Chrome<'_>;
+    fn chrome_mut(&mut self) -> &mut Chrome;
     fn scale(&self) -> Scale;
 
     /// 変換中か。

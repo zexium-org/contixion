@@ -54,17 +54,19 @@ impl Gpu {
         Self::from_adapter(instance, &adapter)
     }
 
-    /// `target` (ウィンドウ) へ表示する `Presenter` を作る。`size` は物理 px。
+    /// `target` (ウィンドウを所有する型。`Window` の複製等) へ表示する
+    /// `Presenter` を作る。`size` は物理 px。所有権は `Presenter` へ移り、
+    /// Surface より長く保持される。
     ///
     /// # Errors
     ///
     /// Surface の作成、アダプタまたはデバイスの取得に失敗した場合 `GpuError` を返す。
-    pub fn request_with_surface<'w, W>(
-        target: &'w W,
+    pub fn request_with_surface<W>(
+        target: W,
         size: [u32; 2],
-    ) -> Result<(Self, Presenter<'w>), GpuError>
+    ) -> Result<(Self, Presenter<W>), GpuError>
     where
-        W: HasWindowHandle + HasDisplayHandle,
+        W: HasWindowHandle + HasDisplayHandle + 'static,
     {
         let gpu = Self::request()?;
         let config = SurfaceConfig {

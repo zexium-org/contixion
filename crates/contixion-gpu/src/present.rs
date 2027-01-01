@@ -9,26 +9,37 @@ use crate::{GpuError, Renderer};
 /// `Renderer` の描画結果をウィンドウの Surface へ転送する。
 /// 描画結果は色空間変換なしで書き込むため、sRGB でない形式を優先する
 /// (`SurfaceFormatPreference::NonSrgb`、context.rs)。
-pub struct Presenter<'w> {
-    surface: Surface<'w>,
+/// `W` はウィンドウを所有する型 (`contixion_platform::Window` の複製等)。
+/// `surface` は `target` への借用として作られるが、`target` 自体を保持し、
+/// フィールド宣言順により `surface` が先に破棄されるため、借用は常に有効。
+pub struct Presenter<W> {
+    surface: Surface<'static>,
     device: Device,
     queue: Queue,
     pipeline: ComputePipeline,
     size: [u32; 2],
+    // `surface` より後に破棄する (宣言順)。並べ替えないこと。
+    _target: W,
 }
 
-impl<'w> Presenter<'w> {
-    pub(crate) fn new<W>(
+impl<W> Presenter<W>
+where
+    W: HasWindowHandle + HasDisplayHandle + 'static,
+{
+    pub(crate) fn new(
         device: &Device,
         queue: &Queue,
-        target: &'w W,
+        target: W,
         config: &SurfaceConfig,
         size: [u32; 2],
-    ) -> Result<Self, GpuError>
-    where
-        W: HasWindowHandle + HasDisplayHandle,
-    {
-        let surface = Surface::new(device, queue, target, config)?;
+    ) -> Result<Self, GpuError> {
+        // SAFETY: `target` はこの関数から `Self::_target` へ移り、`surface`
+        // より長く生きる。構築途中の失敗では局所変数の逆順破棄により
+        // `surface` が `target` より先に破棄され、構築後はフィールド宣言順
+        // により同じ順序になる。`_target` は公開も変更もされず、移動しても
+        // ネイティブウィンドウのハンドルは変わらない (所有型が保持する)。
+        let borrowed: &'static W = unsafe { &*(&raw const target) };
+        let surface = Surface::new(device, queue, borrowed, config)?;
         surface.resize(size[0].max(1), size[1].max(1))?;
         let shader = device.create_shader(&ShaderDesc {
             label: Some("present"),
@@ -45,6 +56,7 @@ impl<'w> Presenter<'w> {
             queue: queue.clone(),
             pipeline,
             size,
+            _target: target,
         })
     }
 

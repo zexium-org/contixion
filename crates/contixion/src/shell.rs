@@ -35,8 +35,8 @@ const DRAG_IMAGE_SIZE: [f32; 2] = [96.0, 28.0];
 const DRAG_IMAGE_OFFSET: f32 = 8.0;
 
 /// 殻が持つ部品: 描画面、場面、文字の整形、時計。
-pub struct Chrome<'w> {
-    gfx: Option<Gfx<'w>>,
+pub struct Chrome {
+    gfx: Option<Gfx>,
     /// 直近の表示・リサイズが失敗したか。失敗のログを連続で出さないため。
     gfx_failed: bool,
     /// 直近の画面の構築が失敗したか。同上。
@@ -48,7 +48,7 @@ pub struct Chrome<'w> {
     pub motion: MotionPreference,
 }
 
-impl<'w> Chrome<'w> {
+impl Chrome {
     #[must_use]
     pub fn new(fonts: FontSystem) -> Self {
         Self {
@@ -69,7 +69,7 @@ impl<'w> Chrome<'w> {
         self.compose_failed = true;
     }
 
-    fn open(&mut self, window: &'w Window) {
+    fn open(&mut self, window: &Window) {
         // 殻の方針: GPU が使えなくてもアプリは起動し、描画なしで続行する。
         // 失敗はここで 1 回だけ知らせる。`Gfx::open` 自体はエラーを返す。
         match Gfx::open(window) {

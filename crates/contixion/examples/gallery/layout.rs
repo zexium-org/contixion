@@ -5,7 +5,7 @@ pub(super) const fn chip_x(index: usize) -> f32 {
     SEARCH_X + SEARCH_W + 16.0 + (CHIP_W + CHIP_GAP) * index as f32
 }
 
-impl GalleryApp<'_> {
+impl GalleryApp {
     /// 固定表示のツールバーと左サイドナビ。本文の上に重ねる。
     pub(super) fn chrome_view(&self, lw: f32, lh: f32) -> View {
         let Palette {

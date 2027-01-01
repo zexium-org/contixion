@@ -48,7 +48,7 @@ pub struct Chrome<'w> {
     pub motion: MotionPreference,
 }
 
-impl Chrome<'_> {
+impl<'w> Chrome<'w> {
     #[must_use]
     pub fn new(fonts: FontSystem) -> Self {
         Self {
@@ -69,7 +69,7 @@ impl Chrome<'_> {
         self.compose_failed = true;
     }
 
-    fn open(&mut self, window: &Window) {
+    fn open(&mut self, window: &'w Window) {
         // 殻の方針: GPU が使えなくてもアプリは起動し、描画なしで続行する。
         // 失敗はここで 1 回だけ知らせる。`Gfx::open` 自体はエラーを返す。
         match Gfx::open(window) {

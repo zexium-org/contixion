@@ -8,11 +8,16 @@ use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
 use contixion_design_data::components::{SideNavigationOptions, SideNavigationSelectionMode};
+use contixion_icons::IconName;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SidenavItem {
     pub label: String,
     pub value: String,
+    /// 項目のアイコン。`icon_only` ではこれだけを表示する。
+    pub icon: Option<IconName>,
+    /// 通知件数。`None` または 0 ではバッジを出さない。99 超は `99+`。
+    pub badge: Option<u32>,
 }
 
 impl SidenavItem {
@@ -21,7 +26,21 @@ impl SidenavItem {
         Self {
             label: label.into(),
             value: value.into(),
+            icon: None,
+            badge: None,
         }
+    }
+
+    #[must_use]
+    pub const fn with_icon(mut self, icon: IconName) -> Self {
+        self.icon = Some(icon);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_badge(mut self, badge: Option<u32>) -> Self {
+        self.badge = badge;
+        self
     }
 }
 
@@ -34,6 +53,9 @@ pub struct SidenavState {
     pub hovered: Option<usize>,
     pub focused: Option<usize>,
     pub active: Option<usize>,
+    /// ラベルを出さずアイコンだけの細いレールにする。
+    /// ラベルはホバー時のツールチップと読み上げ用に保持する。
+    pub icon_only: bool,
 }
 
 impl Deref for SidenavState {
@@ -76,6 +98,12 @@ impl SidenavState {
     #[must_use]
     pub const fn with_selected_index(mut self, index: usize) -> Self {
         self.selected_index = Some(index);
+        self
+    }
+
+    #[must_use]
+    pub const fn with_icon_only(mut self, icon_only: bool) -> Self {
+        self.icon_only = icon_only;
         self
     }
 
@@ -152,31 +180,151 @@ impl Reducer for Sidenav {
 
 use crate::view::{self, View};
 
+/// アイコンだけのレールでの項目高さとアイコン寸法。
+const RAIL_ITEM_H: f32 = 48.0;
+const RAIL_ICON: f32 = 22.0;
+const LABEL_ICON: f32 = 18.0;
+const BADGE_H: f32 = 16.0;
+
+fn badge_text(badge: Option<u32>) -> Option<String> {
+    match badge {
+        Some(count) if count > 99 => Some("99+".to_owned()),
+        Some(count) if count > 0 => Some(count.to_string()),
+        _ => None,
+    }
+}
+
+fn badge_view(text: String, theme: Theme, scale: Scale) -> View {
+    View::row()
+        .height(BADGE_H)
+        .min_width(BADGE_H)
+        .pad_x(4.0)
+        .align_center()
+        .justify_center()
+        .radius(BADGE_H)
+        .fill(view::token_color(
+            "accent-background-color-default",
+            theme,
+            scale,
+        ))
+        .with(View::text(text, 10.0, 700.0, view::white(theme, scale)))
+}
+
 impl SidenavState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let fs = view::font(crate::common::Size::M, scale);
-        let mut v = View::column().min_width(200.0).stretch();
+        let mut v = View::column().stretch();
+        if !self.icon_only {
+            v = v.min_width(200.0);
+        }
         for (i, item) in self.items.iter().enumerate() {
             let selected = self.selected_index == Some(i);
             let state = view::Interaction::at(i, (self.hovered, self.focused, self.active))
                 .when(!self.disabled);
-            v = v.with(
-                View::row()
-                    .min_height(self.item_height(scale))
-                    .pad_x(12.0 - view::RING_WIDTH)
-                    .align_center()
-                    .radius(self.corner_radius(scale))
-                    .fill(state.row_fill(selected, theme, scale))
-                    .border(view::RING_WIDTH, state.ring_color(theme, scale))
-                    .with(View::text(
-                        item.label.clone(),
-                        fs,
-                        if selected { 700.0 } else { 400.0 },
-                        state.content_color(theme, scale, self.disabled),
-                    )),
-            );
+            let ink = state.content_color(theme, scale, self.disabled);
+            let badge = badge_text(item.badge);
+            let mut row = View::row()
+                .min_height(if self.icon_only {
+                    RAIL_ITEM_H
+                } else {
+                    self.item_height(scale)
+                })
+                .align_center()
+                .radius(self.corner_radius(scale))
+                .fill(state.row_fill(selected, theme, scale))
+                .border(view::RING_WIDTH, state.ring_color(theme, scale));
+            if self.icon_only {
+                row = row.justify_center();
+                if let Some(icon) = item.icon {
+                    let glyph = View::icon(icon, RAIL_ICON, ink);
+                    let glyph = if let Some(text) = badge {
+                        // バッジはアイコンの右上に重ねる。
+                        let w = (text.len() as f32 * 6.0 + 8.0).max(BADGE_H);
+                        View::boxed()
+                            .size(RAIL_ICON, RAIL_ICON)
+                            .with(glyph)
+                            .with(badge_view(text, theme, scale).at(RAIL_ICON - w / 2.0, -6.0))
+                    } else {
+                        glyph
+                    };
+                    row = row.with(glyph);
+                }
+                // ホバーでラベルを右へ出す。不透明な面にし、項目高さの
+                // 内側に収めて次の項目に重ならないようにする。
+                if self.hovered == Some(i) && !self.disabled {
+                    let tip_w = item
+                        .label
+                        .chars()
+                        .map(|c| if (c as u32) < 0x1100 { 7.2 } else { 12.6 })
+                        .sum::<f32>()
+                        + 20.0;
+                    let tip = View::row()
+                        .width(tip_w)
+                        .height(26.0)
+                        .pad_x(10.0)
+                        .align_center()
+                        .justify_center()
+                        .fill(view::gray(800, theme, scale))
+                        .radius(6.0)
+                        .shadow([0.0, 0.0, 0.0, 0.35], [0.0, 2.0], 8.0, 0.0)
+                        .with(View::text(
+                            item.label.clone(),
+                            12.0,
+                            600.0,
+                            view::gray(50, theme, scale),
+                        ))
+                        .at(RAIL_ICON + 18.0, (RAIL_ITEM_H - 26.0) / 2.0);
+                    row = View::boxed().height(RAIL_ITEM_H).with(row).with(tip);
+                }
+            } else {
+                row = row.pad_x(12.0 - view::RING_WIDTH).gap(10.0);
+                if let Some(icon) = item.icon {
+                    row = row.with(View::icon(icon, LABEL_ICON, ink));
+                }
+                row = row.with(View::text(
+                    item.label.clone(),
+                    fs,
+                    if selected { 700.0 } else { 400.0 },
+                    ink,
+                ));
+                if let Some(text) = badge {
+                    row = row
+                        .with(View::row().grow(1.0))
+                        .with(badge_view(text, theme, scale));
+                }
+            }
+            v = v.with(row);
         }
         v
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rail(badge: Option<u32>) -> SidenavState {
+        SidenavState::new().with_icon_only(true).with_item(
+            SidenavItem::new("Tasks", "tasks")
+                .with_icon(IconName::Add)
+                .with_badge(badge),
+        )
+    }
+
+    #[test]
+    fn badge_only_when_count_positive() {
+        let count = |badge| rail(badge).view(Theme::Dark, Scale::Desktop).node_count();
+        assert_eq!(count(None), count(Some(0)));
+        assert!(count(Some(3)) > count(None));
+        assert_eq!(badge_text(Some(120)).as_deref(), Some("99+"));
+    }
+
+    #[test]
+    fn icon_only_hides_label_until_hover() {
+        let mut state = rail(None);
+        let plain = state.view(Theme::Dark, Scale::Desktop).node_count();
+        state.hovered = Some(0);
+        assert!(state.view(Theme::Dark, Scale::Desktop).node_count() > plain);
     }
 }

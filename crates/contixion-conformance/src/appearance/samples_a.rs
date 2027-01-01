@@ -263,10 +263,7 @@ pub(super) fn sample_search(size: Size, theme: Theme, scale: Scale) -> View {
 pub(super) fn sample_sidenav(theme: Theme, scale: Scale) -> View {
     let mut v = SidenavState::new();
     for (name, value) in [("Item 1", "1"), ("Item 2", "2"), ("Item 3", "3")] {
-        v.items.push(SidenavItem {
-            label: name.into(),
-            value: value.into(),
-        });
+        v.items.push(SidenavItem::new(name, value));
     }
     v.selected_index = Some(0);
     v.view(theme, scale)

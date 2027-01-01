@@ -9,15 +9,15 @@ use crate::{GpuError, Renderer};
 /// `Renderer` の描画結果をウィンドウの Surface へ転送する。
 /// 描画結果は色空間変換なしで書き込むため、sRGB でない形式を優先する
 /// (`SurfaceFormatPreference::NonSrgb`、context.rs)。
-pub struct Presenter {
-    surface: Surface,
+pub struct Presenter<'static> {
+    surface: Surface<'static>,
     device: Device,
     queue: Queue,
     pipeline: ComputePipeline,
     size: [u32; 2],
 }
 
-impl Presenter {
+impl Presenter<'static> {
     pub(crate) fn new<W>(
         device: &Device,
         queue: &Queue,

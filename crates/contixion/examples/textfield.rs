@@ -61,12 +61,12 @@ impl Geometry {
     }
 }
 
-struct App {
+struct App<'w> {
     store: Store<TextInput>,
     fonts: FontSystem,
     shaper: Shaper,
     scene: Scene,
-    gpu: Option<(Renderer, Presenter)>,
+    gpu: Option<(Renderer, Presenter<'w>)>,
     geometry: Option<Geometry>,
     pointer: [f32; 2],
     focused: bool,
@@ -154,7 +154,7 @@ impl FieldTree<'_> {
     }
 }
 
-impl App {
+impl App<'_> {
     fn frame(&mut self, window: &Window) {
         let Some((renderer, presenter)) = &mut self.gpu else {
             return;
@@ -256,7 +256,7 @@ impl App {
     }
 }
 
-impl Handler for App {
+impl Handler for App<'_> {
     fn ready(&mut self, window: &Window) {
         window.set_ime_allowed(true);
         match Gpu::request_with_surface(&window, window.size()) {

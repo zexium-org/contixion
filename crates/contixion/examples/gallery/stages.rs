@@ -1,6 +1,6 @@
 use super::*;
 
-impl GalleryApp {
+impl GalleryApp<'_> {
     /// 全カード (116 件)。カテゴリ分けはレジストリが決める。
     pub(super) fn all_items(&self) -> Vec<StageItem> {
         let mut items = Vec::new();

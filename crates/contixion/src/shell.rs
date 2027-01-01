@@ -48,7 +48,7 @@ pub struct Chrome<'w> {
     pub motion: MotionPreference,
 }
 
-impl Chrome {
+impl Chrome<'_> {
     #[must_use]
     pub fn new(fonts: FontSystem) -> Self {
         Self {

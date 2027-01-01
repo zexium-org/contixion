@@ -1,5 +1,3 @@
-//! メニュー・選択系部品の挙動テスト。
-
 use super::helpers::*;
 use crate::schema::{BehaviorFailure, BehaviorTest};
 use contixion_core::Reducer;
@@ -13,7 +11,7 @@ use contixion_widgets_extras::{
     ContextMenuState, MenuBar, MenuBarAction, MenuBarState,
 };
 
-/// メニューの標準内容: 0 Cut, 1 Copy, 2 区切り, 3 Paste (無効), 4 More (Alpha, Beta), 5 Wrap (checked=false)。
+/// Items: 0 Cut, 1 Copy, 2 separator, 3 Paste (disabled), 4 More (Alpha, Beta), 5 Wrap (unchecked).
 fn menu_fixture() -> MenuState {
     let mut state = MenuState::new();
     state.items = vec![
@@ -30,13 +28,11 @@ fn menu_fixture() -> MenuState {
     state
 }
 
-/// `Name(a,b)` の 2 引数を添字の組にする。
 fn level_index(args: &str) -> Option<(usize, usize)> {
     let (level, index) = args.split_once(',')?;
     Some((level.trim().parse().ok()?, index.trim().parse().ok()?))
 }
 
-/// 操作: `Select(i)`, `Key(名前)`, `Hover(階層,i)`, `Activate(階層,i)`。
 fn menu_action(text: &str) -> Option<MenuAction> {
     let (name, args) = call(text)?;
     match name {
@@ -55,7 +51,6 @@ fn path_text(path: &[usize]) -> String {
         .join(".")
 }
 
-/// `menu` の状態の期待値: `selected_index`, `focused`, `open_submenu` (`4`, `4.1`), `activated`, `checked` (項目 5)。
 fn menu_expectation(menu: &MenuState, exp: &str) -> Option<bool> {
     let (key, value) = exp.split_once('=')?;
     Some(match key {
@@ -77,7 +72,7 @@ pub(super) fn behavior_menu(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure
             }
             None => failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("解釈できない操作: {text}"),
+                message: format!("unrecognized operation: {text}"),
             }),
         }
     }
@@ -85,13 +80,12 @@ pub(super) fn behavior_menu(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure
         if menu_expectation(&state, exp) != Some(true) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: {exp}, 実際: {state:?}"),
+                message: format!("expected: {exp}, actual: {state:?}"),
             });
         }
     }
 }
 
-/// 操作: `Open(x,y)`, `Close`, 他は `menu_action`。期待値: `open`, `at=x,y`, `menu_action` の期待値。
 pub(super) fn behavior_context_menu(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut state = ContextMenuState::new();
     state.menu = menu_fixture();
@@ -110,7 +104,7 @@ pub(super) fn behavior_context_menu(b: &BehaviorTest, failures: &mut Vec<Behavio
             }
             None => failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("解釈できない操作: {text}"),
+                message: format!("unrecognized operation: {text}"),
             }),
         }
     }
@@ -123,13 +117,12 @@ pub(super) fn behavior_context_menu(b: &BehaviorTest, failures: &mut Vec<Behavio
         if ok != Some(true) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: {exp}, 実際: {state:?}"),
+                message: format!("expected: {exp}, actual: {state:?}"),
             });
         }
     }
 }
 
-/// 操作: `Click`, 他は `menu_action`。期待値: `open`, `menu_action` の期待値。
 pub(super) fn behavior_action_menu(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut state = ActionMenuState::new();
     state.menu = menu_fixture();
@@ -147,7 +140,7 @@ pub(super) fn behavior_action_menu(b: &BehaviorTest, failures: &mut Vec<Behavior
             }
             None => failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("解釈できない操作: {text}"),
+                message: format!("unrecognized operation: {text}"),
             }),
         }
     }
@@ -159,15 +152,12 @@ pub(super) fn behavior_action_menu(b: &BehaviorTest, failures: &mut Vec<Behavior
         if ok != Some(true) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: {exp}, 実際: {state:?}"),
+                message: format!("expected: {exp}, actual: {state:?}"),
             });
         }
     }
 }
 
-/// メニューバーの標準内容: File と Edit。どちらも `menu_fixture`。
-/// 操作: `Open(i)`, `Hover(i)`, `Close`, `Key(名前)`, `Activate(階層,i)`。
-/// 期待値: `open=i` (空は閉), `bar_focused=i`, 開いているメニューについて `menu_action` の期待値。
 pub(super) fn behavior_menu_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut state = MenuBarState::new()
         .with_menu("File", menu_fixture())
@@ -186,7 +176,7 @@ pub(super) fn behavior_menu_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorFai
             }
             None => failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("解釈できない操作: {text}"),
+                message: format!("unrecognized operation: {text}"),
             }),
         }
     }
@@ -203,7 +193,7 @@ pub(super) fn behavior_menu_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorFai
         if ok != Some(true) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: {exp}, 実際: {state:?}"),
+                message: format!("expected: {exp}, actual: {state:?}"),
             });
         }
     }
@@ -221,7 +211,7 @@ pub(super) fn behavior_picker(b: &BehaviorTest, failures: &mut Vec<BehaviorFailu
         if exp == "selected=Option1" && state.value.as_deref() != Some("Option1") {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: selected=Option1, 実際: {:?}", state.value),
+                message: format!("expected: selected=Option1, actual: {:?}", state.value),
             });
         }
     }
@@ -239,7 +229,7 @@ pub(super) fn behavior_combobox(b: &BehaviorTest, failures: &mut Vec<BehaviorFai
         if exp == "value=Apple" && state.value() != "Apple" {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=Apple, 実際: {}", state.value()),
+                message: format!("expected: value=Apple, actual: {}", state.value()),
             });
         }
     }
@@ -264,7 +254,7 @@ pub(super) fn behavior_tag_field(b: &BehaviorTest, failures: &mut Vec<BehaviorFa
             }
             None => failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("未知の操作: {action_str}"),
+                message: format!("unknown operation: {action_str}"),
             }),
         }
     }
@@ -272,7 +262,7 @@ pub(super) fn behavior_tag_field(b: &BehaviorTest, failures: &mut Vec<BehaviorFa
         if exp != &format!("open={}", state.open) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: {exp}, 実際: open={}", state.open),
+                message: format!("expected: {exp}, actual: open={}", state.open),
             });
         }
     }

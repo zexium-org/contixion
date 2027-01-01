@@ -30,14 +30,14 @@ pub(super) fn parse_field(
             let text = value
                 .get("value")
                 .and_then(text_of)
-                .ok_or_else(|| format!("{component}.{source}: values の value が不正"))?;
+                .ok_or_else(|| format!("{component}.{source}: invalid value in values"))?;
             let variant = if numeric {
                 format!("N{}", text.replace(['.', '-'], "_"))
             } else {
                 pascal(&text)
             };
             if choices.iter().any(|choice| choice.variant == variant) {
-                return Err(format!("{component}.{source}: 値 {variant} が重複している").into());
+                return Err(format!("{component}.{source}: duplicate value {variant}").into());
             }
             choices.push(Choice {
                 variant,
@@ -48,14 +48,14 @@ pub(super) fn parse_field(
             None => None,
             Some(value) => {
                 let wanted = text_of(value)
-                    .ok_or_else(|| format!("{component}.{source}: default が不正"))?;
+                    .ok_or_else(|| format!("{component}.{source}: invalid default"))?;
                 let position = choices.iter().position(|choice| {
                     choice.source == wanted
                         || (numeric
                             && choice.source.parse::<f64>().ok() == wanted.parse::<f64>().ok())
                 });
                 Some(position.ok_or_else(|| {
-                    format!("{component}.{source}: default {wanted} が values にない")
+                    format!("{component}.{source}: default {wanted} is not in values")
                 })?)
             }
         };
@@ -141,7 +141,6 @@ impl Kind {
         }
     }
 
-    /// `#[derive(Default)]` が同じ値を作る。
     pub(super) fn derivable(&self) -> bool {
         match self {
             Self::Flag { default } => !default,

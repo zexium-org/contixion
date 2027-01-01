@@ -12,20 +12,16 @@ use contixion_icons::IconName;
 use std::collections::BTreeSet;
 use std::ops::{Deref, DerefMut};
 
-/// 可視行 1 件の構造。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TreeRowMeta {
     pub id: u64,
-    /// 根の子が 0。
     pub depth: usize,
     pub expandable: bool,
 }
 
-/// `view_with` が `View::target` に付ける部位。`tag` の値はホストが決める。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TreeViewPart {
     Row(u64),
-    /// 行の開閉記号。押下で `Toggle` を送る。
     Disclosure(u64),
     Scroll(ScrollPart),
 }
@@ -131,7 +127,6 @@ impl TreeViewState {
         node
     }
 
-    /// 可視行 `index` の node。`position_in_set` は 0 起点。
     #[must_use]
     pub fn item_node(&self, index: usize) -> Option<Node> {
         let row = self.rows.get(index)?;
@@ -170,7 +165,6 @@ impl TreeViewState {
         }
     }
 
-    /// `id` を畳む。`focused` が子孫なら `id` へ移す。
     pub(super) fn collapse(&mut self, id: u64) {
         let Some(index) = self.index_of(id) else {
             return;
@@ -195,7 +189,6 @@ impl TreeViewState {
         }
     }
 
-    /// 一段上の階層で直前の行 (親)。
     fn parent_index(&self, index: usize) -> Option<usize> {
         let depth = self.rows.get(index)?.depth;
         self.rows
@@ -245,7 +238,6 @@ impl TreeViewState {
         }
     }
 
-    /// `focused` の行を窓へ入れる。窓の寸法は直前の `Measured` による。
     pub fn reveal_focused(&mut self, scale: Scale) {
         if let Some(index) = self.focused_index() {
             let rect = row_rect(index, Self::row_height(scale), self.scroll.viewport[0]);
@@ -253,7 +245,6 @@ impl TreeViewState {
         }
     }
 
-    /// 大きさ `size` の窓へ `visible_range` の行だけを置く。`label` は id の文字、`tag` は部位ごとの `View::target`。
     #[must_use]
     pub fn view_with(
         &self,

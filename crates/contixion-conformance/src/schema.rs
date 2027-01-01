@@ -1,12 +1,9 @@
-//! 仕様表の書式と、テスト失敗の型。
-
 use std::collections::BTreeMap;
 use std::fmt;
 
 use contixion_widgets::tokens::{Scale, Theme, TokenValue};
 use serde::Deserialize;
 
-/// 1 コンポーネントの仕様表全体。
 #[derive(Debug, Deserialize)]
 pub struct Spec {
     pub meta: Meta,
@@ -29,7 +26,6 @@ pub struct Meta {
     pub component: String,
 }
 
-/// 寸法テスト 1 行。
 #[derive(Debug, Deserialize)]
 pub struct DimensionTest {
     pub size: String,
@@ -53,14 +49,12 @@ impl DimensionTest {
     }
 }
 
-/// 色テスト 1 行。
 #[derive(Debug, Deserialize)]
 pub struct ColorTest {
     pub property: String,
     pub token: String,
 }
 
-/// 挙動テスト 1 行。
 #[derive(Debug, Deserialize)]
 pub struct BehaviorTest {
     pub name: String,
@@ -72,7 +66,6 @@ pub struct BehaviorTest {
     pub expected: Vec<String>,
 }
 
-/// 外観テスト 1 行。
 #[derive(Debug, Deserialize)]
 pub struct AppearanceTest {
     pub name: String,
@@ -90,7 +83,6 @@ pub struct AppearanceTest {
     pub max_diff: Option<f32>,
 }
 
-/// 測定行 1 行。描画ノードの値を SDD トークンの解決値と照合する (`measure.rs`)。
 #[derive(Debug, Deserialize)]
 pub struct MeasureTest {
     pub name: String,
@@ -100,25 +92,18 @@ pub struct MeasureTest {
     pub variant: String,
     #[serde(default)]
     pub treatment: String,
-    /// `desktop` または `mobile`。
     pub scale: String,
-    /// `light` または `dark`。
     #[serde(default = "default_theme")]
     pub theme: String,
-    /// 根から測定ノードまでの子の添字列。空は根。
     #[serde(default)]
     pub path: Vec<usize>,
     pub property: String,
-    /// 期待値の SDD トークン名。
     #[serde(default)]
     pub token: Option<String>,
-    /// 色のアルファに乗じる SDD トークン名。
     #[serde(default)]
     pub opacity: Option<String>,
-    /// 期待値の固定値 (`unsourced = true` の行だけ)。
     #[serde(default)]
     pub pinned: Option<String>,
-    /// SDD に根拠がない値。
     #[serde(default)]
     pub unsourced: bool,
 }
@@ -127,13 +112,11 @@ fn default_theme() -> String {
     "light".to_owned()
 }
 
-/// アクセシビリティ仕様。
 #[derive(Debug, Deserialize)]
 pub struct AccessibilitySpec {
     pub role: String,
 }
 
-/// 寸法テスト失敗。
 #[derive(Debug)]
 pub struct DimensionFailure {
     pub size: String,
@@ -148,13 +131,12 @@ impl fmt::Display for DimensionFailure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "[DIMENSION] size={} property={} token=\"{}\" scale={:?}: 期待値=\"{}\", 実際={:?}",
+            "[DIMENSION] size={} property={} token=\"{}\" scale={:?}: expected=\"{}\", actual={:?}",
             self.size, self.property, self.token, self.scale, self.expected, self.actual
         )
     }
 }
 
-/// 色テスト失敗。
 #[derive(Debug)]
 pub struct ColorFailure {
     pub property: String,
@@ -173,7 +155,6 @@ impl fmt::Display for ColorFailure {
     }
 }
 
-/// 挙動テスト失敗。
 #[derive(Debug)]
 pub struct BehaviorFailure {
     pub name: String,
@@ -186,7 +167,6 @@ impl fmt::Display for BehaviorFailure {
     }
 }
 
-/// 外観テスト失敗。
 #[derive(Debug)]
 pub struct AppearanceFailure {
     pub name: String,
@@ -199,7 +179,6 @@ impl fmt::Display for AppearanceFailure {
     }
 }
 
-/// 測定テスト失敗。
 #[derive(Debug)]
 pub struct MeasureFailure {
     pub name: String,
@@ -212,7 +191,6 @@ impl fmt::Display for MeasureFailure {
     }
 }
 
-/// アクセシビリティテスト失敗。
 #[derive(Debug)]
 pub struct AccessibilityFailure {
     pub expected_role: String,

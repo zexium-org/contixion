@@ -1,12 +1,6 @@
-//! `StackItemState` ウィジェット (SDD `stack-item` 準拠)。list-view と tree-view が共有する 1 行の部品。
+//! `StackItemState` (SDD `stack-item`): the row shared by list-view and tree-view.
 //!
-//! 並びは チェックボックス、先頭の視覚 (アイコンまたはサムネイル)、ラベル、操作。
-//! 余白: 左右は `list-item-padding-horizontal`、上下は `stack-item-minimum-padding-vertical`、
-//! 要素の間隔は `base-gap-medium`、ラベルの最小幅は `stack-item-header-minimum-width`。
-//! 背景: 選択なしは押下・キーボードフォーカス・ホバーで `stack-item-background-color-*`、既定は塗らない。
-//! 選択ありは既定を含めて `stack-item-selected-background-color-*`。
-//! 無効のとき操作の状態は無視する (SDD の解決手順 1〜2)。操作は最大 `MAX_ACTIONS` 件。
-//! `drag-handle` と `drill-in-chevron` は visuals の子になく、描かない。`selectionStyle` はチェックボックスだけ描く。
+//! `drag-handle` and `drill-in-chevron` are not drawn; only the checkbox `selectionStyle` is.
 
 use std::ops::Deref;
 
@@ -23,7 +17,6 @@ use crate::thumbnail::ThumbnailState;
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, Interaction, View};
 
-/// SDD の `actions` スロットの上限 (`max`)。
 const MAX_ACTIONS: usize = 3;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -59,7 +52,6 @@ impl StackItemState {
         self
     }
 
-    /// 先頭の視覚をアイコンにする。
     #[must_use]
     pub const fn with_icon(mut self, icon: IconName) -> Self {
         self.options.visual = Some(StackItemVisual::Icon);
@@ -67,7 +59,6 @@ impl StackItemState {
         self
     }
 
-    /// 先頭の視覚をサムネイルにする。
     #[must_use]
     pub const fn with_thumbnail(mut self) -> Self {
         self.options.visual = Some(StackItemVisual::Thumbnail);
@@ -92,7 +83,6 @@ impl StackItemState {
         self
     }
 
-    /// 操作を足す。`MAX_ACTIONS` を超える分は無視する。
     #[must_use]
     pub fn with_action(mut self, action: ActionButtonState) -> Self {
         if self.actions.len() < MAX_ACTIONS {
@@ -101,7 +91,6 @@ impl StackItemState {
         self
     }
 
-    /// 実効の操作状態。無効なら操作なし。
     #[must_use]
     pub const fn interaction(&self) -> Interaction {
         self.interaction.when(!self.options.is_disabled)
@@ -130,7 +119,6 @@ impl StackItemState {
         view::token_color(&name, theme, scale)
     }
 
-    /// チェックボックス、アイコン、サムネイルのうち、先頭に置くもの。
     fn leading(&self, content: [f32; 4], theme: Theme, scale: Scale) -> Vec<View> {
         let checkbox = matches!(
             self.options.selection_style,

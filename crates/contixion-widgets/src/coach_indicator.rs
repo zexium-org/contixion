@@ -1,7 +1,4 @@
-//! `CoachIndicatorState` (SDD `coach-indicator` 準拠)。コーチマークの対象を囲む輪。
-//!
-//! 輪の太さ・対象との間隔・角丸の増分は `coach-indicator-{collapsed,expanded}-*`、色は `coach-indicator-color`。
-//! 展開した状態の輪は `coach-indicator-opacity` で透かす。対象の寸法は `size-1000` × `size-600`、角丸は `none` のみ。
+//! `CoachIndicatorState` (SDD `coach-indicator`): a ring around a coach mark target.
 
 use accesskit::Role;
 
@@ -37,7 +34,6 @@ impl CoachIndicatorState {
         Role::GenericContainer
     }
 
-    /// 輪の [間隔, 太さ, 角丸の増分] のトークン。
     const fn ring_tokens(self) -> [TokenName; 3] {
         if self.expanded {
             [
@@ -54,7 +50,6 @@ impl CoachIndicatorState {
         }
     }
 
-    /// 対象の外側に、間隔 (内側余白) と太さ (枠線) の輪を置く。寸法は対象と輪の和に自動で決まる。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let [gap, thickness, increment] = self.ring_tokens().map(|token| length_of(token, scale));

@@ -1,6 +1,5 @@
 use super::*;
 
-/// `index` 以前で最大の書記素クラスタ境界。
 #[must_use]
 pub fn boundary_at_or_before(text: &str, index: usize) -> usize {
     if index >= text.len() {
@@ -31,10 +30,8 @@ pub(super) fn next_boundary(text: &str, index: usize) -> usize {
         .map_or(text.len(), |g| index + g.len())
 }
 
-/// 入力を Action へ変換する。`ImeEvent` はそのまま、`Key`・`Text` は編集操作へ。
-///
-/// `multiline` のとき Enter (Ctrl・Command なし) は改行の挿入。ArrowUp・ArrowDown と、行内の Home・End は
-/// 行の折り返しを知るホストが `LineMap` で添字へ変換して送るため、ここでは `None` (Home・End は本文全体の端)。
+/// Maps input to actions. Returns `None` for keys that depend on line wrapping (ArrowUp/Down, and
+/// Home/End within a line when `multiline`), which the host resolves with `LineMap`.
 #[must_use]
 pub fn action_for(input: &Input, multiline: bool) -> Option<TextInputAction> {
     use TextInputAction::{

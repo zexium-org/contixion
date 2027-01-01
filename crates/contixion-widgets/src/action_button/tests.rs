@@ -51,11 +51,9 @@ fn hover_and_selected_colors_transition() {
     assert!(!state.animating());
     let hover = state.background_color(Theme::Light, Scale::Desktop);
     assert_ne!(hover, idle);
-    // 直接代入は静止状態では即時に反映する。
     let mut direct = ActionButtonState::new().with_label("Action");
     direct.hovered = true;
     assert_eq!(direct.background_color(Theme::Light, Scale::Desktop), hover);
-    // 縮小設定では即時。
     let mut reduced = ActionButtonState::new()
         .with_label("Action")
         .with_motion_preference(MotionPreference::Reduced);

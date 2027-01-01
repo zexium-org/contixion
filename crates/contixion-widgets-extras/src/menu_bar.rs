@@ -1,12 +1,8 @@
-//! `MenuBar` ウィジェット (stage `NeoUtl`)。横に並ぶ見出しと、それぞれの `Menu`。
+//! `MenuBar` (stage `NeoUtl`).
 //!
-//! `open` が `Some` の間、見出しへのポインタ移動 (`Hover`) で開くメニューを切り替える。
-//! 閉じている間のキー: `ArrowLeft`, `ArrowRight` (端で回る), `Home`, `End` で `focused` を移し、
-//! `Enter`, `Space`, `ArrowDown` は先頭、`ArrowUp` は末尾の項目へフォーカスして開く。
-//! 開いている間のキー: `Escape` は根の階層なら閉じ、サブメニュー内なら 1 階層戻る。
-//! `ArrowLeft` は、サブメニュー内なら 1 階層戻り、根の階層なら左隣のメニューへ移る。
-//! `ArrowRight` は、`Submenu` の項目なら開き、そうでなければ右隣のメニューへ移る。
-//! 他のキーは開いている `Menu` へ渡す。項目が実行されると閉じる。ニーモニックは対象外。
+//! Closed: Left/Right (wrapping), Home, End move focus; Enter, Space, Down open on the first item,
+//! Up on the last. Open: Left/Right switch menus unless navigating submenus; Escape backs out.
+//! Mnemonics are unsupported.
 
 use std::time::Duration;
 
@@ -23,9 +19,7 @@ use contixion_widgets::{Menu, MenuAction, MenuPart, MenuSite, MenuState, Popover
 pub struct MenuBarState {
     pub menus: Vec<(String, MenuState)>,
     pub open: Option<usize>,
-    /// 退場中のメニューの見出し。完了まで面と基準を残す。
     closing: Option<usize>,
-    /// 閉じている間にキーで選んでいる見出し。
     pub focused: Option<usize>,
 }
 
@@ -42,7 +36,6 @@ impl MenuBarState {
         self
     }
 
-    /// 面を描くべき見出し。退場中はその見出しを返す。
     #[must_use]
     pub fn overlay_index(&self) -> Option<usize> {
         self.open.or_else(|| {
@@ -54,19 +47,16 @@ impl MenuBarState {
         })
     }
 
-    /// 面を描くべきか。退場の完了までは真。
     #[must_use]
     pub fn is_present(&self) -> bool {
         self.overlay_index().is_some()
     }
 
-    /// 開閉の遷移中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.menus.iter().any(|(_, menu)| menu.animating())
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
         let mut running = false;
         for (_, menu) in &mut self.menus {
@@ -88,7 +78,6 @@ impl MenuBarState {
         Role::MenuBar
     }
 
-    /// 見出しの並び。`tag` は見出しの添字を `View::target` の `tag` へ変換する。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale, tag: impl Fn(usize) -> u32) -> View {
         let font = view::font(Size::M, scale);
@@ -111,7 +100,6 @@ impl MenuBarState {
         View::row().gap(4.0).align_center().with_all(items)
     }
 
-    /// 開いているメニューの全階層の面。閉じているときは空。`anchor` は開いている見出しの矩形。
     #[must_use]
     pub fn overlays(
         &self,
@@ -180,7 +168,6 @@ impl MenuBarState {
         }
     }
 
-    /// `index` から `forward` 方向へ隣の見出し。端で回る。
     fn neighbor(&self, index: usize, forward: bool) -> usize {
         let count = self.menus.len().max(1);
         if forward {
@@ -251,15 +238,11 @@ impl MenuBarState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum MenuBarAction {
-    /// 見出しの押下。開いている見出しなら閉じる。
     Open(usize),
-    /// 見出しへのポインタ移動。メニューが開いている間だけ、開くメニューを切り替える。
     Hover(usize),
     Close,
     Key(Key),
-    /// 開いているメニューへ渡す。
     Menu(MenuAction),
-    /// 経過時間を進める。
     Tick(Duration),
 }
 

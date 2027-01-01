@@ -6,7 +6,7 @@ fn date((year, month, day): Ymd) -> Option<CalendarDate> {
     CalendarDate::new(year, month, day)
 }
 
-/// 実在しない日付なら状態を変えない (後段の検査が失敗する)。
+/// Leaves the state unchanged for an invalid date (later assertions fail).
 fn on(state: &DatePickerState, ymd: Ymd) -> DatePickerState {
     date(ymd).map_or_else(|| state.clone(), |date| state.clone().with_date(date))
 }
@@ -113,7 +113,6 @@ fn toggle_and_dismiss_follow_is_open() {
     DatePicker.reduce(&mut state, DatePickerAction::SetOpen(true));
     DatePicker.reduce(&mut state, DatePickerAction::Dismiss);
     assert!(!state.is_open());
-    // 閉じているときの Dismiss は何もしない。
     DatePicker.reduce(&mut state, DatePickerAction::Dismiss);
     assert!(!state.is_open());
     assert!(DatePickerState::new().with_open(true).is_open());
@@ -128,7 +127,6 @@ fn read_only_and_disabled_block_toggle() {
     DatePicker.reduce(&mut state, DatePickerAction::SetReadOnly(false));
     DatePicker.reduce(&mut state, DatePickerAction::ToggleOpen);
     assert!(state.is_open());
-    // 読み取り専用にすると閉じ、Dismiss は読み取り専用でも通る。
     DatePicker.reduce(&mut state, DatePickerAction::SetReadOnly(true));
     assert!(!state.is_open());
     let mut state = DatePickerState::new().with_open(true);

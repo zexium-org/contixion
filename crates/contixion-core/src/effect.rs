@@ -6,23 +6,17 @@ use std::time::Duration;
 
 use futures::stream::{self, BoxStream, Stream, StreamExt};
 
-/// `EffectId` の名前空間。`Scope` と `Store` が実体ごとに割り当てる。
-///
-/// 同じ `EffectId` でも名前空間が違えば別の取り消し対象になる。子 Reducer を
-/// 2 つ並べたり、同じ `Executor` を複数の `Store` で共有したりしても、
-/// `cancel` / `debounce` が互いに干渉しない。
+/// Namespace of `EffectId`s, assigned per `Scope` / `Store` instance so that equal ids
+/// in different instances do not cancel or debounce each other.
 #[must_use]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EffectNamespace(u64);
 
 impl EffectNamespace {
-    /// 名前空間の付いていない Effect の置き場所。`Executor` へ直接渡した
-    /// Effect は全てここに属し、同じ `EffectId` 同士で干渉する。
     pub const fn root() -> Self {
         Self(0)
     }
 
-    /// 他と重ならない新しい名前空間を割り当てる。
     pub fn new() -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         loop {
@@ -45,12 +39,8 @@ impl Default for EffectNamespace {
     }
 }
 
-/// 取り消し対象の識別子。型 `K` と実体番号の組。
-///
-/// `of` / `with` で作った時点では名前空間は付いていない。`Scope` を通るか
-/// `Store` から実行されると、その実体の名前空間が付く。既に名前空間の付いた
-/// `EffectId` は外側の `Scope` / `Store` では書き換えられないため、
-/// 取り消しの範囲は最も内側の `Scope` (無ければ `Store`) の実体に閉じる。
+/// Cancellation id: a type `K` plus an instance number.
+/// The innermost `Scope` (or `Store`) namespaces it; outer ones do not override it.
 #[must_use]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EffectId {
@@ -76,7 +66,6 @@ impl EffectId {
         self.namespace
     }
 
-    /// 名前空間が付いていなければ `namespace` を付ける。付いていればそのまま。
     pub(crate) const fn namespaced(self, namespace: EffectNamespace) -> Self {
         if self.namespace.is_root() {
             Self { namespace, ..self }
@@ -86,7 +75,6 @@ impl EffectId {
     }
 }
 
-/// 葉が `Stream<Item = A>` の木。解釈は `EffectRunner` が行う。
 pub enum Effect<A> {
     None,
     Stream(BoxStream<'static, A>),
@@ -110,7 +98,6 @@ impl<A: Send + 'static> Effect<A> {
         Self::None
     }
 
-    /// `future` の出力を 1 件の Action として送る。
     pub fn run(future: impl Future<Output = A> + Send + 'static) -> Self {
         Self::stream(stream::once(future))
     }
@@ -119,17 +106,15 @@ impl<A: Send + 'static> Effect<A> {
         Self::Stream(stream.boxed())
     }
 
-    /// 全 Effect を同時に開始する。`None` は除く。
     pub fn merge(effects: impl IntoIterator<Item = Self>) -> Self {
         Self::collect(effects, Self::Merge)
     }
 
-    /// 前の Effect の完了後に次を開始する。`None` は除く。
     pub fn concat(effects: impl IntoIterator<Item = Self>) -> Self {
         Self::collect(effects, Self::Concat)
     }
 
-    /// `cancel(id)` で取り消せるようにする。取り消しの範囲は最も内側の `Scope` / `Store` の実体に閉じる。
+    /// Cancellation is confined to the innermost `Scope` / `Store`.
     #[must_use]
     pub fn cancellable(self, id: EffectId) -> Self {
         Self::Cancellable {
@@ -138,7 +123,7 @@ impl<A: Send + 'static> Effect<A> {
         }
     }
 
-    /// 同じ `id` の待機中・実行中の Effect を取り消し、`delay` 後に実行する。`cancel(id)` で取り消せる。
+    /// Cancels any pending or running effect with the same `id`, then runs after `delay`.
     #[must_use]
     pub fn debounce(self, id: EffectId, delay: Duration) -> Self {
         Self::Debounce {
@@ -148,7 +133,6 @@ impl<A: Send + 'static> Effect<A> {
         }
     }
 
-    /// `id` で登録された全 Effect を取り消す。同じ `id` でも別の `Scope` / `Store` の実体には届かない。
     #[must_use]
     pub const fn cancel(id: EffectId) -> Self {
         Self::Cancel(id)
@@ -158,10 +142,8 @@ impl<A: Send + 'static> Effect<A> {
         self.map_shared(Arc::new(f))
     }
 
-    /// 木の中の、まだ名前空間の付いていない `EffectId` 全てに `namespace` を付ける。
-    /// 内側の `Scope` で既に付いたものは書き換えない。`Scope` と `Store` は
-    /// 自動で付けるため、通常は呼ぶ必要がない。`Store` を通さず Runner へ
-    /// 直接渡す Effect を名前空間で分ける場合に使う。
+    /// Namespaces every not yet namespaced `EffectId` in the tree. `Scope` and `Store` do this
+    /// automatically; only needed when handing effects to a runner directly.
     #[must_use]
     pub fn namespaced(self, namespace: EffectNamespace) -> Self {
         match self {

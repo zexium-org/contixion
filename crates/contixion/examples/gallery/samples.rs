@@ -63,7 +63,6 @@ pub(super) fn option_menu(options: &[&str]) -> MenuState {
     menu
 }
 
-/// 操作回数のカウンタ群。
 #[derive(Default)]
 pub(super) struct Clicks {
     pub(super) button: u32,

@@ -1,9 +1,5 @@
-//! `SelectBox` ウィジェット (SDD `select-box` 準拠)。図、ラベル、本文を持つ選択できる箱。
-//!
-//! `multiple` なら activate で `is_selected` を切り替え、そうでなければ選択するだけで解除しない (解除は同じ集まりの別の箱の選択)。
-//! 図 (`illustration`) は SDD が宣言しない差し込みで、状態が持つ。`hide_illustration` で隠す。
-//! 枠は選択中が `select-box-selected-border-color` の 2 px、キーボードフォーカスが `focus-indicator-color` の 2 px。
-//! 無効のとき `SetDisabled` 以外は無視する。
+//! `SelectBox` (SDD `select-box`). With `multiple`, activation toggles; otherwise it only selects.
+//! `illustration` is not declared by SDD.
 
 use std::ops::{Deref, DerefMut};
 
@@ -71,7 +67,6 @@ impl SelectBoxState {
         matches!(self.options.orientation, SelectBoxOrientation::Vertical)
     }
 
-    /// 複数選択なら `CheckBox`、単一選択なら `RadioButton`。
     #[must_use]
     pub const fn role(&self) -> Role {
         if self.options.multiple {
@@ -90,7 +85,6 @@ impl SelectBoxState {
         .when(!self.options.is_disabled)
     }
 
-    /// 枠の (幅, 色)。
     #[must_use]
     pub fn border(&self, theme: Theme, scale: Scale) -> (f32, [f32; 4]) {
         let state = self.interaction();
@@ -211,7 +205,6 @@ impl SelectBoxState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SelectBoxAction {
-    /// 複数選択なら切り替え、単一選択なら選択する。
     Activate,
     SetSelected(bool),
     SetHovered(bool),
@@ -233,7 +226,6 @@ impl Reducer for SelectBox {
     type State = SelectBoxState;
     type Action = SelectBoxAction;
 
-    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             SelectBoxAction::SetDisabled(disabled) => {
@@ -321,7 +313,6 @@ mod tests {
         ] {
             assert!(found.contains(&(part as u32)), "{part:?}");
         }
-        // `focus-indicator` は枠そのもので、別のノードを持たない。
         assert!(!found.contains(&(SelectBoxPart::FocusIndicator as u32)));
     }
 

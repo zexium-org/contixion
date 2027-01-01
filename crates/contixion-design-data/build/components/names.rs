@@ -8,7 +8,6 @@ pub(super) const KEYWORDS: [&str; 38] = [
     "while", "async", "await", "dyn", "try",
 ];
 
-/// 解釈順の優先度が正本で定義された状態 (`state-model.md` の canonical vocabulary)。
 pub(super) const CANONICAL_PRECEDENCE: [(&str, u32); 3] =
     [("hover", 50), ("keyboard-focus", 60), ("down", 70)];
 
@@ -34,7 +33,6 @@ pub(super) enum Kind {
         default: Option<f64>,
     },
     Reference,
-    /// `$ref` が `workflow-icon` の option。描画側と同じ `IconName` で保持する。
     Icon,
 }
 
@@ -125,7 +123,6 @@ pub(super) fn snake(text: &str) -> String {
     name
 }
 
-/// `(パターン, 本体)` の列を、同じ本体ごとに `A | B => 本体` へまとめた `match` の腕にする。
 pub(super) fn match_arms(entries: &[(String, String)]) -> String {
     let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
     for (pattern, body) in entries {

@@ -1,4 +1,4 @@
-//! `Widgets` のスクロール操作の実体。
+//! Scroll handling for `Widgets`.
 
 use super::*;
 use crate::host::Ui;
@@ -9,7 +9,6 @@ use crate::widgets::{ScrollAxis, ScrollDir, ScrollPart, ScrollViewAction};
 use contixion_input::Input;
 use contixion_layout::Layout;
 
-/// ページ全体のスクロール部品の窓へ `content` を入れた画面。`window` は窓の寸法 (論理 px)。
 pub(super) fn page_body<W: Widgets + ?Sized>(
     app: &mut W,
     theme: Theme,
@@ -37,7 +36,6 @@ pub(super) fn page_body<W: Widgets + ?Sized>(
     }
 }
 
-/// 全てのスクロール部品の窓と内容の寸法を、直前の配置から測って状態へ送る。状態が変わったら `true`。
 pub(super) fn measure_scrolls<W: Widgets + ?Sized>(
     app: &mut W,
     built: &Built,
@@ -59,7 +57,6 @@ pub(super) fn measure_scrolls<W: Widgets + ?Sized>(
     })
 }
 
-/// 矢印・Page キーでページ全体を縦にスクロールする。消費したら `true`。
 pub(super) fn scroll_page_key<W: Widgets + ?Sized>(app: &mut W, input: &Input) -> bool {
     let Input::Key { key, .. } = input else {
         return false;
@@ -74,7 +71,6 @@ pub(super) fn scroll_page_key<W: Widgets + ?Sized>(app: &mut W, input: &Input) -
     true
 }
 
-/// `hit` がスクロール部品なら、押下を処理して `true`。つまみは押した位置を記録し、トラックは 1 ページ動かす。
 pub(super) fn press_scroll<W: Widgets + ?Sized>(
     app: &mut W,
     hosts: &[ScrollHost<W::Slot>],
@@ -108,7 +104,6 @@ pub(super) fn press_scroll<W: Widgets + ?Sized>(
     true
 }
 
-/// 押下中の `hit` がスクロールのつまみなら、ポインタ位置へ動かして `true`。
 pub(super) fn drag_scroll<W: Widgets + ?Sized>(
     app: &mut W,
     hosts: &[ScrollHost<W::Slot>],

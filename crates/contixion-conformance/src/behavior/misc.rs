@@ -1,5 +1,3 @@
-//! その他部品の挙動テスト。
-
 use super::helpers::*;
 use crate::schema::{BehaviorFailure, BehaviorTest};
 use contixion_widgets::{
@@ -14,7 +12,6 @@ use contixion_widgets_extras::{
     ModalState, Underlay, UnderlayAction, UnderlayState,
 };
 
-/// 操作列: `Open`, `Close`。期待値: `open=真偽`。
 pub(super) fn behavior_alert_banner(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut state = AlertBannerState::new("Test");
     apply_all(
@@ -31,8 +28,6 @@ pub(super) fn behavior_alert_banner(b: &BehaviorTest, failures: &mut Vec<Behavio
     check_expected(b, failures, &[("open", state.is_open().to_string())]);
 }
 
-/// 初期値: `secondary`, `cancel` (真ならそのラベルを持つ)。操作列: `Open`, `Confirm`, `Secondary`, `Cancel`。
-/// 期待値: `open=真偽`。
 pub(super) fn behavior_alert_dialog(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut state = AlertDialogState::new("Test", "Test");
     if initial_flag(b, "secondary") {
@@ -57,7 +52,6 @@ pub(super) fn behavior_alert_dialog(b: &BehaviorTest, failures: &mut Vec<Behavio
     check_expected(b, failures, &[("open", state.is_open().to_string())]);
 }
 
-/// 操作列: `Open`, `Close`。期待値: `open=真偽`。
 pub(super) fn behavior_underlay(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut state = UnderlayState::new();
     apply_all(b, failures, &mut Underlay, &mut state, |text| match text {
@@ -68,8 +62,8 @@ pub(super) fn behavior_underlay(b: &BehaviorTest, failures: &mut Vec<BehaviorFai
     check_expected(b, failures, &[("open", state.is_open().to_string())]);
 }
 
-/// 初期値: `kind` (`default`, `fullscreen`, `takeover`)。操作列: `Open`, `Close`。
-/// 期待値: `open=真偽`、`rect=x,y,幅,高さ` (画面 800x600、内容 400x200 の場合の内容の矩形)。
+/// Init: `kind` (`default`, `fullscreen`, `takeover`). Expect: `open=`, `rect=x,y,w,h` (400x200
+/// content on an 800x600 screen).
 pub(super) fn behavior_modal(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let kind = match b.initial.get("kind").map(String::as_str) {
         Some("fullscreen") => ModalKind::Fullscreen,
@@ -93,7 +87,6 @@ pub(super) fn behavior_modal(b: &BehaviorTest, failures: &mut Vec<BehaviorFailur
     );
 }
 
-/// 操作列: `Toggle`, `Open`, `Close`, `SetDisabled(真偽)`。期待値: `open=真偽`, `disabled=真偽`。
 pub(super) fn behavior_contextual_help(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut state = ContextualHelpState::new("Test", "Test");
     apply_all(b, failures, &mut ContextualHelp, &mut state, |text| {
@@ -116,7 +109,6 @@ pub(super) fn behavior_contextual_help(b: &BehaviorTest, failures: &mut Vec<Beha
     );
 }
 
-/// 操作列: `SetLayout(vertical|horizontal)`。期待値: `layout=vertical|horizontal`。
 pub(super) fn behavior_field_group(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut state = FieldGroupState::new();
     apply_all(b, failures, &mut FieldGroup, &mut state, |text| {
@@ -155,10 +147,6 @@ fn tags_action(text: &str) -> Option<TagsAction> {
     }
 }
 
-/// 初期値: `items` (`a,b,c`)、`fixed` (削除できない項目の添字 `1,2`)。
-/// 操作列: `Remove(添字)`, `Add(ラベル)`, `SetFocused(添字|none)`, `FocusNext`, `FocusPrevious`,
-/// `DeleteFocused`, `SetDisabled(真偽)`。期待値: `count`, `labels` (`,` 区切り), `focused` (`none` か添字), `disabled`。
-/// `"r,g,b,a"` を RGBA にする。要素数が 4 でなければ `None`。
 fn rgba_arg(args: &str) -> Option<[f32; 4]> {
     let mut parts = args.split(',').map(|part| part.trim().parse::<f32>().ok());
     let color = [
@@ -314,8 +302,6 @@ pub(super) fn behavior_tags(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure
     );
 }
 
-/// 操作列: `SetHovered(真偽)`, `SetFocused(真偽)`, `SetActive(真偽)`, `SetDisabled(真偽)`, `Click`。
-/// 期待値: `hovered`, `focused`, `active`, `disabled` の各 `=真偽`。
 pub(super) fn behavior_infield_button(
     b: &BehaviorTest,
     failures: &mut Vec<BehaviorFailure>,

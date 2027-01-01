@@ -1,7 +1,4 @@
-//! `AvatarGroup` ウィジェット (SDD `avatar-group` 準拠)。アバターの並びと任意のラベル。
-//!
-//! 大きさ (`options.size`) は全アバターへ適用する。間隔は `base-gap-*`。キーボードの焦点は 1 つのアバターに置き、
-//! 左右キー相当の `FocusNext` / `FocusPrevious` で端まで動く (折り返さない)。
+//! `AvatarGroup` (SDD `avatar-group`). `FocusNext` / `FocusPrevious` do not wrap.
 
 use std::ops::Deref;
 
@@ -78,7 +75,6 @@ impl AvatarGroupState {
         }
     }
 
-    /// アバター同士の間隔 (`base-gap-*`)。
     fn gap(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.options.size {
             AvatarGroupSize::N50 => ("base-gap-extra-small", 4.0),
@@ -92,7 +88,6 @@ impl AvatarGroupState {
         token_length(name, scale, fallback)
     }
 
-    /// ラベルの `font-size-*` の添字。
     const fn label_font_index(&self) -> u16 {
         match self.options.size {
             AvatarGroupSize::N50 => 50,
@@ -146,9 +141,7 @@ impl AvatarGroupState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AvatarGroupAction {
     Push(AvatarState),
-    /// 範囲外は無視する。
     Remove(usize),
-    /// 範囲外は `None` にする。
     SetFocused(Option<usize>),
     FocusNext,
     FocusPrevious,

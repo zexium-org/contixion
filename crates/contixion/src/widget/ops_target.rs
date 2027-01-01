@@ -1,11 +1,10 @@
-//! `Widgets` の対象化・候補の面・押下配送の実体。
+//! Targeting, dropdowns and press dispatch for `Widgets`.
 
 use super::*;
 use crate::popup::Popups;
 use crate::widgets::ActionGroupAction;
 use crate::widgets::View;
 
-/// ウィジェット全体と、項目ごとの子 (`Widget::item_children`) をヒット対象にする。
 pub(super) fn target_widget<W: Widgets + ?Sized>(app: &W, slot: W::Slot, widget: View) -> View {
     let mut widget = widget.target(WidgetId::new(slot, None).tag());
     if let Some(state) = app.widget(slot) {
@@ -14,8 +13,6 @@ pub(super) fn target_widget<W: Widgets + ?Sized>(app: &W, slot: W::Slot, widget:
     widget
 }
 
-/// `slot` のカード `card` と、その中のウィジェット `widget` をヒット対象にする。
-/// `Capability::Card` の種類はカード全体が対象で、それ以外はウィジェットが対象 (`target_widget`)。
 pub(super) fn target_card<W: Widgets + ?Sized>(
     app: &W,
     slot: W::Slot,
@@ -29,7 +26,6 @@ pub(super) fn target_card<W: Widgets + ?Sized>(
     }
 }
 
-/// 開いているメニューの面と候補の面の複製を、基準の矩形とともに集める。基準は直前のフレームの矩形。
 pub(super) fn popups<W: Widgets + ?Sized>(app: &mut W) -> Popups<W::Slot> {
     <W::Slot as SlotKey>::ALL
         .iter()
@@ -49,7 +45,6 @@ pub(super) fn popups<W: Widgets + ?Sized>(app: &mut W) -> Popups<W::Slot> {
         .collect()
 }
 
-/// `slot` を、ポインタ位置 `point` の値へ動かす。値を決める領域は `Draggable::area_item` が指す。
 pub(super) fn drag_widget<W: Widgets + ?Sized>(
     app: &mut W,
     slot: W::Slot,
@@ -67,8 +62,6 @@ pub(super) fn drag_widget<W: Widgets + ?Sized>(
     }
 }
 
-/// 押下の配送。性質から、候補の欄・項目・メニュー・行・切替の順に振り分ける。
-/// 状態で完結しない分は、アプリへの出来事として返す。
 pub(super) fn press_item<W: Widgets + ?Sized>(
     app: &mut W,
     hit: Hit<W::Slot>,
@@ -114,7 +107,6 @@ pub(super) fn press_item<W: Widgets + ?Sized>(
         .then_some(PointerEvent::Activated(slot))
 }
 
-/// 候補の面の項目 `index` を選び、欄へ確定する。
 pub(super) fn select_dropdown<W: Widgets + ?Sized>(app: &mut W, slot: W::Slot, index: usize) {
     let Some(menu) = app.menu_mut(slot) else {
         return;
@@ -128,7 +120,6 @@ pub(super) fn select_dropdown<W: Widgets + ?Sized>(app: &mut W, slot: W::Slot, i
     }
 }
 
-/// 開いている候補の面のうち、`inside` の外にあるものを閉じる。
 pub(super) fn dismiss_dropdowns<W: Widgets + ?Sized>(app: &mut W, inside: Option<W::Slot>) {
     for &slot in <W::Slot as SlotKey>::ALL {
         if app.dropdown_open(slot) && inside != Some(slot) {

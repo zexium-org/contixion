@@ -55,7 +55,7 @@ void cs_main(BufRO<LayoutNode> nodes, BufRO<uint> order, BufRO<uint> children,
             cr.y = (iy - sy) + nodes[c].margin[1];
             cr.width = natural[c].x;
             cr.height = natural[c].y;
-            // CPU 側 place.rs と同じ: align Stretch のときだけ寸法未指定の子を広げる。
+            // Same as place.rs: only `align: Stretch` expands children with unspecified size.
             if (nodes[i].align == ALIGN_STRETCH && nodes[c].size[0] == AUTO) {
                 cr.width = clampf(max(iw - nodes[c].margin[0] - nodes[c].margin[2], 0.0),
                                   nodes[c].min[0], nodes[c].max[0]);

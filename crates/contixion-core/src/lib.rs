@@ -1,6 +1,5 @@
-//! contixion-core: TCA コア。
-//!
-//! 変更経路は `Reducer::reduce` のみ。副作用は `Effect` の値で返し、実行は `EffectRunner` が行う。
+//! contixion-core: TCA core. State changes only through `Reducer::reduce`; side effects are
+//! `Effect` values.
 
 mod effect;
 mod reducer;

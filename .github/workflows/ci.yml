@@ -12,11 +12,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# rust-cache は使わない: 復元された target が ngpu の build.rs (Slang SHA 検証)
-# を素通りし、truncate された埋め込み Slang を再利用した実績がある。
+# No rust-cache: a restored target skips ngpu's build.rs (Slang SHA check) and has reused a
+# truncated embedded Slang before.
 env:
   CARGO_TERM_COLOR: always
-  # ngpu 移行後、Slang の latest 取得 (GitHub API) の rate limit 回避用。
+  # Avoids GitHub API rate limits when ngpu fetches the latest Slang.
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
@@ -59,13 +59,11 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@stable
-      # text テストは sans-serif + CJK フォント必須 (macOS/Windows は標準搭載)。
+      # Text tests need sans-serif and CJK fonts (preinstalled on macOS/Windows).
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config fontconfig fonts-noto-cjk
-      # GPU テストはアダプタ無し環境では skip される (CONTIXION_REQUIRE_GPU 未設定)。
-      # 実描画の検証は下の gpu job (lavapipe) が担う。
-      # Windows (WARP) は measure の sink 回避策 (#13) の回帰確認として
-      # gpu テストを直列・nocapture で先に回す。落ちたら trace で段階が分かる。
+      # GPU tests skip without an adapter (the gpu job below requires one). On Windows (WARP) they
+      # also run serially first to catch regressions of the measure sink workaround (#13).
       - if: runner.os == 'Windows'
         shell: pwsh
         env:
@@ -87,15 +85,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config
       - run: cargo doc --workspace --all-features --no-deps
 
-  # lavapipe (ソフトウェア Vulkan) で GPU テストを必須化する。
-  # ngpu 移行前後の描画結果を同じ土俵で比べるための基準。
+  # GPU tests are mandatory here, on lavapipe.
   gpu:
     runs-on: ubuntu-latest
     container: ghcr.io/koubaa/goldy/lavapipe-ci:latest
     env:
       CONTIXION_REQUIRE_GPU: "1"
-      # イメージの ENV 任せにせず ICD を明示する (GHA コンテナで
-      # イメージ ENV が引き継がれる保証に依存しない)。
+      # Set the ICD explicitly; GHA containers do not reliably inherit image ENV.
       VK_ICD_FILENAMES: /etc/goldy-lavapipe-icd.json
       VK_LAYER_PATH: ""
     steps:
@@ -103,15 +99,12 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@stable
-      # text テスト用フォント (コンテナに標準搭載なし)。
       - run: apt-get update && apt-get install -y fontconfig fonts-noto-cjk
-      # 診断: apt 適用後に lavapipe が見えるか、ICD/env/shm の状態を出す。
       - run: |
           env | grep -E '^(VK_|DISPLAY|HOME)=' || true
           ls -la /etc/goldy-lavapipe-icd.json /usr/share/vulkan/icd.d/
           df -h /dev/shm || true
           vulkaninfo --summary
-      # 診断: 最初の失敗理由 (pipeline 生成 panic 等) と段別 diag を出す。
       - env:
           CONTIXION_GPU_TRACE: "1"
           RUST_BACKTRACE: "1"

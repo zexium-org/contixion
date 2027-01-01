@@ -14,12 +14,12 @@ check() {
   local pinned recorded
   pinned=$(git -C "$root" rev-parse ":$sub")
   recorded=$(toml_value commit)
-  [ "$pinned" = "$recorded" ] || { echo "gitlink $pinned と source.toml の commit $recorded が不一致" >&2; exit 1; }
-  [ "$(jq -r .specVersion "$dataset")" = "$(toml_value spec_version)" ] || { echo "specVersion が不一致" >&2; exit 1; }
-  [ "$(jq -r .layoutRevision "$dataset")" = "$(toml_value layout_revision)" ] || { echo "layoutRevision が不一致" >&2; exit 1; }
-  [ "$(toml_value dataset_ref "$manifest")" = "$(toml_value release_tag)" ] || { echo "CONFORMANCE.toml の dataset_ref が不一致" >&2; exit 1; }
-  [ "$(toml_value layout_revision "$manifest")" = "$(toml_value layout_revision)" ] || { echo "CONFORMANCE.toml の layout_revision が不一致" >&2; exit 1; }
-  [ "$(toml_value requires_cli "$manifest")" = "$(jq -r .requires.cli "$dataset")" ] || { echo "CONFORMANCE.toml の requires_cli が不一致" >&2; exit 1; }
+  [ "$pinned" = "$recorded" ] || { echo "gitlink $pinned does not match commit $recorded in source.toml" >&2; exit 1; }
+  [ "$(jq -r .specVersion "$dataset")" = "$(toml_value spec_version)" ] || { echo "specVersion mismatch" >&2; exit 1; }
+  [ "$(jq -r .layoutRevision "$dataset")" = "$(toml_value layout_revision)" ] || { echo "layoutRevision mismatch" >&2; exit 1; }
+  [ "$(toml_value dataset_ref "$manifest")" = "$(toml_value release_tag)" ] || { echo "dataset_ref mismatch in CONFORMANCE.toml" >&2; exit 1; }
+  [ "$(toml_value layout_revision "$manifest")" = "$(toml_value layout_revision)" ] || { echo "layout_revision mismatch in CONFORMANCE.toml" >&2; exit 1; }
+  [ "$(toml_value requires_cli "$manifest")" = "$(jq -r .requires.cli "$dataset")" ] || { echo "requires_cli mismatch in CONFORMANCE.toml" >&2; exit 1; }
 }
 
 current() { toml_value release_tag; }
@@ -58,7 +58,7 @@ update() {
   local tag=${1:-} cli_version=${2:-$(toml_value cli_version)} cli_sha256=${3:-$(toml_value cli_sha256)}
   local repository old_tag old_commit commit
   [ -n "$tag" ] || tag=$(latest)
-  [ -n "$tag" ] || { echo "リリースタグを取得できない" >&2; exit 1; }
+  [ -n "$tag" ] || { echo "cannot get the release tag" >&2; exit 1; }
   repository=$(toml_value repository)
   old_tag=$(toml_value release_tag)
   old_commit=$(toml_value commit)

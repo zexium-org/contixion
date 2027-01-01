@@ -1,9 +1,4 @@
-//! `ColorLoupe` ウィジェット (SDD `color-loupe` 準拠)。つまみの上に出して、いまの色を大きく見せる吹き出し。
-//!
-//! 幅 `color-loupe-width`、高さ `color-loupe-height`、外縁 `color-loupe-outer-border(-width)`、
-//! 内縁 `color-loupe-inner-border(-width)`、影 `color-loupe-drop-shadow-*`。つまみとの間隔は
-//! `color-loupe-bottom-to-color-handle`。形は角丸の長方形で、先の尖った吹き出しの輪郭は描かない。
-//! 色は `color` (RGBA) が保持し、SDD の `color` (トークン参照) は使わない。
+//! `ColorLoupe` (SDD `color-loupe`): a callout above the handle showing the current color.
 
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
@@ -46,7 +41,6 @@ impl ColorLoupeState {
         Role::GenericContainer
     }
 
-    /// 吹き出しの下端からつまみまでの間隔。
     #[must_use]
     pub fn bottom_to_handle(&self, scale: Scale) -> f32 {
         token_length("color-loupe-bottom-to-color-handle", scale, 12.0)

@@ -1,16 +1,7 @@
-//! Breadcrumbs ウィジェット (SDD 準拠)。
+//! Breadcrumbs (SDD). SDD `items`, `is_multiline`, `size` and `size_override` are unsupported.
 //!
-//! SDD の `items`, `is_multiline`, `size`, `size_override` は未対応。`separator` を描画に反映する。
-//!
-//! `is_truncated` のとき、先頭に truncated-menu ボタン (省略記号) を描き、末尾の項目を並べる。
-//! `ToggleTruncatedMenu` で省略された項目のメニュー (`is_open` が `aria-expanded`、ボタンは
-//! `aria-haspopup="menu"`) を開閉し、`DismissTruncatedMenu` と項目の選択で閉じる。
-//! 通常の `view(theme, scale)` には利用可能幅が無いため、省略判定はホストが幅とテキスト測定を渡す
-//! `fit` (状態へ記録し `is_truncated` も導出する) か `view_with` (その場で判定) で行う
-//! (`ListView::view_with`・`MenuState::levels` と同じ方式)。項目幅は項目の `View` を仮の親へ
-//! 置いて測る (`Menu` の probe と同じ)。全部収まれば省略しない。収まらなければ省略記号と
-//! 収まる分だけ末尾の項目を並べ (最低でも末尾 1 件)、残りをメニューに入れる。
-//! 判定前は `is_truncated` の指定どおり末尾 1 件だけを並べる。
+//! When truncated, an ellipsis button opens a menu of hidden items. The host supplies width and
+//! text measurement via `fit` or `view_with`; before that, only the last item shows.
 
 use std::ops::{Deref, DerefMut};
 
@@ -25,10 +16,8 @@ use contixion_layout::compute;
 
 use crate::view::Measure;
 
-/// 寸法を測る仮の親の一辺 (`Menu` の probe と同じ)。
 const PROBE: f32 = 16_384.0;
 
-/// `view` を仮の親へ置いて測った幅。測れなければ無限大 (収まらない扱い)。
 fn probe_width(view: &crate::view::View, measure: Measure<'_>) -> f32 {
     let Ok(built) = crate::view::View::boxed()
         .size(PROBE, PROBE)
@@ -67,12 +56,8 @@ pub struct BreadcrumbsState {
     pub hovered: Option<usize>,
     pub focused: Option<usize>,
     pub active: Option<usize>,
-    /// 項目の上に落とす中身が入っている。
     pub drop_target: Option<usize>,
-    /// truncated-menu が開いているか。
     pub is_open: bool,
-    /// `fit` が判定した、省略する先頭からの項目数。0 は未判定か省略なし
-    /// (未判定で `is_truncated` のときは末尾 1 件だけ並べる従来の描画)。
     pub hidden_count: usize,
 }
 
@@ -149,7 +134,6 @@ impl BreadcrumbsState {
         self
     }
 
-    /// 実際に省略する項目数。判定済みは `hidden_count`、未判定で `is_truncated` なら末尾以外全部。
     fn effective_hidden(&self) -> usize {
         if !self.options.is_truncated || self.items.len() <= 1 {
             0
@@ -160,9 +144,7 @@ impl BreadcrumbsState {
         }
     }
 
-    /// 利用可能幅 `available_width` に収まるか測り、`hidden_count` と `is_truncated` を導出する。
-    /// 全部収まれば省略せずメニューも閉じる。収まらなければ省略記号と収まる分の末尾項目を
-    /// 並べる (最低でも末尾 1 件)。幅が非数なら 0 として扱う。
+    /// Keeps at least the last item visible; NaN width counts as 0.
     pub fn fit(&mut self, scale: Scale, measure: Measure<'_>, available_width: f32) {
         let available = if available_width.is_nan() {
             0.0
@@ -190,7 +172,6 @@ impl BreadcrumbsState {
                 probe_width(&view, measure)
             })
             .collect();
-        // 子の列 (項目と区切り) の幅。区切りは子の 1 つとして数え、間隔は子の数 - 1。
         let row_width = |children: &[f32]| {
             children.iter().sum::<f32>()
                 + gap * crate::num::usize_f32(children.len().saturating_sub(1))
@@ -208,7 +189,7 @@ impl BreadcrumbsState {
             self.is_open = false;
             return;
         }
-        // 末尾 k 件 + 省略記号 (+ 区切り) が収まる最大の k。最低 1 件。
+        // The largest k such that the last k items plus the ellipsis fit, at least 1.
         let ellipsis = fs * 1.2;
         let mut shown = 1;
         for k in 2..=self.items.len() {
@@ -229,19 +210,16 @@ impl BreadcrumbsState {
         self.options.is_truncated = true;
     }
 
-    /// truncated-menu ボタンの `aria-expanded` に対応する開閉状態。
     #[must_use]
     pub const fn aria_expanded(&self) -> bool {
         self.is_open
     }
 
-    /// truncated-menu ボタンの `aria-haspopup`。
     #[must_use]
     pub const fn aria_haspopup(&self) -> &'static str {
         "menu"
     }
 
-    /// truncated-menu ボタンの役割。
     #[must_use]
     pub const fn truncated_menu_role(&self) -> Role {
         Role::Button
@@ -259,7 +237,6 @@ impl BreadcrumbsState {
         self.truncated_menu_aria().accesskit_node(popup)
     }
 
-    /// 省略された項目のメニュー (SDD の `menu` 合成)。
     #[must_use]
     pub fn truncated_menu(&self) -> MenuState {
         let mut menu = MenuState::new();
@@ -284,9 +261,7 @@ pub enum BreadcrumbsAction {
     SetFocused(Option<usize>),
     SetActive(Option<usize>),
     SetDropTarget(Option<usize>),
-    /// truncated-menu ボタンの押下。`is_truncated` で有効なときだけ開閉する。
     ToggleTruncatedMenu,
-    /// メニューを閉じる要求 (SDD `dismiss` / `menu.dismiss`)。開いているときだけ閉じる。
     DismissTruncatedMenu,
 }
 
@@ -331,7 +306,6 @@ impl Reducer for Breadcrumbs {
 use crate::view::{self, View};
 
 impl BreadcrumbsState {
-    /// 利用可能幅で判定してから描く。状態は変えない (`fit` の純粋版)。
     #[must_use]
     pub fn view_with(
         &self,
@@ -366,7 +340,6 @@ impl BreadcrumbsState {
                 v = v.with(View::icon(IconName::ChevronRight, fs * 1.2, subdued));
             }
         }
-        // 省略時は末尾の項目を並べ、残りはメニューに入れる。
         let first = if truncated {
             self.effective_hidden()
         } else {
@@ -403,7 +376,6 @@ impl BreadcrumbsState {
             );
         }
         if truncated && self.is_open {
-            // 開いているメニューを並びの下に組む。浮かせる配置はホストの層が行う。
             View::column()
                 .gap(4.0)
                 .with(v)

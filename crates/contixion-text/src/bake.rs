@@ -1,9 +1,7 @@
-//! `Scene::push_baked`: 行全体を 1 枚のアトラス画像として出す。
-
 #![allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "座標・寸法は 2^24 未満の整数値の f32 で、変換で値は変わらない"
+    reason = "coordinates and sizes are integral f32 below 2^24, unchanged by conversion"
 )]
 
 use std::error::Error;
@@ -23,13 +21,11 @@ fn line(fonts: &mut FontSystem, text: &str) -> Result<ShapedLine, Box<dyn Error>
     Ok(Shaper::new().shape(fonts, text, &style)?)
 }
 
-/// `a + b - a * b` による合成。
 fn union(a: u8, b: u8) -> u8 {
     let (a, b) = (u16::from(a), u16::from(b));
     u8::try_from(a + b - (a * b + 127) / 255).unwrap_or(u8::MAX)
 }
 
-/// インスタンス群を (x0, y0) 起点の画像へ合成する。戻り値は (幅, 高さ, 画素)。
 fn composite(scene: &Scene, glyphs: &[GlyphInstance]) -> (usize, usize, [i32; 2], Vec<u8>) {
     let x0 = glyphs.iter().map(|g| g.quad[0] as i32).min().unwrap_or(0);
     let y0 = glyphs.iter().map(|g| g.quad[1] as i32).min().unwrap_or(0);

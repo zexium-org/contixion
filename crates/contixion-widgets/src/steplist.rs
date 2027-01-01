@@ -1,11 +1,8 @@
-//! `Steplist` ウィジェット (SDD `steplist` 準拠)。一連の手順の進み具合を、完了・現在・未完了で示す。
+//! `Steplist` (SDD `steplist`).
 //!
-//! 各手順の状態は現在位置 (`current`) から決まる: 手前は完了、一致は現在、後ろは未完了 (線形の流れ)。
-//! SDD の `items[].stepState` と `currentStep` はこの導出で置き換える。選べるのは完了した手順だけで、
-//! 選ぶとそこが現在になる。焦点は到達できる手順 (`0..=current`) の間だけ動き、端で止まる。
-//! 無効のとき `SetDisabled` 以外は無視する。大きさ S は数字と記号を描かない (SDD の指針)。
-//!
-//! 寸法 `steplist-*` は dataset の `tokens/` に行がなく (S15)、`platform.tokens.json` で宣言した値を定数に持つ。
+//! Step states derive from `current`, replacing SDD `items[].stepState` and `currentStep`.
+//! Only completed steps are selectable. `steplist-*` tokens are missing from the dataset (S15),
+//! so values from `platform.tokens.json` are constants.
 
 use std::cmp::Ordering;
 use std::ops::Deref;
@@ -21,11 +18,8 @@ use crate::common::{Size, token_length};
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, View};
 
-/// `steplist-visual-size-{small,medium,large,extra-large}` (px)。
 const VISUAL_SIZE: [f32; 4] = [8.0, 16.0, 24.0, 32.0];
-/// `steplist-step-default-width-{small,medium,large,extra-large}` (px)。
 const STEP_WIDTH: [f32; 4] = [46.0, 54.0, 70.0, 78.0];
-/// `steplist-step-to-track-size-{small,medium,large,extra-large}` (px)。
 const STEP_TO_TRACK: [f32; 4] = [6.0, 7.0, 8.0, 9.0];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,7 +28,6 @@ pub struct StepItem {
     pub disabled: bool,
 }
 
-/// 手順の進み具合。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepPhase {
     Completed,
@@ -59,7 +52,6 @@ impl Deref for SteplistState {
     }
 }
 
-/// 描画の共通入力。
 #[derive(Debug, Clone, Copy)]
 struct Ctx {
     size: Size,
@@ -83,7 +75,6 @@ impl SteplistState {
         self
     }
 
-    /// 現在位置。手順の数を超える値は最後の手順へ寄せる。
     #[must_use]
     pub fn with_current(mut self, current: usize) -> Self {
         self.current = current;
@@ -114,7 +105,6 @@ impl SteplistState {
         &self.items
     }
 
-    /// 現在位置 (手順がなければ 0)。
     #[must_use]
     pub fn current(&self) -> usize {
         self.items
@@ -146,7 +136,6 @@ impl SteplistState {
         self.options.is_disabled || self.items.get(index).is_some_and(|item| item.disabled)
     }
 
-    /// 焦点が届く最後の手順。
     fn reachable_last(&self) -> Option<usize> {
         self.items.len().checked_sub(1).map(|_| self.current())
     }
@@ -183,7 +172,6 @@ impl SteplistState {
         view::token_color(name, ctx.theme, ctx.scale)
     }
 
-    /// 手順の後ろへ伸びる線の色 (完了した手順の線だけが進んだ色)。
     fn track_color(&self, index: usize, ctx: Ctx) -> [f32; 4] {
         let name = match (self.phase(index), self.options.variant) {
             (StepPhase::Completed, SteplistVariant::Emphasized) => "accent-visual-color",
@@ -305,15 +293,10 @@ impl SteplistState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SteplistAction {
-    /// 完了した手順だけ選べる。選ぶとそこが現在になる。
     Select(usize),
-    /// 現在を 1 つ進める (最後で止まる)。
     Advance,
-    /// 現在を 1 つ戻す (最初で止まる)。
     Back,
-    /// 完了した手順だけホバーを受ける。範囲外と他は `None` にする。
     SetHovered(Option<usize>),
-    /// 到達できない手順は `None` にする。
     SetFocused(Option<usize>),
     FocusNext,
     FocusPrevious,

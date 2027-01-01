@@ -1,6 +1,4 @@
-//! `CONTIXION_GPU_TRACE=1` のときだけ有効な診断出力。
-//! GPU 実行時の問題の発生段階を特定するためのもの。
-//! 無効時は環境変数の 1 回の読み取り以外コストなし。
+//! Diagnostic output, enabled by `CONTIXION_GPU_TRACE=1`.
 
 use std::fmt::Arguments;
 use std::sync::OnceLock;

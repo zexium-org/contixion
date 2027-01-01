@@ -1,21 +1,16 @@
 use bytemuck::{Pod, Zeroable};
 
-/// 値が未指定であることを示す。`size` と `basis` に使う。
 pub const AUTO: f32 = -1.0;
 
-/// 親を持たないノードの `parent_index`。
 pub const NONE: u32 = u32::MAX;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum LayoutKind {
-    /// 子を `padding` 内の左上に重ねる。
     Box = 0,
-    /// 子を `axis` 方向に並べる。
     Stack = 1,
     Grid = 2,
     Layer = 3,
-    /// Box と同じ配置。子孫を自身の矩形で切り取る。
     Clip = 4,
 }
 
@@ -32,7 +27,7 @@ pub enum Align {
     Start = 0,
     Center = 1,
     End = 2,
-    /// 交差軸の `size` が `AUTO` の子を、親の内側いっぱいに伸ばす。
+    /// Stretches children with `AUTO` cross size to the parent.
     Stretch = 3,
 }
 
@@ -45,13 +40,9 @@ pub enum Justify {
     SpaceBetween = 3,
 }
 
-/// レイアウトノード (GPU バッファ互換)。
-///
-/// 配列の添字: `size`, `min`, `max`, `scroll` は [x, y]。`padding`, `margin`, `border` は [左, 上, 右, 下]。
-/// `margin` は負にできる。子は親の原点より左・上に置かれ、`Clip` の外側は描かれない。
-/// `parent_index`, `child_start`, `child_count` (`Tree::children` 内の範囲) は `TreeBuilder` が設定する。
-/// `scroll` は `kind == Clip` のノードだけが使い、子の原点を `-scroll` だけ移動する。自身の矩形と `Clip` 矩形は動かない。
-/// 構造体の大きさは `contixion-gpu` の `shader.wgsl` の `Node` と一致させる (4 byte × 31)。
+/// GPU buffer compatible. `size`, `min`, `max`, `scroll` are [x, y]; `padding`, `margin`, `border`
+/// are [left, top, right, bottom]. Negative margins are allowed. `scroll` applies only to `Clip`
+/// nodes. The size (4 B x 31) must match the shader's `Node`.
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 #[repr(C)]
 pub struct LayoutNode {
@@ -100,21 +91,17 @@ impl Default for LayoutNode {
     }
 }
 
-/// 塗りの出どころ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum FillSource {
-    /// `fill` から `fill_end` への補間。
     Color = 0,
-    /// レンダラーに設定した画像を矩形いっぱいに伸縮し、`fill` を乗算する。値 1 はグリフの命令が使う。
+    /// The image is stretched to the rect and multiplied by `fill`; glyph commands use value 1.
     Image = 2,
-    /// 矩形の左上から右下への線分。太さは `shadow_spread`、色は `fill`。
+    /// Thickness is `shadow_spread`, color is `fill`.
     SegmentDown = 3,
-    /// 矩形の左下から右上への線分。`SegmentDown` と同じ指定。
     SegmentUp = 4,
 }
 
-/// レイアウト出力: 矩形。
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 #[repr(C)]
 pub struct LayoutRect {
@@ -124,7 +111,7 @@ pub struct LayoutRect {
     pub height: f32,
 }
 
-/// クリップ出力: 描画に適用するクリップ矩形 [x0, y0, x1, y1] と可視フラグ (0 / 1)。
+/// Clip rect [x0, y0, x1, y1] and visibility flag (0 / 1).
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 #[repr(C)]
 pub struct ClipRect {
@@ -135,13 +122,10 @@ pub struct ClipRect {
     pub visible: u32,
 }
 
-/// 見た目。色は RGBA (straight alpha)。ブレンドは色空間変換なしで行う。
-///
-/// `corner_radius` は [左上, 右上, 右下, 左下]。
-/// 塗りは `fill` から `fill_end` へ `gradient_angle` (rad) 方向に補間する。
-/// 0 は左から右、π/2 は上から下。単色は `fill_end == fill`。
-/// 影は `shadow_color[3] > 0` で有効。矩形を `shadow_offset` だけ移動し `shadow_spread` だけ拡大し、
-/// 境界の ±`shadow_blur` の範囲で透明度を減衰させる。
+/// Straight-alpha RGBA, blended without color space conversion.
+/// `corner_radius` is [top-left, top-right, bottom-right, bottom-left].
+/// `gradient_angle` is in radians (0 = left to right, π/2 = top to bottom).
+/// The shadow is enabled when `shadow_color[3] > 0`.
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 #[repr(C)]
 pub struct Paint {
@@ -154,7 +138,6 @@ pub struct Paint {
     pub shadow_blur: f32,
     pub shadow_spread: f32,
     pub gradient_angle: f32,
-    /// `FillSource` の値。
     pub source: u32,
 }
 
@@ -181,7 +164,6 @@ impl Paint {
         }
     }
 
-    /// 矩形・影を含む描画範囲 [x0, y0, x1, y1]。
     #[must_use]
     pub fn bounds(&self, rect: &LayoutRect) -> [f32; 4] {
         let mut b = [rect.x, rect.y, rect.x + rect.width, rect.y + rect.height];

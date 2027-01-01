@@ -1,4 +1,4 @@
-//! `FormItemState` (SDD `form-item` 準拠)。`field` を 1 項目として並べ、項目の下に `form-item-gap-*` の間隔を空ける。
+//! `FormItemState` (SDD `form-item`).
 
 use accesskit::Role;
 

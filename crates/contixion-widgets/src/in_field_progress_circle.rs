@@ -1,9 +1,4 @@
-//! `InFieldProgressCircleState` (SDD `in-field-progress-circle` 準拠)。欄の内側に置く小さな進捗円。
-//!
-//! 軌道はグレー、進捗はアクセント色の点列。`value` が `None` は不確定で、四分円を描く。
-//!
-//! 径は `in-field-progress-circle-size-*`、太さは `progress-circle-thickness-small` (SDD の関係表は全段階で共通)、
-//! 軌道色は `gray-300`、進捗色は `accent-content-color-default`。
+//! `InFieldProgressCircleState` (SDD). `value = None` is indeterminate (quarter arc).
 
 use std::time::Duration;
 
@@ -22,7 +17,6 @@ const INDETERMINATE_SWEEP: f32 = 0.25;
 pub struct InFieldProgressCircleState {
     size: Size,
     value: Option<f32>,
-    /// 不確定表示の回転位相 (周回 `0.0..1.0`)。`tick` が進める。
     phase: f32,
     preference: MotionPreference,
 }
@@ -38,14 +32,12 @@ impl InFieldProgressCircleState {
         }
     }
 
-    /// `0.0..=1.0` へ丸める。
     #[must_use]
     pub const fn with_value(mut self, value: f32) -> Self {
         self.value = Some(value.clamp(0.0, 1.0));
         self
     }
 
-    /// モーション設定を与える。[`MotionPreference::Reduced`] では位相を止める。
     #[must_use]
     pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
         self.preference = preference;
@@ -55,20 +47,17 @@ impl InFieldProgressCircleState {
         self
     }
 
-    /// 不確定表示の回転位相 (周回)。
     #[must_use]
     pub const fn phase(&self) -> f32 {
         self.phase
     }
 
-    /// 起動からの経過 `since_start` で位相を進める。確定値では何もしない。
     pub fn tick(&mut self, since_start: Duration) {
         if self.value.is_none() {
             self.phase = self.preference.loading_phase(since_start);
         }
     }
 
-    /// 再描画周期が要るか (不確定で回転中)。
     #[must_use]
     pub const fn animating(&self) -> bool {
         self.value.is_none() && !self.preference.is_reduced()

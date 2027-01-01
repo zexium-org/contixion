@@ -1,10 +1,7 @@
-//! `TextArea` ウィジェット (SDD `text-area` 準拠)。複数行の文字入力。
+//! `TextArea` (SDD `text-area`). The text lives in `input`; `options.value` is unused.
 //!
-//! 本文は `input` が唯一の保持先で、`options.value` は使わない。`input_type` は文字列の扱いを変えない。
-//! 高さは `options.height` (欄全体)。未指定なら `MULTILINE_ROWS` 行分で、超える分はホストがスクロールする。
-//! 折り返しはホストが `contixion-text` の `LineMap` で行い、各行の描画範囲を `field_view` へ渡す。
-//! `field_view` の節点配置は `TextField` の `multiline` と同じで、`text_node`・`caret_node_in`・`line_node` が使える。
-//! 無効のとき `SetDisabled` 以外は無視する。
+//! The host wraps with `LineMap` and passes line ranges to `field_view`, whose node layout matches
+//! multiline `TextField`.
 
 use std::ops::{Deref, DerefMut, Range};
 
@@ -22,7 +19,6 @@ use crate::text_field::MULTILINE_ROWS;
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, FieldStyle, View};
 
-/// 本文領域の上下の余白。
 const AREA_PAD_Y: f32 = 6.0;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -67,7 +63,6 @@ impl TextAreaState {
         Size::from(self.options.size)
     }
 
-    /// 文字数 (Unicode のスカラー値)。
     #[must_use]
     pub fn character_count(&self) -> usize {
         self.input.text.chars().count()
@@ -78,7 +73,6 @@ impl TextAreaState {
         Role::MultilineTextInput
     }
 
-    /// 本文領域の高さ。`options.height` があれば欄全体からの余白を除いた値、なければ `MULTILINE_ROWS` 行分。
     #[must_use]
     pub fn area_height(&self, scale: Scale) -> f32 {
         let line = view::line_height(self.step(), scale);
@@ -91,7 +85,6 @@ impl TextAreaState {
             .max(line)
     }
 
-    /// 欄全体の高さ。`text-area-minimum-height` を下限にする。
     #[must_use]
     pub fn field_height(&self, scale: Scale) -> f32 {
         2.0_f32
@@ -112,7 +105,6 @@ impl TextAreaState {
         }
     }
 
-    /// 欄の描画。`lines` は描画文字列 (`input.composition().text`) 上の各行の描画範囲。
     #[must_use]
     pub fn field_view(&self, theme: Theme, scale: Scale, lines: &[Range<usize>]) -> View {
         let style = self.style(scale);
@@ -149,7 +141,6 @@ impl TextAreaState {
         }
     }
 
-    /// ラベル、欄、文字数、補助文を並べた描画。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale, lines: &[Range<usize>]) -> View {
         let size = self.step();
@@ -183,19 +174,16 @@ impl TextAreaState {
         )
     }
 
-    /// `field_view` の根から本文までの前順距離。根は内容を切り取る `Clip`。
     #[must_use]
     pub const fn text_node() -> usize {
         1
     }
 
-    /// `field_view` に渡した `lines` での、欄の根からキャレットまでの前順距離。
     #[must_use]
     pub fn caret_node_in(&self, lines: &[Range<usize>]) -> Option<usize> {
         view::area_caret_offset(&self.input, lines).map(|offset| Self::text_node() + offset)
     }
 
-    /// `field_view` に渡した `lines` での、欄の根から `line` 行目の row までの前順距離。
     #[must_use]
     pub fn line_node(&self, lines: &[Range<usize>], line: usize) -> Option<usize> {
         view::area_row_offsets(&self.input, lines)
@@ -264,7 +252,7 @@ mod tests {
         let mut state = TextAreaState::new("");
         TextArea.reduce(
             &mut state,
-            TextAreaAction::SetText("日本語\nabc".to_owned()),
+            TextAreaAction::SetText("\u{65e5}\u{672c}\u{8a9e}\nabc".to_owned()),
         );
         assert_eq!(state.input.cursor, state.input.text.len());
         assert_eq!(state.character_count(), 7);

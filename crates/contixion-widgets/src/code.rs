@@ -1,10 +1,5 @@
-//! `CodeState` ウィジェット (SDD `code` 準拠)。行内とブロックのコード。SDD は等幅 (Source Code Pro) だが、`TextRun` が字体を持たないため反映しない。
-//!
-//! 文字の大きさは `font-size-*`、色は `gray-800` (`code-color`)。
-//! 字の太さと斜体は `emphasis`・`script` から `code-*-font-weight`・`code-*-font-style` の表で決める。
-//! 斜体は `TextRun` が持たないため `is_italic` で返し、ノードには付けない。
-//! `script` が `cjk` でも大きさは同じ (`code-cjk-size-*` は `code-size-*` への別名) で、行の高さだけ広い (`cjk-line-height-200`)。
-//! `cjk` は斜体にならず、`emphasized` も `strong` と同じ `bold` になる。
+//! `CodeState` (SDD `code`). `TextRun` has no family or italic, so monospace is not applied and
+//! italic is only reported by `is_italic`.
 
 use std::ops::Deref;
 
@@ -16,7 +11,6 @@ use crate::tokens::{Scale, Theme};
 use crate::typography::{self, Script, Style, Weight};
 use crate::view::{self, View};
 
-/// SDD の option `emphasis` (集合)。生成型は配列の option を持たないため、ここで定義する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct CodeEmphasis {
     pub emphasized: bool,
@@ -77,7 +71,6 @@ impl CodeState {
         Role::Code
     }
 
-    /// `font-size-*` の添字。
     const fn font_index(&self) -> u16 {
         match self.options.size {
             CodeSize::Xs => 75,
@@ -88,7 +81,6 @@ impl CodeState {
         }
     }
 
-    /// `code-{emphasis}-font-weight`・`code-cjk-{emphasis}-font-weight` の表。
     const fn weight(&self) -> Weight {
         if self.emphasis.strong
             || (self.emphasis.emphasized && matches!(self.script(), Script::Cjk))
@@ -99,7 +91,6 @@ impl CodeState {
         }
     }
 
-    /// 斜体か (`font-style: italic`)。`latin` の `emphasized` だけが斜体で、`cjk` は太さで表す。
     #[must_use]
     pub const fn is_italic(&self) -> bool {
         self.emphasis.emphasized && matches!(self.script(), Script::Latin)
@@ -110,7 +101,6 @@ impl CodeState {
         typography::font_size(self.font_index(), scale)
     }
 
-    /// 行の高さの倍率。`latin` は `line-height-200`、`cjk` は `cjk-line-height-200`。
     #[must_use]
     pub fn line_height(&self, scale: Scale) -> f32 {
         typography::line_height(self.script(), 200, scale)
@@ -167,7 +157,6 @@ mod tests {
         assert_eq!(latin.weight(), Weight::Regular);
         assert!(latin.is_italic());
         assert_eq!(base.clone().with_emphasis(strong).weight(), Weight::Bold);
-        // `cjk` は斜体にならず、`emphasized` も `bold`。
         for emphasis in [emphasized, strong] {
             let cjk = base
                 .clone()

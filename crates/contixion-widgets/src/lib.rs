@@ -1,20 +1,14 @@
-//! contixion-widgets: Spectrum Design Data で定義された部品のウィジェット。
+//! contixion-widgets: widgets for components defined by Spectrum Design Data.
 //!
-//! SDD 部品から参照される SDD 定義外の基盤は contixion-widgets-core、
-//! それ以外の SDD 定義外の部品は contixion-widgets-extras に置く。
-//!
-//! 構築は `new` / `Default` に consuming な `with_*` を重ねる。`with_*` は意味のある
-//! 公開 option・field ごとに用意し、`is_disabled` は `with_disabled` のように `is_` /
-//! `has_` を落とし、`hide_label` は `with_hidden_label` とする。項目の追加は単数の
-//! `with_item` (追加) と複数の `with_items` (置換)。hover・focus・押下・スクロール等の
-//! 実行時状態と、別の field が保持する SDD option の影は `with_*` を持たない。
+//! Builders layer consuming `with_*` on `new` / `Default`, dropping `is_` / `has_` prefixes.
+//! Runtime state (hover, focus, scroll) and shadows of SDD options have no `with_*`.
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "duplicate versions come from upstream dependencies (winit, ngpu, fontique, ...) and cannot be fixed here"
 )]
 #![expect(
     clippy::struct_excessive_bools,
-    reason = "ウィジェット状態の disabled / hovered / pressed / focused 等は独立した真偽値"
+    reason = "widget states such as disabled / hovered / pressed / focused are independent booleans"
 )]
 
 use contixion_widgets_core::{common, placement, scroll_view, selection, virtual_list};
@@ -293,7 +287,7 @@ pub use takeover_dialog::{
     TakeoverDialog, TakeoverDialogAction, TakeoverDialogState, TakeoverDialogVariant,
 };
 
-/// SDD 生成型 (Options / Part / Size / Variant 等)。State の `options` field 型を名指しできるよう全て再輸出する。
+/// Re-exports SDD generated types so State `options` fields can be named.
 pub use contixion_design_data::components::{
     AccordionDensity, AccordionOptions, AccordionSize, ActionBarOptions, ActionBarPart,
     ActionButtonOptions, ActionButtonPart, ActionButtonSize, ActionGroupDensity,

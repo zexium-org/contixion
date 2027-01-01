@@ -67,9 +67,9 @@ fn shape_many_matches_sequential_shape() -> TestResult {
     let mut fonts = FontSystem::system()?;
     let st = style();
     let owned: Vec<String> = (0..200)
-        .map(|i| format!("行{i} abc {i} \u{645}\u{631}\u{62d}\u{628}\u{627}"))
+        .map(|i| format!("\u{884c}{i} abc {i} \u{645}\u{631}\u{62d}\u{628}\u{627}"))
         .chain(["00:01:23:14".to_owned(), "hello world".to_owned()])
-        .chain(std::iter::repeat_n("行0 abc 0 \u{645}".to_owned(), 2))
+        .chain(std::iter::repeat_n("\u{884c}0 abc 0 \u{645}".to_owned(), 2))
         .collect();
     let texts: Vec<&str> = owned.iter().map(String::as_str).collect();
     let many = Shaper::new().shape_many(&mut fonts, &texts, &st)?;

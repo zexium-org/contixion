@@ -8,7 +8,6 @@ fn three() -> SteplistState {
         .with_current(1)
 }
 
-/// `platform.tokens.json` の `legacyKey` の項目の `value` (px)。
 fn platform_px(legacy_key: &str) -> Option<f32> {
     let text = include_str!("../../../../platform/extensions/tokens/platform.tokens.json");
     let needle = format!("\"legacyKey\": \"{legacy_key}\"");
@@ -123,7 +122,6 @@ fn last_step_has_no_track() {
             .view(Theme::Light, Scale::Desktop)
             .node_count()
     };
-    // 1 手順は step・row・visual・記号の 4 node。手順を足すと、その 4 node と前の手順の線 1 node が増える。
     assert_eq!(count(2) - count(1), 5);
 }
 

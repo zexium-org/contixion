@@ -1,6 +1,5 @@
 use super::*;
 
-/// 基本部品 (W1) と指標の見本の状態。
 pub(super) struct Basics {
     pub(super) button: ButtonState,
     pub(super) action_button: ActionButtonState,
@@ -33,7 +32,6 @@ impl Basics {
     }
 }
 
-/// 入力部品 (W2) の見本の状態。
 pub(super) struct Forms {
     pub(super) checkbox: CheckboxState,
     pub(super) radio: RadioState,
@@ -62,7 +60,6 @@ impl Forms {
     }
 }
 
-/// 重なり部品 (W3) の見本の状態。
 pub(super) struct Overlays {
     pub(super) overlay: OverlayState,
     pub(super) popover: PopoverState,
@@ -93,7 +90,6 @@ impl Overlays {
     }
 }
 
-/// 構造部品 (W4, M5) の見本の状態。
 pub(super) struct Layouts {
     pub(super) accordion: AccordionState,
     pub(super) avatar: AvatarState,
@@ -130,7 +126,6 @@ impl Layouts {
     }
 }
 
-/// 色部品 (W5) の見本の状態。
 pub(super) struct Colors {
     pub(super) color_area: ColorAreaState,
     pub(super) color_slider: ColorSliderState,
@@ -153,7 +148,6 @@ impl Colors {
     }
 }
 
-/// 選択とグループ (M3) の見本の状態。
 pub(super) struct Groups {
     pub(super) action_group: ActionGroupState,
     pub(super) toggle_group: ActionGroupState,

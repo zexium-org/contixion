@@ -29,7 +29,6 @@ fn shaped(range: Range<usize>, glyphs: Vec<ShapedGlyph>) -> ShapedLine {
     }
 }
 
-/// 左から右の文字列 `text[range]` を、1 文字 `GLYPH` 幅で並べる。
 fn ltr(text: &str, range: Range<usize>) -> ShapedLine {
     let glyphs = text
         .get(range.clone())

@@ -3,23 +3,18 @@ use super::*;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Preedit {
     pub text: String,
-    /// `text` 内のバイト範囲。`None` はカーソル非表示。範囲が空でなければ変換対象の節。
     pub cursor: Option<(usize, usize)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TextInputState {
     pub text: String,
-    /// 選択の固定端。
     pub anchor: usize,
-    /// 選択の可動端。選択が空のときのカーソル位置。
     pub cursor: usize,
     pub preedit: Option<Preedit>,
     pub ime_enabled: bool,
-    /// 点滅の消灯中は `true`。
     pub caret_hidden: bool,
-    /// 上下移動の目標の x。単位は 1 論理 px の 1/64 (`GOAL_X_PER_PX`)。
-    /// `MoveVertical` が設定し、他のカーソル移動・編集・全選択が `None` に戻す。
+    /// Target x for vertical movement in `GOAL_X_PER_PX` units; other moves and edits reset it.
     pub goal_x: Option<u32>,
 }
 
@@ -45,7 +40,6 @@ pub enum TextInputAction {
         index: usize,
         extend: bool,
     },
-    /// 上下の行へ動かす。`index` は移動先の添字、`goal_x` は移動後も保つ目標の x (`GOAL_X_PER_PX` 単位)。
     MoveVertical {
         index: usize,
         extend: bool,
@@ -55,44 +49,37 @@ pub enum TextInputAction {
     SetCaretHidden(bool),
 }
 
-/// `TextInputState::goal_x` の単位。1 論理 px あたりの値。
 const GOAL_X_PER_PX: f32 = 64.0;
 
-/// 論理 px を `goal_x` の単位へ変換する。四捨五入し、負値と非数は 0、範囲外は `u32::MAX` に飽和する。
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "`as` の float から整数への変換は飽和し、負値と NaN は 0 になる"
+    reason = "`as` float-to-int saturates; negative and NaN become 0"
 )]
 pub fn goal_from_px(px: f32) -> u32 {
     (px * GOAL_X_PER_PX).round() as u32
 }
 
-/// `goal_x` を論理 px へ変換する。`goal` は 2^24 以下 (論理 px で 262,144 以下) を前提とする。
 #[must_use]
 #[expect(
     clippy::cast_precision_loss,
-    reason = "引数は 2^24 以下で f32 が厳密に表せる"
+    reason = "argument is at most 2^24, exact in f32"
 )]
 pub const fn px_from_goal(goal: u32) -> f32 {
     goal as f32 / GOAL_X_PER_PX
 }
 
-/// 描画用の文字列。プリエディットは選択範囲を置き換えて挿入する。
+/// Displayed text, with the preedit replacing the selection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Composition {
     pub text: String,
-    /// `text` 内のプリエディットのバイト範囲。
     pub preedit: Option<Range<usize>>,
-    /// `preedit` 内の変換対象の節 (強調して描く範囲)。
     pub emphasis: Option<Range<usize>>,
-    /// `text` 内のカーソル位置。`None` は非表示。
     pub caret: Option<usize>,
 }
 
 impl Composition {
-    /// 候補ウィンドウの基準位置。カーソル、なければプリエディットの先頭。
     #[must_use]
     pub fn ime_anchor(&self) -> usize {
         self.caret
@@ -102,7 +89,6 @@ impl Composition {
 }
 
 impl TextInputState {
-    /// カーソルを末尾に置いた状態。
     #[must_use]
     pub fn with_text(text: impl Into<String>) -> Self {
         let text = text.into();
@@ -201,7 +187,7 @@ impl TextInputState {
         }
     }
 
-    /// プリエディット中は IME が入力を所有するため、IME と点滅以外の Action を無視する。
+    /// While composing, the IME owns input, so only IME and blink actions apply.
     pub(super) fn apply(&mut self, action: TextInputAction) {
         use TextInputAction::{
             DeleteBackward, DeleteForward, Ime, Insert, MoveEnd, MoveHome, MoveLeft, MoveRight,

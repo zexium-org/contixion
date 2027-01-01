@@ -1,13 +1,9 @@
-//! アイコンのラスタライズ。`IconData` の各レイヤーを `px` × `px` の R8 カバレッジへ合成する。
-
 use contixion_icons::IconData;
 use swash::zeno::{Format, Mask, Origin, Transform};
 
 use crate::num::{u32_f32, unit_u8};
 
-/// 戻り値は `px * px` byte。レイヤーは同色の source-over で重ねる。
-/// `view_box` が正方形でないアイコン (UiGripper 等) も、縦横比を保って
-/// 中央へ置く。軸ごとに別々の倍率を掛けると形が歪む。
+/// Layers are composited source-over. Non-square view boxes keep their aspect ratio, centered.
 pub fn rasterize(icon: &IconData, px: u32) -> Vec<u8> {
     let side = u32_f32(px);
     let scale = side / icon.view_box[0].max(icon.view_box[1]);
@@ -60,12 +56,11 @@ mod tests {
 
     #[test]
     fn non_square_view_box_keeps_aspect() {
-        // UiGripper は viewBox 24x4。軸別倍率だと縦へ 6 倍に伸びる。
+        // UiGripper's viewBox is 24x4; per-axis scaling would stretch it 6x vertically.
         let gripper = data(IconName::UiGripper);
         assert_eq!(gripper.view_box, [24.0, 4.0]);
         let [x0, y0, x1, y1] = bbox(gripper, 48);
         assert!(x1 - x0 > (y1 - y0) * 3, "bbox x{x0}..{x1} y{y0}..{y1}");
-        // 中央に置かれる。
         assert!(y0 > 12 && y1 < 36, "bbox y{y0}..{y1}");
     }
 

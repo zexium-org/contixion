@@ -1,9 +1,7 @@
-//! `LevelMeter` ウィジェット (stage `NeoUtl`)。dB の音量をチャンネルごとの棒とピーク表示で示す。
+//! `LevelMeter` (stage `NeoUtl`): per-channel dB bars with peaks.
 //!
-//! 不変条件: 全ての dB 値は `FLOOR_DB..=CEIL_DB` で、各チャンネルの `peak` は `level` 以上。
-//! チャンネルは `level`, `peak`, 保持時間を 1 つの型に持つため、3 つの長さは常に一致する。
-//! 時刻は Reducer の外から `Update::elapsed_ms` で受け取る。Reducer は時計を持たない。
-//! 色は `positive`, `notice`, `negative` の visual-color トークンで、帯ごとに切り替える。
+//! Invariants: dB values are in `FLOOR_DB..=CEIL_DB` and `peak >= level`.
+//! The reducer has no clock; time arrives as `Update::elapsed_ms`.
 
 use crate::tokens::{Scale, Theme};
 use accesskit::{Node, Role};
@@ -18,27 +16,22 @@ const FLOOR_DB: f32 = -60.0;
 const CEIL_DB: f32 = 0.0;
 const NOTICE_FROM_DB: f32 = -18.0;
 const NEGATIVE_FROM_DB: f32 = -6.0;
-/// ピークを保持する時間。
 const PEAK_HOLD_MS: u32 = 1500;
-/// 保持後のピークの降下速度。
 const DECAY_DB_PER_S: f64 = 20.0;
-/// ピーク表示の幅 (論理 px)。
 const PEAK_WIDTH: f32 = 2.0;
-/// チャンネル間の間隔 (論理 px)。
 const CHANNEL_GAP: f32 = 4.0;
 
 const POSITIVE_TOKEN: &str = "positive-visual-color";
 const NOTICE_TOKEN: &str = "notice-visual-color";
 const NEGATIVE_TOKEN: &str = "negative-visual-color";
 
-/// 帯の `(下端, 上端, 色トークン)`。下端は含まず、上端は含む。
+/// `(lower, upper, color token)`; lower exclusive, upper inclusive.
 const ZONES: [(f32, f32, &str); 3] = [
     (FLOOR_DB, NOTICE_FROM_DB, POSITIVE_TOKEN),
     (NOTICE_FROM_DB, NEGATIVE_FROM_DB, NOTICE_TOKEN),
     (NEGATIVE_FROM_DB, CEIL_DB, NEGATIVE_TOKEN),
 ];
 
-/// `db` を `FLOOR_DB..=CEIL_DB` へ収める。`NaN` は `FLOOR_DB`。
 const fn clamp_db(db: f32) -> f32 {
     if db.is_nan() {
         FLOOR_DB
@@ -47,12 +40,10 @@ const fn clamp_db(db: f32) -> f32 {
     }
 }
 
-/// `db` の棒上の位置 (`0.0..=1.0`)。
 const fn position(db: f32) -> f32 {
     (db - FLOOR_DB) / (CEIL_DB - FLOOR_DB)
 }
 
-/// `db` が属する帯の色トークン。
 fn zone_token(db: f32) -> &'static str {
     ZONES
         .iter()
@@ -61,7 +52,6 @@ fn zone_token(db: f32) -> &'static str {
         .map_or(POSITIVE_TOKEN, |&(_, _, token)| token)
 }
 
-/// 値 `level` まで塗る帯ごとの `(始点, 終点, 色トークン)`。位置は `0.0..=1.0`。
 fn segments(level: f32) -> Vec<(f32, f32, &'static str)> {
     ZONES
         .iter()
@@ -74,7 +64,6 @@ fn segments(level: f32) -> Vec<(f32, f32, &'static str)> {
 struct Channel {
     level: f32,
     peak: f32,
-    /// ピークを保持した時間。`PEAK_HOLD_MS` で頭打ち。
     held_ms: u32,
 }
 
@@ -88,8 +77,7 @@ impl Channel {
         }
     }
 
-    /// 現在値を `level` にし、`elapsed_ms` 経過後のピークへ進める。
-    /// ピークは値が追い越すと値になり、保持時間を数え直す。保持時間を超えた分だけ降下し、値で止まる。
+    /// A peak resets when exceeded, and decays only past the hold time.
     fn advance(&mut self, level: f32, elapsed_ms: u32) {
         self.level = clamp_db(level);
         if self.level >= self.peak {
@@ -150,12 +138,10 @@ impl LevelMeterState {
         self.channels.len()
     }
 
-    /// チャンネルごとの現在値 (dB)。
     pub fn levels(&self) -> impl Iterator<Item = f32> {
         self.channels.iter().map(|channel| channel.level)
     }
 
-    /// チャンネルごとのピーク (dB)。
     pub fn peaks(&self) -> impl Iterator<Item = f32> {
         self.channels.iter().map(|channel| channel.peak)
     }
@@ -165,7 +151,6 @@ impl LevelMeterState {
         Role::Meter
     }
 
-    /// `index` 番目のチャンネルの `Role::Meter` ノード。範囲外なら `None`。
     #[must_use]
     pub fn channel_node(&self, index: usize) -> Option<Node> {
         let channel = self.channels.get(index)?;
@@ -177,7 +162,6 @@ impl LevelMeterState {
         Some(node)
     }
 
-    /// チャンネル数を `levels` の長さへ合わせ、各値とピークを進める。
     fn update(&mut self, levels: &[f32], elapsed_ms: u32) {
         self.channels.truncate(levels.len());
         let known = self.channels.len();
@@ -201,7 +185,6 @@ impl LevelMeterState {
     }
 }
 
-/// 溝に、帯ごとの塗りとピーク表示を重ねた 1 チャンネル分の棒。`size` は `[幅, 太さ]`。
 fn channel_view(
     channel: &Channel,
     size: [f32; 2],
@@ -241,7 +224,6 @@ fn channel_view(
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum LevelMeterAction {
-    /// 全チャンネルの現在値 `levels` (dB) と、前回の更新からの経過時間。
     Update { levels: Vec<f32>, elapsed_ms: u32 },
 }
 

@@ -86,7 +86,7 @@ impl Future for Sleep {
     }
 }
 
-/// 仮想時刻で進む単一スレッドの `Runtime`。`run_until_stalled` / `advance` を呼んだスレッドだけがタスクを実行する。
+/// Virtual-time, single-threaded runtime for deterministic tests and headless use.
 #[derive(Clone, Default)]
 pub struct Manual {
     shared: Arc<Mutex<Shared>>,
@@ -103,7 +103,6 @@ impl Manual {
         lock(&self.shared).now
     }
 
-    /// 起床済みのタスクを全て進める。時刻は進めない。
     pub fn run_until_stalled(&self) {
         loop {
             let Some(task) = lock(&self.shared).ready.pop_front() else {
@@ -120,7 +119,6 @@ impl Manual {
         }
     }
 
-    /// 時刻を `duration` 進める。期限が来た順にタイマーを起こし、起こすたびに `run_until_stalled` を行う。
     pub fn advance(&self, duration: Duration) {
         let target = self.now() + duration;
         loop {

@@ -5,16 +5,14 @@ use crate::fonts::{FontError, FontId};
 use crate::num::f32_u32;
 use crate::shape::ShapedLine;
 
-/// (描画矩形 [x0, y0, x1, y1], アトラス上の位置 [x, y])。
 pub(super) type Placement = ([f32; 4], [u32; 2]);
 
 pub(super) const SUBPIXEL_STEPS: u8 = 4;
 pub(super) const SIZE_STEPS: f32 = 64.0;
 pub(super) const WEIGHT_STEPS: f32 = 16.0;
 const SHELF_ALIGN: u32 = 8;
-/// `push_baked` が 1 枚にまとめる行のグリフ数の上限。
 pub(super) const BAKE_MAX_GLYPHS: usize = 64;
-/// 保持するベイク済み行の上限。到達後の `push_baked` は `push_line` と同じ動作になる (追い出しはしない)。
+/// No eviction; once full, `push_baked` behaves like `push_line`.
 pub(super) const BAKE_MAX_ENTRIES: usize = 512;
 
 static NEXT_REVISION: AtomicU64 = AtomicU64::new(0);
@@ -31,9 +29,8 @@ pub enum SceneError {
     AtlasFull(u32),
 }
 
-/// `quad` と `clip` は [x0, y0, x1, y1] (デバイス px)。`color` は RGBA (straight alpha)。
-/// `atlas` は `Atlas` 内の左上座標で、幅と高さは `quad` と一致する。
-/// `node` は所属ノードの添字。グリフはそのノードの直後、次のノードの直前に描かれる。
+/// `quad` and `clip` are [x0, y0, x1, y1] in device px; `color` is straight-alpha RGBA.
+/// The glyph draws after `node` and before the next node.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GlyphInstance {
     pub quad: [f32; 4],
@@ -49,7 +46,6 @@ struct Shelf {
     pub(super) x: u32,
 }
 
-/// R8 のカバレッジ画像。棚詰めで確保する。
 pub struct Atlas {
     pub(super) side: u32,
     pub(super) pixels: Vec<u8>,
@@ -80,8 +76,7 @@ impl Atlas {
         &self.pixels
     }
 
-    /// 画素を書き換えるたびにプロセス内で一意な新しい値になる。
-    /// 同じ `Atlas` で値が等しい間は画素が同一。別の `Atlas` と値が重なることはない。
+    /// New process-wide unique value on every pixel write; equal values mean identical pixels.
     #[must_use]
     pub const fn revision(&self) -> u64 {
         self.revision
@@ -144,7 +139,6 @@ pub(super) struct AtlasEntry {
     pub(super) top: i32,
 }
 
-/// ベイク済み行の識別。グリフ列とスタイルとサブピクセル位相が一致すれば同じ画像になる。
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct BakeGlyph {
     pub(super) font: FontId,
@@ -187,8 +181,6 @@ impl BakeKey {
     }
 }
 
-/// 1 枚にまとめた行。`left`・`top` は行の基準点 (x は整数部、y は四捨五入) から画像の左上までの距離。
-/// 画像が空 (`w` = 0) の行は何も描かない。
 pub(super) struct Baked {
     pub(super) key: BakeKey,
     pub(super) x: u32,
@@ -203,7 +195,6 @@ pub(super) fn quantize(value: f32, steps: f32) -> u32 {
     f32_u32((value * steps).round())
 }
 
-/// 2 つのカバレッジの合成 `a + b - a * b` (四捨五入)。
 pub(super) fn union_coverage(a: u8, b: u8) -> u8 {
     let (a, b) = (u16::from(a), u16::from(b));
     u8::try_from(a + b - (a * b + 127) / 255).unwrap_or(u8::MAX)

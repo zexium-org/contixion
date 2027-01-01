@@ -10,14 +10,11 @@ use crate::menu::{MenuItemData, MenuState};
 use crate::tokens::{Scale, Theme, TokenName};
 use crate::view;
 
-/// 候補 1 件。SDD の `items` は生成されないため、ここが保持する。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ComboboxItem {
     pub label: String,
-    /// SDD の `isDisabled`。メニューには並ぶが、強調も選択もされない。
     pub is_disabled: bool,
     pub icon: Option<IconName>,
-    /// ラベルの下に薄い色で描く補足。
     pub description: Option<String>,
 }
 
@@ -67,11 +64,8 @@ impl From<String> for ComboboxItem {
 pub struct ComboboxState {
     pub options: ComboBoxOptions,
     pub input: TextInputState,
-    /// 候補。入力を含むものがメニューに並び、無効でないものが上下移動と選択の対象になる。
     pub items: Vec<ComboboxItem>,
-    /// 強調中の候補の添字 (`items` の添字)。仮想焦点 (SDD の `virtualFocus`) に対応する。
     pub highlighted: Option<usize>,
-    /// 入力が空のときに薄い色で描く文。
     pub placeholder: String,
     pub open: bool,
     pub quiet: bool,
@@ -81,7 +75,7 @@ pub struct ComboboxState {
 
 impl Default for ComboboxState {
     fn default() -> Self {
-        // SDD の既定は `true` だが、空の入力とは食い違うため空に合わせて落とす。
+        // SDD defaults to `true`, which contradicts empty input.
         let options = ComboBoxOptions {
             is_populated: false,
             ..ComboBoxOptions::default()
@@ -199,19 +193,15 @@ impl ComboboxState {
         &self.input.text
     }
 
-    /// 入力が空でないか。`options.is_populated` と常に一致する。
     #[must_use]
     pub const fn is_populated(&self) -> bool {
         self.options.is_populated
     }
 
-    /// `is_populated` を入力の空・非空へ合わせる。
     pub(super) fn sync_populated(&mut self) {
         self.options.is_populated = !self.input.text.is_empty();
     }
 
-    /// 入力を含む候補の添字 (大文字・小文字は区別しない)。入力が空なら全部。
-    /// 無効な候補も含む (メニューには並ぶ)。
     #[must_use]
     pub fn matches(&self) -> Vec<usize> {
         let query = self.input.text.to_lowercase();
@@ -223,7 +213,6 @@ impl ComboboxState {
             .collect()
     }
 
-    /// 上下移動と選択の対象。`matches` のうち無効でないもの。
     #[must_use]
     pub fn navigable(&self) -> Vec<usize> {
         self.matches()
@@ -232,16 +221,12 @@ impl ComboboxState {
             .collect()
     }
 
-    /// 値と一致する有効な候補の添字。無効な候補は強調しない。
     pub(super) fn highlighted_for_value(&self) -> Option<usize> {
         self.items
             .iter()
             .position(|item| item.label == self.value() && !item.is_disabled)
     }
 
-    /// 開いているメニュー (SDD の `menu` 合成)。`matches` の候補を並べ、無効とアイコンと
-    /// 選択と強調を写す。`description` は `MenuItemData` に無いため写らない
-    /// (描画は `view` が行う)。
     #[must_use]
     pub fn menu(&self) -> MenuState {
         let matches = self.matches();
@@ -271,7 +256,6 @@ impl ComboboxState {
         self.highlighted = None;
     }
 
-    /// 候補を選んで閉じる (SDD の `selectAndClose`)。範囲外と無効な候補は何もしない。
     pub(super) fn select(&mut self, index: usize) {
         if let Some(item) = self.items.get(index).filter(|item| !item.is_disabled) {
             self.input = TextInputState::with_text(item.label.clone());
@@ -281,8 +265,6 @@ impl ComboboxState {
         }
     }
 
-    /// 上下移動。閉じていれば開いて端の候補を強調し、開いていれば 1 つ動かす (折り返さない)。
-    /// 無効な候補は飛ばす。
     pub(super) fn navigate(&mut self, forward: bool) {
         let matches = self.navigable();
         if matches.is_empty() {

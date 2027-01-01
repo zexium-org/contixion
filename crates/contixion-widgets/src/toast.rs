@@ -1,4 +1,4 @@
-//! Toast ウィジェット (SDD 準拠)。
+//! Toast (SDD).
 
 use contixion_design_data::components::ToastVariant;
 use std::ops::{Deref, DerefMut};

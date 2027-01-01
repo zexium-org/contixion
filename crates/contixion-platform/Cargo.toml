@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion プラットフォーム (ウィンドウ、入力、IME、AccessKit)"
+description = "contixion platform (window, input, IME, AccessKit)"
 
 [dependencies]
 contixion-input.workspace = true

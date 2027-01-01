@@ -1,5 +1,3 @@
-//! 基本部品の挙動テスト。
-
 use crate::schema::{BehaviorFailure, BehaviorTest};
 use contixion_core::Reducer;
 use contixion_widgets::{
@@ -47,19 +45,19 @@ pub(super) fn behavior_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailu
         if exp == "hovered=true" && !state.hovered {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: hovered=true, 実際: false".to_string(),
+                message: "expected: hovered=true, actual: false".to_string(),
             });
         }
         if exp == "hovered=false" && state.hovered {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: hovered=false, 実際: true".to_string(),
+                message: "expected: hovered=false, actual: true".to_string(),
             });
         }
         if exp == "active=false" && state.active {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: active=false, 実際: true".to_string(),
+                message: "expected: active=false, actual: true".to_string(),
             });
         }
     }
@@ -77,7 +75,7 @@ pub(super) fn behavior_action_button(b: &BehaviorTest, failures: &mut Vec<Behavi
         if exp == "selected=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: selected=true, 実際: false".to_string(),
+                message: "expected: selected=true, actual: false".to_string(),
             });
         }
     }
@@ -95,7 +93,7 @@ pub(super) fn behavior_link(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure
         if exp == "hovered=true" && !state.hovered {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: hovered=true, 実際: false".to_string(),
+                message: "expected: hovered=true, actual: false".to_string(),
             });
         }
     }
@@ -113,7 +111,7 @@ pub(super) fn behavior_progress_bar(b: &BehaviorTest, failures: &mut Vec<Behavio
         if exp == "value=0.75" && state.value != Some(0.75) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=0.75, 実際: {:?}", state.value),
+                message: format!("expected: value=0.75, actual: {:?}", state.value),
             });
         }
     }
@@ -131,7 +129,7 @@ pub(super) fn behavior_progress_circle(b: &BehaviorTest, failures: &mut Vec<Beha
         if exp == "value=0.5" && state.value != Some(0.5) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=0.5, 実際: {:?}", state.value),
+                message: format!("expected: value=0.5, actual: {:?}", state.value),
             });
         }
     }
@@ -149,7 +147,7 @@ pub(super) fn behavior_checkbox(b: &BehaviorTest, failures: &mut Vec<BehaviorFai
         if exp == "checked=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: checked=true, 実際: false".to_string(),
+                message: "expected: checked=true, actual: false".to_string(),
             });
         }
     }
@@ -167,7 +165,7 @@ pub(super) fn behavior_radio(b: &BehaviorTest, failures: &mut Vec<BehaviorFailur
         if exp == "checked=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: checked=true, 実際: false".to_string(),
+                message: "expected: checked=true, actual: false".to_string(),
             });
         }
     }
@@ -185,7 +183,7 @@ pub(super) fn behavior_switch(b: &BehaviorTest, failures: &mut Vec<BehaviorFailu
         if exp == "checked=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: checked=true, 実際: false".to_string(),
+                message: "expected: checked=true, actual: false".to_string(),
             });
         }
     }
@@ -203,7 +201,7 @@ pub(super) fn behavior_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailu
         if exp == "value=1.0" && (state.value() - 1.0).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=1.0, 実際: {}", state.value()),
+                message: format!("expected: value=1.0, actual: {}", state.value()),
             });
         }
     }
@@ -221,7 +219,7 @@ pub(super) fn behavior_text_field(b: &BehaviorTest, failures: &mut Vec<BehaviorF
         if exp == "text=hello" && state.input.text != "hello" {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: text=hello, 実際: {}", state.input.text),
+                message: format!("expected: text=hello, actual: {}", state.input.text),
             });
         }
     }
@@ -241,7 +239,7 @@ pub(super) fn behavior_search(b: &BehaviorTest, failures: &mut Vec<BehaviorFailu
         if exp == "text=" && !state.input.text.is_empty() {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: text=, 実際: {}", state.input.text),
+                message: format!("expected: text=, actual: {}", state.input.text),
             });
         }
     }
@@ -259,7 +257,7 @@ pub(super) fn behavior_number_field(b: &BehaviorTest, failures: &mut Vec<Behavio
         if exp == "value=1.0" && state.value != Some(1.0) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=1.0, 実際: {:?}", state.value),
+                message: format!("expected: value=1.0, actual: {:?}", state.value),
             });
         }
     }
@@ -277,7 +275,7 @@ pub(super) fn behavior_overlay(b: &BehaviorTest, failures: &mut Vec<BehaviorFail
         if exp == "open=true" && !state.open {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: open=true, 実際: false".to_string(),
+                message: "expected: open=true, actual: false".to_string(),
             });
         }
     }
@@ -295,7 +293,7 @@ pub(super) fn behavior_popover(b: &BehaviorTest, failures: &mut Vec<BehaviorFail
         if exp == "open=true" && !state.open {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: open=true, 実際: false".to_string(),
+                message: "expected: open=true, actual: false".to_string(),
             });
         }
     }
@@ -313,7 +311,7 @@ pub(super) fn behavior_tooltip(b: &BehaviorTest, failures: &mut Vec<BehaviorFail
         if exp == "open=true" && !state.open {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: open=true, 実際: false".to_string(),
+                message: "expected: open=true, actual: false".to_string(),
             });
         }
     }

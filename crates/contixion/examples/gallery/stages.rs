@@ -1,7 +1,6 @@
 use super::*;
 
 impl GalleryApp {
-    /// 全カード (116 件)。カテゴリ分けはレジストリが決める。
     pub(super) fn all_items(&self) -> Vec<StageItem> {
         let mut items = Vec::new();
         items.extend(self.stage_w1_items());
@@ -148,7 +147,7 @@ impl GalleryApp {
                     [320.0, 120.0],
                     View::column().with_all(rows),
                     |part| self.part_tag(Slot::ScrollView, part),
-                ) => ("Offset: {:.0}, Wheel: 見本の上", self.demo.offset[1]);
+                ) => ("Offset: {:.0}, Wheel: over the sample", self.demo.offset[1]);
         )
     }
 
@@ -172,11 +171,11 @@ impl GalleryApp {
         };
         catalog!(
             self;
-            ActionGroup, "Toolbar", self.groups.action_group => ("multiple, Shift: 範囲, ←→ Home End Enter: {}", selected(&self.groups.action_group));
+            ActionGroup, "Toolbar", self.groups.action_group => ("multiple, Shift: range, ←→ Home End Enter: {}", selected(&self.groups.action_group));
             ToggleButtonGroup, "RadioGroup", self.groups.toggle_group => ("selects: single, {}", selected(&self.groups.toggle_group));
             ActionButtonGroup, "Toolbar", self.groups.action_button_group => ("{}", "selects: none".to_owned());
             ButtonGroup, "Group", self.groups.button_group => ("Clicked: {:?}", self.groups.button_group.clicked);
-            ActionBar, "Group", @view bar => ("Count: {}, 左端の × で閉じる", self.groups.action_bar.count);
+            ActionBar, "Group", @view bar => ("Count: {}, close with the × on the left", self.groups.action_bar.count);
             CloseButton, "Button", self.groups.close_button => ("Clicks: {}", self.clicks.close);
         )
     }
@@ -190,11 +189,11 @@ impl GalleryApp {
             .with(self.body("Right-click here"));
         catalog!(
             self;
-            ContextMenu, "Menu", @view area => ("右クリックで開く。画面端で反転。Last: {}", self.ui.layers.log);
+            ContextMenu, "Menu", @view area => ("Right-click to open; flips at screen edges. Last: {}", self.ui.layers.log);
             ActionMenu, "Button", self.action_menu => ("Open: {}", self.action_menu.popover.open);
             MenuBar, "MenuBar", @view self.menu_bar.view(self.theme, self.scale, |index| {
                     Self::item_tag(Slot::MenuBar, index)
-                }) => ("{}", "[M] でキー操作: ←→ ↑↓ Enter Esc、文字でタイプアヘッド".to_owned());
+                }) => ("{}", "[M] for keys: ←→ ↑↓ Enter Esc, type for typeahead".to_owned());
         )
     }
 
@@ -214,7 +213,6 @@ impl GalleryApp {
         )
     }
 
-    /// `Dropzone` が受けたなら行の名前を記録し、`ListView` の行の上なら並び替える。
     pub(super) fn drop_row(&mut self, end: DragEnd<Slot>) {
         match end {
             DragEnd::Accepted {
@@ -237,7 +235,6 @@ impl GalleryApp {
         }
     }
 
-    /// ドラッグ中の行のラベル。
     pub(super) fn drag_label(&self) -> Option<String> {
         let payload = self.ui.drag.payload()?;
         let row = self.order.get(usize::try_from(payload.tag).ok()?)?;

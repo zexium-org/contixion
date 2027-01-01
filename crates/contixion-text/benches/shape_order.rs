@@ -1,9 +1,7 @@
-//! `text/shape_1000_lines` (41-48 ms) と `text/shape_1000_lines_keep` (21 ms) の差の要因を分解する。
-//! 要因: 結果の保持 (破棄 / 保持)、`Shaper` の破棄位置 (計測内 / 外)、プロセス内の実行位置。
-//! 変種: `discard_inside` = `text/shape_1000_lines`, `keep_outside` = `text/shape_1000_lines_keep`。
-//! 実行: `cargo bench -p contixion-text --bench shape_order -- all [rounds]`
-//!       `cargo bench -p contixion-text --bench shape_order -- <変種名> [samples]` (プロセス内の最初に 1 変種のみ)
-//! 各試行で、実時間、スレッドの CPU 時間、実行待ち時間、マイナーページフォルト数、確保回数を記録する。
+//! Breaks down the gap between `text/shape_1000_lines` and `text/shape_1000_lines_keep`.
+//!
+//! Run: `cargo bench -p contixion-text --bench shape_order -- all [rounds]`
+//! or `-- <variant> [samples]` to run one variant first in the process.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::error::Error;
@@ -145,8 +143,10 @@ impl Probe {
     }
 }
 
-/// 計測カウンタを `f64` へ変換する。値は 2^52 未満。
-#[expect(clippy::cast_precision_loss, reason = "計測カウンタは 2^52 未満")]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "measurement counters are below 2^52"
+)]
 const fn counter(value: u64) -> f64 {
     value as f64
 }

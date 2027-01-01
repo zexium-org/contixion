@@ -1,12 +1,6 @@
-//! contixion-platform: ウィンドウ・入力・IME・AccessKit。
-//!
-//! - `input`: winit のイベントから `Input` への変換。入力型と `TextInput` は `contixion-input` が定義する。
-//! - `clipboard`: コピー・切り取り・貼り付け。`blink`: カーソルの点滅。
-//! - `accessibility`: `TextInputState` から AccessKit のツリーを生成。
-//! - `window`: winit のイベントループ、AccessKit アダプタ、`Store` の起床通知。
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "duplicate versions come from upstream dependencies (winit, ngpu, fontique, ...) and cannot be fixed here"
 )]
 
 pub use accesskit;

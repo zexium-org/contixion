@@ -1,16 +1,12 @@
-//! contixion-widgets-extras: SDD で定義されない部品のウィジェット。
-//!
-//! SDD 部品から参照されない部品を置く。基盤は contixion-widgets-core、SDD 部品は contixion-widgets を使う。
-//!
-//! 構築は contixion-widgets と同じく、`new` / `Default` に consuming な `with_*` を重ねる。
-//! hover・focus 等の実行時状態は `with_*` を持たない。
+//! contixion-widgets-extras: widgets not defined by SDD and not used by SDD components.
+//! Runtime state such as hover and focus has no `with_*`.
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "duplicate versions come from upstream dependencies (winit, ngpu, fontique, ...) and cannot be fixed here"
 )]
 #![allow(
     clippy::struct_excessive_bools,
-    reason = "ウィジェット状態の disabled / hovered / pressed / focused 等は独立した真偽値"
+    reason = "widget states such as disabled / hovered / pressed / focused are independent booleans"
 )]
 
 use contixion_widgets_core::{common, num, tokens, view};

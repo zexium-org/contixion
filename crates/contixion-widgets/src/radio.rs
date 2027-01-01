@@ -1,7 +1,4 @@
-//! Radio ウィジェット (SDD `radio-button` 準拠)。
-//!
-//! `is_error` は選択の有無によらず輪を否定色にする (`checkbox` の `box_color` と同じ順序で、
-//! 無効が優先する)。
+//! Radio (SDD `radio-button`). Disabled takes precedence over `is_error`.
 
 use contixion_design_data::components::RadioButtonSize;
 use std::ops::{Deref, DerefMut};
@@ -235,7 +232,7 @@ impl Reducer for Radio {
     type State = RadioState;
     type Action = RadioAction;
 
-    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
+    /// `is_disabled` blocks everything but `SetDisabled`.
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             RadioAction::SetDisabled(disabled) => state.options.is_disabled = disabled,

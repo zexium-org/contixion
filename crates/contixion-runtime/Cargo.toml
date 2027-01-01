@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion ランタイム"
+description = "contixion runtime"
 
 [dependencies]
 contixion-core.workspace = true

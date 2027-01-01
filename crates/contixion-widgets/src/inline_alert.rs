@@ -1,9 +1,4 @@
-//! `InlineAlert` ウィジェット (SDD `in-line-alert` 準拠)。文中に置く、見出し・本文・操作を持つ非モーダルの通知。
-//!
-//! `style` が容器の塗りと枠を決める。`outline` は `background-layer-2-color` の塗りと変種色の枠 (`border-width-200`)、
-//! `subtle` は変種の淡い塗り、`bold` は変種の濃い塗りと静的色の文字 (`notice` は黒、他は白)。
-//! `neutral` は記号を持たない。`link_label` は `href` のリンク文言で、SDD に宣言がない。
-//! 閉じた状態 (`Dismiss`) は何も描かない。
+//! `InlineAlert` (SDD `in-line-alert`). `link_label` is the link text, undeclared in SDD.
 
 use std::ops::Deref;
 
@@ -118,7 +113,6 @@ impl InlineAlertState {
         view::token_color(&format!("{}-{suffix}", self.variant_name()), theme, scale)
     }
 
-    /// 容器の塗り。
     fn fill(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         match self.options.style {
             InLineAlertStyle::Outline => {
@@ -134,7 +128,6 @@ impl InlineAlertState {
         }
     }
 
-    /// (見出し, 本文) の文字色。
     fn text_colors(&self, theme: Theme, scale: Scale) -> ([f32; 4], [f32; 4]) {
         match self.options.style {
             InLineAlertStyle::Outline => {

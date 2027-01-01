@@ -1,5 +1,3 @@
-//! Overlay ウィジェット (SWC 準拠)。
-
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -115,21 +113,16 @@ impl OverlayState {
     }
 }
 
-/// 重なった面の 1 層。`id` はホストが決める識別子で、スタック内で一意にする。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OverlayLayer {
     pub id: u32,
-    /// `OutsidePress` で閉じない。`Escape` では閉じる。
     pub modal: bool,
 }
 
-/// 開いている面の重なり。層は背面から前面の順に並び、後に開いた層が前面になる。
-///
-/// 閉じる規則:
-/// - `Escape`: 最前面の 1 層を閉じる (`modal` でも閉じる)。
-/// - `OutsidePress { inside }`: `inside` はポインタの下にある最前面の層 (どの層にもなければ `None`)。
-///   `inside` より前面の層を、前面から順に閉じる。`modal` の層に達したら止める。
-///   `None` のときは、どの層も閉じ元にならないため、`modal` の層に達するまで全ての層を閉じる。
+/// Stack of open surfaces, back to front.
+/// - `Escape` closes the topmost layer, even if modal.
+/// - `OutsidePress { inside }` closes layers above `inside` from the front, stopping at a modal
+///   one.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct OverlayStackState {
     layers: Vec<OverlayLayer>,
@@ -157,7 +150,6 @@ impl OverlayStackState {
         self
     }
 
-    /// 背面から前面の順の層。
     #[must_use]
     pub fn layers(&self) -> &[OverlayLayer] {
         &self.layers
@@ -176,13 +168,10 @@ impl OverlayStackState {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OverlayStackAction {
-    /// `layer` を最前面へ置く。同じ `id` の層があれば置き換える。
     Open(OverlayLayer),
     Close(u32),
     Escape,
-    OutsidePress {
-        inside: Option<u32>,
-    },
+    OutsidePress { inside: Option<u32> },
 }
 
 #[derive(Debug, Default, Clone, Copy)]

@@ -1,7 +1,4 @@
-//! ウィジェットが参照するトークン。
-//!
-//! 値の出典は Spectrum Design Data (`contixion-design-data`)。名前は旧名 (`legacyKey`、または構造化名から導く
-//! 同形式のキー。`contixion_design_data::token_by_name`) で束縛する。宣言は `declare_tokens!` の 1 箇所に集約する。
+//! Tokens used by widgets, bound by legacy name; all declared in one `declare_tokens!`.
 
 use std::collections::HashMap;
 use std::sync::{OnceLock, PoisonError, RwLock};
@@ -11,7 +8,6 @@ use contixion_design_data::{
 };
 pub use contixion_design_data::{Scale, TokenValue};
 
-/// 配色。SDD の `colorScheme` のうちウィジェットが選ぶ 2 種。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Theme {
     Light,
@@ -31,7 +27,6 @@ mod names;
 
 pub use names::TokenName;
 
-/// 宣言したトークンの SDD 上の識別子と、名前からの逆引き。初回の参照で構築する。
 struct Binding {
     ids: Vec<Option<TokenId>>,
     by_name: HashMap<&'static str, TokenName>,
@@ -51,17 +46,14 @@ fn binding() -> &'static Binding {
     })
 }
 
-/// SDD 上の名前から宣言済みのトークンを引く。未宣言の名前は `None`。
 #[must_use]
 pub fn token_by_name(name: &str) -> Option<TokenName> {
     binding().by_name.get(name).copied()
 }
 
-/// accent 種色。設定中は `resolve` の accent 系色トークンが SDD 値でなく種色からの派生色を返す。
 static ACCENT_SEED: RwLock<Option<[f32; 4]>> = RwLock::new(None);
 
-/// accent 種色を設定する。`seed` は RGBA `[f32; 4]` (各 0.0..=1.0、範囲外は丸める)。
-/// `None` で解除し、accent 系トークンは SDD 値に戻る。全体に効く設定で、以降の `resolve` 全てに反映される。
+/// `seed` is RGBA, clamped; `None` restores SDD values. Global, affects all later `resolve` calls.
 pub fn set_accent_seed(seed: Option<[f32; 4]>) {
     *ACCENT_SEED.write().unwrap_or_else(PoisonError::into_inner) = seed;
 }
@@ -70,9 +62,7 @@ fn accent_seed() -> Option<[f32; 4]> {
     *ACCENT_SEED.read().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// 種色から accent 系トークンの派生色を作る。対象外のトークンは `None`。
 fn accent_override(token: TokenName, theme: Theme, seed: [f32; 4]) -> Option<TokenValue> {
-    // 明暗調整量。負は黒へ、正は白へ寄せる割合。
     let toward = |amount: f32| match theme {
         Theme::Light => -amount,
         Theme::Dark => amount,
@@ -108,8 +98,6 @@ fn accent_override(token: TokenName, theme: Theme, seed: [f32; 4]) -> Option<Tok
     ))
 }
 
-/// 配色とスケールでの値。複合値と未解決は `None`。コントラストは常に `regular`。
-/// accent 種色の設定中 (`set_accent_seed`) は accent 系色トークンだけ種色からの派生色を返す。
 #[must_use]
 pub fn resolve(token: TokenName, theme: Theme, scale: Scale) -> Option<TokenValue> {
     if let Some(seed) = accent_seed()
@@ -158,7 +146,6 @@ mod tests {
 
     #[test]
     fn cjk_typography_tokens_follow_scale() {
-        // SDD の desktop / mobile 値。`cjk` の段で使う添字と行の高さ。
         let lengths = [
             (TokenName::FontSize25, 10.0, 12.0),
             (TokenName::FontSize800, 32.0, 39.0),
@@ -215,7 +202,7 @@ mod tests {
 
     #[test]
     fn accent_seed_overrides_accent_tokens_only() {
-        // 種色は全体設定のため、失敗時も解除して他テストへ漏らさない。
+        // The seed is global, so clear it even on failure.
         struct ClearOnDrop;
         impl Drop for ClearOnDrop {
             fn drop(&mut self) {
@@ -253,7 +240,6 @@ mod tests {
                 assert_eq!(resolve(token, theme, Scale::Desktop), seed, "{token:?}");
             }
         }
-        // Light は暗く、Dark は明るく、down は hover より強い。
         assert_eq!(
             resolve(
                 TokenName::AccentBackgroundColorHover,
@@ -304,7 +290,6 @@ mod tests {
                 Some(TokenValue::Color(..))
             ));
         }
-        // 非 accent は不変。
         assert_eq!(
             resolve(TokenName::Gray100, Theme::Light, Scale::Desktop),
             gray
@@ -314,7 +299,6 @@ mod tests {
             Some(TokenValue::Length(32.0))
         );
 
-        // 解除で SDD 値へ復帰する。
         set_accent_seed(None);
         for (&token, expected) in accent.iter().zip(&sdd) {
             assert_eq!(

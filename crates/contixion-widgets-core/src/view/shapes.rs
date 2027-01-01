@@ -5,7 +5,6 @@ use crate::tokens::{Scale, Theme, token_by_name};
 use super::color::{RING_WIDTH, content_color, font, gray, subdued_color, token_color};
 use super::types::{CLEAR, View};
 
-/// 1 項目の操作状態。優先順は押下、キーボードフォーカス、ホバー。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Interaction {
     pub hovered: bool,
@@ -14,7 +13,6 @@ pub struct Interaction {
 }
 
 impl Interaction {
-    /// 添字 `index` の項目に当てはまる状態。引数は (ホバー, フォーカス, 押下) が指す項目。
     #[must_use]
     pub fn at(
         index: usize,
@@ -28,7 +26,7 @@ impl Interaction {
         }
     }
 
-    /// `enabled` でなければ操作なしにする。
+    /// Text nodes take unspecified (`AUTO`) sizes from `measure`.
     #[must_use]
     pub const fn when(self, enabled: bool) -> Self {
         if enabled {
@@ -42,7 +40,6 @@ impl Interaction {
         }
     }
 
-    /// 文字と記号の色。
     #[must_use]
     pub fn content_color(self, theme: Theme, scale: Scale, disabled: bool) -> [f32; 4] {
         let name = if disabled {
@@ -59,7 +56,6 @@ impl Interaction {
         token_color(name, theme, scale)
     }
 
-    /// キーボードフォーカスのときだけ `focus-indicator-color`。それ以外は透明。
     #[must_use]
     pub fn ring_color(self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.focused {
@@ -69,7 +65,6 @@ impl Interaction {
         }
     }
 
-    /// 行の背景。押下は `gray-300`、選択中のホバーも `gray-300`、選択は `gray-200`、ホバーは `gray-100`。
     #[must_use]
     pub fn row_fill(self, selected: bool, theme: Theme, scale: Scale) -> [f32; 4] {
         match (self.active, selected, self.hovered) {
@@ -86,7 +81,6 @@ pub fn disc(d: f32, color: [f32; 4]) -> View {
     View::boxed().size(d, d).radius(d / 2.0).fill(color)
 }
 
-/// 溝 (太さ `thickness`) の左端から `length` だけ塗った棒。溝の幅は親が決める。両端は丸める。
 #[must_use]
 pub fn bar(length: f32, thickness: f32, rail: [f32; 4], fill: [f32; 4]) -> View {
     let radius = thickness / 2.0;
@@ -102,7 +96,6 @@ pub fn bar(length: f32, thickness: f32, rail: [f32; 4], fill: [f32; 4]) -> View 
         )
 }
 
-/// スライダー系の軌道。幅 `width`、高さ `height` の中に、太さ `thickness` の溝と直径 `handle` のつまみを置く。
 #[derive(Debug, Clone, Copy)]
 pub struct SliderTrack {
     pub width: f32,
@@ -112,34 +105,25 @@ pub struct SliderTrack {
     pub rail: [f32; 4],
     pub accent: [f32; 4],
     pub knob: [f32; 4],
-    /// ホバー中のつまみの枠色。
     pub hover: [f32; 4],
-    /// 押下中のつまみの枠色。
     pub down: [f32; 4],
-    /// フォーカスリングの色。
     pub focus: [f32; 4],
-    /// 押下中のつまみの枠幅。
     pub down_width: f32,
-    /// つまみとフォーカスリングの間隔。
     pub gap: f32,
 }
 
 impl SliderTrack {
-    /// 比率 `ratio` (0.0..=1.0) のつまみの左端 x。
     #[must_use]
     pub const fn handle_x(&self, ratio: f32) -> f32 {
         ratio * (self.width - self.handle)
     }
 
-    /// 比率 `ratio` (0.0..=1.0) のつまみの中心 x。
     #[must_use]
     pub const fn center_x(&self, ratio: f32) -> f32 {
         self.handle_x(ratio) + self.handle / 2.0
     }
 }
 
-/// 溝、塗り、つまみの順に子を持つ軌道。塗りは x が `fill[0]..fill[1]`、つまみは `handles` の (比率, 操作状態) ごとに 1 つ。
-/// フォーカス中のつまみには、その直後にフォーカスリングを置く。
 #[must_use]
 pub fn slider_track(track: &SliderTrack, fill: [f32; 2], handles: &[(f32, Interaction)]) -> View {
     let SliderTrack {
@@ -196,8 +180,6 @@ pub fn ring(d: f32, thickness: f32, color: [f32; 4]) -> View {
         .border(thickness, color)
 }
 
-/// 一辺 `box_d` の正方形内で、中心から `radius` の円周上、上から時計回りに `turn` 周の位置へ
-/// 直径 `dot` の `v` を置く。
 #[must_use]
 pub fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View {
     let theta = turn * std::f32::consts::TAU;
@@ -207,7 +189,6 @@ pub fn on_circle(box_d: f32, radius: f32, turn: f32, dot: f32, v: View) -> View 
     )
 }
 
-/// 円周上の `from` 周から `from + sweep` 周まで、直径 `dot` の点を `count + 1` 個置く。
 #[must_use]
 pub fn arc_dots(
     box_d: f32,
@@ -226,7 +207,6 @@ pub fn arc_dots(
         .collect()
 }
 
-/// 浮かせる面 (Popover, Menu, Dialog, Tray の土台)。
 #[must_use]
 pub fn surface(theme: Theme, scale: Scale) -> View {
     View::column()
@@ -254,7 +234,6 @@ pub fn surface(theme: Theme, scale: Scale) -> View {
         )
 }
 
-/// 入力欄の状態。
 #[derive(Debug, Clone, Copy, Default)]
 pub struct FieldStyle {
     pub size: Size,
@@ -267,7 +246,6 @@ pub struct FieldStyle {
     pub pill: bool,
 }
 
-/// 入力欄の外枠 (Textfield, Search, `NumberField`, Picker, Combobox, `ColorField`)。
 #[must_use]
 pub fn field(theme: Theme, scale: Scale, s: &FieldStyle) -> View {
     let (border_name, border_width) = if s.disabled {
@@ -315,7 +293,6 @@ pub fn field(theme: Theme, scale: Scale, s: &FieldStyle) -> View {
         .radius(radius)
 }
 
-/// 入力欄の文字。空なら `placeholder` を薄い色で返す。
 #[must_use]
 pub fn field_text(
     value: &str,
@@ -333,7 +310,6 @@ pub fn field_text(
     }
 }
 
-/// 親の寸法 `w` × `h` に重ねる枠線。親の配置と子の位置を変えない。最後の子として追加する。
 #[must_use]
 pub fn focus_ring(w: f32, h: f32, radius: f32, color: [f32; 4]) -> View {
     View::boxed()

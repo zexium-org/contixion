@@ -1,5 +1,5 @@
-//! 全コンポーネントを鳥瞰できるギャラリー例。レジストリ全 112 件をカテゴリ別に並べ、
-//! 未掲載 TODO は 0 件。
+//! Gallery of all components by category.
+//!
 //! `cargo run -p contixion --example gallery --features gpu,platform`
 
 use contixion::app::Lap;
@@ -40,8 +40,6 @@ use contixion::widgets_core::MotionPreference;
 use std::f32::consts::TAU;
 use std::path::PathBuf;
 
-/// `(スロット, 見出し, 説明, view)` の一覧を、`状態 => (説明の書式)` の宣言から作る。
-/// `@view 式` は、`状態.view(テーマ, スケール)` 以外で view を作る項目。
 macro_rules! catalog {
     ($app:ident; $($rest:tt)*) => {{
         let mut items: Vec<StageItem> = Vec::new();

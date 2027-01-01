@@ -1,9 +1,7 @@
-//! 1 行テキスト入力の State・Action・Reducer。IME のプリエディットを含む。
+//! Text input state, actions and reducer, including IME preedit.
 //!
-//! 位置はすべて UTF-8 のバイト位置。カーソル移動と削除は書記素クラスタ単位。
-//!
-//! 複数行は改行文字 (`\n`) を含む 1 つの文字列で表す。行の折り返しと、行ごとの位置の変換は描画側 (ホスト) が
-//! `contixion-text` の `LineMap` で行い、結果の添字を `SetCursor` と `MoveVertical` で送る。
+//! Positions are UTF-8 byte offsets; movement and deletion are by grapheme cluster.
+//! The host wraps lines with `LineMap` and sends `SetCursor` / `MoveVertical`.
 
 use std::ops::Range;
 

@@ -17,7 +17,7 @@ const Y: ScrollAxis = ScrollAxis::Vertical;
 const BIG: [f32; 2] = [400.0, 400.0];
 const WINDOW: [f32; 2] = [100.0, 100.0];
 
-/// (名前, 有効な軸, 内容の寸法, Action 列, 期待する `offset`)。
+/// (name, enabled axes, content size, actions, expected `offset`).
 type Case = (
     &'static str,
     ScrollAxes,
@@ -40,7 +40,6 @@ fn run(axes: ScrollAxes, content: [f32; 2], actions: &[ScrollViewAction]) -> Scr
     for &action in std::iter::once(&measured).chain(actions) {
         let _ = reducer.reduce(&mut state, action);
     }
-    // スムーズスクロールを収束させてから最終位置を見る。
     state.tick(Duration::from_secs(2));
     state
 }
@@ -396,14 +395,16 @@ fn wheel_accumulates_target_and_glides_with_decay() {
     );
     let _ = reducer.reduce(&mut state, wheel(0.0, -50.0));
     let _ = reducer.reduce(&mut state, wheel(0.0, -50.0));
-    assert!(close(state.offset[1], 0.0), "即時は動かない");
-    assert!(close(state.target_offset[1], 100.0), "目標へ積む");
+    assert!(close(state.offset[1], 0.0), "does not move immediately");
+    assert!(
+        close(state.target_offset[1], 100.0),
+        "accumulates into the target"
+    );
     assert!(state.animating());
     let v0 = state.velocity()[1];
     assert!(state.tick(Duration::from_millis(80)));
-    // 時定数 80ms で残り約 37%。
     assert!(close(state.offset[1], 63.212), "{}", state.offset[1]);
-    assert!(state.velocity()[1] < v0, "速度は減衰する");
+    assert!(state.velocity()[1] < v0, "velocity decays");
     assert!(!state.tick(Duration::from_secs(2)));
     assert!(close(state.offset[1], 100.0));
     assert!(!state.animating());
@@ -414,10 +415,12 @@ fn glide_clamps_at_edges_and_drag_is_immediate() {
     let mut state = run(ScrollAxes::Vertical, BIG, &[]);
     let mut reducer = ScrollView;
     let _ = reducer.reduce(&mut state, wheel(0.0, -10_000.0));
-    assert!(close(state.target_offset[1], 300.0), "目標は端でクランプ");
+    assert!(
+        close(state.target_offset[1], 300.0),
+        "target is clamped at the edge"
+    );
     state.tick(Duration::from_secs(2));
     assert!(close(state.offset[1], 300.0));
-    // ドラッグ中は即時。
     let _ = reducer.reduce(
         &mut state,
         ScrollViewAction::ThumbPress { axis: Y, grab: 5.0 },

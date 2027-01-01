@@ -1,6 +1,4 @@
-//! scene 比較 (SD4) の対象部品: 要求 (部品, size, state) から `View` を構築し、recipe の part を `View::target` の tag へ写す。
-//!
-//! 対象は、tag の意味が recipe の part と一致する部品に限る。`options` は SDD の既定値とする。
+//! Builds the `View`s compared by scene comparison (SD4), tagging recipe parts via `View::target`.
 
 use contixion_core::Reducer as _;
 use contixion_design_data::components::{
@@ -23,7 +21,6 @@ const LABEL: &str = "Label";
 const HREF: &str = "#";
 const SWATCH_COLOR: [f32; 4] = [0.2, 0.4, 1.0, 1.0];
 
-/// 比較対象の部品名 (SDD の宣言名)。
 pub const COMPARED: [&str; 22] = [
     "action-bar",
     "action-button",
@@ -49,11 +46,10 @@ pub const COMPARED: [&str; 22] = [
     "title",
 ];
 
-/// 要求の `states` が表す操作状態。
 #[derive(Clone, Copy, Default)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "4つの独立したUI操作状態フラグをまとめて保持するため"
+    reason = "holds four independent interaction state flags"
 )]
 struct Flags {
     hovered: bool,
@@ -70,7 +66,7 @@ impl Flags {
                 "keyboard-focus" => flags.focused = true,
                 "down" => flags.active = true,
                 "disabled" => flags.disabled = true,
-                other => return Err(format!("未対応の state: {other}")),
+                other => return Err(format!("unsupported state: {other}")),
             }
             Ok(flags)
         })
@@ -83,11 +79,10 @@ fn size_of(size: &str) -> Result<Size, String> {
         "m" => Ok(Size::M),
         "l" => Ok(Size::L),
         "xl" => Ok(Size::XL),
-        other => Err(format!("size {other} は Size にない")),
+        other => Err(format!("size {other} is not a Size")),
     }
 }
 
-/// 要求から `View` を構築する。構築できない理由は `Err`。
 pub fn component_view(
     component: &str,
     size: &str,
@@ -104,7 +99,6 @@ pub fn component_view(
     }
 }
 
-/// 操作状態を持つ部品。
 fn control_view(
     component: &str,
     size: &str,
@@ -174,11 +168,10 @@ fn control_view(
             state.active = flags.active;
             Ok(state.view(theme, scale))
         }
-        other => Err(format!("比較対象外の部品: {other}")),
+        other => Err(format!("component is not compared: {other}")),
     }
 }
 
-/// 専用の size 列挙を持つ文字部品。
 fn text_view(component: &str, size: &str, theme: Theme, scale: Scale) -> Result<View, String> {
     match component {
         "body" => {
@@ -191,7 +184,7 @@ fn text_view(component: &str, size: &str, theme: Theme, scale: Scale) -> Result<
                 "xl" => BodySize::Xl,
                 "xxl" => BodySize::Xxl,
                 "xxxl" => BodySize::Xxxl,
-                other => return Err(format!("size {other} は BodySize にない")),
+                other => return Err(format!("size {other} is not a BodySize")),
             };
             Ok(BodyState::new(LABEL)
                 .with_size(body_size)
@@ -204,7 +197,7 @@ fn text_view(component: &str, size: &str, theme: Theme, scale: Scale) -> Result<
                 "m" => CodeSize::M,
                 "l" => CodeSize::L,
                 "xl" => CodeSize::Xl,
-                other => return Err(format!("size {other} は CodeSize にない")),
+                other => return Err(format!("size {other} is not a CodeSize")),
             };
             Ok(CodeState::new(LABEL)
                 .with_size(code_size)
@@ -221,7 +214,7 @@ fn text_view(component: &str, size: &str, theme: Theme, scale: Scale) -> Result<
                 "xxl" => HeadingSize::Xxl,
                 "xxxl" => HeadingSize::Xxxl,
                 "xxxxl" => HeadingSize::Xxxxl,
-                other => return Err(format!("size {other} は HeadingSize にない")),
+                other => return Err(format!("size {other} is not a HeadingSize")),
             };
             Ok(HeadingState::new(LABEL)
                 .with_size(heading_size)
@@ -236,17 +229,16 @@ fn text_view(component: &str, size: &str, theme: Theme, scale: Scale) -> Result<
                 "xl" => TitleSize::Xl,
                 "xxl" => TitleSize::Xxl,
                 "xxxl" => TitleSize::Xxxl,
-                other => return Err(format!("size {other} は TitleSize にない")),
+                other => return Err(format!("size {other} is not a TitleSize")),
             };
             Ok(TitleState::new(LABEL)
                 .with_size(title_size)
                 .view(theme, scale))
         }
-        other => Err(format!("比較対象外の部品: {other}")),
+        other => Err(format!("component is not compared: {other}")),
     }
 }
 
-/// 操作状態のうち `disabled` だけを反映する、または状態を持たない部品。
 fn static_view(
     component: &str,
     size: &str,
@@ -305,7 +297,7 @@ fn static_view(
                 "300" => AvatarGroupSize::N300,
                 "400" => AvatarGroupSize::N400,
                 "500" => AvatarGroupSize::N500,
-                other => return Err(format!("size {other} は AvatarGroupSize にない")),
+                other => return Err(format!("size {other} is not an AvatarGroupSize")),
             };
             Ok(AvatarGroupState::new()
                 .with_size(group_size)
@@ -320,11 +312,10 @@ fn static_view(
             .with_size(size_of(size)?)
             .with_disabled(flags.disabled)
             .view(theme, scale)),
-        other => Err(format!("比較対象外の部品: {other}")),
+        other => Err(format!("component is not compared: {other}")),
     }
 }
 
-/// recipe の part 名に対応する `View::target` の tag。tag を持たない part は `None`。
 pub fn part_tag(component: &str, part: &str) -> Option<u32> {
     Some(match (component, part) {
         ("action-bar", "container") => ActionBarPart::Container as u32,

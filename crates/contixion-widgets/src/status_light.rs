@@ -1,4 +1,4 @@
-//! `StatusLight` ウィジェット (SDD 準拠)。
+//! `StatusLight` (SDD).
 
 use std::ops::{Deref, DerefMut};
 
@@ -66,7 +66,6 @@ impl StatusLightState {
         self
     }
 
-    /// ラベルの行高 (SDD の `line-height-font-size-*`)。container は最小高を持たず、これに従う。
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         let token = match self.options.size {

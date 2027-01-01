@@ -1,7 +1,4 @@
-//! `CollectionCard` ウィジェット (SDD `collection-card` 準拠)。単一の素材でなく、項目の集まりを示すカード。
-//!
-//! SDD の宣言は説明のみで、option と部品を持たない (archive-only, card の変種)。
-//! 項目名を見出しの下へ縦に並べる。枠・塗り・操作状態は `Card` の規則に従い、操作は `Card` の Reducer へ渡す。
+//! `CollectionCard` (SDD `collection-card`): a card listing item names; behaves like `Card`.
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -54,7 +51,6 @@ impl CollectionCardState {
 pub enum CollectionCardAction {
     Card(CardAction),
     Add(String),
-    /// 範囲外は無視する。
     Remove(usize),
 }
 

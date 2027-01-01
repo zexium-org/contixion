@@ -1,4 +1,4 @@
-//! `Widgets` の行・ファイル・内部ドラッグの実体。
+//! Row, file and internal drag handling for `Widgets`.
 
 use super::*;
 use crate::item::{VIRTUAL_SCROLL, is_disclosure, row_of};
@@ -9,7 +9,6 @@ use crate::widgets::host::{DRAG_THRESHOLD, edge_scroll};
 use contixion_input::Input;
 use std::path::PathBuf;
 
-/// 行 (または開閉記号) の押下。行を持たない `hit` は何もしない。
 pub(super) fn click_row<W: Widgets + ?Sized>(app: &mut W, hit: Hit<W::Slot>) -> Followup {
     let modifiers = app.shift_modifiers();
     let Some(item) = hit.item.filter(|&item| item < VIRTUAL_SCROLL) else {
@@ -28,7 +27,6 @@ pub(super) fn click_row<W: Widgets + ?Sized>(app: &mut W, hit: Hit<W::Slot>) -> 
     }
 }
 
-/// フォーカス中のリストへキーを送る。消費しなければ `None`。
 pub(super) fn key_rows<W: Widgets + ?Sized>(
     app: &mut W,
     slot: W::Slot,
@@ -48,7 +46,6 @@ pub(super) fn reveal_rows<W: Widgets + ?Sized>(
     }
 }
 
-/// ドラッグ中のポインタが `slot` の上端・下端から 24 px 以内なら、一覧をスクロールする。
 pub(super) fn edge_scroll_rows<W: Widgets + ?Sized>(
     app: &mut W,
     slot: W::Slot,
@@ -72,7 +69,6 @@ pub(super) fn edge_scroll_rows<W: Widgets + ?Sized>(
     );
 }
 
-/// 内部ドラッグ中、ポインタが一覧の上にあれば、端でその一覧をスクロールする。
 pub(super) fn tick_row_drag<W: Widgets + ?Sized>(app: &mut W, seconds: f32, max_speed: f32) {
     if let Some(slot) = app.ui().hot.filter(|slot| slot.can(Capability::Virtual))
         && app.ui().drag.active()
@@ -81,7 +77,6 @@ pub(super) fn tick_row_drag<W: Widgets + ?Sized>(app: &mut W, seconds: f32, max_
     }
 }
 
-/// OS のファイルがウィンドウの上に入った (`true`) か、出た (`false`)。ファイルを受ける全部品へ伝える。
 pub(super) fn file_hover<W: Widgets + ?Sized>(app: &mut W, on: bool) {
     visit_drop_targets(app, |_, target| {
         if on && target.accepts(FILES) {
@@ -92,7 +87,6 @@ pub(super) fn file_hover<W: Widgets + ?Sized>(app: &mut W, on: bool) {
     });
 }
 
-/// OS のファイルが落とされた。受ける部品が受理したら `paths`、なければ空を返す。
 pub(super) fn file_drop<'a, W: Widgets + ?Sized>(
     app: &mut W,
     paths: &'a [PathBuf],
@@ -105,8 +99,6 @@ pub(super) fn file_drop<'a, W: Widgets + ?Sized>(
     if accepted { paths } else { &[] }
 }
 
-/// 行 `hit` の押下で、種類 `kind` の内部ドラッグの候補を作る。行を持たない `hit` は何もしない。
-/// 開始は `advance_row_drag` が移動量で決める。
 pub(super) fn begin_row_drag<W: Widgets + ?Sized>(app: &mut W, hit: Hit<W::Slot>, kind: u32) {
     let Some(item) = hit.item.filter(|&item| item < VIRTUAL_SCROLL) else {
         return;
@@ -119,7 +111,6 @@ pub(super) fn begin_row_drag<W: Widgets + ?Sized>(app: &mut W, hit: Hit<W::Slot>
     ui.drag.begin(kind, item, pointer, threshold);
 }
 
-/// ポインタの移動を内部ドラッグへ伝える。ドラッグ中は、ポインタの下で荷を受ける部品だけを `drag_over` にする。
 pub(super) fn advance_row_drag<W: Widgets + ?Sized>(app: &mut W) {
     let ui = app.ui_mut();
     let pointer = ui.pointer;
@@ -136,7 +127,6 @@ pub(super) fn advance_row_drag<W: Widgets + ?Sized>(app: &mut W) {
     });
 }
 
-/// 解放で内部ドラッグを終える。ドラッグとして離したときだけ落とし先を返し、荷を受ける部品の `drag_over` は全て解く。
 pub(super) fn finish_row_drag<W: Widgets + ?Sized>(app: &mut W) -> Option<DragEnd<W::Slot>> {
     let release = app.ui_mut().drag.finish()?;
     let end = match release {

@@ -1,7 +1,4 @@
-//! `CardHorizontal` ウィジェット (SDD `card-horizontal` 準拠)。プレビューと内容を左右に並べるカード。
-//!
-//! SDD の宣言は `default` 状態のみで、option を持たない (archive-only, card の変種)。
-//! `Card` の `horizontal` を常に有効にする。枠・塗り・操作状態は `Card` の規則に従い、操作は `Card` の Reducer へ渡す。
+//! `CardHorizontal` (SDD `card-horizontal`): a `Card` with `horizontal` always on.
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -40,7 +37,6 @@ impl CardHorizontalState {
         self.card.role()
     }
 
-    /// `preview` を内容の左に置く。
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, preview: View) -> View {
         self.card.view_with(theme, scale, vec![preview])

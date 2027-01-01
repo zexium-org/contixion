@@ -1,6 +1,4 @@
-//! `ButtonGroup` ウィジェット (SDD 準拠)。`Button` の並び。選択を持たない。
-//!
-//! 間隔: `spacing-300`。`size = s` のみ `spacing-200`。縦横で同じ値。
+//! `ButtonGroup` (SDD): a row of `Button`s without selection.
 
 use std::ops::{Deref, DerefMut};
 
@@ -19,7 +17,6 @@ use crate::view::View;
 pub struct ButtonGroupState {
     pub options: ButtonGroupOptions,
     pub items: Vec<ButtonState>,
-    /// 最後に押された項目の序数。
     pub clicked: Option<usize>,
 }
 
@@ -97,7 +94,6 @@ impl ButtonGroupState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ButtonGroupAction {
-    /// 項目の hover / focus / active。`Click` は状態を変えない。
     Item { index: usize, action: ButtonAction },
 }
 

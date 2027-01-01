@@ -2,7 +2,7 @@ use contixion_design_data::components::CalendarVisibleMonths;
 
 use crate::date_time::{CalendarDate, Weekday, YearMonth};
 
-/// ヒット判定の `tag` の開始位置。part の値 (`CalendarPart`、小さい整数) と衝突させない。
+/// Offset so hit tags do not collide with `CalendarPart` values.
 const HIT_TAG_BASE: u32 = 1 << 24;
 pub(super) const PREVIOUS_TAG: u32 = HIT_TAG_BASE;
 pub(super) const NEXT_TAG: u32 = HIT_TAG_BASE + 1;
@@ -26,7 +26,6 @@ fn day_from_index(index: u32) -> Option<CalendarDate> {
     CalendarDate::new(year, month, day)
 }
 
-/// `View` の対象 (`target` の `tag`) が指す部品。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CalendarHit {
     Previous,
@@ -35,7 +34,6 @@ pub enum CalendarHit {
 }
 
 impl CalendarHit {
-    /// `Calendar` が描いた `View` の `tag` から。`Calendar` の `tag` でなければ `None`。
     #[must_use]
     pub fn from_tag(tag: u32) -> Option<Self> {
         match tag {
@@ -49,13 +47,12 @@ impl CalendarHit {
     }
 }
 
-/// 選択値。不正な組 (終了だけがある、開始が終了より後) を作れない。
+/// Cannot represent an end without a start, or start after end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CalendarValue {
     #[default]
     Empty,
     Day(CalendarDate),
-    /// 区間の 1 回目の選択。2 回目を待つ。
     Anchor(CalendarDate),
     Range(CalendarDate, CalendarDate),
 }
@@ -64,7 +61,6 @@ pub(super) fn ordered(a: CalendarDate, b: CalendarDate) -> (CalendarDate, Calend
     if b < a { (b, a) } else { (a, b) }
 }
 
-/// 月名・曜日名・題の並び順。曜日名は日曜から。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CalendarLabels {
     months: [String; 12],
@@ -99,18 +95,30 @@ impl Default for CalendarLabels {
 }
 
 impl CalendarLabels {
-    /// 「2026年 11月」の形式。
     #[must_use]
     pub fn japanese() -> Self {
         Self {
             months: [
-                "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月",
-                "12月",
+                "1\u{6708}",
+                "2\u{6708}",
+                "3\u{6708}",
+                "4\u{6708}",
+                "5\u{6708}",
+                "6\u{6708}",
+                "7\u{6708}",
+                "8\u{6708}",
+                "9\u{6708}",
+                "10\u{6708}",
+                "11\u{6708}",
+                "12\u{6708}",
             ]
             .map(String::from),
-            weekdays: ["日", "月", "火", "水", "木", "金", "土"].map(String::from),
+            weekdays: [
+                "\u{65e5}", "\u{6708}", "\u{706b}", "\u{6c34}", "\u{6728}", "\u{91d1}", "\u{571f}",
+            ]
+            .map(String::from),
             year_first: true,
-            year_unit: "年".to_owned(),
+            year_unit: "\u{5e74}".to_owned(),
         }
     }
 

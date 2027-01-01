@@ -1,5 +1,3 @@
-//! `ActionButton` ウィジェット (SDD 準拠)。
-
 use std::ops::{Deref, DerefMut};
 use std::time::Duration;
 
@@ -18,7 +16,6 @@ use contixion_icons::IconName;
 use crate::common::{Size, resolve_color_or, resolve_length_or};
 use crate::view::{self, View};
 
-/// hover/focus/active/selected の組合せ。色遷移の端点。
 type InteractionFlags = (bool, bool, bool, bool);
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -27,7 +24,6 @@ pub struct ActionButtonState {
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
-    /// hover/press/選択の色遷移。端点は状態の組合せで、色は描画時に合成する。
     transition: BlendTransition<InteractionFlags>,
 }
 
@@ -46,14 +42,12 @@ impl DerefMut for ActionButtonState {
 }
 
 impl ActionButtonState {
-    /// activate を受け付けるか。無効と pending は受け付けない (SDD 4.6 action-button 契約)。
-    /// hover・focus・press の表示は pending 中も変わる。
+    /// Disabled and pending reject activation; hover, focus and press still display while pending.
     #[must_use]
     pub const fn accepts_activation(&self) -> bool {
         !self.options.is_disabled && !self.options.is_pending
     }
 
-    /// モーション設定を与える。縮小設定では色遷移が即時になる。
     #[must_use]
     pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
         self.transition.set_preference(preference);
@@ -69,13 +63,11 @@ impl ActionButtonState {
         self.transition.preference()
     }
 
-    /// 色遷移中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.transition.is_animating()
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
         self.transition.advance(dt)
     }
@@ -89,7 +81,7 @@ impl ActionButtonState {
         )
     }
 
-    /// 現在の色の重み分布。直接代入で状態が変わった静止状態では即時に反映する。
+    /// Direct state assignment while at rest applies immediately.
     fn color_weights(&self) -> Vec<(InteractionFlags, f32)> {
         if self.flags() == self.transition.target() || self.transition.is_animating() {
             self.transition.weights()
@@ -98,7 +90,6 @@ impl ActionButtonState {
         }
     }
 
-    /// 端点ごとの色を重みで合成する。静止時は端点の色そのもの。
     fn blend_color(&self, color: impl Fn(&Self, InteractionFlags) -> [f32; 4]) -> [f32; 4] {
         let weights = self.color_weights();
         if weights.len() == 1 {
@@ -114,7 +105,6 @@ impl ActionButtonState {
         out
     }
 
-    /// 状態の組合せが変わったら色遷移を始める。reducer から呼ぶ。
     fn sync_transition(&mut self) {
         self.transition
             .set(self.flags(), TRANSITION_DURATION, Easing::Standard);
@@ -125,19 +115,15 @@ impl ActionButtonState {
         Self::default()
     }
 
-    /// 制約 (`ActionButtonOptions::validate`) に違反する組合せを拒否して option を差し替える。
-    /// 外部入力から組み立てる場合はこちらを使う。
-    ///
     /// # Errors
-    ///
-    /// 組合せが制約に違反する場合は、その説明を返す (状態は作らない)。
+    /// Returns a description if the combination violates `ActionButtonOptions::validate`.
     pub fn try_with_options(mut self, options: ActionButtonOptions) -> Result<Self, OptionError> {
         options.validate()?;
         self.options = options;
         Ok(self)
     }
 
-    /// option を差し替える。制約違反は debug ビルドで `view` / `reduce` が検出する。
+    /// Violations are detected in `view` / `reduce` in debug builds.
     #[must_use]
     pub fn with_options(mut self, options: ActionButtonOptions) -> Self {
         self.options = options;
@@ -150,14 +136,12 @@ impl ActionButtonState {
         self
     }
 
-    /// アイコンは `options.icon` が唯一の保持先である。
     #[must_use]
     pub const fn with_icon(mut self, icon: IconName) -> Self {
         self.options.icon = Some(icon);
         self
     }
 
-    /// ラベルを隠す (アイコンのみ)。アイコンが無い組合せは制約違反になる。
     #[must_use]
     pub const fn with_hide_label(mut self, hide: bool) -> Self {
         self.options.hide_label = hide;
@@ -382,7 +366,6 @@ pub enum ActionButtonAction {
     SetActive(bool),
     ToggleSelected,
     Click,
-    /// 経過時間を進める。ホストのフレーム周期で送る。
     Tick(Duration),
 }
 
@@ -441,8 +424,7 @@ impl ActionButtonState {
         let fs = self.font_size(scale);
         let fg = self.content_color(theme, scale);
         let border = self.border_color(theme, scale);
-        // アイコンが無いのにラベルを隠す組合せ (制約違反) では、release でも
-        // 空のボタンにせずラベルを出す。
+        // For icon-less hidden labels (a violation), release builds still show the label.
         let label = self
             .label
             .as_ref()

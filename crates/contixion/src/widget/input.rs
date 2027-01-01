@@ -1,4 +1,4 @@
-//! キー入力の解釈と内部ドラッグの配送。
+//! Key interpretation and internal drag delivery.
 
 use super::*;
 use crate::item::VIRTUAL_SCROLL;
@@ -6,7 +6,7 @@ use crate::widgets::host::DragPayload;
 use crate::widgets::{ScrollAxis, ScrollDir, ScrollViewAction};
 use contixion_input::{Input, Key};
 
-/// `Input` が単独のキーなら `Key`。半角空白の文字入力は `Key::Character(' ')` として扱う。
+/// A typed space is treated as `Key::Character(' ')`.
 #[must_use]
 pub fn space_key(input: &Input) -> Option<Key> {
     match input {
@@ -16,7 +16,6 @@ pub fn space_key(input: &Input) -> Option<Key> {
     }
 }
 
-/// 矢印・Page キー `key` の、`axis` 方向の `ScrollViewAction`。
 #[must_use]
 pub const fn scroll_key_action(key: Key, axis: ScrollAxis) -> Option<ScrollViewAction> {
     Some(match key {
@@ -40,7 +39,6 @@ pub const fn scroll_key_action(key: Key, axis: ScrollAxis) -> Option<ScrollViewA
     })
 }
 
-/// `chain` を先頭から順に試し、入力を消費した最初のもので止める。
 pub fn first_consumed<T>(
     host: &mut T,
     input: &Input,
@@ -49,7 +47,6 @@ pub fn first_consumed<T>(
     chain.iter().any(|handler| handler(host, input))
 }
 
-/// 荷を受ける全部品へ `visit` を呼ぶ。
 pub(super) fn visit_drop_targets<W: Widgets + ?Sized>(
     host: &mut W,
     mut visit: impl FnMut(W::Slot, &mut dyn DropTarget),
@@ -61,7 +58,6 @@ pub(super) fn visit_drop_targets<W: Widgets + ?Sized>(
     }
 }
 
-/// ポインタの下で `payload` が落ちた先。荷を受ける部品なら `drop_in` まで行う。
 pub(super) fn land_drag<W: Widgets + ?Sized>(
     host: &mut W,
     payload: DragPayload,

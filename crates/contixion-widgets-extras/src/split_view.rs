@@ -1,5 +1,3 @@
-//! `SplitView` ウィジェット。
-
 use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 use accesskit::Role;
@@ -114,7 +112,6 @@ impl Reducer for SplitView {
 use crate::view::{self, View};
 
 impl SplitViewState {
-    /// `size` の面を `position` で 2 分割し、`panes` を余白なしで置く。区切り線の太さは `bar`。
     #[must_use]
     pub fn view_sized(
         &self,
@@ -146,7 +143,6 @@ impl SplitViewState {
             .with(sized(after, (main - bar - first).max(0.0)))
     }
 
-    /// `panes` の先頭 2 要素を 2 つのペインへ入れる。`horizontal` が真ならペインを縦に積む。
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, panes: Vec<View>) -> View {
         const LENGTH: f32 = 320.0;

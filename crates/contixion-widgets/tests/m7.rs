@@ -1,4 +1,4 @@
-//! M7: `Meter` の進捗・変種・描画、`LevelMeter` のピークホールドと減衰。時刻は Action で与える。
+//! M7: `Meter` and `LevelMeter` peak hold and decay; time is given by actions.
 
 use contixion_core::Reducer;
 use contixion_widgets::tokens::{Scale, Theme};
@@ -14,7 +14,6 @@ macro_rules! assert_close {
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-/// 1 回の `Update`: 各チャンネルの dB と経過時間 (ms)。
 type Step = (&'static [f32], u32);
 
 fn run(steps: &[Step]) -> LevelMeterState {
@@ -225,7 +224,7 @@ fn level_meter_channel_nodes_expose_range() -> TestResult {
     let state = run(&[(&[-20.0, -8.0], 0)]);
     assert_eq!(state.role(), accesskit::Role::Meter);
     assert_eq!(state.channel_count(), 2);
-    let node = state.channel_node(1).ok_or("2 番目のチャンネルがない")?;
+    let node = state.channel_node(1).ok_or("no second channel")?;
     assert_eq!(node.role(), accesskit::Role::Meter);
     assert_eq!(node.label(), Some("Level (2)"));
     assert_eq!(node.numeric_value(), Some(-8.0));

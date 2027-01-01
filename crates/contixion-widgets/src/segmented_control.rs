@@ -1,8 +1,5 @@
-//! `SegmentedControl` ウィジェット (SDD `segmented-control` 準拠)。項目から 1 つを選ぶ。
-//!
-//! 選択は `options.selected_item` (項目の `id`) が唯一の保持先。矢印キーは操作できる項目だけを巡り、端で折り返す。
-//! `keyboard_activation` が `automatic` なら焦点の移動で選択し、`manual` なら Space と Enter で選ぶ。
-//! 向きが水平なら左右、垂直なら上下の矢印が移動する。無効のとき `SetDisabled` 以外は無視する。
+//! `SegmentedControl` (SDD `segmented-control`). Arrows wrap over enabled items.
+//! `automatic` selects on focus; `manual` on Space / Enter.
 
 use std::ops::{Deref, DerefMut};
 
@@ -86,7 +83,6 @@ impl SegmentedControlState {
         self
     }
 
-    /// 選択中の項目の添字。`selected_item` が項目にない場合は `None`。
     #[must_use]
     pub fn selected(&self) -> Option<usize> {
         let id = self.options.selected_item.as_deref()?;
@@ -109,7 +105,6 @@ impl SegmentedControlState {
         !self.options.is_disabled && self.items.get(index).is_some_and(|item| !item.disabled)
     }
 
-    /// `from` の次 (前) の操作できる項目。端は折り返し、`from` 自身は最後に調べる。
     fn neighbor(&self, from: Option<usize>, forward: bool) -> Option<usize> {
         let len = self.items.len();
         let start = from.unwrap_or_else(|| if forward { len.saturating_sub(1) } else { 0 });
@@ -146,7 +141,7 @@ impl SegmentedControlState {
         Size::from(self.options.size)
     }
 
-    /// 項目の高さ。`segmented-control-item-height` は M の値で、他の段階は比で拡縮する。
+    /// `segmented-control-item-height` is the M value; other sizes scale proportionally.
     #[must_use]
     pub fn item_height(&self, scale: Scale) -> f32 {
         token_length("segmented-control-item-height", scale, 32.0)
@@ -214,9 +209,7 @@ impl SegmentedControlState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SegmentedControlAction {
-    /// 操作できない項目と範囲外は無視する。
     Select(usize),
-    /// 範囲外は `None` にする。
     SetHovered(Option<usize>),
     SetActive(Option<usize>),
     SetFocused(Option<usize>),

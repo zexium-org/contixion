@@ -1,6 +1,3 @@
-//! `Showcase`・`Scenario` を実装する型の一覧。部品の登録はここへ型を並べて行う。
-
-/// `Showcase` を実装する型の一覧を、`dispatch!` へ渡す。
 macro_rules! with_showcases {
     ($dispatch:ident) => {
         $dispatch!(
@@ -112,7 +109,6 @@ macro_rules! with_showcases {
     };
 }
 
-/// `Scenario` を実装する型の一覧を、`dispatch!` へ渡す。
 macro_rules! with_scenarios {
     ($dispatch:ident) => {
         $dispatch!(

@@ -1,11 +1,5 @@
-//! `TitleState` ウィジェット (SDD `title` 準拠)。大きく目立つ見出しと表示文字。
-//!
-//! 文字の大きさは `font-size-*`、色は `title-color`。
-//! 字の太さと斜体は `emphasis`・`family`・`script` から `title-*-font-weight`・`title-*-font-style` の表で決める。
-//! 斜体は `TextRun` が持たないため `is_italic` で返し、ノードには付けない。字体 (`family`) も同様に反映しない。
-//! `script` が `cjk` のときは一段小さい文字 (`title-cjk-size-*`) で、斜体にはならない。
-//! 既定の太さは `bold` のままだが、`emphasized`・`strong` は `extra-bold` になる。
-//! 行の高さ (`cjk-line-height-100`) は `line_height` で返すが、ノードの高さには付けない。
+//! `TitleState` (SDD `title`). `TextRun` has no italic or family; italic is only reported by
+//! `is_italic`.
 
 use std::ops::Deref;
 
@@ -17,7 +11,6 @@ use crate::tokens::{Scale, Theme};
 use crate::typography::{self, Script, Style, Weight};
 use crate::view::{self, View};
 
-/// SDD の option `family`。生成型の `family` は使わず、ここで定義する (`detail` と同じ扱い)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TitleFamily {
     #[default]
@@ -25,7 +18,6 @@ pub enum TitleFamily {
     Serif,
 }
 
-/// SDD の option `emphasis` (集合)。生成型は配列の option を持たないため、ここで定義する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct TitleEmphasis {
     pub emphasized: bool,
@@ -93,7 +85,6 @@ impl TitleState {
         Role::Heading
     }
 
-    /// `font-size-*` の添字。`cjk` は一段小さい (`title-cjk-size-*`)。
     const fn font_index(&self) -> u16 {
         match (self.options.size, self.script()) {
             (TitleSize::Xs, Script::Latin) => 75,
@@ -113,7 +104,6 @@ impl TitleState {
         }
     }
 
-    /// `title-{family,cjk}-{emphasis}-font-weight` の表。
     const fn weight(&self) -> Weight {
         match self.script() {
             Script::Cjk if self.emphasis.emphasized || self.emphasis.strong => Weight::ExtraBold,
@@ -125,7 +115,6 @@ impl TitleState {
         }
     }
 
-    /// 斜体か (`font-style: italic`)。`latin` の `emphasized` だけが斜体で、`cjk` は太さで表す。
     #[must_use]
     pub const fn is_italic(&self) -> bool {
         self.emphasis.emphasized && matches!(self.script(), Script::Latin)
@@ -136,7 +125,6 @@ impl TitleState {
         typography::font_size(self.font_index(), scale)
     }
 
-    /// 行の高さの倍率。`latin` は `line-height-100`、`cjk` は `cjk-line-height-100`。
     #[must_use]
     pub fn line_height(&self, scale: Scale) -> f32 {
         typography::line_height(self.script(), 100, scale)
@@ -200,7 +188,6 @@ mod tests {
                 .weight(),
             Weight::Black
         );
-        // `cjk` は斜体にならず、`emphasized`・`strong` とも `extra-bold`。
         for emphasis in [emphasized, strong] {
             let cjk = sans
                 .clone()

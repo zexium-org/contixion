@@ -9,7 +9,6 @@ use crate::virtual_list::FocusMove;
 
 use super::{TreeRowMeta, TreeView, TreeViewAction, TreeViewState};
 
-/// 木: 1(2(4, 5), 3)。`expanded` に応じて平坦化する。
 const TREE: [(u64, u64, bool); 5] = [
     (1, 0, true),
     (2, 1, true),
@@ -36,7 +35,6 @@ fn flatten(expanded: &BTreeSet<u64>) -> Vec<TreeRowMeta> {
     rows
 }
 
-/// 操作ごとにホストと同じく平坦化し直して `SetRows` を送る。
 fn run(actions: &[TreeViewAction]) -> TreeViewState {
     let mut state = TreeViewState::new(SelectionMode::Multiple);
     let rows = flatten(&state.expanded);
@@ -63,60 +61,64 @@ fn click(id: u64) -> TreeViewAction {
 use FocusMove::{Down, End, Home, Up};
 use TreeViewAction::{Collapse, Expand, Focus, Left, Right, Toggle};
 
-/// (名前, Action 列, 可視行の id, `focused`)。
 type Case = (&'static str, Vec<TreeViewAction>, Vec<u64>, Option<u64>);
 
 #[test]
 fn key_table() {
     let cases: [Case; 14] = [
-        ("初期は根の子だけ", vec![], vec![1], None),
-        ("Expand で子が現れる", vec![Expand(1)], vec![1, 2, 3], None),
-        ("葉は展開しない", vec![Expand(3)], vec![1], None),
-        ("Toggle は反転", vec![Toggle(1), Toggle(1)], vec![1], None),
+        ("initially only root children", vec![], vec![1], None),
         (
-            "Right は畳まれた行を展開",
+            "Expand reveals children",
+            vec![Expand(1)],
+            vec![1, 2, 3],
+            None,
+        ),
+        ("leaves do not expand", vec![Expand(3)], vec![1], None),
+        ("Toggle flips", vec![Toggle(1), Toggle(1)], vec![1], None),
+        (
+            "Right expands a collapsed row",
             vec![Focus(Down), Right],
             vec![1, 2, 3],
             Some(1),
         ),
         (
-            "Right は展開済みなら先頭の子へ",
+            "Right on an expanded row goes to its first child",
             vec![Focus(Down), Right, Right],
             vec![1, 2, 3],
             Some(2),
         ),
         (
-            "Left は展開中の行を畳む",
+            "Left collapses an expanded row",
             vec![Focus(Down), Right, Left],
             vec![1],
             Some(1),
         ),
         (
-            "Left は畳めなければ親へ",
+            "Left goes to the parent if not collapsible",
             vec![Expand(1), Focus(Down), Focus(Down), Left],
             vec![1, 2, 3],
             Some(1),
         ),
         (
-            "根で Left は動かない",
+            "Left at root does not move",
             vec![Focus(Down), Left],
             vec![1],
             Some(1),
         ),
         (
-            "葉で Right は動かない",
+            "Right on a leaf does not move",
             vec![Expand(1), Focus(End), Right],
             vec![1, 2, 3],
             Some(3),
         ),
         (
-            "子孫にフォーカスがある行を畳むと親へ移る",
+            "collapsing a row moves focus from a descendant to it",
             vec![Expand(1), Expand(2), click(4), Collapse(1)],
             vec![1],
             Some(1),
         ),
         (
-            "矢印は端で止まる",
+            "arrows stop at the ends",
             vec![
                 Expand(1),
                 Focus(Down),
@@ -129,13 +131,13 @@ fn key_table() {
             Some(3),
         ),
         (
-            "Home は先頭",
+            "Home goes to the first row",
             vec![Expand(1), Focus(End), Focus(Home)],
             vec![1, 2, 3],
             Some(1),
         ),
         (
-            "展開状態は不可視になっても保持する",
+            "expansion is kept while hidden",
             vec![Expand(1), Expand(2), Collapse(1), Expand(1)],
             vec![1, 2, 4, 5, 3],
             None,

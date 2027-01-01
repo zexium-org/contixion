@@ -1,4 +1,4 @@
-//! `ProgressCircle` ウィジェット (SDD 準拠)。
+//! `ProgressCircle` (SDD).
 
 use std::ops::{Deref, DerefMut};
 use std::time::Duration;
@@ -19,14 +19,12 @@ use crate::num::{f32_usize, range_ratio};
 pub struct ProgressCircleState {
     pub options: ProgressCircleOptions,
     pub over_background: bool,
-    /// 不確定表示の回転位相 (周回 `0.0..1.0`)。`tick` が進める。
     phase: f32,
-    /// 表示中の進捗率。値の変化を補間する。
     displayed: Tween<f32>,
     preference: MotionPreference,
 }
 
-/// 値域の既定は `0..1` (SDD の `0..100` を上書きする)。
+/// The default range is `0..1`, overriding SDD's `0..100`.
 impl Default for ProgressCircleState {
     fn default() -> Self {
         Self {
@@ -72,7 +70,6 @@ impl ProgressCircleState {
         self
     }
 
-    /// モーション設定を与える。[`MotionPreference::Reduced`] では表示値を即時値へ寄せ、位相を止める。
     #[must_use]
     pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
         self.set_motion_preference(preference);
@@ -93,7 +90,6 @@ impl ProgressCircleState {
         self.preference
     }
 
-    /// 現在の値の進捗率 `0.0..=1.0`。不確定では四分円の `0.25`。
     #[must_use]
     pub fn ratio(&self) -> f32 {
         self.options.value.map_or(0.25, |value| {
@@ -101,20 +97,17 @@ impl ProgressCircleState {
         })
     }
 
-    /// 補間中の表示進捗率。
     #[must_use]
     pub fn displayed_ratio(&self) -> f32 {
         self.displayed.value()
     }
 
-    /// 不確定表示の回転位相 (周回)。
     #[must_use]
     pub const fn phase(&self) -> f32 {
         self.phase
     }
 
-    /// 時間を進める。`dt` は前フレームからの経過、`since_start` は起動からの経過。
-    /// 不確定では位相を回し、確定では表示値を目標へ寄せる。
+    /// `dt` is the frame delta, `since_start` the time since launch.
     pub fn tick(&mut self, dt: Duration, since_start: Duration) {
         self.displayed.advance(dt);
         if self.is_indeterminate() {
@@ -122,7 +115,6 @@ impl ProgressCircleState {
         }
     }
 
-    /// 再描画周期が要るか (回転中、または値の補間中)。
     #[must_use]
     pub fn animating(&self) -> bool {
         (self.is_indeterminate() && !self.preference.is_reduced()) || self.displayed.is_running()
@@ -305,7 +297,10 @@ mod tests {
         state.tick(Duration::from_millis(250), Duration::from_millis(250));
         assert!((state.phase() - 0.25).abs() < 1e-6);
         state.tick(Duration::from_millis(1000), Duration::from_millis(1250));
-        assert!((state.phase() - 0.25).abs() < 1e-6, "1周期で戻る");
+        assert!(
+            (state.phase() - 0.25).abs() < 1e-6,
+            "wraps after one period"
+        );
 
         let mut reduced =
             ProgressCircleState::indeterminate().with_motion_preference(MotionPreference::Reduced);
@@ -323,7 +318,7 @@ mod tests {
         assert!(state.animating());
         state.tick(Duration::from_millis(100), Duration::from_millis(100));
         let mid = state.displayed_ratio();
-        assert!(mid > 0.0 && mid < 1.0, "中間値 {mid}");
+        assert!(mid > 0.0 && mid < 1.0, "intermediate value {mid}");
         state.tick(Duration::from_millis(100), Duration::from_millis(200));
         assert_eq!(state.displayed_ratio(), 1.0);
         assert!(!state.animating());

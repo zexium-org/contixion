@@ -1,25 +1,11 @@
-//! Menu ウィジェット (SDD 準拠) と、浮かせた Menu の階層描画。
+//! Menu (SDD) and floating submenu rendering.
 //!
-//! 項目: `Item`, `Divider`, `Section`, `Submenu` (`MenuItemKind`)。`Item` は `icon`, `shortcut`, `checked` を持てる。
-//! `checked` が `Some` の項目は、実行のたびに値を反転する (`MenuItemCheckBox`)。
-//!
-//! 階層: `open_submenu` は開いているサブメニューの項目の経路 (外側から)。`focused` は最も内側の開いた階層の項目。
-//! 項目の実行は `activated` に経路として記録する。ホストは `take_activated` で読み出す。
-//!
-//! キー (最も内側の階層に作用する):
-//! - `ArrowDown`, `ArrowUp`: 有効な項目へ移る。端では止まる (SDD `traversal.wrap` は偽)。`Home`, `End`: 最初と最後の有効項目。
-//! - `Enter`, `Space`: `focused` を実行する。`Submenu` は開く。選択は `selectionMode` に従う (下記)。
-//! - `ArrowRight`: `focused` が `Submenu` なら開く。`ArrowLeft`: 最も内側のサブメニューを閉じる。根では何もしない。
-//! - `Escape` と `Dismiss`: 最も内側のサブメニューを閉じる。根では `dismissed` を立て、保持する側へ閉じるよう伝える
-//!   (SDD `dismiss` 遷移)。ホストは `take_dismissed` で読み出す。
-//!
-//! 選択 (SDD `choose`): `selectionMode` が `single` なら実行した項目だけを選択し、再実行でも解除しない
-//! (`allowsEmpty` は偽)。`multiple` なら実行のたびに反転する (`allowsEmpty` は真)。`no selection` と未指定は
-//! 選択を変えず、実行だけを記録する (`emitWhenNone` は `activate`)。`checked` の反転は方式によらず行う。
-//! - 文字: タイプアヘッド。ラベルの先頭が一致する項目へ移る。バッファは最後の入力の 1,000 ms 後に消える。
-//!
-//! 長いメニュー: `max_height` を超える根の階層は `ScrollView` で包む (`levels` のみ)。ホストは `ScrollViewAction::measured`
-//! の結果を `MenuAction::Scroll` で送る。キーで `focused` が動いたら `reveal_focused` を呼ぶ。サブメニューは包まない。
+//! `open_submenu` is the path of open submenus; `focused` refers to the innermost level.
+//! Arrows do not wrap. `Escape` / `Dismiss` close the innermost level, or set `dismissed` at root.
+//! Selection follows `selectionMode`; `checked` toggles regardless. Typeahead resets after 1 s.
+//! Only the root level scrolls: the host sends `ScrollViewAction::measured` via
+//! `MenuAction::Scroll`
+//! and calls `reveal_focused` after key navigation.
 
 use std::ops::{Deref, DerefMut};
 use std::time::Duration;

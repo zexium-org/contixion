@@ -31,7 +31,7 @@ struct Panel {
 
 #[expect(
     dead_code,
-    reason = "Moved と Pair は Prism の非対応バリアントとして構築しない"
+    reason = "Moved and Pair are variants Prism does not support, never constructed"
 )]
 #[derive(Debug, PartialEq, Prism)]
 enum PanelAction {

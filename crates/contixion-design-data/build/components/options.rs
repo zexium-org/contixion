@@ -17,7 +17,7 @@ pub(super) fn options_code(
                 Some(field) => {
                     if fields.iter().any(|existing| existing.name == field.name) {
                         return Err(format!(
-                            "{}: フィールド名 {} が重複している",
+                            "{}: duplicate field name {}",
                             component.name, field.name
                         )
                         .into());
@@ -49,12 +49,12 @@ pub(super) fn options_code(
     let _ = writeln!(out, "#[derive({})]", derive.join(", "));
     if bools > 3 {
         out.push_str(
-            "#[expect(clippy::struct_excessive_bools, reason = \"SDD の option 宣言に従う\")]\n",
+            "#[expect(clippy::struct_excessive_bools, reason = \"follows the SDD option declaration\")]\n",
         );
     }
     if shares_affix(&fields) {
         out.push_str(
-            "#[expect(clippy::struct_field_names, reason = \"SDD の option 名に従う\")]\n",
+            "#[expect(clippy::struct_field_names, reason = \"follows the SDD option names\")]\n",
         );
     }
     if fields.is_empty() {
@@ -121,7 +121,7 @@ pub(super) fn constraints_code(
     }
     let _ = write!(
         out,
-        "impl {type_name} {{\n    /// error の制約に違反する組合せを検出する。\n    ///\n    /// # Errors\n    ///\n    /// 制約に違反する場合は、その説明を返す。\n    pub const fn validate(&self) -> Result<(), OptionError> {{\n{checks}        Ok(())\n    }}\n}}\n\n"
+        "impl {type_name} {{\n    /// Detects combinations that violate error constraints.\n    ///\n    /// # Errors\n    ///\n    /// Returns a description of the violated constraint.\n    pub const fn validate(&self) -> Result<(), OptionError> {{\n{checks}        Ok(())\n    }}\n}}\n\n"
     );
 }
 
@@ -146,7 +146,7 @@ pub(super) fn states_code(
     let mut entries: Vec<StateEntry> = Vec::new();
     for state in states {
         let name = str_field(state, "name")
-            .ok_or_else(|| format!("{}: state の name がない", component.name))?;
+            .ok_or_else(|| format!("{}: state has no name", component.name))?;
         let precedence = state
             .get("precedence")
             .and_then(Value::as_u64)
@@ -163,7 +163,7 @@ pub(super) fn states_code(
             _ => "None",
         };
         if entries.iter().any(|entry| entry.variant == pascal(name)) {
-            return Err(format!("{}: state {name} が重複している", component.name).into());
+            return Err(format!("{}: duplicate state {name}", component.name).into());
         }
         entries.push(StateEntry {
             variant: pascal(name),

@@ -1,4 +1,4 @@
-//! `SwatchGroup` ウィジェット (SDD 準拠)。
+//! `SwatchGroup` (SDD).
 
 use contixion_design_data::components::SwatchGroupSelectionMode;
 use std::ops::{Deref, DerefMut};

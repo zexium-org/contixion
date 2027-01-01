@@ -299,7 +299,6 @@ pub(super) fn sample_meter(app: &AppearanceTest, size: Size, theme: Theme, scale
         .view(theme, scale)
 }
 
-/// `treatment = "drag-over"` はファイルがゾーンの上にある状態。
 pub(super) fn sample_dropzone(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
     let mut state = DropzoneState::new("Drag and drop a file").with_body("or click to browse");
     if app.treatment == "drag-over" {
@@ -308,7 +307,7 @@ pub(super) fn sample_dropzone(app: &AppearanceTest, theme: Theme, scale: Scale) 
     state.view(theme, scale)
 }
 
-/// 2 チャンネル。-20 dB は 1 帯、-8 dB は 2 帯を塗る。
+/// Two channels: -20 dB fills one band, -8 dB two.
 pub(super) fn sample_level_meter(size: Size, theme: Theme, scale: Scale) -> View {
     let mut v = LevelMeterState::new("Level");
     v.size = size;
@@ -330,7 +329,6 @@ pub(super) fn sample_scroll_bar(theme: Theme, scale: Scale) -> View {
     v.view(theme, scale, 100.0, [None, None])
 }
 
-/// 窓 160×100 に高さ 30 の 4 枚 (計 120) を置き、縦に 10 だけスクロールした状態。
 pub(super) fn sample_scroll_view(theme: Theme, scale: Scale) -> View {
     let mut v = ScrollViewState::new(ScrollAxes::Vertical);
     let _ = ScrollView.reduce(

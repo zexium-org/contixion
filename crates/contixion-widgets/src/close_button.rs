@@ -1,9 +1,4 @@
-//! `CloseButton` ウィジェット (SDD 準拠)。円形の閉じるボタン。
-//!
-//! 寸法: 直径と角丸は `component-height-{75,100,200,300}`、
-//! 十字の箱は `cross-icon-size-{200,300,400,500}` (SDD recipe の close-button.icon.size)。
-//! 背景は操作がないとき透明で、hover・down・keyboard-focus は `gray-200`。
-//! `close-button-*` 名のトークンは SDD に存在しない (F11)。
+//! `CloseButton` (SDD). SDD has no `close-button-*` tokens (F11).
 
 use contixion_design_data::components::CloseButtonSize;
 use std::ops::{Deref, DerefMut};
@@ -86,7 +81,6 @@ impl CloseButtonState {
         states
     }
 
-    /// 直径。角丸も同じ値で、円になる。
     #[must_use]
     pub fn diameter(&self, scale: Scale) -> f32 {
         let token = Size::from(self.size).pick([
@@ -98,7 +92,6 @@ impl CloseButtonState {
         resolve_length_or(Some(token), Theme::Light, scale, 32.0)
     }
 
-    /// 見える十字の大きさ。
     #[must_use]
     pub fn icon_size(&self, scale: Scale) -> f32 {
         let token = Size::from(self.size).pick([
@@ -110,7 +103,6 @@ impl CloseButtonState {
         resolve_length_or(Some(token), Theme::Light, scale, 12.0)
     }
 
-    /// 背景。操作がないときと無効は透明。
     #[must_use]
     pub fn background_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.is_disabled || !(self.active || self.focused || self.hovered) {

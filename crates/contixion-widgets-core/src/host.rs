@@ -1,25 +1,15 @@
-//! ホスト共通部品: ヒット判定、ポインタの捕捉、内部ドラッグ。
-//!
-//! ホストは `View::target` で対象に `tag` を付け、`View::build` が返す `Built::targets` と
-//! `compute` の `Layout` を `hit_test` へ渡す。`tag` の意味はホストが決める。
+//! Shared host helpers: hit testing, pointer capture and internal drag.
 
 use contixion_layout::{Layout, NodeId, Tree};
 
-/// `View::target` を持つノードと、その `tag`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Target {
     pub node: NodeId,
     pub tag: u32,
 }
 
-/// `point` にある最前面の対象を返す。
-///
-/// 対象は次の全てを満たす。
-/// - `ClipRect.visible == 1`
-/// - `point` が `ClipRect` と `LayoutRect` の共通部分に含まれる (左・上は含み、右・下は含まない)
-///
-/// 該当が複数なら、ノード添字 (前順) が最大の対象を返す。添字順が描画順であり、後が前面になる。
-/// `targets` と `layout` は、`tree` を構築した同一の `View::build` と `compute` の結果であること。
+/// Topmost target at `point` (largest preorder index). `targets` and `layout` must come from the
+/// same `build` and `compute` as `tree`.
 #[must_use]
 pub fn hit_test(
     tree: &Tree,
@@ -46,21 +36,16 @@ fn covers(layout: &Layout, index: usize, [x, y]: [f32; 2]) -> bool {
         && y < (rect.y + rect.height).min(clip.y1)
 }
 
-/// ドラッグを開始する移動量 (論理 px)。
 pub const DRAG_THRESHOLD: f32 = 4.0;
 
-/// 端スクロールを始める、端からの距離 (論理 px)。
 pub const EDGE_SCROLL_PX: f32 = 24.0;
 
-/// 内部ドラッグの中身。`kind` は種類、`tag` は種類ごとの識別子 (行番号など)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DragPayload {
     pub kind: u32,
     pub tag: u64,
 }
 
-/// 押下から解放までの内部ドラッグ。押下位置から `threshold` を超えて動くと開始し、
-/// 解放まで継続する。ポインタ下の対象は `hit_test` で求める。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DragSession {
     payload: DragPayload,
@@ -70,7 +55,6 @@ pub struct DragSession {
 }
 
 impl DragSession {
-    /// `origin` は押下位置。`origin` と `threshold` と `moved` の点は同じ単位で渡す。
     #[must_use]
     pub const fn new(payload: DragPayload, origin: [f32; 2], threshold: f32) -> Self {
         Self {
@@ -81,7 +65,6 @@ impl DragSession {
         }
     }
 
-    /// ポインタが `point` へ動いたことを伝え、ドラッグ中なら真を返す。非有限の点は開始しない。
     pub fn moved(&mut self, [x, y]: [f32; 2]) -> bool {
         if !self.active {
             self.active = (x - self.origin[0]).hypot(y - self.origin[1]) > self.threshold;
@@ -100,9 +83,8 @@ impl DragSession {
     }
 }
 
-/// 端からの距離 `distance` (論理 px、負は端の外) でのスクロール速度の大きさ。
-/// `EDGE_SCROLL_PX` 以上で 0、端で `speed_max`、その間は線形。非数は 0。
-/// 向きは呼び出し側が端ごとに決める。
+/// Scroll speed by distance from the edge (logical px): 0 beyond `EDGE_SCROLL_PX`, linear up to
+/// `speed_max`.
 #[must_use]
 pub const fn edge_scroll(distance: f32, speed_max: f32) -> f32 {
     if distance.is_nan() {
@@ -111,8 +93,7 @@ pub const fn edge_scroll(distance: f32, speed_max: f32) -> f32 {
     speed_max * ((EDGE_SCROLL_PX - distance) / EDGE_SCROLL_PX).clamp(0.0, 1.0)
 }
 
-/// `items[from]` を挿入位置 `gap` (`0..=len`、取り出す前の添字で数える) へ移し、移した先の添字を返す。
-/// 範囲外なら何も変えず `None`。
+/// Moves `items[from]` to the gap index `0..=len` (counted before removal).
 pub fn move_item<T>(items: &mut [T], from: usize, gap: usize) -> Option<usize> {
     if from >= items.len() || gap > items.len() {
         return None;
@@ -126,22 +107,17 @@ pub fn move_item<T>(items: &mut [T], from: usize, gap: usize) -> Option<usize> {
     Some(to)
 }
 
-/// 押下から解放までポインタの対象を 1 つに固定する。
-///
-/// 固定するのは `tag` であり、ノード添字ではない。フレームごとにツリーを再構築しても、
-/// 同じ `tag` を持つ現フレームの対象を `resolve` が返す。
+/// Pins the pointer target by `tag`, not node index, so it survives rebuilding the tree each frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PointerCapture {
     tag: Option<u32>,
 }
 
 impl PointerCapture {
-    /// `target` を固定する。固定中なら置き換える。
     pub const fn begin(&mut self, target: Target) {
         self.tag = Some(target.tag);
     }
 
-    /// 固定を解除し、固定していた `tag` を返す。
     pub const fn end(&mut self) -> Option<u32> {
         self.tag.take()
     }
@@ -151,8 +127,6 @@ impl PointerCapture {
         self.tag.is_some()
     }
 
-    /// 固定中は、固定した `tag` を持つ `targets` 内の対象を返す。該当がなければ `None`。
-    /// 固定していなければ `hit` を返す。`tag` は `targets` 内で一意であること。
     #[must_use]
     pub fn resolve(&self, targets: &[Target], hit: Option<Target>) -> Option<Target> {
         self.tag.map_or(hit, |tag| {
@@ -265,7 +239,7 @@ mod tests {
             .size(100.0, 100.0)
             .with(View::boxed().size(50.0, 50.0).at(150.0, 0.0).target(4));
         let (built, layout) = built(&view)?;
-        let target = built.targets.first().ok_or("target がありません")?;
+        let target = built.targets.first().ok_or("no target")?;
         let index = built.tree.index(target.node);
         assert_eq!(layout.clips.get(index).map(|clip| clip.visible), Some(0));
         assert_eq!(
@@ -336,7 +310,7 @@ mod tests {
         assert!(!capture.is_active());
         assert_eq!(capture.resolve(&built.targets, second), second);
 
-        capture.begin(first.ok_or("先頭の対象が存在しません")?);
+        capture.begin(first.ok_or("no first target")?);
         assert!(capture.is_active());
         assert_eq!(capture.resolve(&built.targets, second), first);
         assert_eq!(capture.resolve(&built.targets, None), first);
@@ -359,12 +333,12 @@ mod tests {
         };
         let before = frame([1, 2])?;
         let mut capture = PointerCapture::default();
-        capture.begin(*before.targets.get(1).ok_or("target 1 がありません")?);
+        capture.begin(*before.targets.get(1).ok_or("no target 1")?);
 
         let after = frame([2, 1])?;
         let resolved = capture
             .resolve(&after.targets, None)
-            .ok_or("tag 2 の対象が存在しません")?;
+            .ok_or("no target with tag 2")?;
         assert_eq!(resolved.tag, 2);
         assert_eq!(Some(resolved), after.targets.first().copied());
 

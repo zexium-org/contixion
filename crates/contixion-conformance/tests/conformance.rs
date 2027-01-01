@@ -1,5 +1,3 @@
-//! 全コンポーネントの仕様表準拠、版数の整合、`CONFORMANCE.md` の生成。
-
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,7 +13,7 @@ fn root() -> Result<PathBuf, Box<dyn Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .nth(2)
-        .ok_or("ワークスペースの root が存在しません")?;
+        .ok_or("workspace root not found")?;
     Ok(root.to_path_buf())
 }
 
@@ -42,13 +40,13 @@ fn assert_cases_conformance(cases: &[&str]) -> TestResult {
     let components = manifest
         .get("components")
         .and_then(toml::Value::as_array)
-        .ok_or("CONFORMANCE.toml に components がありません")?;
+        .ok_or("CONFORMANCE.toml has no components")?;
 
     for case_name in cases {
         let cases_path = root.join("cases").join(case_name);
         assert!(
             cases_path.exists(),
-            "case ファイルが存在しません: {}",
+            "case file does not exist: {}",
             cases_path.display()
         );
 
@@ -84,7 +82,7 @@ fn assert_cases_conformance(cases: &[&str]) -> TestResult {
         let res = run_cases_conformance(&cases_path, name, sdd, source, &derived, &root)?;
         assert!(
             res.all_passed,
-            "コンポーネント {} の準拠テストが失敗しました: {:?}",
+            "conformance test failed for component {}: {:?}",
             res.name, res
         );
     }
@@ -97,8 +95,6 @@ fn versions_match_source() -> TestResult {
     Ok(())
 }
 
-/// SD3 完了条件検査: `derived` に含まれる項目 (dimensions, colors, a11y) が
-/// `cases/` の各ファイルに存在しないことを全件検証する。
 #[test]
 fn no_derived_sections_in_cases() -> TestResult {
     let root = root()?;
@@ -107,7 +103,7 @@ fn no_derived_sections_in_cases() -> TestResult {
     let components = manifest
         .get("components")
         .and_then(toml::Value::as_array)
-        .ok_or("CONFORMANCE.toml に components がありません")?;
+        .ok_or("CONFORMANCE.toml has no components")?;
 
     for comp in components {
         let Some(cases_path_str) = comp.get("cases").and_then(toml::Value::as_str) else {
@@ -122,7 +118,6 @@ fn no_derived_sections_in_cases() -> TestResult {
     Ok(())
 }
 
-/// 全 W1 コンポーネントの準拠テスト。
 #[test]
 fn w1_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -138,7 +133,6 @@ fn w1_components_conformance() -> TestResult {
     ])
 }
 
-/// 全 W2 コンポーネントの準拠テスト。
 #[test]
 fn w2_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -154,7 +148,6 @@ fn w2_components_conformance() -> TestResult {
     ])
 }
 
-/// 全 W3 コンポーネントの準拠テスト。
 #[test]
 fn w3_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -170,7 +163,6 @@ fn w3_components_conformance() -> TestResult {
     ])
 }
 
-/// 全 W4 コンポーネントの準拠テスト。
 #[test]
 fn w4_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -186,7 +178,6 @@ fn w4_components_conformance() -> TestResult {
     ])
 }
 
-/// 全 W5 コンポーネントの準拠テスト。
 #[test]
 fn w5_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -199,13 +190,11 @@ fn w5_components_conformance() -> TestResult {
     ])
 }
 
-/// M1 の部品の準拠テスト。
 #[test]
 fn m1_components_conformance() -> TestResult {
     assert_cases_conformance(&["scroll-view.toml", "scroll-bar.toml"])
 }
 
-/// M3 の選択とグループの準拠テスト。
 #[test]
 fn m3_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -218,7 +207,6 @@ fn m3_components_conformance() -> TestResult {
     ])
 }
 
-/// M4 のメニューの準拠テスト。
 #[test]
 fn m4_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -229,25 +217,21 @@ fn m4_components_conformance() -> TestResult {
     ])
 }
 
-/// M6 の範囲スライダーの準拠テスト。
 #[test]
 fn m6_components_conformance() -> TestResult {
     assert_cases_conformance(&["range-slider.toml"])
 }
 
-/// M7 の Meter と `LevelMeter` の準拠テスト。
 #[test]
 fn m7_components_conformance() -> TestResult {
     assert_cases_conformance(&["meter.toml", "level-meter.toml"])
 }
 
-/// M8 の Dropzone の準拠テスト。
 #[test]
 fn m8_dropzone_conformance() -> TestResult {
     assert_cases_conformance(&["dropzone.toml"])
 }
 
-/// M9 の拡張コンポーネントの準拠テスト。
 #[test]
 fn m9_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -264,7 +248,6 @@ fn m9_components_conformance() -> TestResult {
     ])
 }
 
-/// M9 第 2 弾の 4 部品 (`Asset`, `Disclosure`, `NotificationBadge`, `SelectBoxGroup`) の準拠テスト。
 #[test]
 fn m9_phase2_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -275,7 +258,6 @@ fn m9_phase2_components_conformance() -> TestResult {
     ])
 }
 
-/// Extended のうち、`lib.rs` へ配線した 5 部品の準拠テスト。
 #[test]
 fn extended_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -287,7 +269,6 @@ fn extended_components_conformance() -> TestResult {
     ])
 }
 
-/// SDD 4.6 の部品のうち、`lib.rs` へ配線した 14 部品の準拠テスト。
 #[test]
 fn sdd_4_6_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -308,7 +289,6 @@ fn sdd_4_6_components_conformance() -> TestResult {
     ])
 }
 
-/// SDD の「表示」の部品のうち、`lib.rs` へ配線した 12 部品の準拠テスト。
 #[test]
 fn display_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -327,7 +307,6 @@ fn display_components_conformance() -> TestResult {
     ])
 }
 
-/// SDD の「ダイアログ・パネル」の部品のうち、`lib.rs` へ配線した 4 部品の準拠テスト。
 #[test]
 fn dialog_panel_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -338,7 +317,6 @@ fn dialog_panel_components_conformance() -> TestResult {
     ])
 }
 
-/// SDD の「その他」の部品のうち、`lib.rs` へ配線した 9 部品の準拠テスト。
 #[test]
 fn misc_components_conformance() -> TestResult {
     assert_cases_conformance(&[
@@ -362,20 +340,15 @@ fn generate_conformance_file() -> TestResult {
     Ok(())
 }
 
-/// 比較対象外の recipe 部品数の上限 (SD4: 増加を禁止する)。
-/// spectrum-design-data の更新で recipe が 60 件になり (比較済み 6 件)、上限を 54 に再設定し、12 部品の比較で 48 に下げた。
-/// 4.12.0 で recipe が 75 件になり (比較済み 12 件)、上限を 63 に再設定した。
-/// 4.18.0 では 20 部品の比較へ拡張し、上限を 55 に下げた。
-/// 4.28.1 で recipe が 77 件になり、action-bar と avatar-group の比較を追加して上限 55 を維持した。
+/// SD4: upper bound on uncompared recipe components. Never raise it for the same SDD version.
 const MAX_UNCOMPARED_RECIPES: usize = 55;
 
-/// SD4 完了条件: scene 比較の全行が許容差内。
 #[test]
 fn scene_matches_sdd() -> TestResult {
     let report = run_scene_comparison(&root()?)?;
     assert!(
         report.missing.is_empty(),
-        "scene 未取得: {:?}",
+        "missing scenes: {:?}",
         report.missing
     );
     assert!(
@@ -383,17 +356,17 @@ fn scene_matches_sdd() -> TestResult {
             .unsupported
             .iter()
             .all(|row| row.starts_with("swatch-xs-")),
-        "比較不能の行: {:?}",
+        "rows that could not be compared: {:?}",
         report.unsupported
     );
     assert!(
         report.differences.is_empty(),
-        "scene 差分:\n{}",
+        "scene differences:\n{}",
         report.differences.join("\n")
     );
     assert!(
         report.uncompared.len() <= MAX_UNCOMPARED_RECIPES,
-        "比較対象外の recipe 部品が増加: {:?}",
+        "uncompared recipe components increased: {:?}",
         report.uncompared
     );
     Ok(())

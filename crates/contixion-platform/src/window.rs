@@ -1,5 +1,3 @@
-//! winit のイベントループ、AccessKit アダプタ、UI スレッドの起床通知。
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -30,55 +28,40 @@ pub enum PlatformError {
 
 pub struct WindowConfig {
     pub title: String,
-    /// 論理 px。
     pub size: [u32; 2],
-    /// 開く位置 (外枠の左上、物理 px)。位置を指定できない環境では無視する。
+    /// Top-left of the outer frame in physical px; ignored where positioning is unsupported.
     pub position: Option<[i32; 2]>,
 }
 
-/// ウィンドウの識別子。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct WindowKey(pub u64);
 
 impl WindowKey {
-    /// `run` が作るウィンドウ。
     pub const MAIN: Self = Self(0);
 }
 
-/// 主ウィンドウ以外のウィンドウ。`Handler::children` が返す間だけ開く。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChildWindow {
-    /// `WindowKey::MAIN` 以外。
     pub key: WindowKey,
     pub title: String,
-    /// 開くときの内側の寸法 (論理 px)。
     pub size: [u32; 2],
-    /// 開いている間、他のウィンドウの押下・ホイール・キー入力を受け付けない。
+    /// Blocks input to other windows while open.
     pub modal: bool,
-    /// 主ウィンドウに所有させる。`false` は独立したウィンドウ。
+    /// `false` creates an independent window.
     pub owned: bool,
-    /// 開くときの位置。`WindowConfig::position` と同じ扱い。
     pub position: Option<[i32; 2]>,
 }
 
-/// ポインタの形。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Cursor {
     #[default]
     Default,
-    /// 押せる対象。
     Pointer,
-    /// 掴んで動かせる対象。
     Grab,
-    /// 掴んで動かしている間。
     Grabbing,
-    /// 左右の寸法変更。
     ResizeHorizontal,
-    /// 上下の寸法変更。
     ResizeVertical,
-    /// 文字の選択。
     Text,
-    /// 操作できない対象。
     NotAllowed,
 }
 
@@ -97,7 +80,6 @@ impl From<Cursor> for CursorIcon {
     }
 }
 
-/// ウィンドウへの共有参照。raw-window-handle としてそのまま渡せる。
 #[derive(Clone)]
 pub struct Window {
     inner: Arc<winit::window::Window>,
@@ -110,7 +92,6 @@ impl Window {
         self.key
     }
 
-    /// 内側の物理 px。
     #[must_use]
     pub fn size(&self) -> [u32; 2] {
         let size = self.inner.inner_size();
@@ -122,7 +103,7 @@ impl Window {
         self.inner.scale_factor()
     }
 
-    /// 外枠の左上 (物理 px)。位置を取得できない環境 (Wayland) では `None`。
+    /// `None` where unavailable (Wayland).
     #[must_use]
     pub fn position(&self) -> Option<[i32; 2]> {
         let position = self.inner.outer_position().ok()?;
@@ -145,7 +126,6 @@ impl Window {
         self.inner.set_ime_allowed(allowed);
     }
 
-    /// IME の候補ウィンドウの基準にするカーソル矩形 [x0, y0, x1, y1] (物理 px、ウィンドウ内)。
     pub fn set_ime_cursor_area(&self, rect: [f32; 4]) {
         self.inner.set_ime_cursor_area(
             PhysicalPosition::new(f64::from(rect[0]), f64::from(rect[1])),
@@ -180,7 +160,6 @@ impl From<accesskit_winit::Event> for UserEvent {
     }
 }
 
-/// 任意のスレッドから UI スレッドを起こす。起床後に `Handler::wake` が呼ばれる。
 #[derive(Clone)]
 pub struct Waker(EventLoopProxy<UserEvent>);
 
@@ -189,41 +168,36 @@ impl Waker {
         let _ = self.0.send_event(UserEvent::Wake);
     }
 
-    /// `Store::with_waker` へ渡す形式。
     #[must_use]
     pub fn into_fn(self) -> Arc<dyn Fn() + Send + Sync> {
         Arc::new(move || self.wake())
     }
 }
 
-/// UI スレッドで呼ばれるコールバック。ウィンドウごとの最初の呼び出しは `ready`。
+/// The first call for each window is `ready`.
 pub trait Handler: 'static {
     fn ready(&mut self, window: &Window);
     fn input(&mut self, window: &Window, input: Input);
-    /// `Waker::wake` の後。`Store::drain` を呼ぶ。
     fn wake(&mut self, window: &Window);
-    /// 描画要求。1 フレームごとに 1 回。
     fn redraw(&mut self, window: &Window);
     fn accessibility_tree(&mut self) -> TreeUpdate;
     fn access_action(&mut self, window: &Window, request: ActionRequest);
-    /// 次に `redraw` を要求する時刻。`None` は入力と起床だけで再描画する。
+    /// `None` redraws only on input and wake.
     fn deadline(&mut self) -> Option<Instant> {
         None
     }
-    /// 開いておく子ウィンドウ。出来事の処理後ごとに読み、差分を開閉する。
+    /// Read after each event; differences are opened or closed.
     fn children(&mut self) -> Vec<ChildWindow> {
         Vec::new()
     }
-    /// ウィンドウが動いた。
     fn moved(&mut self, _window: &Window) {}
-    /// 子ウィンドウを破棄する直前。`window` の描画面はここで手放す。
+    /// Release the window's surface here.
     fn closed(&mut self, _window: &Window) {}
-    /// OS からの終了要求。主ウィンドウは `false` で閉じずに続行する。
-    /// 子ウィンドウは戻り値によらず、`children` から外すまで開いたままになる。
+    /// The main window stays open on `false`. Child windows stay open until removed from
+    /// `children`.
     fn close_requested(&mut self, _window: &Window) -> bool {
         true
     }
-    /// アプリが終了を決めたか。`true` になった時点でイベントループを終える。
     fn finished(&self) -> bool {
         false
     }
@@ -238,11 +212,10 @@ struct Running {
 struct App<H> {
     config: WindowConfig,
     proxy: EventLoopProxy<UserEvent>,
-    // 描画面を持つ `handler` を、ウィンドウより先に破棄する。
+    // Drop `handler`, which owns surfaces, before the window.
     handler: H,
     modifiers: Modifiers,
     windows: HashMap<WindowId, Running>,
-    /// `resumed` 内で起きた失敗。イベントループ終了後に `run` が返す。
     error: Option<PlatformError>,
 }
 
@@ -307,7 +280,6 @@ impl<H: Handler> App<H> {
             .find(|running| running.window.key == key)
     }
 
-    /// 開いている子ウィンドウを `Handler::children` に合わせる。
     fn reconcile(&mut self, event_loop: &ActiveEventLoop) -> Result<(), PlatformError> {
         if self.windows.is_empty() {
             return Ok(());
@@ -350,7 +322,6 @@ impl<H: Handler> App<H> {
         Ok(())
     }
 
-    /// 開いているモーダルの子ウィンドウがあり、`key` がそれではない。
     fn blocked(&self, key: WindowKey) -> bool {
         let mut modal = self
             .windows
@@ -360,7 +331,6 @@ impl<H: Handler> App<H> {
         modal.peek().is_some() && !modal.any(|running| running.window.key == key)
     }
 
-    /// 状態はウィンドウ間で共有されるため、全てを描き直す。
     fn redraw_all(&self) {
         for running in self.windows.values() {
             running.window.request_redraw();
@@ -368,7 +338,7 @@ impl<H: Handler> App<H> {
     }
 }
 
-/// 操作を始める入力か。解放と移動は、始めた操作を終えるために通す。
+/// Release and move pass so that a started operation can finish.
 fn starts_operation(event: &WindowEvent) -> bool {
     match event {
         WindowEvent::MouseInput { state, .. } => state.is_pressed(),
@@ -490,11 +460,6 @@ impl<H: Handler> ApplicationHandler<UserEvent> for App<H> {
     }
 }
 
-/// ウィンドウを作成してイベントループを実行する。`make` はウィンドウ作成前に 1 回呼ばれる。
-///
-/// # Errors
-///
-/// イベントループまたはウィンドウの作成に失敗した場合 `PlatformError` を返す。
 pub fn run<H: Handler>(
     config: WindowConfig,
     make: impl FnOnce(Waker) -> H,

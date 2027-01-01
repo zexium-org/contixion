@@ -10,7 +10,6 @@ use crate::infield_button::{InfieldButtonKind, InfieldButtonState};
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, View};
 
-/// 日のセルの寸法。
 struct Metrics {
     width: f32,
     circle: f32,
@@ -35,7 +34,6 @@ impl Metrics {
     }
 }
 
-/// 区間の帯。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Band {
     None,
@@ -44,7 +42,6 @@ enum Band {
     End,
 }
 
-/// 日のセルの描画に必要な状態。
 struct DayLook {
     circled: bool,
     band: Band,
@@ -174,9 +171,8 @@ impl CalendarState {
             }))
     }
 
-    /// 前後の月へのボタン。SDD の `previous-button`・`next-button` は `in-field-button` 部品なので、
-    /// その灰色の塗りと山形をそのまま使う。置き場所は従来どおり日の円と同じ一辺の枠で、
-    /// ヒット判定の `tag` は枠に付ける (内側の part の `tag` は消す)。
+    /// SDD `previous-button` / `next-button` are `in-field-button` parts; the hit tag goes on the
+    /// frame.
     fn nav_button(
         icon: IconName,
         (enabled, tag): (bool, u32),
@@ -201,7 +197,6 @@ impl CalendarState {
             .with(button)
     }
 
-    /// 補助文。`description` があるときだけ、`is_error` なら否定色で描く。
     fn help_view(&self, theme: Theme, scale: Scale) -> Option<View> {
         let description = self.options.description.as_deref()?;
         let variant = if self.options.is_error {
@@ -295,7 +290,6 @@ impl CalendarState {
                 )
             }))
         });
-        // 補助文は先頭の月の下だけに描く (SDD の `help-text` の説明)。
         let help = is_first.then(|| self.help_view(theme, scale)).flatten();
         View::column()
             .with(header)

@@ -1,5 +1,3 @@
-//! 挙動テスト。仕様表の操作列をウィジェットの Reducer へ適用し、状態を照合する。
-
 mod collections;
 mod containers;
 mod controls;
@@ -44,7 +42,6 @@ use scroll::behavior_scroll_view;
 use crate::schema::{BehaviorFailure, Spec};
 use crate::showcase;
 
-/// 挙動テストを実行する。
 #[must_use]
 pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
     let mut failures = Vec::new();
@@ -53,7 +50,7 @@ pub fn run_behavior_tests(spec: &Spec) -> Vec<BehaviorFailure> {
         if !showcase::run(spec.meta.component.as_str(), b, &mut failures) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("挙動の標準内容が未登録です: {}", spec.meta.component),
+                message: format!("no registered behavior scenario: {}", spec.meta.component),
             });
         }
     }

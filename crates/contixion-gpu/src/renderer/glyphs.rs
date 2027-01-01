@@ -1,7 +1,5 @@
-//! グリフ命令の圧縮表現 (32 B) と、前回の書き込みとの差分範囲。
-//!
-//! CPU は 1 グリフあたり `GlyphRaw` だけを書き込む。`emit_glyph` パスが 176 B の描画命令へ展開する。
-//! 書き込み済みの内容を保持し、変化した範囲だけを `write_buffer` する。
+//! Compact 32 B glyph commands and dirty-range uploads. `emit_glyph` expands them to 176 B draw
+//! commands.
 
 use std::collections::HashMap;
 use std::mem::size_of;
@@ -13,26 +11,15 @@ use contixion_text::GlyphInstance;
 use super::RendererError;
 use crate::num::{f32_u32, u32_u16, unit_u8, usize_u32};
 
-/// 差分比較の粒度 (グリフ数)。1 チャンクは 32 x 32 B = 1024 B。
+/// Diff granularity in glyphs (32 x 32 B = 1024 B).
 pub(super) const GLYPH_CHUNK: usize = 32;
-/// 差分比較の粒度 (クリップ数)。
 pub(super) const CLIP_CHUNK: usize = 64;
-/// 差分比較の粒度 (`slots` の要素数)。
 pub(super) const SLOT_CHUNK: usize = 256;
-/// 変化したチャンクの間隔がこの数以下なら 1 回の書き込みへ併合する。
+/// Changed chunks at most this far apart are merged into one write.
 const MERGE_GAP_CHUNKS: usize = 2;
 
-/// シェーダの `GlyphRaw`。`emit_glyph` パスの入力。
-///
-/// - `origin`: 描画矩形の左上 (デバイス px)。
-/// - `size`: 描画矩形の幅 (下位 16 bit) と高さ (上位 16 bit)。
-/// - `atlas`: アトラス内の左上 x (下位 16 bit) と y (上位 16 bit)。
-/// - `color`: RGBA8 (straight alpha)。最下位バイトが R。
-/// - `clip`: クリップ表の添字。
-/// - `dest`: 展開先の命令添字。
-///
-/// 幅・高さ・アトラス座標は `Atlas` の辺以下で、辺はテクスチャ寸法の上限 (16384 以下) を超えない。
-/// よって 16 bit に収まり、`u16::MAX` への飽和は起きない。
+/// Mirrors the shader's `GlyphRaw`. Fields pack two 16-bit values; atlas sides never exceed 16384,
+/// so they cannot saturate. `color` is straight-alpha RGBA8 with R in the low byte.
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 #[repr(C)]
 pub struct GlyphRaw {
@@ -42,19 +29,16 @@ pub struct GlyphRaw {
     pub color: u32,
     pub clip: u32,
     pub dest: u32,
-    /// SPIR-V (std430) は float2 を含む構造体の ArrayStride を 8 の倍数へ切り上げる。
-    /// 28 B のままだと Vulkan だけ stride 32 で読み、2 個目以降がずれる。
+    /// SPIR-V std430 rounds the ArrayStride of structs with float2 up to 8; at 28 B only Vulkan
+    /// would
+    /// read with stride 32 and misalign.
     pub pad: u32,
 }
 
-/// 圧縮したグリフ命令と、その展開に必要な配置表。
 #[derive(Debug, Clone, PartialEq)]
 pub struct GlyphPack {
-    /// ノード `i` の命令の添字。その直後に所属グリフが続く。
     pub slots: Vec<u32>,
-    /// 入力 (`Scene::glyphs`) と同じ順序の圧縮グリフ。
     pub glyphs: Vec<GlyphRaw>,
-    /// `GlyphRaw::clip` が指すクリップ矩形 [x0, y0, x1, y1]。重複は 1 件へ併合する。
     pub clips: Vec<[f32; 4]>,
 }
 
@@ -70,7 +54,6 @@ struct ClipTable {
 }
 
 impl ClipTable {
-    /// 同じ矩形 (ビット列が一致) は同じ添字を返す。連続するグリフは直前の添字を再利用する。
     fn intern(&mut self, clip: [f32; 4]) -> u32 {
         let bits = clip.map(f32::to_bits);
         if let Some((key, id)) = self.last
@@ -88,12 +71,7 @@ impl ClipTable {
     }
 }
 
-/// 命令配列の配置。ノード `i` の命令は `slots[i]`、その直後に所属グリフが続く。
-/// 同一ノード内の順序は `glyphs` の順。
-///
-/// # Errors
-///
-/// グリフの所属ノードが `node_count` 以上のとき `RendererError::GlyphNode` を返す。
+/// Node `i`'s command is at `slots[i]`, followed by its glyphs in `glyphs` order.
 pub fn pack_glyphs(
     node_count: usize,
     glyphs: &[GlyphInstance],
@@ -144,8 +122,7 @@ pub fn pack_glyphs(
     })
 }
 
-/// `new` のうち `old` とバイト列が異なる範囲 (要素の添字)。`chunk` 要素ごとに比較し、近接する範囲は併合する。
-/// `old` が短い場合、`old` に無い要素は変化したものとして扱う。
+/// Element ranges of `new` that differ from `old`, compared per `chunk`; nearby ranges are merged.
 fn dirty_ranges<T: Pod>(old: &[T], new: &[T], chunk: usize) -> Vec<Range<usize>> {
     let chunk = chunk.max(1);
     let mut ranges: Vec<Range<usize>> = Vec::new();
@@ -168,9 +145,8 @@ fn dirty_ranges<T: Pod>(old: &[T], new: &[T], chunk: usize) -> Vec<Range<usize>>
     ranges
 }
 
-/// `fresh` のうち `shadow` (前回の書き込み内容) から変化した範囲だけを `buffer` へ書き込み、
-/// `shadow` を `fresh` で置き換える。1 要素でも書き込んだとき `true`。
-/// 書き込みに失敗したら `shadow` は更新しない。再試行で同じ範囲を書き直す。
+/// Uploads only the ranges of `fresh` that differ from `shadow`. `shadow` is left unchanged on
+/// failure.
 pub(super) fn upload_changed<T: Pod>(
     queue: &ngpu::api::Queue,
     buffer: &ngpu::api::Buffer,
@@ -192,8 +168,7 @@ pub(super) fn upload_changed<T: Pod>(
     Ok(!ranges.is_empty())
 }
 
-/// `upload_changed` の storage stride 版。host レイアウトと structured-buffer
-/// ABI が異なる型 (`GlyphRaw`: host/storage とも 32 B) を encode して書く。
+/// `upload_changed` for types whose storage stride must be encoded.
 pub(super) fn upload_changed_encoded<T: Pod>(
     queue: &ngpu::api::Queue,
     buffer: &ngpu::api::Buffer,

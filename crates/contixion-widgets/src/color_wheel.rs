@@ -1,4 +1,4 @@
-//! `ColorWheel` ウィジェット (SDD 準拠)。
+//! `ColorWheel` (SDD).
 
 use std::ops::{Deref, DerefMut};
 
@@ -53,7 +53,6 @@ impl Default for ColorWheelState {
 }
 
 impl ColorWheelState {
-    /// 度 (`0.0..360.0`)。`options.value` を単一の保持先とする。
     #[must_use]
     pub fn hue(&self) -> f32 {
         self.options.value.map_or(0.0, f64_f32)
@@ -204,7 +203,6 @@ impl Reducer for ColorWheel {
     }
 }
 
-/// 色相 (度) から不透明な RGBA を返す。彩度・明度は最大。
 #[must_use]
 pub fn hue_color(hue: f32) -> [f32; 4] {
     let sector = hue.rem_euclid(360.0) / 60.0;

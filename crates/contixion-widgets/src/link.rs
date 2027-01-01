@@ -1,4 +1,4 @@
-//! Link ウィジェット (SDD 準拠)。
+//! Link (SDD).
 
 use std::ops::{Deref, DerefMut};
 

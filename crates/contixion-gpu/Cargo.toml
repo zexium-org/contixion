@@ -11,7 +11,7 @@ categories.workspace = true
 description = "contixion GPU (ngpu)"
 
 [features]
-# テスト・ベンチ専用 API (GlyphRaw 等) の公開。本番利用では有効化しない。
+# Test and bench only APIs (`GlyphRaw` etc.); do not enable in production.
 test-support = []
 
 [dependencies]

@@ -1,4 +1,4 @@
-//! アプリ殻: GPU 初期化と表示、文字の測定と描画の積み込み、アクセシビリティ根。
+//! App shell: GPU setup and presentation, text measurement and drawing, accessibility root.
 
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
@@ -11,7 +11,6 @@ use contixion_platform::blink::until_toggle;
 use contixion_text::{FontSystem, Scene, SceneError, Shaper, TextStyle};
 use contixion_widgets::view::{Measure, Placed, PlacedIcon, TextRun};
 
-/// `Gfx` の失敗。GPU 取得・表示と描画のどちらで失敗したかを保持する。
 #[derive(Debug, thiserror::Error)]
 pub enum GfxError {
     #[error(transparent)]
@@ -20,19 +19,12 @@ pub enum GfxError {
     Renderer(#[from] RendererError),
 }
 
-/// ウィンドウの描画面。
 pub struct Gfx {
     renderer: Renderer,
     presenter: Presenter<Window>,
 }
 
 impl Gfx {
-    /// GPU を初期化する。
-    ///
-    /// # Errors
-    ///
-    /// アダプタ・デバイス・Surface の取得、パイプライン作成に失敗した場合
-    /// `GfxError` を返す。
     pub fn open(window: &Window) -> Result<Self, GfxError> {
         let (gpu, presenter) = Gpu::request_with_surface(window.clone(), window.size())?;
         Ok(Self {
@@ -41,34 +33,19 @@ impl Gfx {
         })
     }
 
-    /// `View::image` が描く画像の作成に使う GPU。
     #[must_use]
     pub const fn gpu(&self) -> (&Device, &Queue) {
         self.renderer.gpu()
     }
 
-    /// `View::image` が描く画像を差し替える。
-    ///
-    /// # Errors
-    ///
-    /// `image` がサンプル可能でない場合 `GfxError` を返す。
     pub fn set_image(&mut self, image: Option<&Texture>) -> Result<(), GfxError> {
         Ok(self.renderer.set_image(image)?)
     }
 
-    /// # Errors
-    ///
-    /// Surface のサイズ変更に失敗した場合 `GfxError` を返す。
     pub fn resize(&mut self, size: [u32; 2]) -> Result<(), GfxError> {
         Ok(self.presenter.resize(size)?)
     }
 
-    /// `tree` と `scene` を描いて表示する。表示した場合は `Ok(true)`。
-    ///
-    /// # Errors
-    ///
-    /// グリフの所属ノードが範囲外、GPU 資源の確保・書き込み・提出・表示に
-    /// 失敗した場合 `GfxError` を返す。失敗したフレームは表示されない。
     pub fn present(
         &mut self,
         tree: &Tree,
@@ -81,7 +58,6 @@ impl Gfx {
     }
 }
 
-/// フォントと整形器の組。
 pub struct Typesetter {
     fonts: FontSystem,
     shaper: Shaper,
@@ -100,20 +76,14 @@ impl Typesetter {
         (&mut self.fonts, &mut self.shaper)
     }
 
-    /// `body` へ `TextRun` の実測寸法を返す `Measure` を貸す。
     pub fn measuring<R>(&mut self, body: impl FnOnce(Measure<'_>) -> R) -> R {
         let cell = RefCell::new((&mut self.fonts, &mut self.shaper));
         let measure = |run: &TextRun| measure_run(&cell, run);
         body(&measure)
     }
 
-    /// テキストとアイコンを、ノード自身の `ClipRect` で切り取って `scene` へ積む。不可視のノードは積まない。
-    ///
-    /// # Errors
-    ///
-    /// アトラス満杯等で積めなかった行・アイコンがある場合、最初に起きた
-    /// `SceneError` を返す。積めた分は `scene` に残る (行単位では原子的に
-    /// 取り消される)。整形に失敗した行は従来どおり飛ばす。
+    /// Clips to each node's `ClipRect`. Returns the first `SceneError`; lines already pushed
+    /// remain.
     pub fn push_scene(&mut self, scene: &mut Scene, drawn: &Drawn<'_>) -> Result<(), SceneError> {
         let mut first_error: Option<SceneError> = None;
         let Drawn {
@@ -153,8 +123,8 @@ impl Typesetter {
             let Some((r, clip, id)) = visible(p.node) else {
                 continue;
             };
-            // 矩形が正方形でない場合も、短辺に合わせて中央へ置く。
-            // 幅だけで描くと高さ方向へはみ出し、クリップで潰れて見える。
+            // Center non-square rects on the short side; using the width would overflow and get
+            // clipped.
             let side = r.width.min(r.height);
             let origin = [r.x + (r.width - side) / 2.0, r.y + (r.height - side) / 2.0];
             if let Err(error) = scene.push_icon(p.run.data, side, origin, p.run.color, clip, id) {
@@ -182,7 +152,6 @@ fn measure_run(cell: &RefCell<(&mut FontSystem, &mut Shaper)>, run: &TextRun) ->
         })
 }
 
-/// `Typesetter::push_scene` が描く 1 フレーム分の配置。
 pub struct Drawn<'a> {
     pub tree: &'a Tree,
     pub layout: &'a Layout,
@@ -190,7 +159,6 @@ pub struct Drawn<'a> {
     pub icons: &'a [PlacedIcon],
 }
 
-/// ラベルだけを持つ `Window` 根のアクセシビリティ木。
 #[must_use]
 pub fn window_tree(label: &str) -> TreeUpdate {
     let root = NodeId(0);
@@ -204,7 +172,6 @@ pub fn window_tree(label: &str) -> TreeUpdate {
     }
 }
 
-/// 入力時刻・周期・起動時刻と、そこから得る期限。
 #[derive(Debug, Clone, Copy)]
 pub struct Clock {
     started: Instant,
@@ -212,12 +179,9 @@ pub struct Clock {
     last_lap: Instant,
 }
 
-/// `Clock::lap` の結果。
 #[derive(Debug, Clone, Copy)]
 pub struct Lap {
-    /// 前回の `lap` からの経過。
     pub elapsed: Duration,
-    /// 起動からの経過。
     pub since_start: Duration,
 }
 
@@ -232,7 +196,6 @@ impl Clock {
         }
     }
 
-    /// 入力があったことを記録する。
     pub fn touch(&mut self) {
         self.last_input = Instant::now();
     }
@@ -242,7 +205,6 @@ impl Clock {
         self.last_input.elapsed()
     }
 
-    /// 前回の `lap` からの経過と起動からの経過を返し、周期の起点を今にする。
     pub fn lap(&mut self) -> Lap {
         let now = Instant::now();
         let lap = Lap {
@@ -253,7 +215,6 @@ impl Clock {
         lap
     }
 
-    /// 次に起きる時刻。`blink` が真なら次のキャレット切替、`frame` が `Some` ならその周期の次フレーム。両方なら早い方。
     #[must_use]
     pub fn deadline(&self, blink: bool, frame: Option<Duration>) -> Option<Instant> {
         let now = Instant::now();

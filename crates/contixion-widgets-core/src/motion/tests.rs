@@ -44,7 +44,6 @@ fn easing_is_monotonic_without_overshoot() {
 
 #[test]
 fn easing_shapes_match_roles() {
-    // ease-in は前半遅く、ease-out は前半速い。
     assert!(Easing::EaseIn.apply(0.5) < 0.5);
     assert!(Easing::EaseOut.apply(0.5) > 0.5);
     assert!(close(Easing::EaseInOut.apply(0.5), 0.5));
@@ -173,7 +172,6 @@ fn presence_enters_exits_and_reverses_continuously() {
     assert!(presence.advance(Duration::from_millis(100)));
     let mid = presence.value();
     assert!(mid > 0.0 && mid < 1.0);
-    // 途中反転は現在値から連続。
     presence.set_open(false);
     assert!(!presence.is_open() && presence.is_exiting());
     assert!(close(presence.value(), mid));
@@ -194,7 +192,6 @@ fn presence_reduced_and_direct_assignment_are_immediate() {
     presence.set_open(false);
     assert_eq!(presence.value(), 0.0);
     assert!(!presence.is_present());
-    // 論理開閉の直接代入 (静止状態) は即時反映する。
     let settled = Presence::closed();
     assert_eq!(settled.effective_value(true), 1.0);
     assert!(settled.is_present_for(true));
@@ -220,7 +217,6 @@ fn blend_transition_weights_sum_to_one_and_retarget_is_continuous() {
     assert!(blend.advance(Duration::from_millis(100)));
     assert!(close(weight_of(&blend, 0), 0.5));
     assert!(close(weight_of(&blend, 1), 0.5));
-    // 途中で別の端点へ差し替えても重み分布は連続 (跳ばない)。
     let before = blend.weights();
     blend.set(2, TRANSITION_DURATION, Easing::Linear);
     assert_eq!(blend.weights(), before);
@@ -240,7 +236,6 @@ fn blend_transition_reduced_snaps_immediately() {
     blend.set(1, TRANSITION_DURATION, Easing::Standard);
     assert!(!blend.is_animating());
     assert_eq!(blend.weights(), vec![(1, 1.0)]);
-    // 遷移中に縮小設定へ変えると遷移先へ寄る。
     let mut blend = BlendTransition::new(0_u32);
     blend.set(1, TRANSITION_DURATION, Easing::Linear);
     blend.advance(Duration::from_millis(50));

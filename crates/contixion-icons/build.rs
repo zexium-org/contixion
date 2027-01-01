@@ -1,7 +1,6 @@
-//! `data/workflow/*.svg` と SDD の `icons/ui.json` を Rust の静的データへ変換する。
+//! Converts `data/workflow/*.svg` and SDD `icons/ui.json` into static Rust data.
 //!
-//! 対応する要素: path, circle, ellipse, rect, polygon, g。塗りは `currentColor` のみ。
-//! 未対応の要素・属性・塗りは `BuildError` でビルドを失敗させる。上流の更新で形式が変わった場合にビルドで検出する。
+//! Unsupported elements, attributes or fills fail the build, to catch upstream format changes.
 
 use std::env;
 use std::error::Error;
@@ -12,15 +11,13 @@ use std::path::{Path, PathBuf};
 
 type Matrix = [f64; 6];
 
-/// 生成データの小数桁数。10^-5 単位で丸め、`1e-16` 級の三角関数の誤差を 0 にする。
+/// Round to 1e-5 so trigonometric noise such as 1e-16 becomes 0.
 const PRECISION: f64 = 100_000.0;
 
-/// SDD の UI アイコンセット (`contixion-design-data` が保持する)。
 const UI_ICONS: &str = "../../third_party/spectrum-design-data/packages/design-data/icons/ui.json";
 
 const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
-/// SVG の検証失敗。メッセージは `<アイコン名>: <詳細>` の形式。
 struct BuildError(String);
 
 impl Display for BuildError {
@@ -29,7 +26,6 @@ impl Display for BuildError {
     }
 }
 
-/// `main` の戻り値として表示されるとき、`Debug` の引用符を付けずにメッセージだけを出す。
 impl fmt::Debug for BuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         Display::fmt(self, f)
@@ -68,7 +64,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             .windows(2)
             .all(|pair| matches!(pair, [a, b] if a.0 != b.0)),
         "icons",
-        "アイコン名が重複している",
+        "duplicate icon name",
     )?;
     fs::write(
         PathBuf::from(env::var("OUT_DIR")?).join("icons.rs"),
@@ -77,11 +73,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// `data/workflow/*.svg` を読み、アイコン名と `IconData` 式の組を返す。
 fn workflow_entries(root: &Path) -> Result<Vec<(String, String)>, Box<dyn Error>> {
     let dir = fs::read_dir(root.join("data/workflow")).map_err(|e| {
         BuildError(format!(
-            "data/workflow を読めない ({e})。`docs/ICONS.md` の例外 E1 (凍結データ) を復元する"
+            "cannot read data/workflow ({e}); restore the frozen data of exception E1 in `docs/ICONS.md`"
         ))
     })?;
     let mut files = Vec::new();
@@ -92,14 +87,14 @@ fn workflow_entries(root: &Path) -> Result<Vec<(String, String)>, Box<dyn Error>
         }
     }
     files.sort();
-    ensure(!files.is_empty(), "data/workflow", "SVG がない")?;
+    ensure(!files.is_empty(), "data/workflow", "no SVG files")?;
 
     let mut entries: Vec<(String, String)> = Vec::new();
     for path in &files {
         let name = path
             .file_stem()
             .and_then(OsStr::to_str)
-            .ok_or_else(|| BuildError(format!("{}: ファイル名が UTF-8 でない", path.display())))?
+            .ok_or_else(|| BuildError(format!("{}: file name is not UTF-8", path.display())))?
             .to_owned();
         let text = fs::read_to_string(path)?;
         let doc = roxmltree::Document::parse(&text).map_err(|e| at(&name, e))?;
@@ -116,7 +111,7 @@ fn workflow_entries(root: &Path) -> Result<Vec<(String, String)>, Box<dyn Error>
         for child in svg.children().filter(roxmltree::Node::is_element) {
             walk(&name, child, 1.0, IDENTITY, &mut layers)?;
         }
-        ensure(!layers.is_empty(), &name, "レイヤーがない")?;
+        ensure(!layers.is_empty(), &name, "no layers")?;
         let mut data = String::new();
         let _ = write!(
             data,
@@ -140,7 +135,6 @@ fn workflow_entries(root: &Path) -> Result<Vec<(String, String)>, Box<dyn Error>
     Ok(entries)
 }
 
-/// 名前順に並んだ `(名前, IconData 式)` から生成コードを組み立てる。
 fn render(entries: &[(String, String)]) -> String {
     let mut out = String::new();
     let names: Vec<&String> = entries.iter().map(|entry| &entry.0).collect();
@@ -173,7 +167,7 @@ fn render(entries: &[(String, String)]) -> String {
     out.push_str(
         "];\n\nstatic EMPTY: IconData = IconData { view_box: [0.0, 0.0], layers: &[] };\n\n",
     );
-    out.push_str("/// `IconName` の判別値は `DATA` の添字と一致するため、通常 `EMPTY` は返らない。\n#[must_use]\npub fn data(name: IconName) -> &'static IconData {\n    DATA.get(name as usize).unwrap_or(&EMPTY)\n}\n\n");
+    out.push_str("/// `IconName` discriminants index `DATA`, so `EMPTY` is not normally returned.\n#[must_use]\npub fn data(name: IconName) -> &'static IconData {\n    DATA.get(name as usize).unwrap_or(&EMPTY)\n}\n\n");
     out.push_str(
         "#[must_use]\npub fn icon_by_name(name: &str) -> Option<IconName> {\n    NAMES\n        .binary_search(&name)\n        .ok()\n        .and_then(|index| IconName::ALL.get(index).copied())\n}\n",
     );
@@ -199,7 +193,7 @@ fn walk(
             ok,
             name,
             format_args!(
-                "<{tag}> の属性 {}=\"{}\" は未対応",
+                "<{tag}>  attribute {}=\"{}\" is not supported",
                 attribute.name(),
                 attribute.value()
             ),
@@ -267,7 +261,7 @@ fn walk(
             path.push('Z');
             path
         }
-        other => return Err(at(name, format_args!("要素 <{other}> は未対応"))),
+        other => return Err(at(name, format_args!("element <{other}> is not supported"))),
     };
     out.push(Layer {
         d: path,
@@ -329,7 +323,7 @@ fn rect(left: f64, top: f64, width: f64, height: f64, rx: Option<f64>, ry: Optio
 
 fn parse_number(name: &str, key: &str, text: &str) -> Result<f64, BuildError> {
     text.parse()
-        .map_err(|_| at(name, format_args!("{key}=\"{text}\" は数値でない")))
+        .map_err(|_| at(name, format_args!("{key}=\"{text}\" is not a number")))
 }
 
 fn parse_numbers(text: &str) -> Result<Vec<f64>, BuildError> {
@@ -338,12 +332,11 @@ fn parse_numbers(text: &str) -> Result<Vec<f64>, BuildError> {
         .map(|token| {
             token
                 .parse()
-                .map_err(|_| BuildError(format!("数値でない: {token}")))
+                .map_err(|_| BuildError(format!("not a number: {token}")))
         })
         .collect()
 }
 
-/// `a * b`。b を先に適用する。
 fn mul(a: Matrix, b: Matrix) -> Matrix {
     [
         a[2].mul_add(b[1], a[0] * b[0]),
@@ -378,7 +371,7 @@ fn parse_transform(name: &str, text: &str) -> Result<Matrix, BuildError> {
             ),
             ("matrix", [m11, m12, m21, m22, tx, ty]) => [*m11, *m12, *m21, *m22, *tx, *ty],
             (other, _) => {
-                return Err(at(name, format_args!("transform {other} は未対応")));
+                return Err(at(name, format_args!("transform {other} is not supported")));
             }
         };
         accumulated = mul(accumulated, step);
@@ -392,23 +385,24 @@ fn rotation(deg: f64) -> Matrix {
     [cos, sin, -sin, cos, 0.0, 0.0]
 }
 
-/// SVG の座標値は絶対値が 2^24 未満であり、f32 の整数精度内に収まる。
-/// 生成データの型が f32 のため、ここで 1 回だけ縮小する。
-#[expect(clippy::cast_possible_truncation, reason = "SVG 座標は f32 の範囲内")]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "SVG coordinates fit in f32"
+)]
 fn narrow(value: f64) -> f32 {
     ((value * PRECISION).round() / PRECISION) as f32
 }
 
-/// SDD の UI アイコンを `Ui<PascalCase>` として読む。サイズ別の描画のうち、100 を優先し、
-/// なければ 100 より大きい最小のサイズ、それもなければ最大のサイズを使う。
+/// Reads SDD UI icons as `Ui<PascalCase>`, preferring size 100, then the smallest larger, then the
+/// largest.
 fn ui_entries(root: &std::path::Path) -> Result<Vec<(String, String)>, Box<dyn Error>> {
     let text = fs::read_to_string(root.join(UI_ICONS))
-        .map_err(|e| BuildError(format!("{UI_ICONS} を読めない ({e})")))?;
+        .map_err(|e| BuildError(format!("cannot read {UI_ICONS} ({e})")))?;
     let set: serde_json::Value = serde_json::from_str(&text)?;
     ensure(
         set.get("set").and_then(serde_json::Value::as_str) == Some("ui"),
         UI_ICONS,
-        "set が ui でない",
+        "set is not ui",
     )?;
     let icons = set
         .get("icons")
@@ -429,10 +423,10 @@ fn ui_entries(root: &std::path::Path) -> Result<Vec<(String, String)>, Box<dyn E
             .find(|&key| key == 100)
             .or_else(|| keys.iter().copied().find(|&key| key > 100))
             .or_else(|| keys.last().copied())
-            .ok_or_else(|| at(&name, "サイズがない"))?;
+            .ok_or_else(|| at(&name, "no size"))?;
         let drawing = sizes
             .get(&key.to_string())
-            .ok_or_else(|| at(&name, "サイズ"))?;
+            .ok_or_else(|| at(&name, "size"))?;
         let view_box = parse_numbers(
             drawing
                 .get("viewBox")
@@ -447,7 +441,7 @@ fn ui_entries(root: &std::path::Path) -> Result<Vec<(String, String)>, Box<dyn E
             .get("paths")
             .and_then(serde_json::Value::as_array)
             .ok_or_else(|| at(&name, "paths"))?;
-        ensure(!paths.is_empty(), &name, "レイヤーがない")?;
+        ensure(!paths.is_empty(), &name, "no layers")?;
         let mut data = format!(
             "    IconData {{ view_box: [{:?}, {:?}], layers: &[",
             narrow(width),
@@ -474,7 +468,6 @@ fn ui_entries(root: &std::path::Path) -> Result<Vec<(String, String)>, Box<dyn E
     Ok(entries)
 }
 
-/// `drag-handle` → `UiDragHandle`。
 fn ui_name(id: &str) -> String {
     let mut name = String::from("Ui");
     for word in id.split('-') {

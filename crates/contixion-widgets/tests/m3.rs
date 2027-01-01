@@ -1,4 +1,4 @@
-//! M3: `ActionGroup`, `ButtonGroup`, `ActionBar`, `CloseButton` の Reducer と描画。
+//! M3: reducers and drawing of `ActionGroup`, `ButtonGroup`, `ActionBar`, `CloseButton`.
 
 use contixion_core::Reducer;
 use contixion_widgets::tokens::{Scale, Theme};

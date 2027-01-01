@@ -1,5 +1,3 @@
-//! グループ・計器系部品の挙動テスト。
-
 use super::helpers::*;
 use crate::schema::{BehaviorFailure, BehaviorTest};
 use contixion_core::Reducer;
@@ -11,9 +9,9 @@ use contixion_widgets::{
 };
 use contixion_widgets_extras::{LevelMeter, LevelMeterAction, LevelMeterState};
 
-/// 初期値: `items` (個数), `disabled_items` (`"0,3"`), `selects` (none | single | multiple), `vertical`, `disabled`。
-/// 操作列: `Select(i[,shift|ctrl])`, `SelectAll`, `Clear`, `Key(名前)`, `Item(i,SetHovered(bool))`。
-/// 期待値: `selected=0,2`, `focused=i`, `hovered=i` (空は該当なし)。
+/// Init: `items`, `disabled_items` (`"0,3"`), `selects`, `vertical`, `disabled`.
+/// Ops: `Select(i[,shift|ctrl])`, `SelectAll`, `Clear`, `Key(name)`, `Item(i,SetHovered(bool))`.
+/// Expect: `selected=0,2`, `focused=i`, `hovered=i` (empty = none).
 pub(super) fn behavior_action_group(
     component: &str,
     b: &BehaviorTest,
@@ -53,7 +51,7 @@ pub(super) fn behavior_action_group(
             Some(action) => {
                 let _ = group.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     let selected = state
@@ -74,13 +72,12 @@ pub(super) fn behavior_action_group(
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: selected={selected} focused={focused} hovered={hovered}"
+                "expected: {exp}, actual: selected={selected} focused={focused} hovered={hovered}"
             ));
         }
     }
 }
 
-/// 初期値: `items`, `disabled_items`。操作列: `Item(i,SetHovered(bool))` 等。期待値: `hovered=i`, `active=i`。
 pub(super) fn behavior_button_group(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -107,7 +104,7 @@ pub(super) fn behavior_button_group(b: &BehaviorTest, failures: &mut Vec<Behavio
             Some((index, action)) => {
                 let _ = group.reduce(&mut state, ButtonGroupAction::Item { index, action });
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     let hovered = index_text(state.items.iter().position(|item| item.hovered));
@@ -120,14 +117,12 @@ pub(super) fn behavior_button_group(b: &BehaviorTest, failures: &mut Vec<Behavio
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: hovered={hovered} active={active}"
+                "expected: {exp}, actual: hovered={hovered} active={active}"
             ));
         }
     }
 }
 
-/// 初期値: `disabled`。操作列: `SetHovered(bool)`, `SetFocused(bool)`, `SetActive(bool)`, `Click`。
-/// 期待値: `hovered=bool`, `focused=bool`, `active=bool`。
 pub(super) fn behavior_close_button(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -143,7 +138,7 @@ pub(super) fn behavior_close_button(b: &BehaviorTest, failures: &mut Vec<Behavio
             Some(action) => {
                 let _ = button.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     for exp in &b.expected {
@@ -154,13 +149,11 @@ pub(super) fn behavior_close_button(b: &BehaviorTest, failures: &mut Vec<Behavio
             _ => false,
         };
         if !ok {
-            fail(format!("期待値: {exp}, 実際: {state:?}"));
+            fail(format!("expected: {exp}, actual: {state:?}"));
         }
     }
 }
 
-/// 初期値: `open`, `close_disabled`。操作列: `Open`, `Close`, `SetCount(n)`, `CloseButton(動作)`。
-/// 期待値: `open=bool`, `count=n`, `counter=文字`, `close_hovered=bool`。
 pub(super) fn behavior_action_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -184,7 +177,7 @@ pub(super) fn behavior_action_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorF
             Some(action) => {
                 let _ = bar.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     for exp in &b.expected {
@@ -196,7 +189,7 @@ pub(super) fn behavior_action_bar(b: &BehaviorTest, failures: &mut Vec<BehaviorF
             _ => false,
         };
         if !ok {
-            fail(format!("期待値: {exp}, 実際: {state:?}"));
+            fail(format!("expected: {exp}, actual: {state:?}"));
         }
     }
 }
@@ -222,7 +215,6 @@ fn range_slider_action(text: &str) -> Option<RangeSliderAction> {
     }
 }
 
-/// 初期値の数値。未指定または解釈できなければ `default`。
 fn initial_number(b: &BehaviorTest, key: &str, default: f64) -> f64 {
     b.initial
         .get(key)
@@ -230,9 +222,9 @@ fn initial_number(b: &BehaviorTest, key: &str, default: f64) -> f64 {
         .unwrap_or(default)
 }
 
-/// 初期値: `min`, `max`, `step`, `min_distance`, `start`, `end`, `disabled`。
-/// 操作列: `SetStart(n)`, `SetEnd(n)`, `StepUp(つまみ)`, `StepDown(つまみ)`, `Press(つまみ)`, `Release`。
-/// 期待値: `start=n`, `end=n`, `active=Start|End|` (空は押下なし)。
+/// Init: `min`, `max`, `step`, `min_distance`, `start`, `end`, `disabled`.
+/// Ops: `SetStart(n)`, `SetEnd(n)`, `StepUp(thumb)`, `StepDown(thumb)`, `Press(thumb)`, `Release`.
+/// Expect: `start=`, `end=`, `active=Start|End|`.
 pub(super) fn behavior_range_slider(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -256,7 +248,7 @@ pub(super) fn behavior_range_slider(b: &BehaviorTest, failures: &mut Vec<Behavio
             Some(action) => {
                 let _ = slider.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     let active = state
@@ -277,7 +269,7 @@ pub(super) fn behavior_range_slider(b: &BehaviorTest, failures: &mut Vec<Behavio
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: start={} end={} active={active}",
+                "expected: {exp}, actual: start={} end={} active={active}",
                 state.start(),
                 state.end()
             ));
@@ -304,7 +296,6 @@ fn meter_action(text: &str) -> Option<MeterAction> {
     }
 }
 
-/// 操作列: `SetProgress(n)`, `SetVariant(変種名)`。期待値: `progress=n`, `variant=変種名`。
 pub(super) fn behavior_meter(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -319,7 +310,7 @@ pub(super) fn behavior_meter(b: &BehaviorTest, failures: &mut Vec<BehaviorFailur
             Some(action) => {
                 let _ = meter.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     for exp in &b.expected {
@@ -333,7 +324,7 @@ pub(super) fn behavior_meter(b: &BehaviorTest, failures: &mut Vec<BehaviorFailur
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: progress={} variant={:?}",
+                "expected: {exp}, actual: progress={} variant={:?}",
                 state.progress(),
                 state.variant
             ));
@@ -341,7 +332,6 @@ pub(super) fn behavior_meter(b: &BehaviorTest, failures: &mut Vec<BehaviorFailur
     }
 }
 
-/// `"-20,-10"` を値の列にする。空文字列は空。解釈できない要素があれば `None`。
 fn float_list(text: &str) -> Option<Vec<f32>> {
     text.split(',')
         .filter(|part| !part.trim().is_empty())
@@ -349,7 +339,6 @@ fn float_list(text: &str) -> Option<Vec<f32>> {
         .collect()
 }
 
-/// `Update(levels;elapsed_ms)`。`levels` は `,` 区切りの dB。
 fn level_meter_action(text: &str) -> Option<LevelMeterAction> {
     let (name, args) = call(text)?;
     if name != "Update" {
@@ -362,7 +351,7 @@ fn level_meter_action(text: &str) -> Option<LevelMeterAction> {
     })
 }
 
-/// 操作列: `Update(dB,dB,...;経過ms)`。期待値: `levels=dB,...`, `peaks=dB,...`。
+/// Ops: `Update(dB,dB,...;elapsed_ms)`. Expect: `levels=`, `peaks=`.
 pub(super) fn behavior_level_meter(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -377,7 +366,7 @@ pub(super) fn behavior_level_meter(b: &BehaviorTest, failures: &mut Vec<Behavior
             Some(action) => {
                 let _ = meter.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     let (levels, peaks): (Vec<f32>, Vec<f32>) = (state.levels().collect(), state.peaks().collect());
@@ -398,7 +387,7 @@ pub(super) fn behavior_level_meter(b: &BehaviorTest, failures: &mut Vec<Behavior
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: levels={levels:?} peaks={peaks:?}"
+                "expected: {exp}, actual: levels={levels:?} peaks={peaks:?}"
             ));
         }
     }
@@ -416,8 +405,8 @@ fn dropzone_action(text: &str) -> Option<DropzoneAction> {
     }
 }
 
-/// 操作列: `DragEnter(種類)`, `DragLeave`, `Drop(種類)`, `SetFocused(真偽)`, `SetDisabled(真偽)`。
-/// 期待値: `drag_over=真偽`, `disabled=真偽`, `focused=真偽`。種類 0 は OS のファイル。
+/// Ops: `DragEnter(kind)`, `DragLeave`, `Drop(kind)`, `SetFocused`, `SetDisabled`. Kind 0 is an OS
+/// file.
 pub(super) fn behavior_dropzone(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -432,7 +421,7 @@ pub(super) fn behavior_dropzone(b: &BehaviorTest, failures: &mut Vec<BehaviorFai
             Some(action) => {
                 let _ = dropzone.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     for exp in &b.expected {
@@ -447,7 +436,7 @@ pub(super) fn behavior_dropzone(b: &BehaviorTest, failures: &mut Vec<BehaviorFai
             .and_then(|(_, value)| value.trim().parse::<bool>().ok());
         if actual.is_none() || actual != expected {
             fail(format!(
-                "期待値: {exp}, 実際: drag_over={} disabled={} focused={}",
+                "expected: {exp}, actual: drag_over={} disabled={} focused={}",
                 state.drag_over(),
                 state.is_disabled(),
                 state.focused

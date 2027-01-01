@@ -1,4 +1,4 @@
-//! ポインタ操作を、ウィジェットの種類によらず同じ呼び出しで扱う。
+//! Widget-agnostic pointer handling.
 
 mod activate;
 mod menu;

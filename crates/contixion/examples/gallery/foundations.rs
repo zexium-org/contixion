@@ -1,6 +1,3 @@
-//! カラー部品・レイアウト・オーバーレイ基盤の見本カード (slice4)。
-//! 状態を持たない表示専用スロットで、実寸の縮小ビューポートに描く。
-
 use super::*;
 use contixion::widgets::{
     BarPanelDensity, BarPanelOrientation, BarPanelState, BarPanelStyle,
@@ -37,7 +34,6 @@ impl GalleryApp {
             .with(self.body(label))
     }
 
-    /// 最終 13 件: カラー部品 4、レイアウト 5、オーバーレイ基盤 4。
     pub(super) fn stage_foundation_items(&self) -> Vec<StageItem> {
         let colors = [
             [0.85, 0.15, 0.25, 1.0],
@@ -222,7 +218,6 @@ impl GalleryApp {
     }
 }
 
-/// `view(theme, scale)` を持つ状態の共通化。
 trait FoundationView {
     fn foundation_view(&self, theme: Theme, scale: Scale) -> View;
 }

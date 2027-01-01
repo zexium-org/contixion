@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""SD4: `design-data render --batch` の入力 (部品 × size × state × colorScheme × scale) を生成する。
+"""SD4: generates input for `design-data render --batch` (component x size x state x colorScheme x scale).
 
-対象: `crates/contixion-conformance/src/scene_views.rs` の `COMPARED` と同じ部品。
-状態: 無し + recipe が参照する状態を 1 つずつ。options は既定値。出力は決定的 (ソート済み)。
+Components match `COMPARED` in `crates/contixion-conformance/src/scene_views.rs`.
+States: none plus each recipe state. Default options. Output is sorted.
 
-使い方:
+Usage:
   tools/sdd-scene-requests.py [ROOT] > crates/contixion-conformance/scenes/requests.json
   design-data render --batch crates/contixion-conformance/scenes/requests.json \
       --out crates/contixion-conformance/scenes
@@ -45,7 +45,7 @@ SCALES = ("desktop", "mobile")
 
 
 def referenced_states(node, found):
-    """recipe 内の `states` 配列に現れる状態名を集める。"""
+    """Collect state names in `states` arrays of a recipe."""
     if isinstance(node, dict):
         for key, value in node.items():
             if key == "states" and isinstance(value, list):
@@ -74,7 +74,7 @@ def requests_of(recipe):
                         "colorScheme": scheme,
                         "scale": scale,
                     }
-                    # slot の demo は CLI が描かないため、要求側で明示する。
+                    # The CLI does not draw the slot demo, so request it explicitly.
                     if component == "action-bar":
                         row["slots"] = {
                             "action-group": [
@@ -105,7 +105,7 @@ def main():
         rows.extend(requests_of(recipe))
     json.dump({"states": rows}, sys.stdout, indent=2, ensure_ascii=False)
     sys.stdout.write("\n")
-    print(f"要求行: {len(rows)}", file=sys.stderr)
+    print(f"request rows: {len(rows)}", file=sys.stderr)
 
 
 if __name__ == "__main__":

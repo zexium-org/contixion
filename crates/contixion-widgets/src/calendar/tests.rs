@@ -20,7 +20,7 @@ fn month(year: i32, month: u8) -> YearMonth {
     YearMonth::new(year, month).unwrap_or(YearMonth::EPOCH)
 }
 
-/// 実在しない日付なら何もしない (後段の検査が失敗する)。
+/// Does nothing for an invalid date (later assertions fail).
 fn act(state: &mut CalendarState, make: impl FnOnce(CalendarDate) -> CalendarAction, ymd: Ymd) {
     if let Some(date) = date(ymd) {
         Calendar.reduce(state, make(date));
@@ -39,7 +39,7 @@ fn hover(state: &mut CalendarState, ymd: Ymd) {
     act(state, |date| CalendarAction::SetHovered(Some(date)), ymd);
 }
 
-/// 実在しない日付なら状態を変えない (後段の検査が失敗する)。
+/// Leaves the state unchanged for an invalid date (later assertions fail).
 fn today(state: CalendarState, ymd: Ymd) -> CalendarState {
     match date(ymd) {
         Some(today) => state.with_today(today),
@@ -266,7 +266,6 @@ fn tags_round_trip_through_hit() {
 fn view_has_one_target_per_day_and_two_buttons() {
     let state = CalendarState::single().with_month(month(2026, 11));
     let found = targets(&state);
-    // 日 30 + 前後ボタン 2 がヒット判定の対象。ほかに見出しと題の part が 1 つずつ。
     let hits: Vec<u32> = found
         .iter()
         .copied()
@@ -304,7 +303,6 @@ fn double_view_has_both_months_and_buttons_on_the_ends() {
     assert_eq!(hits, 30 + 31 + 2);
     assert_eq!(found.iter().filter(|&&tag| tag == PREVIOUS_TAG).count(), 1);
     assert_eq!(found.iter().filter(|&&tag| tag == NEXT_TAG).count(), 1);
-    // 見出しと題は月ごとにある。
     assert_eq!(
         found
             .iter()
@@ -353,7 +351,6 @@ fn description_draws_help_text_under_first_month_only() {
             .count(),
         1
     );
-    // 説明がなければ補助文は描かない。
     let bare = CalendarState::single().with_month(month(2026, 11));
     assert!(!targets(&bare).contains(&(CalendarPart::HelpText as u32)));
 }
@@ -376,7 +373,6 @@ fn description_is_negative_when_error() {
     assert!(state.is_error());
     let negative = color_of(&state);
     assert!(neutral.is_some() && negative.is_some() && neutral != negative);
-    // 補助文は消せる。
     Calendar.reduce(&mut state, CalendarAction::SetDescription(None));
     assert_eq!(state.description(), None);
     assert_eq!(color_of(&state), None);
@@ -395,7 +391,6 @@ fn nav_buttons_have_gray_fill_and_keep_hit_tags() {
     fills(&state.view(Theme::Light, Scale::Desktop), &mut drawn);
     let gray = view::gray(100, Theme::Light, Scale::Desktop);
     assert_eq!(drawn.iter().filter(|&&fill| fill == gray).count(), 2);
-    // part の tag はヒット判定に化けない。
     assert_eq!(CalendarHit::from_tag(CalendarPart::Title as u32), None);
     assert_eq!(
         CalendarHit::from_tag(CalendarPart::MonthHeader as u32),
@@ -409,8 +404,8 @@ fn labels_format_titles() {
     assert_eq!(english.title(month(2026, 11)), "November 2026");
     assert_eq!(english.weekday(Weekday::Thursday), "T");
     let japanese = CalendarLabels::japanese();
-    assert_eq!(japanese.title(month(2026, 11)), "2026年 11月");
-    assert_eq!(japanese.weekday(Weekday::Sunday), "日");
+    assert_eq!(japanese.title(month(2026, 11)), "2026\u{5e74} 11\u{6708}");
+    assert_eq!(japanese.weekday(Weekday::Sunday), "\u{65e5}");
 }
 
 #[test]

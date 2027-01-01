@@ -1,6 +1,4 @@
-//! Accordion ウィジェット (SDD 準拠)。
-//!
-//! SDD の `items`, `is_open`, `content`, `is_multiple` は未対応。項目は `items` と `open_indexes` が保持する。
+//! Accordion (SDD). SDD `items`, `is_open`, `content` and `is_multiple` are unsupported.
 
 use contixion_design_data::components::{AccordionDensity, AccordionSize};
 use std::ops::{Deref, DerefMut};
@@ -37,12 +35,10 @@ impl AccordionItem {
 pub struct AccordionState {
     pub options: AccordionOptions,
     pub items: Vec<AccordionItem>,
-    /// 論理的な開閉。即時に切り替わる。
     pub open_indexes: Vec<usize>,
     pub hovered: Option<usize>,
     pub focused: Option<usize>,
     pub active: Option<usize>,
-    /// 項目ごとの表示の存在遷移。高さと不透明度が追随する。
     presences: Vec<Presence>,
     preference: MotionPreference,
 }
@@ -94,7 +90,6 @@ impl AccordionState {
         self
     }
 
-    /// モーション設定を与える。縮小設定では開閉が即時になる。
     #[must_use]
     pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
         self.set_motion_preference(preference);
@@ -113,7 +108,6 @@ impl AccordionState {
         self.preference
     }
 
-    /// 項目 `index` の表示進行率 `0.0..=1.0`。高さと不透明度に使う。
     #[must_use]
     pub fn presence_value(&self, index: usize) -> f32 {
         let open = self.open_indexes.contains(&index);
@@ -124,13 +118,11 @@ impl AccordionState {
         }
     }
 
-    /// 開閉の遷移中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.presences.iter().any(Presence::is_animating)
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
         let mut running = false;
         for presence in &mut self.presences {
@@ -139,7 +131,6 @@ impl AccordionState {
         running
     }
 
-    /// 項目ごとの存在遷移を `needed` 件まで補う。補う分は現在の論理開閉で静止させる。
     fn ensure_presences(&mut self, needed: usize) {
         while self.presences.len() < needed {
             let index = self.presences.len();
@@ -216,7 +207,6 @@ impl AccordionState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AccordionAction {
     Toggle(usize),
-    /// 経過時間を進める。ホストのフレーム周期で送る。
     Tick(Duration),
     SetHovered(Option<usize>),
     SetFocused(Option<usize>),
@@ -324,8 +314,6 @@ impl AccordionState {
                 v = v.with(if presence >= 1.0 {
                     content
                 } else {
-                    // 遷移中は推定した内容高さへ進行率を掛けて切り取る。
-                    // 静止時 (進行率 1) は自然高さのままなので描画は従来どおり。
                     View::clip()
                         .height(content_height_estimate(&item.content, fs) * presence)
                         .with(content.opacity(presence))
@@ -341,9 +329,7 @@ impl AccordionState {
     }
 }
 
-/// 内容行の推定高さ。上下余白 4 + 12 と、最小幅 240 から左右余白を引いた
-/// 幅での折り返し行数 × 行高。実測ではないため、遷移完了時に自然高さへ
-/// 寄せる (静止描画は推定値を使わない)。
+/// Estimated, not measured; the natural height is used once the transition ends.
 fn content_height_estimate(content: &str, font_size: f32) -> f32 {
     let text_width: f32 = content
         .chars()
@@ -384,7 +370,6 @@ mod tests {
         );
         assert!(!state.animating());
         assert_eq!(state.presence_value(0), 1.0);
-        // 閉じても退場完了までは表示が残る。
         Accordion.reduce(&mut state, AccordionAction::Toggle(0));
         assert!(state.open_indexes.is_empty());
         assert!(state.presence_value(0) > 0.0);
@@ -397,12 +382,10 @@ mod tests {
 
     #[test]
     fn direct_assignment_and_reduced_motion_are_immediate() {
-        // 直接代入 (conformance scene) は遷移なしで最終表示になる。
         let mut state = sample_state();
         state.open_indexes = vec![1];
         assert_eq!(state.presence_value(1), 1.0);
         assert!(!state.animating());
-        // 縮小設定では Toggle が即時完了する。
         let mut state = sample_state().with_motion_preference(MotionPreference::Reduced);
         Accordion.reduce(&mut state, AccordionAction::Toggle(0));
         assert!(!state.animating());

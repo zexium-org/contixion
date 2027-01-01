@@ -1,14 +1,9 @@
-//! 暦の日付と時刻の値型。`DateField`・`TimeField`・`DatePicker` が共有する。
-//!
-//! 不正な値 (13 月、2 月 30 日、25 時) は構築できない。暦は先発グレゴリオ暦。
-//! 暦の演算 (曜日、日・月の加減) は通算日 (1 年 1 月 1 日 = 0) を介する。外部の暦 crate に依存しない。
+//! Calendar date and time values (proleptic Gregorian); invalid values cannot be built.
 
 use std::cmp::Ordering;
 
-/// 年の範囲。
 pub const YEARS: std::ops::RangeInclusive<i32> = 1..=9999;
 
-/// 暦の日付。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct CalendarDate {
     year: i32,
@@ -17,7 +12,6 @@ pub struct CalendarDate {
 }
 
 impl CalendarDate {
-    /// 範囲外の年・月・日は `None`。
     #[must_use]
     pub fn new(year: i32, month: u8, day: u8) -> Option<Self> {
         (YEARS.contains(&year)
@@ -26,7 +20,6 @@ impl CalendarDate {
         .then_some(Self { year, month, day })
     }
 
-    /// `YYYY-MM-DD`。
     #[must_use]
     pub fn parse_iso(text: &str) -> Option<Self> {
         let mut parts = text.splitn(3, '-');
@@ -64,13 +57,11 @@ impl Ord for CalendarDate {
     }
 }
 
-/// 閏年。
 #[must_use]
 pub const fn is_leap_year(year: i32) -> bool {
     year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
 }
 
-/// 月の日数。`month` が 1..=12 の外なら 0。
 #[must_use]
 pub const fn days_in_month(year: i32, month: u8) -> u8 {
     match month {
@@ -82,7 +73,7 @@ pub const fn days_in_month(year: i32, month: u8) -> u8 {
     }
 }
 
-/// 1 年 1 月 1 日 (月曜) から 400 年周期の日数。
+/// Days in a 400-year cycle starting at 0001-01-01 (a Monday).
 const DAYS_PER_CYCLE: i64 = 146_097;
 
 const fn year_length(year: i32) -> i64 {
@@ -90,13 +81,12 @@ const fn year_length(year: i32) -> i64 {
 }
 
 impl CalendarDate {
-    /// `YYYY-MM-DD`。`parse_iso` の逆。
     #[must_use]
     pub fn iso(self) -> String {
         format!("{:04}-{:02}-{:02}", self.year, self.month, self.day)
     }
 
-    /// 通算日 (1 年 1 月 1 日 = 0)。
+    /// Ordinal day (0001-01-01 = 0).
     fn ordinal(self) -> i64 {
         let years = i64::from(self.year - 1);
         let before_year = years * 365 + years / 4 - years / 100 + years / 400;
@@ -106,7 +96,6 @@ impl CalendarDate {
         before_year + before_month + i64::from(self.day - 1)
     }
 
-    /// 通算日から日付へ。範囲外 (負、または 9999 年を超える) は `None`。
     fn from_ordinal(ordinal: i64) -> Option<Self> {
         if ordinal < 0 {
             return None;
@@ -131,13 +120,12 @@ impl CalendarDate {
         Weekday::from_index(u8::try_from(index).unwrap_or(0))
     }
 
-    /// `days` 日後 (負は前)。範囲外は `None`。
     #[must_use]
     pub fn plus_days(self, days: i32) -> Option<Self> {
         Self::from_ordinal(self.ordinal().checked_add(i64::from(days))?)
     }
 
-    /// `months` か月後 (負は前)。移動先の月に同じ日がなければ月末へ丸める。範囲外は `None`。
+    /// Clamps to the end of month if the day does not exist.
     #[must_use]
     pub fn plus_months(self, months: i32) -> Option<Self> {
         let target = YearMonth::of(self).shifted(months)?;
@@ -145,7 +133,6 @@ impl CalendarDate {
     }
 }
 
-/// 曜日。`Sunday` を 0 とする。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]
 pub enum Weekday {
@@ -160,7 +147,6 @@ pub enum Weekday {
 }
 
 impl Weekday {
-    /// 日曜から土曜までの並び。
     pub const ALL: [Self; 7] = [
         Self::Sunday,
         Self::Monday,
@@ -171,7 +157,6 @@ impl Weekday {
         Self::Saturday,
     ];
 
-    /// 7 の剰余で曜日へ (0 = 日曜)。
     #[must_use]
     pub const fn from_index(index: u8) -> Self {
         match index % 7 {
@@ -185,20 +170,17 @@ impl Weekday {
         }
     }
 
-    /// 日曜を 0 とする番号。
     #[must_use]
     pub const fn index(self) -> u8 {
         self as u8
     }
 
-    /// 週の初日が `start` のとき、この曜日の列 (0..=6)。
     #[must_use]
     pub const fn column(self, start: Self) -> u8 {
         (self.index() + 7 - start.index()) % 7
     }
 }
 
-/// 年と月。カレンダーの表示月を表す。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct YearMonth {
     year: i32,
@@ -206,13 +188,11 @@ pub struct YearMonth {
 }
 
 impl YearMonth {
-    /// 既定の表示月 (2000 年 1 月)。
     pub const EPOCH: Self = Self {
         year: 2000,
         month: 1,
     };
 
-    /// 範囲外の年・月は `None`。
     #[must_use]
     pub fn new(year: i32, month: u8) -> Option<Self> {
         (YEARS.contains(&year) && (1..=12).contains(&month)).then_some(Self { year, month })
@@ -236,19 +216,16 @@ impl YearMonth {
         self.month
     }
 
-    /// 月の日数。
     #[must_use]
     pub const fn days(self) -> u8 {
         days_in_month(self.year, self.month)
     }
 
-    /// 月の `day` 日。月の外は `None`。
     #[must_use]
     pub fn date(self, day: u8) -> Option<CalendarDate> {
         CalendarDate::new(self.year, self.month, day)
     }
 
-    /// `months` か月後 (負は前)。範囲外は `None`。
     #[must_use]
     pub fn shifted(self, months: i32) -> Option<Self> {
         let index = i64::from(self.year) * 12 + i64::from(self.month - 1) + i64::from(months);
@@ -259,7 +236,6 @@ impl YearMonth {
     }
 }
 
-/// 一日の時刻 (24 時間制)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct TimeOfDay {
     hour: u8,
@@ -268,7 +244,6 @@ pub struct TimeOfDay {
 }
 
 impl TimeOfDay {
-    /// 範囲外の時・分・秒は `None`。
     #[must_use]
     pub const fn new(hour: u8, minute: u8, second: u8) -> Option<Self> {
         if hour < 24 && minute < 60 && second < 60 {
@@ -298,7 +273,6 @@ impl TimeOfDay {
     }
 }
 
-/// 時間の表記。SDD の `hourCycle` (`12`, `24`)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum HourCycle {
     #[default]

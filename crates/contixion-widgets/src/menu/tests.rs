@@ -1,6 +1,5 @@
 use super::*;
 
-/// `platform.tokens.json` の `legacyKey` が `menu-minimum-width` の項目の `value` (px)。
 fn platform_px(legacy_key: &str) -> Option<f32> {
     let text = include_str!("../../../../platform/extensions/tokens/platform.tokens.json");
     let needle = format!("\"legacyKey\": \"{legacy_key}\"");
@@ -113,7 +112,7 @@ fn submenu_aria_wiring_reaches_view_and_accesskit_node() {
     assert_eq!(closed.is_expanded(), Some(false));
     assert_eq!(closed.has_popup(), Some(HasPopup::Menu));
     assert!(closed.controls().is_empty());
-    // 通常項目は expanded / haspopup を持たない。
+    // Normal items have no expanded / haspopup.
     let plain = state.item_node(0, 0, None).expect("plain item");
     assert_eq!(plain.is_expanded(), None);
     assert_eq!(plain.has_popup(), None);
@@ -142,7 +141,6 @@ fn min_width_equals_the_platform_token() {
 #[test]
 fn presence_enters_and_exits() {
     let mut state = fixture(SelectionMode::None);
-    // 既定は開いた状態で静止 (単独描画は従来どおり)。
     assert!(state.is_open() && state.is_present() && !state.animating());
     let _ = Menu.reduce(&mut state, MenuAction::Close);
     assert!(!state.is_open() && state.is_present() && state.is_exiting());

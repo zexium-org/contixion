@@ -1,5 +1,3 @@
-//! 寸法・色テスト。仕様表の期待値をトークンの解決結果と照合する。
-
 use std::path::Path;
 
 use contixion_widgets::tokens::{Scale, Theme, TokenValue, resolve, token_by_name};
@@ -8,7 +6,6 @@ use crate::error::ConformanceError;
 use crate::load::read_toml;
 use crate::schema::{ColorFailure, DimensionFailure, Spec};
 
-/// 期待値文字列を `TokenValue` に変換する。
 pub fn parse_expected_value(text: &str) -> Option<TokenValue> {
     if text.is_empty() || text == "null" {
         return None;
@@ -53,11 +50,10 @@ pub fn parse_expected_value(text: &str) -> Option<TokenValue> {
     text.parse::<f32>().ok().map(TokenValue::Number)
 }
 
-/// 0.0..=1.0 の不透明度を 0..=255 へ四捨五入する。範囲外は端に飽和する。
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "`as` の float から整数への変換は飽和し、負値と NaN は 0 になる"
+    reason = "`as` float-to-int saturates; negative and NaN become 0"
 )]
 fn alpha_u8(alpha: f32) -> u8 {
     (alpha * 255.0).round() as u8
@@ -67,11 +63,6 @@ fn should_resolve(token: &str) -> bool {
     !token.is_empty() && !token.starts_with("calc:")
 }
 
-/// 指定された spec ファイルを読み込み、すべての寸法テストを実行する。
-///
-/// # Errors
-///
-/// spec ファイルを読み込めない、またはパースできない場合 `ConformanceError` を返す。
 pub fn run_dimension_tests(spec_path: &Path) -> Result<Vec<DimensionFailure>, ConformanceError> {
     let spec: Spec = read_toml(spec_path)?;
     Ok(run_dimensions_for_spec(&spec))
@@ -135,7 +126,6 @@ pub fn run_dimensions_for_spec(spec: &Spec) -> Vec<DimensionFailure> {
     failures
 }
 
-/// 色テストを実行する。
 #[must_use]
 pub fn run_color_tests(spec: &Spec) -> Vec<ColorFailure> {
     let mut failures = Vec::new();
@@ -150,7 +140,7 @@ pub fn run_color_tests(spec: &Spec) -> Vec<ColorFailure> {
                 property: col.property.clone(),
                 token: col.token.clone(),
                 theme: Theme::Light,
-                message: format!("未解決のカラートークン: {}", col.token),
+                message: format!("unresolved color token: {}", col.token),
             });
             continue;
         };
@@ -164,7 +154,7 @@ pub fn run_color_tests(spec: &Spec) -> Vec<ColorFailure> {
                         property: col.property.clone(),
                         token: col.token.clone(),
                         theme,
-                        message: format!("値が Color ではありません: {other:?}"),
+                        message: format!("value is not a Color: {other:?}"),
                     });
                 }
                 None => {
@@ -172,7 +162,7 @@ pub fn run_color_tests(spec: &Spec) -> Vec<ColorFailure> {
                         property: col.property.clone(),
                         token: col.token.clone(),
                         theme,
-                        message: "値が None です".to_string(),
+                        message: "value is None".to_string(),
                     });
                 }
             }

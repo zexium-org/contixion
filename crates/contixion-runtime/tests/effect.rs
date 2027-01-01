@@ -1,4 +1,4 @@
-//! Effect 演算 7 種 (none, run, merge, concat, cancellable, debounce, cancel) を仮想時刻で検証する。
+//! Verifies the seven effect operations in virtual time.
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -27,7 +27,6 @@ impl Harness {
         }
     }
 
-    /// 呼び出し時点から `ms` 後に `value` を送る。待機は最初のポーリングで始まる。
     fn after(&self, ms: u64, value: i32) -> Effect<i32> {
         let manual = self.manual.clone();
         Effect::run(async move {
@@ -258,7 +257,6 @@ fn dropping_the_last_executor_clone_stops_tasks() {
     let clone = executor.clone();
     executor.run(after(&manual, 100, 1), sink(&out));
     manual.run_until_stalled();
-    // clone の片方を drop しても止まらない。
     drop(clone);
     manual.advance(MS(100));
     assert_eq!(*out.lock().unwrap_or_else(PoisonError::into_inner), [1]);
@@ -300,13 +298,11 @@ fn direct_runs_in_distinct_namespaces_do_not_collide() {
     h.manual.run_until_stalled();
     assert_eq!(h.executor.in_flight(), 2);
 
-    // 片方の名前空間を終了しても、もう片方は残る。
     h.executor.shutdown_namespace(first);
     assert_eq!(h.executor.in_flight(), 1);
     h.advance(100);
     assert_eq!(h.out(), [2]);
 
-    // 終了した名前空間への実行は捨てられる。
     h.executor
         .run_namespaced(first, Effect::run(async { 3 }), sink(&h));
     h.advance(100);

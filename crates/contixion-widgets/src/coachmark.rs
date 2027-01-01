@@ -1,15 +1,7 @@
-//! `Coachmark` ウィジェット (SDD `coach-mark` 準拠)。操作の手順を 1 段ずつ案内する面。
+//! `Coachmark` (SDD `coach-mark`): a step-by-step guide surface.
 //!
-//! 寸法は `coach-mark-*` (幅、内容までの余白、見出しと本文の文字、ページ表示)。対象を囲む輪は
-//! `coach-indicator-*` (外へ広げる量 = 隙間 + 太さ、色、不透明度)。面の位置決めは `place` に任せる。
-//! `show_image` (既定で真) のとき最上部に `cover-image` を置く (visuals の `fullBleed`:
-//! 左右の負の余白で容器の余白を相殺し、上余白を 0 にする)。画像は
-//! `view_with_cover_image` で渡し、渡さなければ代替面を描く。高さは
-//! `coach-mark-media-minimum-height`。`actions` は生成されない。
-//!
-//! 上部の action-button (`action_label`) はメニューを開閉する (`is_menu_open` が `aria-expanded`、
-//! ボタンは `aria-haspopup="menu"`)。開いている間は `menu_items` のメニューを組む。案内が閉じると
-//! メニューも閉じる。
+//! With `show_image`, `cover-image` spans full width at the top; a placeholder is drawn unless an
+//! image is passed to `view_with_cover_image`.
 
 use std::ops::{Deref, DerefMut};
 
@@ -30,9 +22,7 @@ pub struct CoachmarkState {
     total: usize,
     open: bool,
     is_menu_open: bool,
-    /// 上部の action-button の文言。`None` なら描かない。
     pub action_label: Option<String>,
-    /// action-button のメニューの項目。
     pub menu_items: Vec<String>,
 }
 
@@ -50,7 +40,6 @@ impl DerefMut for CoachmarkState {
 }
 
 impl CoachmarkState {
-    /// 開いた案内。`total` は 1 以上へ丸める。
     #[must_use]
     pub fn new(title: impl Into<String>, description: impl Into<String>, total: usize) -> Self {
         Self {
@@ -68,7 +57,6 @@ impl CoachmarkState {
         }
     }
 
-    /// 0 始まりの現在の段。
     #[must_use]
     pub const fn step(&self) -> usize {
         self.step
@@ -89,7 +77,6 @@ impl CoachmarkState {
         self.step + 1 >= self.total
     }
 
-    /// `1 of 3` の形のページ表示。
     #[must_use]
     pub fn page_text(&self) -> String {
         format!("{} of {}", self.step + 1, self.total)
@@ -100,7 +87,6 @@ impl CoachmarkState {
         Role::Dialog
     }
 
-    /// `cover-image` を出すか (既定で真)。画像そのものは `view_with_cover_image` で渡す。
     #[must_use]
     pub const fn with_show_image(mut self, show_image: bool) -> Self {
         self.options.show_image = show_image;
@@ -119,25 +105,21 @@ impl CoachmarkState {
         self
     }
 
-    /// action-button のメニューが開いているか。
     #[must_use]
     pub const fn is_menu_open(&self) -> bool {
         self.is_menu_open
     }
 
-    /// action-button の `aria-expanded` に対応する開閉状態。
     #[must_use]
     pub const fn aria_expanded(&self) -> bool {
         self.is_menu_open
     }
 
-    /// action-button の `aria-haspopup`。
     #[must_use]
     pub const fn aria_haspopup(&self) -> &'static str {
         "menu"
     }
 
-    /// action-button の役割。
     #[must_use]
     pub const fn action_button_role(&self) -> Role {
         Role::Button
@@ -155,7 +137,6 @@ impl CoachmarkState {
         self.action_button_aria().accesskit_node(popup)
     }
 
-    /// action-button のメニュー (SDD の `menu` 合成)。
     #[must_use]
     pub fn menu(&self) -> MenuState {
         let mut menu = MenuState::new();
@@ -168,7 +149,6 @@ impl CoachmarkState {
         menu
     }
 
-    /// `target` ([幅, 高さ]) の対象を囲む輪。外へ `隙間 + 太さ` だけ広がる。
     #[must_use]
     pub fn indicator_view(&self, theme: Theme, scale: Scale, target: [f32; 2]) -> View {
         let gap = token_length("coach-indicator-collapsed-gap", scale, 2.0);
@@ -192,14 +172,11 @@ impl CoachmarkState {
             .border(thickness, color)
     }
 
-    /// 中身だけを置く。`show_image` が真なら代替面の `cover-image` を描く。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.render(theme, scale, None)
     }
 
-    /// `cover` を `cover-image` として置く。表示は `show_image` が決めるため、
-    /// 真でなければ `cover` は描かない。
     #[must_use]
     pub fn view_with_cover_image(&self, theme: Theme, scale: Scale, cover: View) -> View {
         self.render(theme, scale, Some(cover))
@@ -237,7 +214,6 @@ impl CoachmarkState {
         let edge = token_length("coach-mark-edge-to-content", scale, 24.0);
         let base = view::surface(theme, scale);
         let radius = base.paint.corner_radius[0];
-        // `cover-image` (visuals: `fullBleed`、上余白 0、上隅は容器の角丸)。
         let cover_image = self.options.show_image.then(|| {
             let height = token_length("coach-mark-media-minimum-height", scale, 140.0);
             let mut band = View::row()
@@ -250,7 +226,8 @@ impl CoachmarkState {
             };
             band
         });
-        // 負の余白は使えないため容器は余白なし、中身の列に余白を持たせる。
+        // Negative margins are not available, so the container has no padding and the content
+        // column does.
         let inner = View::column()
             .pad(edge, 12.0, edge, edge)
             .gap(12.0)
@@ -278,7 +255,6 @@ impl CoachmarkState {
         let Some(label) = &self.action_label else {
             return surface;
         };
-        // action-button を面の上、開いているメニューをその下に組む。浮かせる配置はホストの層が行う。
         let mut column = View::column().gap(4.0).with(
             View::row().justify_end().with(
                 button(label, ButtonVariant::Secondary, ButtonTreatment::Outline)
@@ -294,17 +270,11 @@ impl CoachmarkState {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CoachmarkAction {
-    /// 開いているとき、次の段へ進む。最後の段では閉じる。
     Next,
-    /// 開いているとき、前の段へ戻る。先頭で止まる。
     Previous,
-    /// 先頭の段から開き直す。
     Open,
-    /// 閉じる (省略または完了)。
     Close,
-    /// action-button の押下。開いているときだけメニューを開閉する。
     ToggleMenu,
-    /// メニューを閉じる要求 (SDD `dismiss` / `menu.dismiss`)。案内自体は閉じない。
     DismissMenu,
 }
 
@@ -367,18 +337,15 @@ mod tests {
 
     #[test]
     fn cover_image_shown_by_default_and_full_bleed() {
-        // SDD の `showImage` 既定は真。画像がなければ代替面を描く。
         let shown = CoachmarkState::new("Title", "Body", 3).view(Theme::Light, Scale::Desktop);
         let mut found = Vec::new();
         targets(&shown, &mut found);
         assert!(found.contains(&(CoachMarkPart::Container as u32)));
         assert!(found.contains(&(CoachMarkPart::CoverImage as u32)));
-        // 容器の余白は 0 (`fullBleed`)、中身の列が余白を持つ。
         assert!(shown.layout.padding.iter().all(|p| p.abs() < 0.01));
         let band = &shown.children[0];
         assert_eq!(band.layout.margin, [0.0, 0.0, 0.0, 0.0]);
         assert!(shown.children[1].layout.padding[0] > 0.0);
-        // 渡した画像も同じ帯に入る。
         let with_image = CoachmarkState::new("Title", "Body", 3).view_with_cover_image(
             Theme::Light,
             Scale::Desktop,

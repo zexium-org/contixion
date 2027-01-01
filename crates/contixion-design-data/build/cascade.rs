@@ -7,7 +7,7 @@ pub(super) fn build_index(rows: &[Row]) -> BuildResult<Index<'_>> {
     let mut by_concept: HashMap<&str, Vec<usize>> = HashMap::new();
     for (position, row) in rows.iter().enumerate() {
         if by_uuid.insert(row.uuid.as_str(), position).is_some() {
-            return Err(format!("uuid が重複している: {}", row.uuid).into());
+            return Err(format!("duplicate uuid: {}", row.uuid).into());
         }
         if let Some(concept) = &row.concept {
             by_concept
@@ -45,8 +45,6 @@ pub(super) fn union(parent: &mut [usize], a: usize, b: usize) {
     }
 }
 
-/// 同じ conceptId、同じ `legacyKey`、または同じ構造化名のキーを持つ出力対象の行を 1 つのトークンにまとめる。
-/// 成分は先頭の行の順に並び、各成分の行は文書順。
 pub(super) fn build_components(rows: &[Row]) -> Vec<Vec<usize>> {
     let mut parent: Vec<usize> = (0..rows.len()).collect();
     let mut first_by_concept: HashMap<&str, usize> = HashMap::new();
@@ -89,7 +87,6 @@ pub(super) fn matches(row: &Row, context: &Context) -> bool {
         .all(|(mode, wanted)| mode.as_deref().is_none_or(|m| m == *wanted))
 }
 
-/// 既定値でないモードを設定している数。
 pub(super) fn specificity(row: &Row) -> usize {
     row.modes
         .iter()
@@ -98,7 +95,6 @@ pub(super) fn specificity(row: &Row) -> usize {
         .count()
 }
 
-/// 文脈と同じモードを設定している数。
 pub(super) fn agreement(row: &Row, context: &Context) -> usize {
     row.modes
         .iter()

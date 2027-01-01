@@ -1,19 +1,13 @@
 use super::*;
 
 pub(super) struct GalleryApp {
-    /// 検索欄。名前の部分一致でカードを絞る。
     pub(super) gallery_search: SearchState,
-    /// 直近の検索クエリ。変化したら先頭へ戻す。
     pub(super) last_query: String,
-    /// サイドナビで選んだカテゴリ (強調表示用)。
     pub(super) nav_category: Option<Category>,
     pub(super) theme: Theme,
     pub(super) scale: Scale,
-    /// 描画面、場面、文字の整形、時計。
     pub(super) chrome: Chrome,
-    /// ヒット索引、ポインタ・ホバー・押下・フォーカス、メニューの層。
     pub(super) ui: Ui<Slot>,
-    /// 文字入力欄の編集状態。
     pub(super) editing: Editing,
     pub(super) scroll: ScrollViewState,
     pub(super) demo: ScrollViewState,
@@ -26,9 +20,9 @@ pub(super) struct GalleryApp {
 
     pub(super) basics: Basics,
     pub(super) dropzone: DropzoneState,
-    /// 落とされた物の名前。OS のファイルは名前、内部ドラッグは行の名前。
+    /// `(slot, title, description, view)` entries from `state => (format)`; `@view expr` overrides
+    /// the view.
     pub(super) dropped: Vec<String>,
-    /// `ListView` の表示順。添字は表示位置、値は行の番号。
     pub(super) order: Vec<usize>,
 
     pub(super) text_field: TextFieldState,
@@ -206,9 +200,9 @@ impl GalleryApp {
         app.overlays.picker.value = Some(PICKER_OPTIONS[0].into());
         app.overlays.combobox = ComboboxState::with_value("Spectrum").with_items(COMBOBOX_OPTIONS);
         app.forms.search.placeholder = Some("Search widgets...".into());
-        app.gallery_search.placeholder = Some("コンポーネント名で検索".into());
+        app.gallery_search.placeholder = Some("Search components".into());
         app.text_area = TextAreaState::new(
-            "日本語の折り返しを確認する長い文章です。変換中の文字も行内に表示されます。\nSecond line with English words that wrap at word boundaries.\n\nالسطر الرابع",
+            "\u{65e5}\u{672c}\u{8a9e}\u{306e}\u{6298}\u{308a}\u{8fd4}\u{3057}\u{3092}\u{78ba}\u{8a8d}\u{3059}\u{308b}\u{9577}\u{3044}\u{6587}\u{7ae0}\u{3067}\u{3059}\u{3002}\u{5909}\u{63db}\u{4e2d}\u{306e}\u{6587}\u{5b57}\u{3082}\u{884c}\u{5185}\u{306b}\u{8868}\u{793a}\u{3055}\u{308c}\u{307e}\u{3059}\u{3002}\nSecond line with English words that wrap at word boundaries.\n\nالسطر الرابع",
         )
         .with_label("Notes");
         app.text_area.placeholder = "Notes".into();
@@ -229,7 +223,6 @@ impl GalleryApp {
         app
     }
 
-    /// カテゴリ見出しへアンカージャンプする。検索中は絞り込みを解いてから跳ぶ。
     pub(super) fn jump_to(&mut self, category: Category) {
         self.nav_category = Some(category);
         if !self.gallery_search.input.text.is_empty() {
@@ -323,7 +316,7 @@ impl GalleryApp {
 
     pub(super) fn sample_dropzone() -> DropzoneState {
         DropzoneState::new("Drag and drop a file")
-            .with_body("OS のファイル、または一覧の行")
+            .with_body("OS files or list rows")
             .with_accepts([FILES, ROW_KIND])
     }
 

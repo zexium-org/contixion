@@ -1,10 +1,5 @@
-//! `Thumbnail` ウィジェット (SDD 準拠)。小さな見本の面。
-//!
-//! 一辺は `thumbnail-size-{100,300,500,700}` のうち最も近い段へ割り当てる (`N50`..`N100` は 100、`N200`, `N300` は 300、
-//! `N400`, `N500` は 500、`N600` 以上は 700)。`new` の段は `N300`。`hide_image` は画像の描画 (Q4) がないため未対応。角丸は
-//! `thumbnail-corner-radius`、縁は `thumbnail-border-color` を `thumbnail-border-opacity` で薄めた 1 px
-//! (太さは tokens にない (D7))、無効時は全体へ `thumbnail-opacity-disabled` を掛ける。
-//! 画像の描画 (Q4) がないため、中身は単色の `fill` で代える。透過の市松模様は描かない。
+//! `Thumbnail` (SDD). Image drawing (Q4) is unavailable, so a solid `fill` stands in and
+//! `hide_image` is unsupported. The border width is not in the tokens (D7).
 
 use crate::tokens::{Scale, Theme};
 use accesskit::{Node, Role};
@@ -58,7 +53,6 @@ impl ThumbnailState {
         self.options.is_disabled
     }
 
-    /// 一辺。
     #[must_use]
     pub fn side(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.options.size {

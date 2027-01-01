@@ -1,9 +1,5 @@
-//! Picker ウィジェット (SDD 準拠)。欄は `combobox`、`open` が `aria-expanded` に対応する。
-//!
-//! `Activate` (欄の押下) は閉じているときだけ開く。開いているときの再押下では閉じない (SDD の遷移に
-//! 開いた状態からの `activate` がない)。閉じるのは `Dismiss` と、項目の選択 (`selectAndClose`)。
-//! `NavigateNext` / `NavigatePrevious` は閉じていれば開き、開いていれば有効な項目へ移る (端では止まる)。
-//! 選択は単一で、空を許さない。`ToggleOpen` はホストが明示的に開閉するための従来の操作。
+//! Picker (SDD). `Activate` only opens; closing is via `Dismiss` or selecting an item.
+//! Navigation opens if closed and stops at the ends. Single selection, never empty.
 
 use std::ops::{Deref, DerefMut};
 
@@ -22,9 +18,7 @@ pub struct PickerState {
     pub open: bool,
     pub hovered: bool,
     pub focused: bool,
-    /// メニューの項目。SDD の `items` は生成されないため、ここが保持する。
     pub items: Vec<MenuItemData>,
-    /// 開いているメニューで指している項目。
     pub focused_index: Option<usize>,
 }
 
@@ -74,19 +68,16 @@ impl PickerState {
         Role::ComboBox
     }
 
-    /// `aria-expanded` に対応する開閉状態。
     #[must_use]
     pub const fn aria_expanded(&self) -> bool {
         self.open
     }
 
-    /// 欄の `aria-haspopup`。開くのは項目のメニュー (`MenuState` の面)。
     #[must_use]
     pub const fn aria_haspopup(&self) -> &'static str {
         "menu"
     }
 
-    /// 欄の注釈。`view` の欄と `accesskit_node` の両方がこれを使う。
     #[must_use]
     pub const fn aria(&self) -> view::Aria {
         view::Aria::new(Role::ComboBox)
@@ -94,8 +85,6 @@ impl PickerState {
             .has_popup(HasPopup::Menu)
     }
 
-    /// 欄の AccessKit ノード。`popup` は開いているメニューの `NodeId`
-    /// (`aria-controls`)。閉じている・メニューが無いときは `None` を渡す。
     #[must_use]
     pub fn accesskit_node(&self, popup: Option<AccessNodeId>) -> AccessNode {
         self.aria().accesskit_node(popup)
@@ -107,7 +96,6 @@ impl PickerState {
         self
     }
 
-    /// 選択中の項目の添字。値とラベルが一致する項目、無ければ `selected` の項目。
     #[must_use]
     pub fn selected_index(&self) -> Option<usize> {
         self.value
@@ -125,7 +113,6 @@ impl PickerState {
             .collect()
     }
 
-    /// 開き、選択中の項目 (無ければ先頭の有効項目) を指す。
     fn open_menu(&mut self) {
         self.open = true;
         self.focused_index = self
@@ -134,7 +121,6 @@ impl PickerState {
             .or_else(|| self.enabled().first().copied());
     }
 
-    /// 有効な項目へ 1 つ移る。端では止まる (SDD `traversal.wrap` は偽)。
     fn step(&mut self, forward: bool) {
         let order = self.enabled();
         let current = self
@@ -149,7 +135,6 @@ impl PickerState {
         self.focused_index = order.get(next).copied();
     }
 
-    /// `index` を選んで閉じる (SDD `selectAndClose`)。無効な項目は選ばない。
     fn choose(&mut self, index: usize) {
         if !self
             .items
@@ -170,17 +155,11 @@ impl PickerState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PickerAction {
     Select(String),
-    /// 欄の押下。閉じているときだけ開く。
     Activate,
-    /// 閉じる要求 (`Escape`、外側の押下など)。開いているときだけ閉じる。
     Dismiss,
-    /// 次へ移る。閉じていれば開く。
     NavigateNext,
-    /// 前へ移る。閉じていれば開く。
     NavigatePrevious,
-    /// `index` の項目を選んで閉じる。
     ActivateItem(usize),
-    /// `ArrowDown` / `ArrowUp` は移動、`Escape` は `Dismiss`、`Enter` / `Space` は開くか選択する。
     Key(Key),
     ToggleOpen,
     SetHovered(bool),
@@ -288,7 +267,6 @@ impl PickerState {
         if !self.open || self.items.is_empty() {
             return field;
         }
-        // 開いている間は項目のメニューを欄の下に組む。浮かせる配置はホストの層が行う。
         let mut menu = MenuState::new();
         menu.items = self.items.clone();
         menu.focused = self.focused_index;
@@ -299,7 +277,6 @@ impl PickerState {
             .with(menu.view(theme, scale))
     }
 
-    /// 候補の面を含まない欄だけの `View`。面をホストの層で浮かせる場合に使う。
     #[must_use]
     pub fn field_view(&self, theme: Theme, scale: Scale) -> View {
         let size = Size::from(self.options.size);
@@ -377,7 +354,6 @@ mod tests {
 
         act(&mut state, PickerAction::Activate);
         let open = state.view(Theme::Light, Scale::Desktop);
-        // 欄 (先頭の子) が expanded、メニューの面が Menu として注釈される。
         assert_eq!(open.children[0].aria.and_then(|a| a.expanded), Some(true));
         assert_eq!(open.children[1].aria.map(|a| a.role), Some(Role::Menu));
         let popup = AccessNodeId(7);
@@ -415,7 +391,6 @@ mod tests {
         assert!(!state.open);
         assert_eq!(state.value.as_deref(), Some("Three"));
         assert_eq!(state.selected_index(), Some(2));
-        // 開き直すと選択中の項目を指す。
         act(&mut state, PickerAction::Activate);
         assert_eq!(state.focused_index, Some(2));
     }

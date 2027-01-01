@@ -1,4 +1,4 @@
-//! スロット (ホストが並べる部品の種類) からウィジェットを引く表と、表を介した共通の操作。
+//! Table from slot (kind of widget placed by the host) to widget, and shared operations over it.
 
 mod dispatch;
 mod forms;
@@ -24,10 +24,9 @@ pub use state::Widget;
 
 use input::{land_drag, visit_drop_targets};
 
-/// 種類の列挙 `$slot` と、`$app` の表を 1 か所の宣言から作る。
-/// 各種類は `名前 => 状態のフィールド [性質, ...]`。フィールドを持たない種類は `=> ...` を、性質を持たない種類は `[...]` を省く。
-/// 宣言順が `SlotKey::ALL` の順になる。`menus` には、欄とは別の状態が持つ候補のメニューを、
-/// `scrolls` には、スクロール部品の持ち主を並べる。
+/// Each kind is `Name => state_field [capability, ...]`; both parts are optional.
+/// Declaration order is `SlotKey::ALL` order. `menus` lists dropdown menus owned by separate state,
+/// and `scrolls` the scroll owners.
 #[macro_export]
 macro_rules! widget_slots {
     (

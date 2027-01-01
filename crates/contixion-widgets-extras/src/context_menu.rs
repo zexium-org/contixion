@@ -1,8 +1,6 @@
-//! `ContextMenu` ウィジェット (stage `NeoUtl`)。ポインタ位置に開く `Menu`。
+//! `ContextMenu` (stage `NeoUtl`): a `Menu` opened at the pointer.
 //!
-//! ホストは `PointerButton::Secondary` の押下で `Open { at }` を送る。`at` は論理 px の画面座標。
-//! 配置は `at` を左上とし、画面端では `place` が反転する。項目が実行されるか、根の階層で `Escape` を受けると閉じる。
-//! 外側クリックで閉じる規則は `OverlayStack` が持つ。
+//! The host sends `Open { at }` on secondary press. `OverlayStack` handles outside clicks.
 
 use std::time::Duration;
 
@@ -46,19 +44,16 @@ impl ContextMenuState {
         self
     }
 
-    /// 面を描くべきか。退場の完了までは真。
     #[must_use]
     pub fn is_present(&self) -> bool {
         self.open || self.menu.is_exiting()
     }
 
-    /// 開閉の遷移中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.menu.animating()
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
         self.menu.tick(dt)
     }
@@ -86,7 +81,6 @@ impl ContextMenuState {
         Role::Menu
     }
 
-    /// 開いているとき、根の階層の面。閉じているときは空。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         if self.is_present() {
@@ -97,7 +91,6 @@ impl ContextMenuState {
         }
     }
 
-    /// 開いている全階層の面 (`MenuState::levels`)。閉じているときは空。
     #[must_use]
     pub fn overlays(
         &self,
@@ -129,12 +122,9 @@ impl ContextMenuState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ContextMenuAction {
-    Open {
-        at: [f32; 2],
-    },
+    Open { at: [f32; 2] },
     Close,
     Menu(MenuAction),
-    /// 経過時間を進める。
     Tick(Duration),
 }
 

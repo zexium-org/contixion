@@ -1,5 +1,3 @@
-//! TOML ファイルの読み込み。
-
 use std::fs;
 use std::path::Path;
 

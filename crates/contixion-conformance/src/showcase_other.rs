@@ -1,5 +1,3 @@
-//! 「その他」の 9 部品の `Showcase`。
-
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
     BottomNavigationAndroidState, CheckerSize, CoachIndicatorState, ColorControlState, FieldState,
@@ -31,7 +29,6 @@ impl Showcase for FloatingActionButtonState {
     }
 }
 
-/// `treatment = "second"` で 2 番目の項目を選ぶ。
 impl Showcase for BottomNavigationAndroidState {
     const COMPONENT: &'static str = "BottomNavigationAndroid";
 
@@ -52,7 +49,6 @@ impl Showcase for BottomNavigationAndroidState {
     }
 }
 
-/// `variant = "expanded"` で輪を描く。
 impl Showcase for CoachIndicatorState {
     const COMPONENT: &'static str = "CoachIndicator";
 
@@ -71,7 +67,6 @@ impl Showcase for ColorControlState {
     }
 }
 
-/// `variant = "error"` で誤り、`treatment = "side"` でラベルを横に置く。
 impl Showcase for FieldState {
     const COMPONENT: &'static str = "Field";
 
@@ -106,7 +101,6 @@ impl Showcase for FormItemState {
     }
 }
 
-/// `variant = "determinate"` で半分の進捗を描く。
 impl Showcase for InFieldProgressCircleState {
     const COMPONENT: &'static str = "InFieldProgressCircle";
 
@@ -121,7 +115,6 @@ impl Showcase for InFieldProgressCircleState {
     }
 }
 
-/// `size = "s"` で小さい升。
 impl Showcase for OpacityCheckerboardState {
     const COMPONENT: &'static str = "OpacityCheckerboard";
 
@@ -135,7 +128,6 @@ impl Showcase for OpacityCheckerboardState {
     }
 }
 
-/// `variant = "zoomed"` で表示範囲を狭め、位置を中央へ寄せる。
 impl Showcase for ScrollZoomBarState {
     const COMPONENT: &'static str = "ScrollZoomBar";
 

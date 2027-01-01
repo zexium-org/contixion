@@ -4,19 +4,12 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use crate::{Effect, EffectNamespace, Reducer};
 
-/// `Effect` を実行し、生成した Action を `send` へ渡す。`Effect` の組み立ては同期、結果の送信は非同期でよい。
-///
-/// タスクを起動する実装は `run_namespaced` と `shutdown_namespace` を上書きし、
-/// 名前空間ごとにタスクを止められるようにする。上書きしない実装では
-/// `Store` の終了後もタスク自体は止まらないが、送信と `wake` は `Store` 側で
-/// 抑止される。
+/// Runs effects and passes resulting actions to `send`.
+/// Implementations that spawn tasks should override `run_namespaced` and `shutdown_namespace`.
 pub trait EffectRunner<A> {
     fn run(&self, effect: Effect<A>, send: Arc<dyn Fn(A) + Send + Sync>);
 
-    /// `namespace` に属する Effect として実行する。`Store` は実体ごとの
-    /// 名前空間を渡すため、同じ Runner を共有する `Store` 同士でも
-    /// `cancel` / `debounce` と終了処理が干渉しない。名前空間の付いていない
-    /// `EffectId` は `namespace` のものとして扱うこと。
+    /// Un-namespaced `EffectId`s must be treated as belonging to `namespace`.
     fn run_namespaced(
         &self,
         _namespace: EffectNamespace,
@@ -26,17 +19,11 @@ pub trait EffectRunner<A> {
         self.run(effect, send);
     }
 
-    /// `namespace` の実行中タスクを全て止め、以後の `run_namespaced` を
-    /// 受け付けない。冪等であること。他の名前空間には影響しない。
+    /// Stops the namespace's tasks and rejects later runs. Must be idempotent.
     fn shutdown_namespace(&self, _namespace: EffectNamespace) {}
 }
 
-/// `State` と `Reducer` を保持する。`send` と `drain` は同じスレッドから呼ぶ。
-///
-/// 実体ごとに一意な名前空間を持ち、Effect の `EffectId` に付ける。同じ
-/// Runner を共有する別の `Store` と `cancel` / `debounce` が干渉しない。
-/// `shutdown` または drop で、自分の名前空間のタスクを止め、以後の送信と
-/// `wake` を抑止する。共有している Runner や他の `Store` は止めない。
+/// Owns the state and reducer. Call `send` and `drain` from the same thread.
 pub struct Store<R: Reducer> {
     reducer: R,
     state: R::State,
@@ -53,9 +40,8 @@ impl<R: Reducer> Store<R> {
         Self::with_waker(reducer, state, runner, Arc::new(|| {}))
     }
 
-    /// `wake` は Effect が Action を送り返すたびに、送信直後に任意のスレッドから呼ばれる。
-    /// UI スレッドの起床に使い、起床後に `drain` を呼ぶ。`shutdown` / drop の後に
-    /// 始まった送信では呼ばれない (並行して実行中だった送信の `wake` は完了しうる)。
+    /// `wake` is called from any thread after an effect sends an action; call `drain` on the UI
+    /// thread.
     pub fn with_waker(
         reducer: R,
         state: R::State,
@@ -88,7 +74,6 @@ impl<R: Reducer> Store<R> {
         &self.state
     }
 
-    /// この実体の名前空間。
     pub const fn namespace(&self) -> EffectNamespace {
         self.namespace
     }
@@ -98,7 +83,6 @@ impl<R: Reducer> Store<R> {
         self.shut_down
     }
 
-    /// Reducer を実行し、返った Effect を `runner` へ渡す。終了後は無視する。
     pub fn send(&mut self, action: R::Action) {
         if self.shut_down {
             return;
@@ -113,7 +97,6 @@ impl<R: Reducer> Store<R> {
         }
     }
 
-    /// Effect が送り返した Action を空になるまで処理し、処理した件数を返す。終了後は 0。
     pub fn drain(&mut self) -> usize {
         if self.shut_down {
             return 0;
@@ -126,15 +109,14 @@ impl<R: Reducer> Store<R> {
         count
     }
 
-    /// 自分の名前空間のタスクを止め、以後の `send` / `drain` と Effect からの
-    /// 送信・`wake` を抑止する。未処理の Action は捨てる。冪等。
-    /// `state` は終了後も読める。
+    /// Stops this store's tasks and suppresses later sends and wakes. Idempotent; `state` stays
+    /// readable.
     pub fn shutdown(&mut self) {
         if self.shut_down {
             return;
         }
         self.shut_down = true;
-        // タスクを止める前に送信を閉じ、止める途中の送信でも wake しない。
+        // Close sending first so that sends during task shutdown do not wake.
         self.alive.store(false, Ordering::SeqCst);
         self.runner.shutdown_namespace(self.namespace);
         while self.inbox.try_recv().is_ok() {}
@@ -222,8 +204,6 @@ mod tests {
         assert_eq!(store.drain(), 0);
     }
 
-    /// `run_namespaced` の名前空間と `shutdown_namespace` の呼び出しを記録し、
-    /// 送信口を保持して後から送れる Runner。終了後の送信抑止の検証に使う。
     type SendFn = Arc<dyn Fn(u32) + Send + Sync>;
 
     #[derive(Default)]
@@ -243,7 +223,6 @@ mod tests {
             send: Arc<dyn Fn(u32) + Send + Sync>,
         ) {
             self.runs.lock().unwrap().push(namespace);
-            // 名前空間が付いたことを Effect 側でも確認できるよう保持する。
             if let Effect::Cancellable { id, .. } = effect {
                 assert_eq!(id.namespace(), namespace);
             }
@@ -329,7 +308,6 @@ mod tests {
         send(1);
         assert_eq!(wakes.load(Ordering::SeqCst), 1);
         store.shutdown();
-        // Runner が終了を無視して送り続けても wake しない。
         send(2);
         assert_eq!(wakes.load(Ordering::SeqCst), 1);
         assert_eq!(store.drain(), 0);

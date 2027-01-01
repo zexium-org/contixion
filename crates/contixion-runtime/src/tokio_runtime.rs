@@ -13,7 +13,7 @@ impl Tokio {
         Self(handle)
     }
 
-    /// 呼び出しスレッドが tokio のコンテキスト内にあるときだけ使える。
+    /// Only usable inside a tokio context.
     #[must_use]
     pub fn current() -> Self {
         Self(Handle::current())
@@ -25,7 +25,8 @@ impl Runtime for Tokio {
         self.0.spawn(task);
     }
 
-    /// タイマーは作成時に現在のランタイムへ登録される。UI スレッドから呼ばれるため、`enter` してから作る。
+    /// Timers register with the current runtime, and this is called from the UI thread, so `enter`
+    /// first.
     fn sleep(&self, duration: Duration) -> BoxFuture<'static, ()> {
         let _entered = self.0.enter();
         Box::pin(tokio::time::sleep(duration))

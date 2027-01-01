@@ -1,5 +1,4 @@
-//! 10,000 矩形 / 1920x1080 の 1 フレーム時間 (layout + clip + emit + raster、バッファ書き込み済み)。
-//! 測定機は標準エラー出力のアダプタ情報で記録する。
+//! One-frame time for 10,000 rects at 1920x1080 (layout + clip + emit + raster, buffers uploaded).
 
 use contixion_gpu::{Gpu, Renderer, STAGES};
 use contixion_layout::{
@@ -19,7 +18,6 @@ fn clip_paint(t: usize) -> Paint {
     }
 }
 
-/// 値は i16 の範囲内 (ベンチ入力は 0..=100 程度)。
 fn exact<T: TryInto<i16>>(value: T) -> f32 {
     value.try_into().map_or(f32::NAN, f32::from)
 }

@@ -1,7 +1,5 @@
-//! `NotificationBadge` ウィジェット (S2)。件数、または件数のない点を示す小さな丸み付きの印。
-//!
-//! 大きさは tokens にない (D7)。`height` が `Size` ごとの高さを持ち、点の直径は高さの半分。
-//! 件数が `max` を超えると `{max}+` と表示する。
+//! `NotificationBadge` (S2): a count or dot. Sizes are not in the tokens (D7). Over `max` shows
+//! `{max}+`.
 
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
@@ -32,7 +30,6 @@ impl NotificationBadgeVariant {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NotificationBadgeState {
-    /// `None` は件数のない点。
     pub value: Option<u32>,
     pub max: u32,
     pub size: Size,
@@ -77,7 +74,6 @@ impl NotificationBadgeState {
         self
     }
 
-    /// 表示する文字。点なら `None`。
     #[must_use]
     pub fn text(&self) -> Option<String> {
         self.value.map(|value| {
@@ -130,7 +126,6 @@ impl NotificationBadgeState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationBadgeAction {
     SetValue(Option<u32>),
-    /// 点なら 1、件数があれば 1 足す。上限は `u32::MAX`。
     Increment,
     SetMax(u32),
 }

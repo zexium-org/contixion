@@ -1,5 +1,3 @@
-//! アクセシビリティテスト。ウィジェットの `Role` を仕様表と照合する。
-
 use accesskit::Role;
 use contixion_widgets::{
     AccordionState, ActionBarState, ActionButtonState, ActionGroupState, AvatarState, BadgeState,
@@ -41,7 +39,6 @@ use contixion_widgets_extras::{FieldGroupState, ModalState, UnderlayState};
 
 use crate::schema::{AccessibilityFailure, Spec};
 
-/// ウィジェットの実際の `accesskit::Role` を取得する。
 #[must_use]
 pub fn widget_actual_role(component: &str) -> Role {
     match component {
@@ -145,7 +142,6 @@ pub fn widget_actual_role(component: &str) -> Role {
     }
 }
 
-/// ダイアログ・パネル系の `accesskit::Role`。未登録は `Role::Unknown`。
 fn dialog_panel_role(component: &str) -> Role {
     match component {
         "TakeoverDialog" => TakeoverDialogState::new("Test").role(),
@@ -156,7 +152,6 @@ fn dialog_panel_role(component: &str) -> Role {
     }
 }
 
-/// 「その他」・M9 第 2 弾部品の `accesskit::Role`。未登録は `Role::Unknown`。
 fn misc_role(component: &str) -> Role {
     match component {
         "FloatingActionButton" => FloatingActionButtonState::new(IconName::Add, "Add").role(),
@@ -176,7 +171,7 @@ fn misc_role(component: &str) -> Role {
     }
 }
 
-/// アクセシビリティテストを実行する。
+/// //! Accessibility tests: widget roles against the spec.
 #[must_use]
 pub fn run_accessibility_tests(spec: &Spec) -> Vec<AccessibilityFailure> {
     let mut failures = Vec::new();

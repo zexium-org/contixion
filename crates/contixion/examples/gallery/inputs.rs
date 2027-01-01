@@ -1,5 +1,3 @@
-//! フォーム・日時・選択部品の見本 (slice3)。操作可能なものはスロットでホストへ配線する。
-
 use super::*;
 use contixion::input::TextInputState;
 use contixion::widgets::{
@@ -85,7 +83,7 @@ impl InputSamples {
                 .with_date(date)
                 .with_today(date)
                 .with_labels(CalendarLabels::japanese())
-                .with_description("日付を選んでください"),
+                .with_description("Please pick a date"),
             date_field: DateFieldState::new().with_date(date),
             date_picker: DatePickerState::new()
                 .with_label("Date")
@@ -116,20 +114,20 @@ impl InputSamples {
                 .with_item("Rust", true),
             tag_group: TagGroupState::new()
                 .with_label("Categories")
-                .with_description("クリックで削除")
+                .with_description("click to remove")
                 .with_tag("Design")
                 .with_tag("Code")
                 .with_action("Add"),
             field_group: FieldGroupState::new()
                 .with_layout(FieldGroupLayout::Horizontal)
-                .with_help_text("関連する欄をまとめます"),
+                .with_help_text("Groups related fields"),
             form_item: FormItemState::new(
                 FieldState::new("Name")
-                    .with_description("必須項目")
+                    .with_description("Required field")
                     .required(),
             ),
             field: FieldState::new("Email")
-                .with_description("通知先のアドレス")
+                .with_description("Notification address")
                 .required(),
             infield_button: InfieldButtonState::new(InfieldButtonKind::Picker),
             in_field_progress: InFieldProgressCircleState::new(Size::M),
@@ -140,7 +138,6 @@ impl InputSamples {
 }
 
 impl GalleryApp {
-    /// フォーム・日時・選択 21 件 (TextInputState の併記カードを含む)。
     pub(super) fn stage_input_items(&self) -> Vec<StageItem> {
         let inputs = &self.inputs;
         let field_group = inputs.field_group.view_with(
@@ -189,7 +186,7 @@ impl GalleryApp {
             SelectBox, "CheckBox", inputs.select_box => ("Selected: {}", inputs.select_box.options.is_selected);
             SelectBoxGroup, "Group", inputs.select_box_group => ("Selected: {:?}", inputs.select_box_group.selected());
             TagField, "ComboBox", inputs.tag_field => ("Tags: {}, Input: {}", inputs.tag_field.tags.items.len(), inputs.tag_field.input.text);
-            Tags, "List", inputs.tags => ("Items: {}, クリックで削除", inputs.tags.items.len());
+            Tags, "List", inputs.tags => ("Items: {}, click to remove", inputs.tags.items.len());
             TagGroup, "Group", inputs.tag_group => ("Tags: {}", inputs.tag_group.tags.items.len());
             FieldGroup, "Group", @view field_group => ("{}", "horizontal + help text");
             FormItem, "Group", @view form_item => ("Spacing: {:.0}px", inputs.form_item.spacing(self.scale));

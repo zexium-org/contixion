@@ -1,17 +1,12 @@
-//! カーソルの点滅。最後の入力からの経過時間で表示を決める。
-
 use std::time::Duration;
 
-/// 表示と非表示の長さ。
 const HALF_PERIOD: Duration = Duration::from_millis(530);
 
-/// 最後の入力から `elapsed` 後にカーソルを表示するか。入力直後は表示する。
 #[must_use]
 pub const fn caret_visible(elapsed: Duration) -> bool {
     (elapsed.as_millis() / HALF_PERIOD.as_millis()).is_multiple_of(2)
 }
 
-/// 次に表示が切り替わるまでの時間。
 #[must_use]
 pub fn until_toggle(elapsed: Duration) -> Duration {
     let half = HALF_PERIOD.as_millis();

@@ -1,7 +1,7 @@
-//! CPU 参照実装。`contixion-gpu` の `layout` / `clip` パスと同一の演算順序で計算する。
+//! CPU reference implementation, using the same operation order as the `contixion-gpu` passes.
 #![expect(
     clippy::suboptimal_flops,
-    reason = "GPU パスと同一の演算順序を保つため、融合積和 (mul_add) を使わない"
+    reason = "no mul_add, to keep the same operation order as the GPU passes"
 )]
 
 mod measure;
@@ -78,7 +78,6 @@ pub fn layout(tree: &Tree, viewport: [f32; 2]) -> Vec<LayoutRect> {
     rects
 }
 
-/// 出力の長さは `tree.nodes`、`tree.paints`、`rects` のうち最短に一致する。
 #[must_use]
 pub fn clip(tree: &Tree, rects: &[LayoutRect], viewport: [f32; 2]) -> Vec<ClipRect> {
     let nodes = &tree.nodes;
@@ -89,8 +88,8 @@ pub fn clip(tree: &Tree, rects: &[LayoutRect], viewport: [f32; 2]) -> Vec<ClipRe
         .map(|((node, paint), rect)| {
             let mut bounds = [0.0, 0.0, lane(viewport, 0), lane(viewport, 1)];
             let mut ancestor = node.parent_index;
-            // `Tree` の field は公開のため、build 後に親循環へ改変され得る。
-            // 祖先は高々ノード数までしか辿らない (正規の木では深さ以下)。
+            // Public fields allow creating parent cycles after build, so walk at most as many
+            // ancestors as nodes.
             let mut steps = nodes.len();
             while steps > 0 {
                 steps -= 1;

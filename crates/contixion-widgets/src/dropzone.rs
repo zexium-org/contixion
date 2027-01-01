@@ -1,10 +1,8 @@
-//! `Dropzone` ウィジェット (SDD 準拠)。ドロップを受ける領域を、破線の枠とタイトルで示す。
+//! `Dropzone` (SDD). `drag_over` is true only while accepted content is over it.
 //!
-//! 不変条件: `drag_over` は、受理する種類の中身が上にある間だけ真。無効のとき `drag_over` と
-//! `focused` は偽。
-//! 中身の処理はホストが行う。ホストは `can_accept` で受理を確かめ、`DragEnter`, `DragLeave`,
-//! `Drop` を送る。種類 `FILES` は OS のファイル。内部ドラッグの種類はホストが決める。
-//! 高さと破線の太さは tokens にない (D7)。値は定数で持ち、`tests/m8.rs` の節点数で固定する。
+//! The host checks `can_accept` and sends `DragEnter` / `DragLeave` / `Drop`; kind `FILES` is OS
+//! files.
+//! Height and dash thickness are not in the tokens (D7).
 
 use std::ops::{Deref, DerefMut};
 
@@ -18,22 +16,16 @@ use contixion_design_data::components::{
 use crate::common::resolve_length_or;
 use crate::view::{self, View};
 
-/// OS のファイルの種類。
 pub const FILES: u32 = 0;
 
-/// 高さ (論理 px)。
 const HEIGHT: f32 = 160.0;
-/// 破線の太さ (論理 px)。
 const DASH_THICKNESS: f32 = 2.0;
-/// タイトルと本文の間隔 (論理 px)。
 const TEXT_GAP: f32 = 4.0;
 
 fn length(name: &str, scale: Scale, fallback: f32) -> f32 {
     resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
 }
 
-/// 長さ `length` の辺を、長さ `dash` の線と幅 `gap` の隙間で埋めた `(始点, 線の長さ)`。
-/// 末尾の線は辺に収める。
 fn dashes(length: f32, dash: f32, gap: f32) -> impl Iterator<Item = (f32, f32)> {
     let pitch = (dash + gap).max(1.0);
     std::iter::successors(Some(0.0_f32), move |start| Some(start + pitch))
@@ -46,7 +38,6 @@ pub struct DropzoneState {
     pub options: DropZoneOptions,
     pub title: String,
     pub body: Option<String>,
-    /// 受理する中身の種類。
     pub accepts: Vec<u32>,
     pub focused: bool,
     disabled: bool,
@@ -81,7 +72,6 @@ impl Default for DropzoneState {
 }
 
 impl DropzoneState {
-    /// `FILES` を受理するゾーン。
     #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         let t = title.into();
@@ -141,7 +131,6 @@ impl DropzoneState {
         self.disabled
     }
 
-    /// 無効でなく、種類 `kind` を受理するなら真。
     #[must_use]
     pub fn can_accept(&self, kind: u32) -> bool {
         !self.disabled && self.accepts.contains(&kind)
@@ -167,7 +156,6 @@ impl DropzoneState {
         node
     }
 
-    /// 枠の色。無効、ドラッグ中、フォーカス、通常の順に決まる。
     fn edge_color(&self, accent: [f32; 4], theme: Theme, scale: Scale) -> [f32; 4] {
         if self.disabled {
             view::gray(300, theme, scale)
@@ -235,10 +223,8 @@ impl DropzoneState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DropzoneAction {
-    /// 種類 `kind` の中身がゾーンの上へ入った。受理しない種類なら `drag_over` は偽になる。
     DragEnter(u32),
     DragLeave,
-    /// 種類 `kind` の中身が落とされた。中身の処理はホストが行う。
     Drop(u32),
     SetFocused(bool),
     SetDisabled(bool),

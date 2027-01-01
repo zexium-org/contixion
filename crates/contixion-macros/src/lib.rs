@@ -1,6 +1,4 @@
-//! contixion-macros: `Scope` の `Lens` と `Prism` を生成する derive。
-//!
-//! 生成コードは `::contixion_core` を参照する。利用側のクレートは `contixion-core` に依存する。
+//! contixion-macros: derives `Lens` and `Prism` for `Scope`. Users must depend on `contixion-core`.
 
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStream2;
@@ -8,8 +6,7 @@ use quote::{format_ident, quote};
 use syn::ext::IdentExt;
 use syn::{Data, DeriveInput, Error, Fields, parse_macro_input};
 
-/// 名前付きフィールドを持つ struct の各フィールドに、`<field>_lens() -> Lens<Self, T>` を生成する。
-/// 可視性はフィールドと同じ。
+/// Generates `<field>_lens()` for each named field.
 #[proc_macro_derive(Lens)]
 pub fn derive_lens(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
@@ -18,8 +15,7 @@ pub fn derive_lens(input: TokenStream) -> TokenStream {
         .into()
 }
 
-/// 単一の無名フィールドを持つ enum の各 variant に、`<variant>_prism() -> Prism<Self, T>` を生成する。
-/// variant 名は `snake_case` に変換する。それ以外の variant は対象外。可視性は enum と同じ。
+/// Generates `<variant>_prism()` for each single-field tuple variant.
 #[proc_macro_derive(Prism)]
 pub fn derive_prism(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
@@ -32,13 +28,13 @@ fn expand_lens(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let Data::Struct(data) = &input.data else {
         return Err(Error::new_spanned(
             &input.ident,
-            "Lens は名前付きフィールドを持つ struct にのみ導出できる",
+            "Lens can only be derived for structs with named fields",
         ));
     };
     let Fields::Named(fields) = &data.fields else {
         return Err(Error::new_spanned(
             &input.ident,
-            "Lens は名前付きフィールドを持つ struct にのみ導出できる",
+            "Lens can only be derived for structs with named fields",
         ));
     };
     let items = fields.named.iter().filter_map(|f| {
@@ -65,7 +61,7 @@ fn expand_prism(input: &DeriveInput) -> syn::Result<TokenStream2> {
     let Data::Enum(data) = &input.data else {
         return Err(Error::new_spanned(
             &input.ident,
-            "Prism は enum にのみ導出できる",
+            "Prism can only be derived for enums",
         ));
     };
     let vis = &input.vis;

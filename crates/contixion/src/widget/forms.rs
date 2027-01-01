@@ -1,4 +1,4 @@
-//! フォーム・日時・選択部品の `Widget` 実装。項目の序数とキー操作を各 Action へ写す。
+//! `Widget` implementations for form, date/time and selection widgets.
 
 use contixion_core::Reducer;
 use contixion_input::{Input, Key};
@@ -22,7 +22,6 @@ use crate::widgets::{
 use super::state::impl_widget;
 use super::{Widget, space_key};
 
-/// ラベル付き外装 (`labelled`) の本体の子。根の最後の子が積み重ね、その先頭が本体。
 fn labelled_items(view: &mut View) -> Option<&mut Vec<View>> {
     view.children
         .last_mut()?
@@ -31,7 +30,6 @@ fn labelled_items(view: &mut View) -> Option<&mut Vec<View>> {
         .map(|body| &mut body.children)
 }
 
-/// ラベル付き外装の本体の先頭の子 (タグの並び) の子。
 fn labelled_first_items(view: &mut View) -> Option<&mut Vec<View>> {
     view.children
         .last_mut()?
@@ -42,14 +40,12 @@ fn labelled_first_items(view: &mut View) -> Option<&mut Vec<View>> {
         .map(|first| &mut first.children)
 }
 
-/// 欄の先頭の子 (区間の並び) の子。
 fn segment_items(view: &mut View) -> Option<&mut Vec<View>> {
     view.children
         .first_mut()
         .map(|segments| &mut segments.children)
 }
 
-/// 区間入力へのキー・数字。消費したら `true`。
 fn segment_key(input: &Input, mut send: impl FnMut(SegmentAction)) -> bool {
     match input {
         Input::Key { key, .. } => SegmentAction::from_key(*key).is_some_and(|action| {
@@ -106,7 +102,7 @@ impl Widget for CalendarState {
                 walk(state, child, tag);
             }
         }
-        // 根の target はホストのものなので、子から付ける。
+        // The root target belongs to the host, so tag children.
         for child in &mut view.children {
             walk(self, child, tag);
         }
@@ -330,7 +326,6 @@ impl Widget for TagFieldState {
     }
 }
 
-/// Tags 系のキー。消費したら `true`。
 fn tags_key(input: &Input, mut send: impl FnMut(TagsAction)) -> bool {
     let Some(key) = space_key(input) else {
         return false;

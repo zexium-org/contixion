@@ -1,7 +1,5 @@
-//! Table ウィジェット。
-//!
-//! 行は固定行高で、`virtual_list::visible_range` の行だけを生成する (D5)。ヘッダは `ScrollView` の外に固定する。
-//! 選択は `Selection<usize>` が所有する。行 `r` の上端は内容座標で `r * (row_height + divider_width)`。
+//! Table. Only rows in `virtual_list::visible_range` are built (D5); the header stays outside the
+//! `ScrollView`.
 
 use contixion_design_data::components::{TableSize, TableSortDirection};
 use std::ops::{Deref, DerefMut};
@@ -20,14 +18,10 @@ use crate::selection::{Selection, SelectionAction, SelectionMode};
 use crate::view::{self, View};
 use crate::virtual_list::{OVERSCAN, spacer_heights, visible_range};
 
-/// 列幅。
 const COLUMN: f32 = 120.0;
-/// 行の左右の余白。
 const PAD_X: f32 = 12.0;
-/// 表の最小幅。
 const MIN_WIDTH: f32 = 320.0;
 
-/// `view_with` が `View::target` に付ける部位。`tag` の値はホストが決める。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TablePart {
     Row(usize),
@@ -157,7 +151,6 @@ impl TableState {
         }
     }
 
-    /// 行の送り幅 (行高 + 区切り線)。
     #[must_use]
     pub fn row_pitch(&self, scale: Scale) -> f32 {
         self.row_height(scale) + self.divider_width(scale)
@@ -168,7 +161,6 @@ impl TableState {
         Role::Table
     }
 
-    /// 行の並び `0..row_count` に対して選択の Action を適用する。
     fn apply(&mut self, action: SelectionAction<usize>) {
         self.selection.apply_contiguous(action, self.row_count);
     }
@@ -178,11 +170,7 @@ impl TableState {
 pub enum TableAction {
     SelectRow(usize),
     DeselectRow(usize),
-    /// 行の押下。`Selection` の規則 (Shift で範囲、それ以外で反転) に従う。
-    Click {
-        row: usize,
-        modifiers: Modifiers,
-    },
+    Click { row: usize, modifiers: Modifiers },
     SelectAll,
     ClearSelection,
     Scroll(ScrollViewAction),
@@ -223,9 +211,6 @@ impl Reducer for Table {
 }
 
 impl TableState {
-    /// 全高 `height` の表を描く。ヘッダ (`header` が空でなければ) は固定し、残りの窓へ `visible_range` の行だけを置く。
-    ///
-    /// `cells` は行 × 列の文字で、`row_count` に満たない行は空にする。`tag` は部位ごとの `View::target`。
     #[must_use]
     pub fn view_with(
         &self,
@@ -324,33 +309,44 @@ mod tests {
         }
     }
 
-    /// (名前, Action 列, 選択)。
     type Case = (&'static str, Vec<TableAction>, Vec<usize>);
 
     #[test]
     fn selection_table() {
         use TableAction::{ClearSelection, DeselectRow, SelectAll, SelectRow};
         let cases: [Case; 8] = [
-            ("選択は昇順", vec![SelectRow(2), SelectRow(0)], vec![0, 2]),
             (
-                "重複した選択は無視",
+                "selection is ascending",
+                vec![SelectRow(2), SelectRow(0)],
+                vec![0, 2],
+            ),
+            (
+                "duplicate selection is ignored",
                 vec![SelectRow(2), SelectRow(2)],
                 vec![2],
             ),
             (
-                "解除",
+                "deselect",
                 vec![SelectRow(2), SelectRow(0), DeselectRow(2)],
                 vec![0],
             ),
-            ("未選択の解除は無視", vec![DeselectRow(3)], vec![]),
-            ("範囲外の選択は無視", vec![SelectRow(10)], vec![]),
-            ("全解除", vec![SelectRow(1), ClearSelection], vec![]),
             (
-                "Shift は範囲",
+                "deselecting an unselected row is ignored",
+                vec![DeselectRow(3)],
+                vec![],
+            ),
+            (
+                "out-of-range selection is ignored",
+                vec![SelectRow(10)],
+                vec![],
+            ),
+            ("clear all", vec![SelectRow(1), ClearSelection], vec![]),
+            (
+                "Shift selects a range",
                 vec![click(2, false), click(5, true)],
                 vec![2, 3, 4, 5],
             ),
-            ("全選択", vec![SelectAll], (0..10).collect()),
+            ("select all", vec![SelectAll], (0..10).collect()),
         ];
         for (name, actions, expected) in cases {
             assert_eq!(run(&actions), expected, "{name}");

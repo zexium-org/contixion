@@ -1,13 +1,6 @@
-//! `HeadingState` ウィジェット (SDD `heading` 準拠)。階層を作る見出し文字。
-//!
-//! 文字の大きさは `font-size-*`、色は `gray-900` (`heading-color`)。
-//! 字の太さと斜体は `weight`・`emphasis`・`family`・`script` から
-//! `heading-*-font-weight`・`heading-*-font-style` の表で決める。斜体は `TextRun` が持たないため
-//! `is_italic` で返し、ノードには付けない。字体 (`family`) も同様に反映しない。
-//! `script` が `cjk` のときは一段小さい文字 (`heading-cjk-size-*`、`xxs` は同じ) で、斜体にはならない。
-//! 既定の太さは `weight` によらず `extra-bold` (`heading-cjk-font-weight`) だが、
-//! `emphasized`・`strong` は `black` になる。非推奨の `light` は `weight` より優先する (SDD に併用行がない)。
-//! 行の高さ (`cjk-line-height-100`) は `line_height` で返すが、ノードの高さには付けない。
+//! `HeadingState` (SDD `heading`). `TextRun` has no italic or family, so italic is only reported
+//! by `is_italic`, and line height is returned but not applied. Deprecated `light` overrides
+//! `weight`.
 
 use std::ops::Deref;
 
@@ -21,7 +14,6 @@ use crate::tokens::{Scale, Theme};
 use crate::typography::{self, Script, Style, Weight};
 use crate::view::{self, View};
 
-/// SDD の option `family`。生成型の `family` は使わず、ここで定義する (`detail` と同じ扱い)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum HeadingFamily {
     #[default]
@@ -29,9 +21,6 @@ pub enum HeadingFamily {
     Serif,
 }
 
-/// SDD の option `emphasis` (集合)。生成型は配列の option を持たないため、ここで定義する。
-///
-/// `light` は SDD 13.0.0 で非推奨。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct HeadingEmphasis {
     pub emphasized: bool,
@@ -106,7 +95,6 @@ impl HeadingState {
         Role::Heading
     }
 
-    /// `font-size-*` の添字。`cjk` は一段小さい (`heading-cjk-size-*`) が、`xxs` は同じ。
     const fn font_index(&self) -> u16 {
         match (self.options.size, self.script()) {
             (HeadingSize::Xxs, _) => 100,
@@ -129,7 +117,6 @@ impl HeadingState {
         }
     }
 
-    /// `heading-{family,cjk}-{weight,emphasis}-font-weight` の表。
     const fn weight(&self) -> Weight {
         let emphasis = self.emphasis;
         match self.script() {
@@ -137,7 +124,6 @@ impl HeadingState {
             Script::Cjk if emphasis.light && emphasis.emphasized => Weight::Regular,
             Script::Cjk if emphasis.light => Weight::Light,
             Script::Cjk if emphasis.emphasized || emphasis.strong => Weight::Black,
-            // `cjk` の既定は `weight` によらず `extra-bold`。
             Script::Cjk => Weight::ExtraBold,
             Script::Latin if emphasis.light && emphasis.strong => Weight::Bold,
             Script::Latin if emphasis.light => match self.family {
@@ -153,7 +139,6 @@ impl HeadingState {
         }
     }
 
-    /// 斜体か (`font-style: italic`)。`latin` の `emphasized` だけが斜体で、`cjk` は太さで表す。
     #[must_use]
     pub const fn is_italic(&self) -> bool {
         self.emphasis.emphasized && matches!(self.script(), Script::Latin)
@@ -164,7 +149,6 @@ impl HeadingState {
         typography::font_size(self.font_index(), scale)
     }
 
-    /// 行の高さの倍率。`latin` は `line-height-100`、`cjk` は `cjk-line-height-100`。
     #[must_use]
     pub fn line_height(&self, scale: Scale) -> f32 {
         typography::line_height(self.script(), 100, scale)
@@ -199,7 +183,6 @@ mod tests {
         assert_eq!(cjk.options.script, HeadingScript::Cjk);
         assert!(cjk.font_size(Scale::Desktop) < latin.font_size(Scale::Desktop));
         assert!(cjk.line_height(Scale::Desktop) > latin.line_height(Scale::Desktop));
-        // `xxs` は cjk でも同じ大きさ。
         let small = HeadingState::new("t").with_size(HeadingSize::Xxs);
         let small_cjk = small.clone().with_script(HeadingScript::Cjk);
         assert!(
@@ -248,7 +231,6 @@ mod tests {
         assert_eq!(serif.clone().with_emphasis(strong).weight(), Weight::Black);
         assert_eq!(sans.clone().with_emphasis(light).weight(), Weight::Light);
         assert_eq!(serif.with_emphasis(light).weight(), Weight::Regular);
-        // `cjk` は斜体にならず、`emphasized`・`strong` とも `black`。
         for emphasis in [emphasized, strong] {
             let cjk = sans
                 .clone()
@@ -270,7 +252,8 @@ mod tests {
 
     #[test]
     fn cjk_mobile_uses_sdd_value() {
-        // `xl` の `cjk` は `font-size-800` で、mobile 値は 39。未宣言時は desktop 値 32 に落ちていた。
+        // The mobile value of `cjk` `xl` (`font-size-800`) is 39; undeclared it fell back to the
+        // desktop 32.
         let cjk = HeadingState::new("t")
             .with_size(HeadingSize::Xl)
             .with_script(HeadingScript::Cjk);

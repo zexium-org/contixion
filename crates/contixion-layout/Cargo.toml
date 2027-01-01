@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion レイアウト"
+description = "contixion layout"
 
 [dependencies]
 bytemuck.workspace = true

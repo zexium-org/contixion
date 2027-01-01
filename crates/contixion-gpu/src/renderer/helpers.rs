@@ -58,7 +58,6 @@ pub(super) fn texture(
     })?)
 }
 
-/// 画像が未設定の間に束縛する、透明な 1 画素。
 pub(super) fn blank_image(device: &Device, queue: &Queue) -> Result<Texture, RendererError> {
     let image = texture(
         device,

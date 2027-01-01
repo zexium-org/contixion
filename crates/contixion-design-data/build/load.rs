@@ -26,10 +26,10 @@ pub(super) fn json_files(dir: &Path) -> BuildResult<Vec<PathBuf>> {
 pub(super) fn check_dataset(data: &Path, source: &Source) -> BuildResult<()> {
     let dataset: Value = serde_json::from_str(&fs::read_to_string(data.join("dataset.json"))?)?;
     if str_field(&dataset, "specVersion") != Some(source.spec_version.as_str()) {
-        return Err("dataset.json の specVersion が source.toml と一致しない".into());
+        return Err("specVersion in dataset.json does not match source.toml".into());
     }
     if dataset.get("layoutRevision").and_then(Value::as_u64) != Some(source.layout_revision) {
-        return Err("dataset.json の layoutRevision が source.toml と一致しない".into());
+        return Err("layoutRevision in dataset.json does not match source.toml".into());
     }
     Ok(())
 }
@@ -39,7 +39,7 @@ pub(super) fn check_mode_sets(data: &Path) -> BuildResult<()> {
     for path in json_files(&data.join("mode-sets"))? {
         let set: Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
         let name =
-            str_field(&set, "name").ok_or_else(|| format!("{}: name がない", path.display()))?;
+            str_field(&set, "name").ok_or_else(|| format!("{}: missing name", path.display()))?;
         let modes: Vec<String> = set
             .get("modes")
             .and_then(Value::as_array)
@@ -57,13 +57,13 @@ pub(super) fn check_mode_sets(data: &Path) -> BuildResult<()> {
     for (name, modes, default) in MODE_SETS {
         let (found_modes, found_default) = found
             .get(name)
-            .ok_or_else(|| format!("mode-sets に {name} がない"))?;
+            .ok_or_else(|| format!("{name} is missing from mode-sets"))?;
         let same_modes = found_modes
             .iter()
             .map(String::as_str)
             .eq(modes.iter().copied());
         if !same_modes || found_default != default {
-            return Err(format!("mode-sets の {name} が lib.rs の列挙体と一致しない").into());
+            return Err(format!("{name} in mode-sets does not match the enum in lib.rs").into());
         }
     }
     Ok(())
@@ -86,7 +86,7 @@ pub(super) fn load_rows(data: &Path) -> BuildResult<Vec<Row>> {
 }
 
 pub(super) fn parse_row(item: &Value, whole_file: bool) -> BuildResult<Row> {
-    let uuid = str_field(item, "uuid").ok_or("uuid がない")?.to_owned();
+    let uuid = str_field(item, "uuid").ok_or("missing uuid")?.to_owned();
     let name = item.get("name").and_then(Value::as_object);
     let options = item
         .get("scope")
@@ -118,21 +118,9 @@ pub(super) fn parse_row(item: &Value, whole_file: bool) -> BuildResult<Row> {
     })
 }
 
-/// 構造化名から旧名 (`legacyKey`) と同形式のキーを導く。モード軸 (`MODE_SETS`) の項目は除く。
-///
-/// 対応する形は下記のみで、他は `None`。モード軸以外の全項目をキーに含めるため、異なるトークンは衝突しない。
-/// - `{property}` → `property`
-/// - `{property, scaleIndex}` → `property-index`
-/// - `{icon, property, scaleIndex}` → `icon-icon-property-index`
-/// - `{colorFamily, property: color, scaleIndex}` → `family-index`、`scaleIndex` なしは `family`
-/// - `{colorRole, property: color, scaleIndex}` → `role-color-index`
-/// - `{from, property: space-between, scaleIndex, to}` → `from-to-to-index`
-/// - `{anatomy | object, property}` → `anatomy-property`
-/// - `{anatomy, property, size}` → `anatomy-property-size` (`size` は `size_word`)
-/// - `{anatomy, property, scaleIndex}` → `anatomy-property-index`
-/// - `{structure, property, size}` → `structure-property-size`
-/// - `{structure, anatomy, property}` → `structure-anatomy-property`
-/// - `{variant | colorRole, object, property, state}` → `variant-object-property-state` (`state` は `-` で連結)
+/// Derives a `legacyKey`-style key from the structured name, ignoring mode axes (`MODE_SETS`).
+/// Unsupported shapes give `None`. All non-mode fields are included, so distinct tokens do not
+/// collide.
 pub(super) fn structured_key(name: &serde_json::Map<String, Value>) -> Option<String> {
     let fields: BTreeMap<&str, &Value> = name
         .iter()
@@ -210,7 +198,6 @@ pub(super) fn structured_key(name: &serde_json::Map<String, Value>) -> Option<St
     }
 }
 
-/// `size` の略称から、旧名の語を返す。
 pub(super) fn size_word(size: &str) -> Option<&'static str> {
     Some(match size {
         "xxxs" => "3x-small",

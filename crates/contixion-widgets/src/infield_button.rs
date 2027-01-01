@@ -1,12 +1,5 @@
-//! 入力欄の中のボタン (SDD 準拠)。`InfieldButton` (任意のアイコン)、`ClearButton` (消去)、`PickerButton` (展開) を
-//! `InfieldButtonKind` で表す。
-//!
-//! 寸法: 一辺は `component-height-{75,100,200,300}`、塗りの一辺は SDD の `size-{300,350,400,500}` (スケール不変)、
-//! 欄の縁からの余白は `(side - fill) / 2`。アイコンは展開が `ui-icon-*`、他が `workflow-icon-size-*`。
-//! 色は `CloseButton` と同じ `neutral-content-color-*` の状態表を使う。
-//!
-//! 欄の中では `field_view` を使う。塗りの一辺は `fill_side`。`Search` (消去)、`NumberField` (増減)、
-//! `Picker`, `Combobox` (展開) の内部描画はこの関数で組む。増減は塗りの半分の高さで、アイコンも半分の大きさ。
+//! In-field buttons (SDD): `InfieldButton`, `ClearButton`, `PickerButton` as `InfieldButtonKind`.
+//! Steppers are half the fill height.
 
 use std::ops::{Deref, DerefMut};
 
@@ -21,15 +14,10 @@ use crate::view::{self, View};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InfieldButtonKind {
-    /// 入力の消去。
     Clear,
-    /// 選択肢の展開。
     Picker,
-    /// 値の増加。`NumberField` の上段。
     StepUp,
-    /// 値の減少。`NumberField` の下段。
     StepDown,
-    /// 任意のアイコン。
     Icon(IconName),
 }
 
@@ -115,7 +103,6 @@ impl InfieldButtonState {
         }
     }
 
-    /// ボタンの一辺。
     #[must_use]
     pub fn side(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.size {
@@ -127,13 +114,12 @@ impl InfieldButtonState {
         token_length(name, scale, fallback)
     }
 
-    /// 欄の縁からボタンまでの余白。一辺と塗りの差の半分。
     #[must_use]
     pub fn inset(&self, scale: Scale) -> f32 {
         (self.side(scale) - self.fill_side(scale)) / 2.0
     }
 
-    /// 欄の中での塗りの一辺。SDD の `size-*` はスケールによらず一定。
+    /// SDD `size-*` does not vary with scale.
     #[must_use]
     pub fn fill_side(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.size {
@@ -145,7 +131,6 @@ impl InfieldButtonState {
         token_length(name, scale, fallback)
     }
 
-    /// 角丸。SDD の `corner-radius-small-size-*` (s=3, m=4, l=5, xl=6)。
     fn corner_radius(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.size {
             Size::S => ("corner-radius-small-size-small", 3.0),
@@ -192,7 +177,6 @@ impl InfieldButtonState {
         view::token_color(name, theme, scale)
     }
 
-    /// 背景 (SDD recipe)。静かな型は透明、無効は `disabled-background-color`、操作中 (hover・押下) は `gray-200`、それ以外は `gray-100`。
     #[must_use]
     pub fn background(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.quiet {
@@ -216,14 +200,12 @@ impl InfieldButtonState {
         Role::Button
     }
 
-    /// 単独で置くときの描画。一辺は `side`。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let side = self.side(scale);
         self.tile(side, side, self.icon_size(scale), theme, scale)
     }
 
-    /// 入力欄の中へ置く描画。根と子のアイコンの 2 節点。増減は塗りの半分の高さ。
     #[must_use]
     pub fn field_view(&self, theme: Theme, scale: Scale) -> View {
         let fill = self.fill_side(scale);

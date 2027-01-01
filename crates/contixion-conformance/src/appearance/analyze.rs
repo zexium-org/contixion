@@ -5,7 +5,6 @@ use contixion_layout::compute;
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{Built, View};
 
-/// 仕様表の外観行に対応する標準内容。未登録のコンポーネントは `None`。
 struct Analysis {
     nodes: usize,
     texts: Vec<String>,
@@ -26,13 +25,13 @@ fn analyze(view: &View) -> Analysis {
             return Analysis {
                 nodes: 0,
                 texts: Vec::new(),
-                problems: vec![format!("ツリー構築に失敗: {e}")],
+                problems: vec![format!("tree build failed: {e}")],
             };
         }
     };
     let layout = compute(&tree, VIEWPORT);
     let Some(&root) = layout.rects.get(tree.index(widget)) else {
-        problems.push("ウィジェットの矩形がない".to_string());
+        problems.push("widget rect is missing".to_string());
         return Analysis {
             nodes: 0,
             texts: Vec::new(),
@@ -40,10 +39,7 @@ fn analyze(view: &View) -> Analysis {
         };
     };
     if root.width <= 0.0 || root.height <= 0.0 {
-        problems.push(format!(
-            "ウィジェットの寸法が 0: {}x{}",
-            root.width, root.height
-        ));
+        problems.push(format!("widget size is 0: {}x{}", root.width, root.height));
     }
     let tol = 0.5;
     for (i, r) in layout.rects.iter().enumerate().skip(1) {
@@ -52,12 +48,12 @@ fn analyze(view: &View) -> Analysis {
             && r.y + r.height > root.y - tol
             && r.y < root.y + root.height + tol;
         if !inside {
-            problems.push(format!("ノード {i} がウィジェットの外にある"));
+            problems.push(format!("node {i} is outside the widget"));
         }
     }
     for p in &placed {
         let Some(&r) = layout.rects.get(tree.index(p.node)) else {
-            problems.push(format!("テキスト {:?} の矩形がない", p.run.text));
+            problems.push(format!("no rect for text {:?}", p.run.text));
             continue;
         };
         let contained = r.x >= root.x - tol
@@ -65,15 +61,12 @@ fn analyze(view: &View) -> Analysis {
             && r.x + r.width <= root.x + root.width + tol
             && r.y + r.height <= root.y + root.height + tol;
         if !contained {
-            problems.push(format!(
-                "テキスト {:?} がウィジェットの矩形からはみ出す",
-                p.run.text
-            ));
+            problems.push(format!("text {:?} overflows the widget rect", p.run.text));
         }
     }
     for icon in &icons {
         let Some(&r) = layout.rects.get(tree.index(icon.node)) else {
-            problems.push(format!("アイコン {:?} の矩形がない", icon.run.name()));
+            problems.push(format!("no rect for icon {:?}", icon.run.name()));
             continue;
         };
         let contained = r.x >= root.x - tol
@@ -82,7 +75,7 @@ fn analyze(view: &View) -> Analysis {
             && r.y + r.height <= root.y + root.height + tol;
         if !contained {
             problems.push(format!(
-                "アイコン {:?} がウィジェットの矩形からはみ出す",
+                "icon {:?} overflows the widget rect",
                 icon.run.name()
             ));
         }
@@ -99,7 +92,7 @@ fn analyze(view: &View) -> Analysis {
             })
             .count();
     if painted == 0 {
-        problems.push("描画されるノードがない".to_string());
+        problems.push("no drawable node".to_string());
     }
     Analysis {
         nodes: tree.nodes.len() - 1,
@@ -112,7 +105,7 @@ fn structure_problems(app: &AppearanceTest, analysis: &Analysis) -> Vec<String> 
     let mut problems = Vec::new();
     if analysis.nodes < app.min_nodes {
         problems.push(format!(
-            "ノード数が不足: min_nodes={} 実際={}",
+            "too few nodes: min_nodes={} actual={}",
             app.min_nodes, analysis.nodes
         ));
     }
@@ -122,13 +115,12 @@ fn structure_problems(app: &AppearanceTest, analysis: &Analysis) -> Vec<String> 
             Some(i) => {
                 remaining.swap_remove(i);
             }
-            None => problems.push(format!("テキスト {expected:?} が描画されない")),
+            None => problems.push(format!("text {expected:?} is not drawn")),
         }
     }
     problems
 }
 
-/// 外観テストを実行する。
 #[must_use]
 pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
     let mut failures = Vec::new();
@@ -143,12 +135,12 @@ pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
         if max_diff > 0.001 {
             fail(
                 &mut failures,
-                format!("差分許容上限は 0.1% 以下でなければなりません: {max_diff}"),
+                format!("max diff must be 0.1% or less: {max_diff}"),
             );
             continue;
         }
         if app.min_nodes == 0 {
-            fail(&mut failures, "min_nodes は 1 以上を指定する".to_string());
+            fail(&mut failures, "min_nodes must be at least 1".to_string());
             continue;
         }
         let component = spec.meta.component.as_str();
@@ -156,7 +148,7 @@ pub fn run_appearance_tests(spec: &Spec) -> Vec<AppearanceFailure> {
             let Some(view) = showcase::view(component, app, theme, Scale::Desktop) else {
                 fail(
                     &mut failures,
-                    format!("外観の標準内容が未登録です: {component}"),
+                    format!("no registered appearance sample: {component}"),
                 );
                 break;
             };

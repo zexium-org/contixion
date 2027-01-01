@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion ウィジェット (Spectrum Design Data 準拠)"
+description = "contixion widgets (Spectrum Design Data compliant)"
 
 [dependencies]
 accesskit.workspace = true

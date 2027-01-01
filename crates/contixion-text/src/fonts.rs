@@ -21,7 +21,6 @@ pub enum FontError {
     GlyphIdRange(u32),
 }
 
-/// フォントデータの識別子 (blob の ID と面番号)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FontId {
     blob: u64,
@@ -29,7 +28,6 @@ pub struct FontId {
 }
 
 impl FontId {
-    /// フォントデータを持たないテスト用の識別子。
     #[cfg(test)]
     pub(crate) const fn synthetic() -> Self {
         Self { blob: 0, index: 0 }
@@ -43,7 +41,7 @@ struct Face {
     font: Font,
 }
 
-/// fontique が列挙・フォールバックを行うフォント集合。既定フォントは `sans-serif` の先頭。
+/// The default font is the first `sans-serif` match.
 pub struct FontSystem {
     id: u64,
     collection: Collection,
@@ -59,18 +57,10 @@ fn script_of(ch: char) -> Script {
 }
 
 impl FontSystem {
-    /// # Errors
-    ///
-    /// 既定フォントを列挙できない場合 `FontError::NoFont`、読み込めない場合 `FontError::Unreadable` を返す。
     pub fn system() -> Result<Self, FontError> {
         Self::with_default_family(None)
     }
 
-    /// `family` を既定フォントにする。`None` は `sans-serif`。
-    ///
-    /// # Errors
-    ///
-    /// 既定フォントを列挙できない場合 `FontError::NoFont`、読み込めない場合 `FontError::Unreadable` を返す。
     pub fn with_default_family(family: Option<&str>) -> Result<Self, FontError> {
         let mut collection = Collection::new(CollectionOptions {
             system_fonts: true,
@@ -129,7 +119,6 @@ impl FontSystem {
         Ok(id)
     }
 
-    /// プロセス内で一意な識別子。`FontId` はこの値が等しい `FontSystem` の間でのみ有効。
     #[must_use]
     pub const fn id(&self) -> u64 {
         self.id
@@ -149,21 +138,11 @@ impl FontSystem {
         self.faces.get(&id).ok_or(FontError::Unreadable(id))
     }
 
-    /// 面のバイト列と面番号。
-    ///
-    /// # Errors
-    ///
-    /// `id` が登録されていない場合 `FontError::Unreadable` を返す。
     pub fn data(&self, id: FontId) -> Result<(Blob<u8>, u32), FontError> {
         let face = self.face(id)?;
         Ok((face.blob.clone(), face.index))
     }
 
-    /// `wght` 軸を設定したフォント。軸を持たないフォントは既定位置のまま。
-    ///
-    /// # Errors
-    ///
-    /// `id` が登録されていない場合 `FontError::Unreadable` を返す。
     pub fn instance(&mut self, id: FontId, weight: f32) -> Result<&Font, FontError> {
         let key = (id, weight.to_bits());
         if !self.instances.contains_key(&key) {
@@ -178,7 +157,6 @@ impl FontSystem {
         self.instances.get(&key).ok_or(FontError::Unreadable(id))
     }
 
-    /// `instance` で準備済みのフォント。共有参照だけで読めるため、複数スレッドから使える。
     pub(crate) fn prepared_instance(&self, id: FontId, weight: f32) -> Option<&Font> {
         self.instances.get(&(id, weight.to_bits()))
     }
@@ -194,8 +172,7 @@ impl FontSystem {
             .unwrap_or(false)
     }
 
-    /// 既定フォントを先頭に、スクリプトとロケールに対する fontique のフォールバック順で
-    /// `ch` を持つ最初のフォント。無ければ既定フォント。
+    /// The default font first, then fontique's fallback order for the script and locale.
     pub fn font_for(&mut self, ch: char) -> FontId {
         if let Some(&id) = self.char_font.get(&ch) {
             return id;

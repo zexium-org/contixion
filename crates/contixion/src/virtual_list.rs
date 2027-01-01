@@ -1,4 +1,4 @@
-//! 仮想化リストのホスト: スクロールの配送、木の平坦化、行ドラッグ。
+//! Virtualized list host: scroll dispatch, tree flattening and row drag.
 
 use std::collections::BTreeSet;
 
@@ -17,14 +17,11 @@ use crate::widgets::{
     TreeViewState,
 };
 
-/// スクロールを内包する仮想化リスト (一覧・木・表)。
 pub trait VirtualScroll {
     fn scroll_state(&self) -> &ScrollViewState;
     fn scroll_state_mut(&mut self) -> &mut ScrollViewState;
     fn scroll(&mut self, action: ScrollViewAction);
 
-    /// スムーズスクロールを経過時間だけ進める。まだ滑走中なら真。
-    /// モーション設定はホストの設定へ同期するため、所有者の結線は不要。
     fn tick_scroll(
         &mut self,
         dt: std::time::Duration,
@@ -35,7 +32,6 @@ pub trait VirtualScroll {
         state.tick(dt)
     }
 
-    /// スムーズスクロールの滑走中か。
     fn scroll_animating(&self) -> bool {
         self.scroll_state().animating()
     }
@@ -77,29 +73,23 @@ impl VirtualScroll for ScrollViewState {
     }
 }
 
-/// 行の操作の後に、ホストがすべき後続処理。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Followup {
     None,
-    /// 木の可視行を、開閉の状態から作り直す (`flatten_tree`)。
     Reflow,
 }
 
-/// 行を選ぶ仮想化リスト。行は `id` で指す (一覧と表は添字)。
 pub trait Rows: VirtualScroll {
     fn click(&mut self, id: u64, modifiers: Modifiers) -> Followup;
 
-    /// 開閉記号の押下。
     fn toggle(&mut self, _id: u64) -> Followup {
         Followup::None
     }
 
-    /// フォーカス中のキー。消費しなければ `None`。
     fn key(&mut self, _key: Key) -> Option<Followup> {
         None
     }
 
-    /// フォーカス行が見えるようにスクロールする。
     fn reveal(&mut self, _scale: Scale) {}
 
     fn hover(&mut self, _id: Option<u64>) {}
@@ -189,7 +179,6 @@ impl Rows for TreeViewState {
     }
 }
 
-/// 仮想化リストの窓と内容の寸法を測って、各リストのスクロール状態へ送る。
 pub fn measure_rows<'a, S: SlotKey>(
     lists: impl IntoIterator<Item = (S, &'a mut dyn VirtualScroll)>,
     built: &Built,
@@ -210,7 +199,7 @@ pub fn measure_rows<'a, S: SlotKey>(
     }
 }
 
-/// 節点 `0..nodes` の木を `expanded` に従って前順に平坦化する。節点 `i` の子は `fanout * i + 1..=fanout * i + fanout` (`nodes` 未満)。
+/// Children of node `i` are `fanout * i + 1..=fanout * i + fanout` (below `nodes`).
 #[must_use]
 pub fn flatten_tree(expanded: &BTreeSet<u64>, nodes: u64, fanout: u64) -> Vec<TreeRowMeta> {
     let mut rows = Vec::new();
@@ -231,42 +220,34 @@ pub fn flatten_tree(expanded: &BTreeSet<u64>, nodes: u64, fanout: u64) -> Vec<Tr
     rows
 }
 
-/// 行ドラッグの解放結果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Release {
-    /// 閾値を超えずに離した。
     Click,
-    /// ドラッグとして離した。
     Dropped(DragPayload),
 }
 
-/// 行の押下から解放までの内部ドラッグ。
 #[derive(Debug, Default)]
 pub struct RowDrag {
     session: Option<DragSession>,
 }
 
 impl RowDrag {
-    /// 行 `item` の押下でドラッグの候補を作る。`threshold` は `pointer` と同じ単位。
     pub fn begin(&mut self, kind: u32, item: usize, pointer: [f32; 2], threshold: f32) {
         self.session = u64::try_from(item)
             .ok()
             .map(|tag| DragSession::new(DragPayload { kind, tag }, pointer, threshold));
     }
 
-    /// 候補またはドラッグ中か。
     #[must_use]
     pub const fn pending(&self) -> bool {
         self.session.is_some()
     }
 
-    /// 閾値を超えてドラッグ中か。
     #[must_use]
     pub fn active(&self) -> bool {
         self.session.is_some_and(|session| session.is_active())
     }
 
-    /// ドラッグ中の荷。
     #[must_use]
     pub fn payload(&self) -> Option<DragPayload> {
         self.session
@@ -274,13 +255,11 @@ impl RowDrag {
             .map(|session| session.payload())
     }
 
-    /// ポインタの移動を伝える。ドラッグ中なら荷の種別を返す。
     pub fn moved(&mut self, pointer: [f32; 2]) -> Option<u32> {
         let session = self.session.as_mut()?;
         session.moved(pointer).then(|| session.payload().kind)
     }
 
-    /// 解放してドラッグを終える。候補が無ければ `None`。
     pub fn finish(&mut self) -> Option<Release> {
         let session = self.session.take()?;
         Some(if session.is_active() {
@@ -291,7 +270,7 @@ impl RowDrag {
     }
 }
 
-/// 行 `from` を、行 `target` の位置へ移す。下へ運ぶときは、その行の後ろへ入れる。
+/// Moving down inserts after `target`.
 pub fn reorder<T>(order: &mut [T], from: u64, target: usize) {
     let Ok(from) = usize::try_from(from) else {
         return;

@@ -15,7 +15,7 @@ pub fn generate(data: &Path) -> BuildResult<String> {
     let mut reports = Vec::new();
     let mut type_owner: BTreeMap<String, String> = BTreeMap::new();
     for declaration in &declarations {
-        let name = str_field(declaration, "name").ok_or("部品宣言に name がない")?;
+        let name = str_field(declaration, "name").ok_or("component declaration has no name")?;
         let component = Component {
             name,
             type_name: pascal(name),
@@ -46,7 +46,9 @@ pub fn generate(data: &Path) -> BuildResult<String> {
             if let Some(declared) = declared
                 && let Some(previous) = type_owner.insert(declared.clone(), name.to_owned())
             {
-                return Err(format!("型名 {declared} が {previous} と {name} で衝突する").into());
+                return Err(
+                    format!("type name {declared} collides between {previous} and {name}").into(),
+                );
             }
         }
         out.push_str(&body);

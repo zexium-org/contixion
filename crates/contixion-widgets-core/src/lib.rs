@@ -1,14 +1,11 @@
-//! contixion-widgets-core: ウィジェット共通基盤。
-//!
-//! SDD で定義されないが、SDD で定義された部品から参照される型と関数。
-//! `View` と寸法・色の解決、ホスト、スクロール、選択、仮想化、配置を持つ。
+//! contixion-widgets-core: shared widget foundations not defined by SDD.
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "duplicate versions come from upstream dependencies (winit, ngpu, fontique, ...) and cannot be fixed here"
 )]
 #![allow(
     clippy::struct_excessive_bools,
-    reason = "ウィジェット状態の disabled / hovered / pressed / focused 等は独立した真偽値"
+    reason = "widget states such as disabled / hovered / pressed / focused are independent booleans"
 )]
 
 pub mod common;

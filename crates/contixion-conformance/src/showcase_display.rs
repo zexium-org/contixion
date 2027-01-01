@@ -1,5 +1,3 @@
-//! 「表示」の 12 部品の `Showcase` と `Stepper`。
-
 use contixion_core::Reducer;
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
@@ -23,7 +21,6 @@ fn flag_arg(args: &str) -> Option<bool> {
     args.trim().parse().ok()
 }
 
-/// 操作: `SetSelected(真偽)`, `ToggleSelected`, `SetLoading(真偽)`。
 fn card_action(step: &str) -> Option<CardAction> {
     let (name, args) = call(step)?;
     match name {
@@ -110,7 +107,6 @@ impl Stepper for AvatarGroupState {
             .with_avatar("c")
     }
 
-    /// 操作: `SetFocused(i)`, `ClearFocus`, `FocusNext`, `FocusPrevious`, `Remove(i)`。
     fn apply(&mut self, step: &str) -> Option<()> {
         let (name, args) = call(step)?;
         let action = match name {
@@ -182,7 +178,6 @@ impl Stepper for CollectionCardState {
         Self::new("Set").with_item("a")
     }
 
-    /// 操作: カードの操作、`Add(文字列)`, `Remove(i)`。
     fn apply(&mut self, step: &str) -> Option<()> {
         let action = if let Some(card) = card_action(step) {
             CollectionCardAction::Card(card)
@@ -251,7 +246,6 @@ impl Stepper for TagGroupState {
         Self::new().with_tag("a").with_tag("b")
     }
 
-    /// 操作: `Remove(i)`。
     fn apply(&mut self, step: &str) -> Option<()> {
         let (name, args) = call(step)?;
         let action = match name {
@@ -287,7 +281,6 @@ impl Stepper for SteplistState {
         Self::new().with_step("a").with_step("b").with_step("c")
     }
 
-    /// 操作: `Select(i)`, `Advance`, `Back`, `SetDisabled(真偽)`。
     fn apply(&mut self, step: &str) -> Option<()> {
         let (name, args) = call(step)?;
         let action = match name {
@@ -306,7 +299,6 @@ impl Stepper for SteplistState {
     }
 }
 
-/// 文字だけの部品。標準内容は固定の 1 文。
 macro_rules! typography_showcase {
     ($($ty:ty => ($name:literal, $text:literal)),+ $(,)?) => {
         $(

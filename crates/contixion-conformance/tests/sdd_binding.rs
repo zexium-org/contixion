@@ -1,5 +1,5 @@
-//! SDD との結び付きの検査。寸法・色が SDD に照合されない部品の増加、SDD に根拠のない固定値の増加、
-//! ウィジェットへの定数の直書きを禁止する。上限は減ったときだけ下げる (SD4 の `MAX_UNCOMPARED_RECIPES` と同じ運用)。
+//! Guards the SDD binding: upper bounds may only be lowered, and widgets may not hardcode
+//! constants.
 
 use std::error::Error;
 use std::fs;
@@ -9,14 +9,11 @@ use contixion_conformance::binding_summary;
 
 type TestResult = Result<(), Box<dyn Error>>;
 
-/// `derived` 宣言のみで、測定行に照合されていない部品数の上限。
 const MAX_UNVERIFIED_DERIVED: usize = 0;
-/// SDD に根拠がない測定行数の上限。
 const MAX_UNSOURCED_ROWS: usize = 19;
-/// 測定行が参照しない SDD 部品トークン数の上限。
 const MAX_UNCOVERED_SDD_TOKENS: usize = 17;
 
-/// 数値の直書きを許す定数。SDD に根拠がなく、`cases/` の `unsourced` 行で値を固定している。
+/// Hardcoded numbers allowed without SDD backing; `unsourced` rows in `cases/` pin their values.
 const ALLOWED_CONSTS: [(&str, &[&str]); 9] = [
     (
         "bottom_navigation_android.rs",
@@ -47,7 +44,6 @@ const ALLOWED_CONSTS: [(&str, &[&str]); 9] = [
     ),
 ];
 
-/// トークン宣言を持つ部品。測定行がその全トークンを参照することを求める。
 const TOKEN_COMPONENTS: [&str; 7] = [
     "coach-indicator",
     "color-control",
@@ -62,7 +58,7 @@ fn root() -> Result<PathBuf, Box<dyn Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .nth(2)
-        .ok_or("ワークスペースの root が存在しません")?;
+        .ok_or("workspace root not found")?;
     Ok(root.to_path_buf())
 }
 
@@ -71,7 +67,7 @@ fn unverified_derived_components_do_not_grow() -> TestResult {
     let summary = binding_summary(&root()?)?;
     assert!(
         summary.unverified.len() == MAX_UNVERIFIED_DERIVED,
-        "照合されない derived 部品が増加 ({}): {:?}",
+        "unverified derived components increased ({}): {:?}",
         summary.unverified.len(),
         summary.unverified
     );
@@ -83,13 +79,12 @@ fn unsourced_rows_do_not_grow() -> TestResult {
     let summary = binding_summary(&root()?)?;
     assert!(
         summary.unsourced_rows <= MAX_UNSOURCED_ROWS,
-        "SDD に根拠のない測定行が増加: {}",
+        "unsourced measurement rows increased: {}",
         summary.unsourced_rows
     );
     Ok(())
 }
 
-/// 定数の直書き (`const`、`pick([数値..])`、`=> 数値`) を、許可表にあるものを除いて禁止する。
 #[test]
 fn widgets_hold_no_unlisted_literals() -> TestResult {
     let dir = root()?.join("crates/contixion-widgets/src");
@@ -103,18 +98,18 @@ fn widgets_hold_no_unlisted_literals() -> TestResult {
             {
                 let name = rest.split(':').next().unwrap_or("");
                 if !allowed.contains(&name) {
-                    violations.push(format!("{file}: 未許可の定数 {name}"));
+                    violations.push(format!("{file}: constant not allowed: {name}"));
                 }
             }
             if line.contains("pick([") && line.chars().any(|c| c.is_ascii_digit()) {
-                violations.push(format!("{file}: pick に数値 {line}"));
+                violations.push(format!("{file}: number in pick: {line}"));
             }
             if line
                 .split("=>")
                 .nth(1)
                 .is_some_and(|rhs| rhs.trim_start().starts_with(|c: char| c.is_ascii_digit()))
             {
-                violations.push(format!("{file}: 分岐の数値 {line}"));
+                violations.push(format!("{file}: number in match arm: {line}"));
             }
         }
     }
@@ -122,7 +117,6 @@ fn widgets_hold_no_unlisted_literals() -> TestResult {
     Ok(())
 }
 
-/// SDD の部品トークンのうち、測定行 (`token` / `opacity`) が参照しないものの数を上限で抑える。
 #[test]
 fn sdd_component_tokens_are_covered() -> TestResult {
     let root = root()?;
@@ -143,7 +137,7 @@ fn sdd_component_tokens_are_covered() -> TestResult {
     }
     assert!(
         uncovered.len() <= MAX_UNCOVERED_SDD_TOKENS,
-        "測定行が参照しない SDD トークンが増加 ({}): {uncovered:?}",
+        "SDD tokens not referenced by measurement rows increased ({}): {uncovered:?}",
         uncovered.len()
     );
     Ok(())

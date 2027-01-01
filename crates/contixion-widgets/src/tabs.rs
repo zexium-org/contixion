@@ -1,6 +1,4 @@
-//! Tabs ウィジェット (SDD 準拠)。
-//!
-//! SDD の `items` は `items` が保持する。
+//! Tabs (SDD). SDD `items` is held in `items`.
 
 use contixion_design_data::components::{TabsDensity, TabsKeyboardActivation, TabsSize};
 use std::ops::{Deref, DerefMut};
@@ -20,12 +18,10 @@ use contixion_design_data::components::{TabsOptions, TabsOrientation};
 pub struct TabItem {
     pub label: String,
     pub disabled: bool,
-    /// 閉じる印を持つ。
     pub closable: bool,
 }
 
 impl TabItem {
-    /// 閉じる印を持たせる。
     #[must_use]
     pub const fn with_closable(mut self, closable: bool) -> Self {
         self.closable = closable;
@@ -46,12 +42,10 @@ impl TabItem {
 pub struct TabsState {
     pub options: TabsOptions,
     pub items: Vec<TabItem>,
-    /// 論理的な選択。即時に切り替わる。
     pub selected_index: usize,
     pub compact: bool,
     pub quiet: bool,
     pub focused: Option<usize>,
-    /// indicator の位置遷移。選択添字の重み分布で表す。
     indicator: BlendTransition<usize>,
 }
 
@@ -103,7 +97,6 @@ impl TabsState {
         self
     }
 
-    /// モーション設定を与える。縮小設定では indicator が即時に移る。
     #[must_use]
     pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
         self.indicator.set_preference(preference);
@@ -119,8 +112,6 @@ impl TabsState {
         self.indicator.preference()
     }
 
-    /// indicator の重み分布。静止時は選択添字だけが重み 1。
-    /// 直接代入で選択が変わった静止状態では代入先を即時に反映する。
     #[must_use]
     pub fn indicator_weights(&self) -> Vec<(usize, f32)> {
         if self.selected_index == self.indicator.target() || self.indicator.is_animating() {
@@ -130,7 +121,6 @@ impl TabsState {
         }
     }
 
-    /// indicator の中心位置 (添字単位)。遷移中は端点間を滑らかに移る。
     #[must_use]
     pub fn indicator_position(&self) -> f32 {
         self.indicator_weights()
@@ -139,13 +129,11 @@ impl TabsState {
             .sum()
     }
 
-    /// indicator の遷移中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.indicator.is_animating()
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
         self.indicator.advance(dt)
     }
@@ -236,10 +224,8 @@ impl TabsState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TabsAction {
     SelectTab(usize),
-    /// 経過時間を進める。ホストのフレーム周期で送る。
     Tick(Duration),
     SetCompact(bool),
-    /// 無効な項目と範囲外は `None` にする。
     SetFocused(Option<usize>),
 }
 
@@ -253,7 +239,6 @@ impl Reducer for Tabs {
         match action {
             TabsAction::SelectTab(idx) => {
                 if state.selected_index != idx {
-                    // 直接代入で静止していた場合は代入先から遷移を始める。
                     if !state.indicator.is_animating()
                         && state.indicator.target() != state.selected_index
                     {
@@ -283,7 +268,6 @@ impl Reducer for Tabs {
 use crate::view::{self, View};
 use contixion_icons::IconName;
 
-/// 閉じる印の `View::target`。ホストが項目の番号へ置き換える。
 pub const TAB_CLOSE_PART: u32 = 1;
 
 impl TabsState {
@@ -343,8 +327,9 @@ impl TabsState {
                     color,
                 ))
                 .with_all(close);
-            // 遷移中は indicator を添字空間の区間 [位置, 位置+1] として扱い、
-            // 各項目内では比率 (margin/width 相当) で切り取る。静止時は従来どおり。
+            // While animating, treat the indicator as the index-space interval [position,
+            // position+1] and clip it
+            // per item.
             let indicator = if animating {
                 let start = (position - i as f32).clamp(0.0, 1.0);
                 let end = (position + 1.0 - i as f32).clamp(0.0, 1.0);
@@ -375,8 +360,6 @@ impl TabsState {
     }
 }
 
-/// indicator の区間 `[start, end]` (項目内の比率) を、両端の余白と本体の
-/// `grow` 比率で表す。区間が空なら透明な面だけを置く。
 fn indicator_segment(
     vertical: bool,
     thickness: f32,
@@ -446,7 +429,6 @@ mod tests {
         state.selected_index = 1;
         assert_eq!(state.indicator_position(), 1.0);
         assert!(!state.animating());
-        // 直接代入後の選択変更は代入先から遷移する。
         Tabs.reduce(&mut state, TabsAction::SelectTab(2));
         assert_eq!(state.indicator_position(), 1.0);
         let mut state = sample_state().with_motion_preference(MotionPreference::Reduced);

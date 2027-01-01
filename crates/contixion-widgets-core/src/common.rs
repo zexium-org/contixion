@@ -1,8 +1,5 @@
-//! contixion-widgets-core: 共通型とヘルパー。
-
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve, token_by_name};
 
-/// ウィジェットのサイズ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Size {
     S,
@@ -25,7 +22,6 @@ impl Size {
 }
 
 impl Size {
-    /// 段階に対応する値を選ぶ。引数は `[S, M, L, XL]` の順。
     #[must_use]
     pub fn pick<T>(self, [s, m, l, xl]: [T; 4]) -> T {
         match self {
@@ -37,7 +33,6 @@ impl Size {
     }
 }
 
-/// `TokenValue::Color` を RGBA `[f32; 4]` (0.0..=1.0) に変換する。
 #[must_use]
 pub fn color_to_rgba(val: TokenValue) -> [f32; 4] {
     match val {
@@ -51,7 +46,6 @@ pub fn color_to_rgba(val: TokenValue) -> [f32; 4] {
     }
 }
 
-/// トークンを解決して RGBA `[f32; 4]` を返す。未解決時はフォールバックを返す。
 #[must_use]
 pub fn resolve_color_or(
     name: Option<TokenName>,
@@ -63,7 +57,6 @@ pub fn resolve_color_or(
         .map_or(fallback, color_to_rgba)
 }
 
-/// トークンを解決して長さを返す。未解決時はフォールバックを返す。
 #[must_use]
 pub fn resolve_length_or(
     name: Option<TokenName>,
@@ -79,19 +72,16 @@ pub fn resolve_length_or(
         .unwrap_or(fallback)
 }
 
-/// 宣言済みトークンの長さ。未解決または長さでない値は 0。値の誤りは `contixion-conformance` の測定行が検出する。
 #[must_use]
 pub fn length_of(token: TokenName, scale: Scale) -> f32 {
     resolve_length_or(Some(token), Theme::Light, scale, 0.0)
 }
 
-/// 宣言済みトークンの色。未解決は透明。値の誤りは `contixion-conformance` の測定行が検出する。
 #[must_use]
 pub fn color_of(token: TokenName, theme: Theme, scale: Scale) -> [f32; 4] {
     resolve_color_or(Some(token), theme, scale, [0.0; 4])
 }
 
-/// 名前で指定したトークンを長さとして解決する。未解決または長さでない値はフォールバックを返す。
 #[must_use]
 pub fn token_length(name: &str, scale: Scale, fallback: f32) -> f32 {
     resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)

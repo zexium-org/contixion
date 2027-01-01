@@ -1,7 +1,4 @@
-//! Spectrum Design Data (SDD) のトークン。
-//!
-//! `build.rs` が `data/` を cascade 解決し、トークンごと・モード文脈ごとの値を静的配列へ生成する。
-//! トークンは `uuid`、`legacyKey`、または旧名互換の名前 (`token_by_name`) で引く。
+//! Spectrum Design Data (SDD) tokens, resolved by `build.rs` into static per-mode-context values.
 
 mod generated {
     use crate::TokenValue;
@@ -9,17 +6,14 @@ mod generated {
     include!(concat!(env!("OUT_DIR"), "/design_data.rs"));
 }
 
-/// 部品宣言から生成した型 (`<Name>Options`, `<Name>State`, `<Name>Slot`, `<Name>Part` など)。
 pub mod components {
     use crate::{OptionError, StateKind, StateTrigger};
 
-    /// `workflow-icon` 参照の option (`icon`) の型。描画側と同一の型を使う。
     pub use contixion_icons::IconName;
 
     include!(concat!(env!("OUT_DIR"), "/components.rs"));
 }
 
-/// option の制約 (severity が error) への違反。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OptionError {
     pub component: &'static str,
@@ -34,24 +28,19 @@ impl std::fmt::Display for OptionError {
 
 impl std::error::Error for OptionError {}
 
-/// 状態の発生源。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StateTrigger {
-    /// 部品の API プロパティによる持続的な状態。
     Prop,
-    /// 利用者の操作による一時的な状態。
     Interaction,
 }
 
-/// 生成された `<Name>State` の共通操作。
 pub trait StateKind: Copy {
     fn name(self) -> &'static str;
     fn trigger(self) -> Option<StateTrigger>;
-    /// interaction 状態が同時に有効なときの重み。大きいほど優先する。
     fn precedence(self) -> u32;
 }
 
-/// 解決の手順 1〜2: `disabled` が有効なとき、interaction 状態をすべて除く。
+/// Resolution steps 1-2: drop all interaction states while `disabled` is active.
 #[must_use]
 pub fn effective_states<S: StateKind>(active: &[S]) -> Vec<S> {
     let disabled = active.iter().any(|state| state.name() == "disabled");
@@ -62,7 +51,6 @@ pub fn effective_states<S: StateKind>(active: &[S]) -> Vec<S> {
         .collect()
 }
 
-/// 候補が一致した interaction 状態の優先度を、大きい順に並べる (手順 5)。
 #[must_use]
 pub fn interaction_precedences<S: StateKind>(matched: &[S]) -> Vec<u32> {
     let mut values: Vec<u32> = matched
@@ -75,7 +63,7 @@ pub fn interaction_precedences<S: StateKind>(matched: &[S]) -> Vec<u32> {
     values
 }
 
-/// 手順 5 の比較。先頭から比べて最初の差で決まり、一方が他方の接頭辞なら長い方が勝つ。
+/// Step 5: the first difference decides; if one is a prefix of the other, the longer wins.
 #[must_use]
 pub fn compare_precedences(a: &[u32], b: &[u32]) -> std::cmp::Ordering {
     a.iter()
@@ -85,7 +73,6 @@ pub fn compare_precedences(a: &[u32], b: &[u32]) -> std::cmp::Ordering {
         .unwrap_or_else(|| a.len().cmp(&b.len()))
 }
 
-/// 解決済みのトークン値。複合値 (オブジェクト、配列) は `None` として扱う。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TokenValue {
     Color(u8, u8, u8, u8),
@@ -113,7 +100,6 @@ pub enum Contrast {
     High,
 }
 
-/// 3 つのモードセットの組。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ModeContext {
     pub color_scheme: ColorScheme,
@@ -124,7 +110,6 @@ pub struct ModeContext {
 impl ModeContext {
     const SCALES: usize = 2;
     const CONTRASTS: usize = 2;
-    /// 文脈の総数。生成コードの `CONTEXT_COUNT` と一致する (下の `const` 検査)。
     pub const COUNT: usize = 3 * Self::SCALES * Self::CONTRASTS;
 
     const fn index(self) -> usize {
@@ -135,7 +120,7 @@ impl ModeContext {
 
 const _: () = assert!(ModeContext::COUNT == generated::CONTEXT_COUNT);
 
-/// トークンの識別子。同じ conceptId または `legacyKey` を持つ行 (モード別の行) が 1 つの識別子になる。
+/// Rows (one per mode) sharing a conceptId or `legacyKey` form one identifier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct TokenId(u32);
 
@@ -151,7 +136,6 @@ pub const fn token_count() -> usize {
     generated::TOKEN_COUNT
 }
 
-/// 全トークンの識別子を昇順に返す。
 pub fn all_tokens() -> impl Iterator<Item = TokenId> {
     (0..generated::TOKEN_COUNT).filter_map(|index| u32::try_from(index).ok().map(TokenId))
 }
@@ -164,28 +148,22 @@ fn lookup(table: &[(&str, u32)], key: &str) -> Option<TokenId> {
         .map(|&(_, id)| TokenId(id))
 }
 
-/// 行の `uuid` からトークンを引く。
 #[must_use]
 pub fn token_by_uuid(uuid: &str) -> Option<TokenId> {
     lookup(&generated::UUIDS, uuid)
 }
 
-/// `legacyKey` (旧トークン名) からトークンを引く。
 #[must_use]
 pub fn token_by_legacy_key(key: &str) -> Option<TokenId> {
     lookup(&generated::LEGACY_KEYS, key)
 }
 
-/// 旧名 (`legacyKey`) またはそれと同形式の名前からトークンを引く。
-///
-/// `legacyKey` を持たない行は、構造化名から導いたキー (`corner-radius-100`, `component-height-100`,
-/// `gray-100`, `text-to-visual-100` など。導出規則は `build.rs` の `structured_key`) で引く。
+/// Looks up by `legacyKey` or an equivalent name derived by `structured_key` in `build.rs`.
 #[must_use]
 pub fn token_by_name(name: &str) -> Option<TokenId> {
     lookup(&generated::LEGACY_KEYS, name).or_else(|| lookup(&generated::STRUCTURED_KEYS, name))
 }
 
-/// 文脈での値。複合値と未解決は `None`。
 #[must_use]
 pub fn resolve(token: TokenId, context: ModeContext) -> Option<TokenValue> {
     generated::VALUES
@@ -266,7 +244,6 @@ mod tests {
 
     #[test]
     fn validate_exists_without_constraints_and_icon_is_typed() {
-        // 制約のない部品にも validate があり、icon は文字列でなく IconName。
         let badge = BadgeOptions {
             icon: Some(IconName::Add),
             ..BadgeOptions::default()

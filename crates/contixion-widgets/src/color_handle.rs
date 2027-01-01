@@ -1,9 +1,5 @@
-//! `ColorHandle` ウィジェット (SDD `color-handle` 準拠)。色の面や輪の上でつまみとなる円。
-//!
-//! 直径は `color-handle-size`、フォーカス時は `color-handle-size-key-focus`。縁は内側の白
-//! (`color-handle-border-width`) と、外縁と内縁の黒 (`color-handle-{outer,inner}-border-*`)。
-//! 影は `color-handle-drop-shadow-*` が 0 のため描かない。
-//! 色は `color` (RGBA) が保持し、SDD の `color` (トークン参照) と `is_open` は使わない。`is_disabled` は `options` が保持する。
+//! `ColorHandle` (SDD `color-handle`). The color is held in `color`; SDD `color` and `is_open` are
+//! unused.
 
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
@@ -71,7 +67,6 @@ impl ColorHandleState {
         Role::GenericContainer
     }
 
-    /// 直径。フォーカス中は大きくなる。
     #[must_use]
     pub fn diameter(&self, scale: Scale) -> f32 {
         if self.focused {
@@ -134,7 +129,6 @@ impl ColorHandleState {
 pub enum ColorHandleAction {
     SetColor([f32; 4]),
     SetFocused(bool),
-    /// 無効にするとフォーカスを失う。
     SetDisabled(bool),
 }
 

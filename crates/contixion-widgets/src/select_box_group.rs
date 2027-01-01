@@ -1,7 +1,4 @@
-//! `SelectBoxGroup` ウィジェット (S2)。箱状の選択肢の並び。単一選択と複数選択を持つ。
-//!
-//! 寸法は `select-box-horizontal-*` の最小幅、最小高さ、内容までの余白。選択中の枠は
-//! `select-box-selected-border-color` の 2 px。箱どうしの間隔 16 px は tokens にない (D7)。
+//! `SelectBoxGroup` (S2). The 16 px gap is not in the tokens (D7).
 
 use std::collections::BTreeSet;
 
@@ -153,11 +150,9 @@ impl SelectBoxGroupState {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelectBoxGroupAction {
-    /// 無効な項目と範囲外は無視する。単一選択はその項目だけを選び、複数選択は反転する。
     Toggle(usize),
     Clear,
     SetDisabled(bool),
-    /// 単一選択へ切り替えると、選択は先頭の 1 件だけ残る。
     SetMode(SelectBoxMode),
 }
 

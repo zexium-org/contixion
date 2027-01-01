@@ -1,7 +1,5 @@
-//! ウィジェットの描画記述。
-//!
-//! ウィジェットは `View` を返す。ホストは `View::build` で `Tree` を構築し、
-//! 返された `Placed` の矩形 (レイアウト結果) にテキストを描く。
+//! Widget draw descriptions. Hosts build a `Tree` with `View::build` and draw text into the
+//! `Placed` rects.
 
 mod builder;
 mod color;

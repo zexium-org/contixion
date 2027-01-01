@@ -55,7 +55,6 @@ impl TagFieldState {
         if !self.open || matches.is_empty() {
             return labelled;
         }
-        // 開いている候補を欄の下に組む。浮かせる配置はホストの層が行う。
         let rows = matches.iter().enumerate().map(|(index, &suggestion)| {
             let label = &self.suggestions[suggestion];
             let row = View::row()

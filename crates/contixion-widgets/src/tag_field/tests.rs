@@ -105,13 +105,11 @@ fn select_suggestion_adds_tag_and_closes() {
         .with_suggestion("a")
         .with_suggestion("b");
     type_text(&mut state, "b");
-    // 添字は並んでいる候補の中の位置。入力 "b" で並ぶのは "b" だけ。
     assert_eq!(state.matches(), [1]);
     TagField.reduce(&mut state, TagFieldAction::SelectSuggestion(0));
     assert_eq!(labels(&state), ["a", "b"]);
     assert_eq!(state.input.text, "");
     assert!(!state.open);
-    // 両方タグになったので候補は残らない。
     assert!(state.matches().is_empty());
     TagField.reduce(&mut state, TagFieldAction::SelectSuggestion(0));
     assert_eq!(labels(&state), ["a", "b"]);
@@ -124,11 +122,9 @@ fn suggestions_filter_by_input_and_exclude_tags() {
         .with_suggestion("Rust")
         .with_suggestion("Ruby")
         .with_suggestion("Go");
-    // 入力が空なら、タグ済みを除く全部。
     assert_eq!(state.matches(), [1, 2]);
     type_text(&mut state, "ru");
     assert_eq!(state.matches(), [1]);
-    // 移動と Enter は絞り込んだ候補だけを対象にする。
     TagField.reduce(&mut state, TagFieldAction::NavigateNext);
     assert_eq!(state.focused_suggestion, Some(0));
     TagField.reduce(&mut state, TagFieldAction::NavigateNext);

@@ -13,24 +13,20 @@ pub enum TreeError {
     TooManyNodes,
 }
 
-/// UI ツリー。ノードは深さ優先の前順で並び、添字順が描画順 (後が前面) になる。
+/// Nodes are in depth-first preorder; index order is paint order.
 #[derive(Debug, Clone)]
 pub struct Tree {
     pub nodes: Vec<LayoutNode>,
     pub paints: Vec<Paint>,
-    /// 親ごとに子の添字を連続して並べた配列。範囲は `LayoutNode::child_start` / `child_count`。
     pub children: Vec<u32>,
-    /// 深さごとに連続して並べたノード添字。各深さの内部は前順。
     pub order: Vec<u32>,
-    /// `order` 内の深さごとの範囲 [開始, 個数]。
     pub levels: Vec<[u32; 2]>,
     index_of: Vec<u32>,
 }
 
 impl Tree {
     #[must_use]
-    /// `id` の `nodes` 内の添字。`TreeBuilder` が発行した `NodeId` は常に範囲内。
-    /// 他の木の `NodeId` は `NONE` に飽和し、`nodes` の範囲外になる。
+    /// A `NodeId` from another tree saturates to `NONE`, which is out of range.
     pub fn index(&self, id: NodeId) -> usize {
         self.index_of
             .get(id.0 as usize)
@@ -59,11 +55,6 @@ impl TreeBuilder {
         NodeId(0)
     }
 
-    /// ノードの添字は `NONE` を除く `u32` の範囲に収める。
-    ///
-    /// # Errors
-    ///
-    /// 追加後の添字が範囲を超える場合、ノードを追加せず `TreeError::TooManyNodes` を返す。
     pub fn add(
         &mut self,
         parent: NodeId,
@@ -80,10 +71,6 @@ impl TreeBuilder {
         Ok(NodeId(index))
     }
 
-    /// # Errors
-    ///
-    /// 未対応の `kind` または不正な値を持つノード、先行しない親を指すノードがある場合、
-    /// そのノードの添字を含む `TreeError` を返す。
     pub fn build(self) -> Result<Tree, TreeError> {
         for (i, (n, &parent)) in self.nodes.iter().zip(&self.parents).enumerate() {
             let node = to_u32(i);
@@ -101,7 +88,6 @@ impl TreeBuilder {
         })
     }
 
-    /// `build` の検証後に呼ぶ。親は子より前の添字を持つため、すべての添字参照は範囲内で成功する。
     fn assemble(self) -> Option<Tree> {
         let count = self.nodes.len();
         let mut children: Vec<Vec<u32>> = vec![Vec::new(); count];
@@ -177,8 +163,6 @@ impl TreeBuilder {
     }
 }
 
-/// ノード数は `TreeBuilder::add` が `NONE` 未満の添字に制限するため、変換は常に範囲内で成功する。
-/// 範囲外は `NONE` に飽和させる。
 fn to_u32(value: usize) -> u32 {
     u32::try_from(value).unwrap_or(NONE)
 }
@@ -216,7 +200,7 @@ fn validate(node: u32, n: &LayoutNode) -> Result<(), TreeError> {
     {
         return bad("min/max");
     }
-    // margin は位置の指定を兼ねるため、負を許す。
+    // Negative margins are allowed because they also position.
     if !finite_all(&n.margin) {
         return bad("margin");
     }

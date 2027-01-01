@@ -70,7 +70,6 @@ fn alert_banner_reducer_and_view_table() {
 #[test]
 fn alert_dialog_reducer_table() {
     use AlertDialogAction::{Cancel, Confirm, Open, Secondary};
-    /// (名前, 初期状態, 操作列, 最後の `open`)
     type Case = (
         &'static str,
         fn() -> AlertDialogState,
@@ -213,7 +212,6 @@ fn modal_reducer_and_view() {
 #[test]
 fn contextual_help_reducer_table() {
     use ContextualHelpAction::{Close, Open, SetDisabled, Toggle};
-    /// (名前, 操作列, `open`, `disabled`)
     type Case = (&'static str, Vec<ContextualHelpAction>, bool, bool);
     let cases: [Case; 8] = [
         ("initial", vec![], false, false),
@@ -289,7 +287,6 @@ fn tags_reducer_table() {
     use TagsAction::{
         Add, DeleteFocused, FocusNext, FocusPrevious, Remove, SetDisabled, SetFocused,
     };
-    /// (名前, 固定する添字, 操作列, 項目, 焦点)
     type Case = (
         &'static str,
         Vec<usize>,

@@ -1,10 +1,9 @@
-//! M8: `Dropzone` の受理・状態・描画の節点数。内部ドラッグの部品は `host.rs` の単体テストが検証する。
+//! M8: `Dropzone` acceptance, state and node count.
 
 use contixion_core::Reducer;
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{Dropzone, DropzoneAction, DropzoneState, FILES};
 
-/// ホストが決める内部ドラッグの種類。
 const ROW: u32 = 1;
 
 fn run(mut state: DropzoneState, actions: Vec<DropzoneAction>) -> DropzoneState {
@@ -17,7 +16,6 @@ fn run(mut state: DropzoneState, actions: Vec<DropzoneAction>) -> DropzoneState 
 #[test]
 fn dropzone_reducer_table() {
     use DropzoneAction::{DragEnter, DragLeave, SetDisabled, SetFocused};
-    /// (名前, 操作列, `drag_over`, `focused`, `disabled`)
     type Case = (&'static str, Vec<DropzoneAction>, bool, bool, bool);
     let cases: [Case; 11] = [
         ("initial", vec![], false, false, false),

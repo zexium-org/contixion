@@ -1,24 +1,16 @@
 use crate::node::{AUTO, Axis, LayoutKind, LayoutNode, LayoutRect};
 use crate::tree::Tree;
 
-///
-/// 添字は `TreeBuilder` が親が子に先行する順で採番するため、木の範囲内に収まる。
-/// 範囲外の添字は読み飛ばし、書き込まない。
 pub(super) struct Child<'a> {
     pub(super) index: usize,
     pub(super) node: &'a LayoutNode,
     pub(super) natural: [f32; 2],
 }
 
-/// 軸・辺の添字による固定長配列の読み出し。
-///
-/// 添字は `Axis` (0 | 1) とそれに 2 を加えた値に限られ、`Tree::build` が `axis` を検証済みのため範囲内。
-/// 範囲外は 0.0 を返す。
 pub(super) fn lane<const N: usize>(values: [f32; N], index: usize) -> f32 {
     values.get(index).copied().unwrap_or_default()
 }
 
-/// 主軸・交差軸の値から `[x, y]` の並びへ戻す。
 pub(super) const fn oriented(main_axis: usize, main: f32, cross: f32) -> [f32; 2] {
     if main_axis == Axis::Row as usize {
         [main, cross]

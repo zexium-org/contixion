@@ -1,5 +1,3 @@
-//! 部品ごとの外観の標準内容。`appearance` の `sample_*` を `Showcase` へ結び付ける。
-
 use super::{
     parse_size, sample_accordion, sample_action_bar, sample_action_button,
     sample_action_button_group, sample_action_group, sample_action_menu, sample_avatar,

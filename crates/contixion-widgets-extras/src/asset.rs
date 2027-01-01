@@ -1,7 +1,4 @@
-//! `Asset` ウィジェット (SWC)。ファイルまたはフォルダのアイコンと名前。
-//!
-//! アイコンの大きさ 48 px は tokens にない (D7)。選択中は `informative-subtle-background-color-default`
-//! を背景に敷く。
+//! `Asset` (SWC): file or folder icon and name. The 48 px icon size is not in the tokens (D7).
 
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;

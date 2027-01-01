@@ -1,4 +1,4 @@
-//! `FieldState` (SDD `field` 準拠)。`field-label`・本体・`help-text` を並べる外装。
+//! `FieldState` (SDD `field`): wraps `field-label`, body and `help-text`.
 
 use accesskit::Role;
 

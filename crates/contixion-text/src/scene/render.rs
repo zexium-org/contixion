@@ -49,29 +49,19 @@ impl Scene {
         &self.atlas
     }
 
-    /// `push_line` と `clear` のたびにプロセス内で一意な新しい値になる。
-    /// 同じ `Scene` で値が等しい間は `glyphs()` が同一。
+    /// New process-wide unique value on `push_line` and `clear`.
     #[must_use]
     pub const fn glyph_revision(&self) -> u64 {
         self.glyph_revision
     }
 
-    /// インスタンスを破棄する。ラスタライズ結果のキャッシュは保持する。
     pub fn clear(&mut self) {
         self.glyph_revision = next_revision();
         self.glyphs.clear();
     }
 
-    /// `origin` はアイコン左上 (デバイス px)。`size` は一辺 (デバイス px、四捨五入して整数 px にする)。
-    /// 同じ `(name, 整数 size)` のラスタライズ結果はキャッシュする。
-    /// `node` は所属ノードの添字で、描画先ツリーのノード数未満でなければならない。
-    /// `Scene` はノード数を知らないため、範囲の検証は `Renderer::load_with_text`
-    /// (contixion-gpu) が書き込み前に行い、範囲外はエラーになる。
-    ///
-    /// # Errors
-    ///
-    /// アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
-    /// エラー時はグリフ列と `glyph_revision` は変わらない。再試行で重複しない。
+    /// `origin` is the top-left and `size` the side, in device px. `node` must be in range; it is
+    /// validated by `Renderer::load_with_text`. On error nothing changes.
     pub fn push_icon(
         &mut self,
         icon: &'static IconData,
@@ -85,12 +75,11 @@ impl Scene {
         if px == 0 {
             return Ok(());
         }
-        // アトラスに収まらない寸法は、ラスタライズ (px^2 確保) の前に弾く。
-        // 巨大 size で overflow / 巨大確保へ進まない。
+        // Reject oversized icons before allocating px^2 bytes.
         if px > self.atlas.side {
             return Err(SceneError::AtlasFull(self.atlas.side));
         }
-        // `'static` のデータはアドレスが内容を一意に指す。
+        // `'static` data: the address identifies the content.
         let key = (std::ptr::from_ref(icon).addr(), px);
         let entry = if let Some(&cached) = self.icon_cache.get(&key) {
             cached
@@ -137,16 +126,8 @@ impl Scene {
         }))
     }
 
-    /// `origin` は行のベースライン左端 (デバイス px)。`node` は所属ノードの添字で、
-    /// 描画先ツリーのノード数未満でなければならない。範囲の検証は
-    /// `Renderer::load_with_text` (contixion-gpu) が書き込み前に行う。
-    ///
-    /// # Errors
-    ///
-    /// フォントを読み込めない場合 `SceneError::Font`、アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
-    /// エラー時は途中まで積んだグリフを取り消し、グリフ列と `glyph_revision` は
-    /// 呼び出し前と同じになる。再試行で重複しない (ラスタライズ済みグリフの
-    /// アトラスキャッシュは残るが、再利用されるだけで描画には現れない)。
+    /// `origin` is the left end of the baseline in device px. `node` must be in range.
+    /// On error the pushed glyphs are rolled back.
     pub fn push_line(
         &mut self,
         fonts: &FontSystem,
@@ -179,21 +160,11 @@ impl Scene {
         Ok(())
     }
 
-    /// `push_line` と同じ描画を、行全体で 1 枚のアトラス画像として出す。固定で頻出する短い文字列
-    /// (目盛り、ラベル) 向け。グリフごとの命令が 1 命令になり、GPU のビン振り分けと描画の命令数が減る。
-    ///
-    /// - `origin` は x を 1/4 px、y を 1 px に丸めて使う。同じグリフ列・スタイルで x の小数位相が同じなら、
-    ///   整数 px だけ離れた位置でも同じ画像を再利用する。
-    /// - 画像は各グリフのカバレッジを `a + b - a * b` で合成したもの。同色の `under` 合成と等価。
-    /// - グリフ数が 64 を超える行、または保持数が 512 に達した後の新しい行は `push_line` で出す。
-    ///   画像は追い出さない。
-    ///
-    /// `node` の制約は `push_line` と同じ。
-    ///
-    /// # Errors
-    ///
-    /// フォントを読み込めない場合 `SceneError::Font`、アトラスに空きがない場合 `SceneError::AtlasFull` を返す。
-    /// エラー時はグリフ列と `glyph_revision` は変わらない。再試行で重複しない。
+    /// Like `push_line`, but draws the whole line as one cached atlas image, for short, frequent
+    /// strings.
+    /// `origin` is rounded to 1/4 px in x and 1 px in y. Lines over 64 glyphs, or new lines after
+    /// 512
+    /// entries, fall back to `push_line`.
     pub fn push_baked(
         &mut self,
         fonts: &FontSystem,
@@ -246,7 +217,6 @@ impl Scene {
         Ok(())
     }
 
-    /// 基準点 (`ix` + `phase` / 4, `iy`) に置いた行の各グリフを合成し、アトラスへ 1 枚書く。
     fn bake(
         &mut self,
         fonts: &FontSystem,

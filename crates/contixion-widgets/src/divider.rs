@@ -1,4 +1,4 @@
-//! Divider ウィジェット (SDD 準拠)。
+//! Divider (SDD).
 
 use std::ops::{Deref, DerefMut};
 

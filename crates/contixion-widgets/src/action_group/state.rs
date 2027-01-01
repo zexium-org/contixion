@@ -18,10 +18,8 @@ use crate::selection::{Selection, SelectionAction, SelectionMode};
 use crate::tokens::{Scale, Theme, token_by_name};
 use crate::view::{Measure, View};
 
-/// 寸法を測る仮の親の一辺 (`Menu` の probe と同じ)。
 const PROBE: f32 = 16_384.0;
 
-/// `view` を仮の親へ置いて測った幅。測れなければ無限大 (収まらない扱い)。
 fn probe_width(view: &View, measure: Measure<'_>) -> f32 {
     let Ok(built) = View::boxed()
         .size(PROBE, PROBE)
@@ -40,10 +38,8 @@ pub struct ActionGroupState {
     pub items: Vec<ActionButtonState>,
     pub selection: Selection<usize>,
     pub focused_index: Option<usize>,
-    /// overflow メニューが開いているか (`collapse` のときだけ意味を持つ)。
     pub is_menu_open: bool,
-    /// `fit` が判定した、並べる項目数 (先頭から)。残りは overflow メニューに入る。
-    /// `None` は未判定で、全項目とボタンを描く。
+    /// `None` means `fit` has not run: all items and the button are shown.
     pub visible_count: Option<usize>,
 }
 
@@ -61,7 +57,6 @@ impl DerefMut for ActionGroupState {
 }
 
 impl ActionGroupState {
-    /// `selects` を指定して作る。既定は `SelectionMode::None`。
     #[must_use]
     pub fn new(selects: SelectionMode) -> Self {
         let opts = ActionGroupOptions {
@@ -78,8 +73,7 @@ impl ActionGroupState {
         }
     }
 
-    /// `ToggleButtonGroup` (S2)。`selects` の既定は `Single` で、選択済みの項目の再押下で解除する
-    /// (S2 の `disallowEmptySelection` の既定は偽)。
+    /// S2 `ToggleButtonGroup`: `Single` by default, and pressing the selected item deselects it.
     #[must_use]
     pub fn toggle_button_group() -> Self {
         let mut group = Self::new(SelectionMode::Single);
@@ -88,7 +82,6 @@ impl ActionGroupState {
         group
     }
 
-    /// `ActionButtonGroup` (S2)。選択のないただの並び。
     #[must_use]
     pub fn action_button_group() -> Self {
         Self::new(SelectionMode::None)
@@ -156,7 +149,6 @@ impl ActionGroupState {
         self
     }
 
-    /// `overflowMode` が `collapse` か。
     #[must_use]
     pub const fn is_overflow_collapse(&self) -> bool {
         matches!(
@@ -165,19 +157,16 @@ impl ActionGroupState {
         )
     }
 
-    /// overflow ボタンの `aria-expanded` に対応する開閉状態。
     #[must_use]
     pub const fn aria_expanded(&self) -> bool {
         self.is_menu_open
     }
 
-    /// overflow ボタンの `aria-haspopup`。
     #[must_use]
     pub const fn aria_haspopup(&self) -> &'static str {
         "menu"
     }
 
-    /// overflow ボタンの役割。
     #[must_use]
     pub const fn overflow_button_role(&self) -> Role {
         Role::Button
@@ -195,7 +184,6 @@ impl ActionGroupState {
         self.overflow_aria().accesskit_node(popup)
     }
 
-    /// 並べる項目数。未判定なら全部。
     pub(super) fn shown_count(&self) -> usize {
         if self.is_overflow_collapse() && !self.is_vertical() {
             self.visible_count
@@ -206,7 +194,6 @@ impl ActionGroupState {
         }
     }
 
-    /// overflow ボタンを描くか。判定済みで全部収まるときは描かない。
     pub(super) fn shows_overflow_button(&self) -> bool {
         self.is_overflow_collapse()
             && (self.is_vertical()
@@ -214,11 +201,8 @@ impl ActionGroupState {
                 || self.shown_count() < self.items.len())
     }
 
-    /// overflow メニュー (SDD の `menu` 合成)。畳まれた項目だけを入れ、選択と無効を写す。
-    /// 未判定のときは全項目。
     #[must_use]
     pub fn overflow_menu(&self) -> MenuState {
-        // 未判定 (`None`) は全項目。判定済みは畳まれた分だけ。
         let shown = if self.is_overflow_collapse() && !self.is_vertical() {
             self.visible_count.unwrap_or(0).min(self.items.len())
         } else {
@@ -246,7 +230,6 @@ impl ActionGroupState {
         menu
     }
 
-    /// グループの見た目を写した項目のボタン。
     pub(super) fn item_button(&self, index: usize) -> ActionButtonState {
         let mut button = self.items[index].clone();
         button.options.size = Size::from(self.options.size).into();
@@ -268,9 +251,8 @@ impl ActionGroupState {
         button
     }
 
-    /// 利用可能幅 `available_width` に収まる項目数を測って `visible_count` へ記録する。
-    /// 全部収まらなければ overflow ボタンの幅を確保し、先頭から収まる分だけ並べる。
-    /// `collapse` でないときと `vertical` のときは判定を消す。幅が非数なら 0 として扱う。
+    /// Reserves the overflow button width when not all fit. Clears the result for non-collapsing or
+    /// vertical groups.
     pub fn fit(&mut self, scale: Scale, measure: Measure<'_>, available_width: f32) {
         if !self.is_overflow_collapse() || self.is_vertical() {
             self.visible_count = None;
@@ -321,7 +303,6 @@ impl ActionGroupState {
         self.selection.contains(&index)
     }
 
-    /// 項目間の間隔。`compact` は 0。それ以外は `s` が `spacing-75`、他が `spacing-100`。
     #[must_use]
     pub fn gap(&self, scale: Scale) -> f32 {
         if self.is_compact() {
@@ -334,7 +315,6 @@ impl ActionGroupState {
         resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
     }
 
-    /// `selects` に応じたグループの役割。`single` は radiogroup、それ以外は toolbar。
     #[must_use]
     pub const fn role(&self) -> Role {
         match self.selection.mode() {
@@ -348,7 +328,6 @@ impl ActionGroupState {
         self.role()
     }
 
-    /// `selects` に応じた項目の役割。`single` は radio、`multiple` は checkbox、`none` は button。
     #[must_use]
     pub const fn item_role(&self) -> Role {
         match self.selection.mode() {
@@ -358,7 +337,6 @@ impl ActionGroupState {
         }
     }
 
-    /// `compact` の項目の角丸 [左上, 右上, 右下, 左下]。先頭項目の始端側と末尾項目の終端側だけを丸める。
     pub(super) const fn joined_radii(&self, radius: f32, index: usize, last: usize) -> [f32; 4] {
         let lead = if index == 0 { radius } else { 0.0 };
         let trail = if index == last { radius } else { 0.0 };
@@ -379,8 +357,6 @@ impl ActionGroupState {
             .collect()
     }
 
-    /// `focused_index` から `step` 方向の次の有効項目。端では止まる (SDD `traversal.wrap` は偽) ため、
-    /// 先に有効項目が無ければ `None`。`focused_index` が `None` のとき、`Next` は先頭側、`Prev` は末尾側から探す。
     fn neighbor(&self, step: Step) -> Option<usize> {
         let order = self.enabled_indexes();
         let current = self

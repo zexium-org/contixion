@@ -1,5 +1,3 @@
-//! Icon ウィジェット (SWC 準拠)。
-
 use crate::tokens::{Scale, Theme, TokenName};
 use accesskit::Role;
 use contixion_icons::IconName;

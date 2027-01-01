@@ -1,5 +1,3 @@
-//! feature `test`: tests と benches 用の同期実行と読み戻し。
-
 use std::mem::size_of;
 use std::time::Duration;
 
@@ -13,14 +11,7 @@ use super::{Renderer, RendererError, STAGES};
 use crate::trace::trace;
 
 impl Renderer {
-    /// 先頭 `count` 個のパスだけを発行して完了まで待つ。診断用。
-    /// 連続した `count` の所要時間の差が、追加したパスの増分になる。
-    ///
-    /// # Errors
-    ///
-    /// `load` 済みでない場合 `RendererError::NotLoaded`、`count` が `STAGES.len()` を超える場合
-    /// `RendererError::StageCount`、未知のパス名の場合 `RendererError::UnknownStage`、
-    /// 提出・待機に失敗した場合 `RendererError::Ngpu` を返す。
+    /// Runs only the first `count` passes, for diagnosing per-pass cost.
     pub fn draw_prefix_and_wait(&self, count: usize) -> Result<(), RendererError> {
         let s = self.loaded()?;
         let stages = STAGES
@@ -35,9 +26,6 @@ impl Renderer {
         Ok(())
     }
 
-    /// # Errors
-    ///
-    /// 待機に失敗すると `RendererError::Ngpu` を返す。
     pub fn wait(&self) -> Result<(), RendererError> {
         trace!("wait: waiting for idle");
         self.queue
@@ -46,22 +34,12 @@ impl Renderer {
         Ok(())
     }
 
-    /// `draw` を発行し完了まで待つ。
-    ///
-    /// # Errors
-    ///
-    /// `load` 済みでない場合、または提出・待機に失敗した場合 `RendererError` を返す。
     pub fn draw_and_wait(&self) -> Result<(), RendererError> {
         let index = self.draw()?;
         self.queue.wait_timeout(index, Duration::from_secs(30))?;
         Ok(())
     }
 
-    /// `layout` と `clip` パスの出力を読み戻す。
-    ///
-    /// # Errors
-    ///
-    /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
     pub fn read_layout(&self) -> Result<Layout, RendererError> {
         let s = self.loaded()?;
         let n = u64::from(s.node_count);
@@ -75,11 +53,7 @@ impl Renderer {
         })
     }
 
-    /// タイル別リストの容量超過で捨てた命令数。0 でなければ描画結果は欠落している。
-    ///
-    /// # Errors
-    ///
-    /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
+    /// Number of commands dropped due to tile list overflow; non-zero means incomplete output.
     pub fn dropped_tile_entries(&self) -> Result<u32, RendererError> {
         let s = self.loaded()?;
         let mut bytes = [0u8; 4];
@@ -87,11 +61,7 @@ impl Renderer {
         Ok(u32::from_le_bytes(bytes))
     }
 
-    /// 描画結果 (RGBA8, premultiplied, 行詰め)。
-    ///
-    /// # Errors
-    ///
-    /// `load` 済みでない場合、または読み戻しに失敗した場合 `RendererError` を返す。
+    /// RGBA8, premultiplied, tightly packed.
     pub fn read_pixels(&self) -> Result<Vec<u8>, RendererError> {
         let s = self.loaded()?;
         let [w, h] = s.size;
@@ -137,13 +107,7 @@ impl Renderer {
         Ok(out)
     }
 
-    /// 診断用スナップショット: 先頭数件の natural/rects/clips/cmds と
-    /// tile_count/tile_start/stats を 1 行に整形する。段ごとの prefix 実行と
-    /// 組み合わせ、どの段で値が壊れるかを CI ログから特定するためのもの。
-    ///
-    /// # Errors
-    ///
-    /// `load` 済みでない場合、またはバッファの読み戻しに失敗した場合 `RendererError` を返す。
+    /// One-line dump of intermediate buffers, to locate from CI logs which stage corrupts values.
     pub fn diag_snapshot(&self) -> Result<String, RendererError> {
         let s = self.loaded()?;
         let n = u64::from(s.node_count);

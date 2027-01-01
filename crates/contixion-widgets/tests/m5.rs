@@ -1,4 +1,4 @@
-//! M5: 仮想化。100,000 行でも生成するノードが表示行 + 2 × overscan に収まること。
+//! M5: virtualization keeps built nodes within visible rows plus overscan, even at 100,000 rows.
 
 use contixion_core::Reducer;
 use contixion_layout::compute;
@@ -33,7 +33,6 @@ const fn scroll_tag(part: ScrollPart) -> u32 {
     }
 }
 
-/// 行の `tag` (`ROW_TAG..DISCLOSURE_TAG`) から行の添字を得る。
 fn rows_in(built: &Built) -> Vec<usize> {
     built
         .targets
@@ -43,7 +42,6 @@ fn rows_in(built: &Built) -> Vec<usize> {
         .collect()
 }
 
-/// 内容を `rows` 行・窓 `WINDOW` として `offset` までスクロールした状態の `Measured` と `ScrollTo`。
 fn scrolled(rows: usize, offset: f32) -> [ScrollViewAction; 2] {
     [
         ScrollViewAction::Measured {
@@ -54,10 +52,9 @@ fn scrolled(rows: usize, offset: f32) -> [ScrollViewAction; 2] {
     ]
 }
 
-/// 行数は 2^24 以下。
 #[expect(
     clippy::cast_precision_loss,
-    reason = "行数は 2^24 以下で f32 が厳密に表せる"
+    reason = "row count is at most 2^24, exact in f32"
 )]
 const fn count_f32(value: usize) -> f32 {
     value as f32
@@ -171,11 +168,13 @@ fn table_pins_the_header_and_generates_only_the_visible_rows() -> Result<(), &'s
         .rects
         .get(built.tree.index(viewport.node))
         .ok_or("rect")?;
-    assert!((rect.y - pitch).abs() < 1e-3, "窓の上端は固定ヘッダの直下");
+    assert!(
+        (rect.y - pitch).abs() < 1e-3,
+        "window top is right below the fixed header"
+    );
     Ok(())
 }
 
-/// 深さ `i % 4` の平坦な `ROWS` 行。
 fn tree_rows() -> Vec<TreeRowMeta> {
     (0..ROWS)
         .map(|index| TreeRowMeta {

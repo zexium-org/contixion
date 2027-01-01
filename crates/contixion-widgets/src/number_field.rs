@@ -1,6 +1,6 @@
-//! `NumberField` ウィジェット (SDD `number-field` 準拠)。
-//!
-//! SDD に無い `value`・`min`・`max`・`step`・`readonly` は状態が持つ。
+//! `NumberField` (SDD `number-field`). `value`, `min`, `max`, `step` and `readonly`, absent from
+//! SDD,
+//! live in state.
 
 use contixion_design_data::components::{
     NumberFieldLabelPosition, NumberFieldNecessityIndicator, NumberFieldSize,
@@ -24,9 +24,7 @@ pub struct NumberFieldState {
     pub max: Option<f64>,
     pub step: f64,
     pub readonly: bool,
-    /// 表示する小数の桁数。`None` は値のまま。
     pub precision: Option<usize>,
-    /// 横ドラッグ 1 px あたりの増減。0 はドラッグで変えない。
     pub scrub_rate: f64,
     scrub: Option<Scrub>,
     pub hovered: bool,
@@ -74,10 +72,8 @@ fn format_number(value: Option<f64>, precision: Option<usize>) -> String {
     })
 }
 
-/// クリックとドラッグを分ける移動量 (px)。
 const SCRUB_START: f32 = 3.0;
 
-/// 押下から解放までの横ドラッグ。
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Scrub {
     from_x: f32,
@@ -85,7 +81,7 @@ struct Scrub {
     moved: bool,
 }
 
-/// 数値欄が受け付ける編集。挿入は数字・小数点・負号に限り、IME は受け付けない。
+/// Only digits, decimal point and minus may be inserted; no IME.
 fn numeric(action: TextInputAction) -> Option<TextInputAction> {
     match action {
         TextInputAction::Insert(text) => {
@@ -226,14 +222,11 @@ impl NumberFieldState {
         self.max.map_or(value, |max| value.min(max))
     }
 
-    /// `value` の表記を入力欄へ反映し、カーソルを末尾へ置く。
-    /// 値と表示を差し替える。
     pub fn set_value(&mut self, value: Option<f64>) {
         self.value = value.map(|value| self.clamp(value));
         self.show();
     }
 
-    /// ポインタ位置 `x` へのドラッグ。最初の呼び出しが起点になる。
     pub fn scrub_to(&mut self, x: f32) {
         if self.scrub_rate == 0.0 || self.readonly || self.options.is_disabled {
             return;
@@ -254,13 +247,11 @@ impl NumberFieldState {
         }
     }
 
-    /// 押下中のドラッグが値を動かし始めたか。
     #[must_use]
     pub fn is_scrubbing(&self) -> bool {
         self.scrub.is_some_and(|scrub| scrub.moved)
     }
 
-    /// ドラッグを終える。値を動かしていたなら `true`。
     pub fn end_scrub(&mut self) -> bool {
         self.scrub.take().is_some_and(|scrub| scrub.moved)
     }
@@ -425,13 +416,12 @@ impl NumberFieldState {
         )
     }
 
-    /// 欄の根から本文までの前順距離。
     #[must_use]
     pub const fn text_node() -> usize {
         1
     }
 
-    /// 欄の根からキャレットまでの前順距離。
+    /// Zero disables drag adjustment.
     #[must_use]
     pub fn caret_node(&self) -> Option<usize> {
         view::caret_offset(&self.input).map(|offset| Self::text_node() + offset)

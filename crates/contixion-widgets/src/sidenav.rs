@@ -1,6 +1,4 @@
-//! Sidenav ウィジェット (SDD `side-navigation` 準拠)。
-//!
-//! `selection_mode` が `None` のとき選択を受け付けない。`Multiple` は未対応 (単一選択として動く)。
+//! Sidenav (SDD `side-navigation`). `Multiple` selection is unsupported and acts as single.
 
 use std::ops::{Deref, DerefMut};
 
@@ -14,9 +12,7 @@ use contixion_icons::IconName;
 pub struct SidenavItem {
     pub label: String,
     pub value: String,
-    /// 項目のアイコン。`icon_only` ではこれだけを表示する。
     pub icon: Option<IconName>,
-    /// 通知件数。`None` または 0 ではバッジを出さない。99 超は `99+`。
     pub badge: Option<u32>,
 }
 
@@ -53,8 +49,6 @@ pub struct SidenavState {
     pub hovered: Option<usize>,
     pub focused: Option<usize>,
     pub active: Option<usize>,
-    /// ラベルを出さずアイコンだけの細いレールにする。
-    /// ラベルはホバー時のツールチップと読み上げ用に保持する。
     pub icon_only: bool,
 }
 
@@ -180,7 +174,6 @@ impl Reducer for Sidenav {
 
 use crate::view::{self, View};
 
-/// アイコンだけのレールでの項目高さとアイコン寸法。
 const RAIL_ITEM_H: f32 = 48.0;
 const RAIL_ICON: f32 = 22.0;
 const LABEL_ICON: f32 = 18.0;
@@ -239,7 +232,6 @@ impl SidenavState {
                 if let Some(icon) = item.icon {
                     let glyph = View::icon(icon, RAIL_ICON, ink);
                     let glyph = if let Some(text) = badge {
-                        // バッジはアイコンの右上に重ねる。
                         let w = (text.len() as f32 * 6.0 + 8.0).max(BADGE_H);
                         View::boxed()
                             .size(RAIL_ICON, RAIL_ICON)
@@ -250,8 +242,7 @@ impl SidenavState {
                     };
                     row = row.with(glyph);
                 }
-                // ホバーでラベルを右へ出す。不透明な面にし、項目高さの
-                // 内側に収めて次の項目に重ならないようにする。
+                // Keep the tooltip within the item height so it does not overlap the next item.
                 if self.hovered == Some(i) && !self.disabled {
                     let tip_w = item
                         .label
@@ -275,7 +266,7 @@ impl SidenavState {
                             view::gray(50, theme, scale),
                         ))
                         .at(RAIL_ICON + 18.0, (RAIL_ITEM_H - 26.0) / 2.0);
-                    // stretch が無いと行が自然寸法へ縮み、アイコンが左へずれる。
+                    // Without stretch the row shrinks and the icon shifts left.
                     row = View::boxed()
                         .height(RAIL_ITEM_H)
                         .stretch()
@@ -327,9 +318,7 @@ mod tests {
 
     #[test]
     fn hover_tooltip_does_not_shift_icon() {
-        // ホバーでツールチップを重ねても、項目とアイコンの位置は動かない。
         let icon_rect = |state: &SidenavState| {
-            // ホストが固定幅のレールへ収める形を再現する。
             let view = View::column()
                 .width(64.0)
                 .stretch()

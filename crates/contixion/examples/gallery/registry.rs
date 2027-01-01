@@ -1,8 +1,5 @@
-//! コンポーネント名レジストリ: 公開 `*State` 全件とカテゴリ、ギャラリー掲載有無。
-//! 網羅性は `tests.rs` がソース走査と突き合わせて保証する。全件掲載済みで、
-//! 未掲載 TODO は 0 件。
+//! Registry of all public `*State` types; `tests.rs` checks completeness against the sources.
 
-/// ギャラリーのカテゴリ (8 分類)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Category {
     Actions,
@@ -40,7 +37,6 @@ impl Category {
         }
     }
 
-    /// 見出しのヒット対象スロット。アンカージャンプの実測に使う。
     pub(super) const fn heading_slot(self) -> super::Slot {
         match self {
             Self::Actions => super::Slot::HeadingActions,
@@ -55,7 +51,6 @@ impl Category {
     }
 }
 
-/// レジストリ 1 件。`shown` はギャラリーにカードがあるか。
 pub(super) struct Entry {
     pub(super) name: &'static str,
     pub(super) category: Category,
@@ -70,7 +65,6 @@ const fn entry(name: &'static str, category: Category, shown: bool) -> Entry {
     }
 }
 
-/// 公開 `*State` 全 112 件。全件 `shown: true` (未掲載 TODO 0 件)。
 pub(super) const REGISTRY: &[Entry] = &[
     entry("ActionBarState", Category::Actions, true),
     entry("ActionButtonState", Category::Actions, true),
@@ -186,7 +180,6 @@ pub(super) const REGISTRY: &[Entry] = &[
     entry("TitleState", Category::Typography, true),
 ];
 
-/// カテゴリの (掲載数, 全件数)。
 pub(super) fn counts(category: Category) -> (usize, usize) {
     let total = REGISTRY.iter().filter(|e| e.category == category).count();
     let shown = REGISTRY
@@ -196,7 +189,6 @@ pub(super) fn counts(category: Category) -> (usize, usize) {
     (shown, total)
 }
 
-/// カテゴリの未掲載名 (TODO)。
 pub(super) fn todo_names(category: Category) -> Vec<&'static str> {
     REGISTRY
         .iter()
@@ -205,7 +197,6 @@ pub(super) fn todo_names(category: Category) -> Vec<&'static str> {
         .collect()
 }
 
-/// 検索クエリに名前が部分一致するか (大小無視、空クエリは全件)。
 pub(super) fn matches(name: &str, query: &str) -> bool {
     query.is_empty()
         || name
@@ -213,7 +204,6 @@ pub(super) fn matches(name: &str, query: &str) -> bool {
             .contains(&query.to_ascii_lowercase())
 }
 
-/// カード名 (スロット名) からカテゴリを引く。状態名と異なるカードは対応付けする。
 pub(super) fn category_of_card(card: &str) -> Category {
     let state = match card {
         "SegmentedField" => "DateFieldState",

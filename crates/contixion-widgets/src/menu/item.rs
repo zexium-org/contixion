@@ -1,25 +1,19 @@
 use super::*;
 
-/// 面の最小幅 (論理 px)。SDD にトークンがないため、platform 拡張トークン `menu-minimum-width` (D-S9) が出典。
+/// SDD has no token; from the platform extension token `menu-minimum-width` (D-S9).
 pub(super) const MIN_WIDTH: f32 = 180.0;
-/// 項目の左右の余白。
 pub(super) const PAD_X: f32 = 12.0;
-/// 面の上下の余白。
 pub(super) const PAD_Y: f32 = 4.0;
-/// 項目内の要素の間隔。
 pub(super) const GAP: f32 = 8.0;
-/// 寸法を測る仮の親の一辺。
 pub(super) const PROBE: f32 = 16_384.0;
 pub(super) const TYPEAHEAD_RESET: Duration = Duration::from_millis(1_000);
 
-/// タイプアヘッドのバッファを消す Effect の識別子。
 pub(super) struct TypeaheadTimer;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuItemKind {
     Item,
     Divider,
-    /// 見出し。文字列は見出しの文言。
     Section(String),
     Submenu,
 }
@@ -33,7 +27,6 @@ pub struct MenuItemData {
     pub icon: Option<IconName>,
     pub shortcut: Option<String>,
     pub checked: Option<bool>,
-    /// `Submenu` の項目。
     pub children: Vec<Self>,
 }
 
@@ -101,7 +94,6 @@ impl MenuItemData {
         self
     }
 
-    /// フォーカスと実行の対象になる項目。区切り、見出し、無効な項目は対象外。
     #[must_use]
     pub const fn is_focusable(&self) -> bool {
         matches!(self.kind, MenuItemKind::Item | MenuItemKind::Submenu) && !self.disabled
@@ -118,7 +110,6 @@ impl MenuItemData {
     }
 }
 
-/// `items` から `path` (項目の添字の列) をたどった先のサブメニューの項目。
 pub(super) fn items_at<'a>(
     items: &'a [MenuItemData],
     path: &[usize],
@@ -128,7 +119,7 @@ pub(super) fn items_at<'a>(
     })
 }
 
-/// `path` が指す項目。`path` は空でないこと。
+/// `path` must not be empty.
 pub(super) fn item_mut<'a>(
     items: &'a mut [MenuItemData],
     path: &[usize],
@@ -142,7 +133,6 @@ pub(super) fn item_mut<'a>(
     }
 }
 
-/// `items` から `path` をたどった先のサブメニューの項目 (可変)。
 pub(super) fn items_at_mut<'a>(
     items: &'a mut [MenuItemData],
     path: &[usize],

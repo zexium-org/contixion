@@ -1,4 +1,4 @@
-//! 状態の種類によらない操作の入口 `Widget` と各状態への実装。
+//! `Widget`: state-agnostic operations, implemented for each state.
 
 use crate::item::{TAB_CLOSE, row_of};
 use crate::pointer::{Activatable, Draggable, ItemInteractive, MenuSurface, Ordinal, SidePress};
@@ -24,7 +24,6 @@ use contixion_input::Input;
 
 use super::*;
 
-/// 状態の種類によらず、ホストが引く操作の入口。持たない操作は `None` / 何もしない。
 pub trait Widget {
     fn interactive(&mut self) -> Option<&mut dyn Interactive> {
         None
@@ -59,7 +58,6 @@ pub trait Widget {
     fn dropdown_mut(&mut self) -> Option<&mut dyn Dropdown> {
         None
     }
-    /// roving focus を持つ選択グループ。
     fn group(&self) -> Option<&ActionGroupState> {
         None
     }
@@ -75,21 +73,15 @@ pub trait Widget {
     fn drop_target(&mut self) -> Option<&mut dyn DropTarget> {
         None
     }
-    /// 押下の解放が、ポインタの上で起きた。操作として受理したら `true`。
     fn clicked(&mut self) -> bool {
         false
     }
-    /// ポインタが乗った (`true`) か、外れた (`false`)。
     fn hover(&mut self, _on: bool) {}
-    /// 押下中 (`true`) か、解放した (`false`)。`item` は押した項目。
     fn hold(&mut self, _item: Option<usize>, _on: bool) {}
-    /// 項目単位のホバー。`None` は解除。
     fn hover_item(&mut self, _item: Option<usize>) {}
-    /// この状態が作った `view` のうち、項目ごとにヒット対象とする子の並び。項目を子として持たなければ `None`。
     fn item_children<'v>(&self, _view: &'v mut View) -> Option<&'v mut Vec<View>> {
         None
     }
-    /// 項目ごとの子へ、項目の序数から作る `tag` を付ける。入れ子の項目を持つ状態は上書きする。
     fn tag_items(&self, view: &mut View, tag: &dyn Fn(Option<usize>) -> u32) {
         if let Some(items) = self.item_children(view) {
             for (index, item) in items.iter_mut().enumerate() {
@@ -97,7 +89,6 @@ pub trait Widget {
             }
         }
     }
-    /// フォーカス中のキー・文字入力。消費したら `true`。
     fn key(&mut self, _input: &Input) -> bool {
         false
     }
@@ -275,12 +266,10 @@ impl_widget! {
     DropzoneState { drop_target }
 }
 
-/// 縦置きと控えめな表示では項目が根の子、それ以外では一覧の子。
 impl Widget for TabsState {
     impl_widget!(@ ordinal);
 
     fn tag_items(&self, view: &mut View, tag: &dyn Fn(Option<usize>) -> u32) {
-        /// 項目の中の閉じる印を、その項目の閉じる番号にする。
         fn tag_close(view: &mut View, target: u32) {
             if view.target == Some(TAB_CLOSE_PART) {
                 view.target = Some(target);

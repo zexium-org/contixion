@@ -1,13 +1,5 @@
-//! `DetailState` ウィジェット (SDD `detail` 準拠)。階層のある文字の補足と小さな項目。
-//!
-//! 文字の大きさは `detail-size-*` (`font-size-*` への別名)、色は `detail-color`、
-//! 上下の余白は `detail-margin-*-multiplier`、行の高さは `detail-line-height`。
-//! 字の太さは `emphasis` と `family` から `detail-{family}-{emphasis}-font-weight` の表で決める。
-//! 英字は `detail-{family}-text-transform` (`uppercase`) に従い大文字にする。
-//! 斜体 (`font-style`) は `TextRun` が持たないため `is_italic` で返し、ノードには付けない。
-//! 字体・字間 (`letter-spacing`) は反映しない。
-//! `script` が `cjk` のときは一段小さい文字 (`detail-cjk-size-*`)、広い行の高さ (`cjk-line-height-100`)、
-//! 別の太さの表 (`detail-cjk-*-font-weight`、既定は `bold`)。
+//! `DetailState` (SDD `detail`). `TextRun` has no italic, family or letter spacing; italic is only
+//! reported by `is_italic`.
 
 use std::ops::Deref;
 
@@ -19,7 +11,6 @@ use crate::tokens::{Scale, Theme};
 use crate::typography::{self, Script, Style, Weight};
 use crate::view::{self, View};
 
-/// SDD の option `family`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DetailFamily {
     #[default]
@@ -27,9 +18,7 @@ pub enum DetailFamily {
     Serif,
 }
 
-/// SDD の option `emphasis` (集合)。生成型は配列の option を持たないため、ここで定義する。
-///
-/// `light` は SDD 13.0.0 で非推奨。立てると、他の指定によらず `regular` になる。
+/// `light` is deprecated in SDD 13.0.0; when set it forces `regular`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct DetailEmphasis {
     pub emphasized: bool,
@@ -38,7 +27,6 @@ pub struct DetailEmphasis {
 }
 
 impl DetailEmphasis {
-    /// `detail-{family}-{emphasis}-font-weight` の表。
     fn weight(self, family: DetailFamily) -> Weight {
         if self.light {
             Weight::Regular
@@ -51,7 +39,6 @@ impl DetailEmphasis {
         }
     }
 
-    /// `detail-cjk-{emphasis}-font-weight` の表。`family` によらない。
     fn cjk_weight(self) -> Weight {
         if self.strong {
             Weight::ExtraBold
@@ -128,7 +115,6 @@ impl DetailState {
         Role::Paragraph
     }
 
-    /// `detail-size-*` が指す `font-size-*` の添字。`cjk` は一段小さい (`detail-cjk-size-*`)。
     const fn font_index(&self) -> u16 {
         match (self.options.size, self.script()) {
             (DetailSize::Xs, Script::Latin) => 50,
@@ -151,7 +137,6 @@ impl DetailState {
         }
     }
 
-    /// 斜体か (`font-style: italic`)。`latin` の `emphasized` だけが斜体で、`cjk` は太さで表す。
     #[must_use]
     pub const fn is_italic(&self) -> bool {
         self.emphasis.emphasized && matches!(self.script(), Script::Latin)
@@ -162,7 +147,6 @@ impl DetailState {
         typography::font_size(self.font_index(), scale)
     }
 
-    /// 行の高さの倍率。`latin` は `line-height-100`、`cjk` は `cjk-line-height-100`。
     #[must_use]
     pub fn line_height(&self, scale: Scale) -> f32 {
         typography::line_height(self.script(), 100, scale)
@@ -300,7 +284,8 @@ mod tests {
             let plain = DetailState::new("t").with_family(family);
             assert!(!plain.is_italic());
         }
-        // `cjk` の `xs` は `font-size-25` で、mobile 値は 12。未宣言時は desktop 値 10 に落ちていた。
+        // The mobile value of `cjk` `xs` (`font-size-25`) is 12; undeclared it fell back to the
+        // desktop 10.
         let cjk = DetailState::new("t")
             .with_size(DetailSize::Xs)
             .with_script(DetailScript::Cjk);

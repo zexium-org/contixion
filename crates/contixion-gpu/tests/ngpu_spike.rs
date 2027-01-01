@@ -1,11 +1,5 @@
-//! ngpu 移行 Phase 1 スパイク。ngpu の依存・Slang 取得・
-//! CI 経路（3OS + lavapipe）と最小実行形を検証する。
-//!
-//! 検証する形は移行後の本番形そのもの: 1 pass 内の依存 dispatch 列を
-//! `declare_uses` で宣言し、バリアは submit 時の導出に任せる。明示 barrier は
-//! 使わない（計画書 §7 の判定）。`clear_buffer` の native fill も含める。
-//!
-//! アダプタがない環境では `CONTIXION_REQUIRE_GPU=1` のとき失敗、未設定のとき skip。
+//! ngpu migration spike: verifies the dependency, Slang fetch and CI (3 OSes + lavapipe) with the
+//! production shape: dependent dispatches in one pass with barriers derived from `declare_uses`.
 
 use ngpu::api::{
     Access, BufferFlags, BufferInitDesc, BufferKind, ComputePipelineDesc, Device, Instance, Queue,
@@ -57,7 +51,6 @@ fn gpu() -> Option<Gpu> {
     }
 }
 
-/// clear → dispatch → dispatch（依存あり）を 1 pass で流し、読み戻して検証する。
 #[test]
 fn ngpu_clear_and_dependent_dispatches_in_one_pass() -> ngpu::api::Result<()> {
     let Some(gpu) = gpu() else {
@@ -86,13 +79,11 @@ fn ngpu_clear_and_dependent_dispatches_in_one_pass() -> ngpu::api::Result<()> {
         .expect("storage buffer has a UAV binding");
 
     let mut encoder = gpu.device.create_command_encoder(Some("ngpu_spike"));
-    // 先頭 16 word を native fill でゼロ化する（tile_count/stats ゼロ化の代替形）。
     encoder.clear_buffer(&buffer, 0, Some(16 * WORD_BYTES));
     {
         let mut pass = encoder.begin_compute_pass(Some("ngpu_spike"));
         pass.set_pipeline(&pipeline);
         pass.set_bindings(&[binding], &[]);
-        // 2 回の依存 dispatch。declare_uses の宣言から段間バリアが導出される。
         for _ in 0..2 {
             pass.declare_uses(&[ResourceUse::buffer(&buffer, Access::READ | Access::WRITE)]);
             pass.dispatch_workgroups(1, 1, 1);

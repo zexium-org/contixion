@@ -83,7 +83,6 @@ pub(super) fn push_table(out: &mut String, name: &str, table: &BTreeMap<&str, us
     out.push_str("];\n\n");
 }
 
-/// 解決済みの値文字列を `TokenValue` の式へ変換する。
 pub(super) fn value_expr(text: Option<&str>) -> String {
     let Some(text) = text.filter(|text| !text.is_empty() && *text != "null") else {
         return "None".to_owned();
@@ -132,17 +131,15 @@ pub(super) fn value_expr(text: Option<&str>) -> String {
     format!("Some(TokenValue::Text(\"{escaped}\"))")
 }
 
-/// 0.0..=1.0 の不透明度を 0..=255 へ変換する。`clamp` 後の値は `u8` の範囲内。
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "clamp(0.0, 255.0) 後の値は u8 の範囲内"
+    reason = "value fits u8 after clamp(0.0, 255.0)"
 )]
 pub(super) fn alpha_to_u8(alpha: f32) -> u8 {
     (alpha * 255.0).round().clamp(0.0, 255.0) as u8
 }
 
-/// f32 を Rust リテラルへ変換する。小数部は 3 桁ごとに `_` で区切る。
 pub(super) fn fmt_f32(value: f32) -> String {
     let text = value.to_string();
     let Some((integer, fraction)) = text.split_once('.') else {

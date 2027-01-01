@@ -8,12 +8,10 @@ use crate::view::View;
 use accesskit::{Node, Role};
 use std::time::Duration;
 
-/// 滑走の時定数。この時間で残り距離が約 63% 縮む。
+/// The remaining distance shrinks by about 63% in this time.
 const TIME_CONSTANT: Duration = Duration::from_millis(80);
-/// この距離未満は目標へ吸着する。
 const SNAP_PX: f32 = 0.1;
 
-/// スクロールできる軸。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ScrollAxes {
     #[default]
@@ -33,12 +31,9 @@ impl ScrollAxes {
     }
 }
 
-/// 軸に沿った向き。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScrollDir {
-    /// 先頭 (左・上) へ。
     Backward,
-    /// 末尾 (右・下) へ。
     Forward,
 }
 
@@ -51,18 +46,14 @@ impl ScrollDir {
     }
 }
 
-/// `view_with` が `View::target` に付ける部位。`tag` の値はホストが決める。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScrollPart {
-    /// 内容を切り取る窓。
     Viewport,
-    /// 窓の中の内容。
     Content,
     Track(ScrollAxis),
     Thumb(ScrollAxis),
 }
 
-/// つまみを押した位置。`grab` はつまみの先頭から押した位置までの距離。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct ThumbGrab {
     pub(super) axis: ScrollAxis,
@@ -73,7 +64,6 @@ pub(super) struct ThumbGrab {
 pub struct ScrollViewState {
     pub axes: ScrollAxes,
     pub offset: [f32; 2],
-    /// スムーズスクロールの目標。`Wheel` / `Step` / `Page` はここへ積み、`tick` が `offset` を寄せる。
     pub target_offset: [f32; 2],
     pub viewport: [f32; 2],
     pub content: [f32; 2],
@@ -83,7 +73,6 @@ pub struct ScrollViewState {
     pub(super) gliding: bool,
 }
 
-/// 長さ。非数・無限大・負値は 0。
 pub(super) const fn length(value: f32) -> f32 {
     if value.is_finite() {
         value.max(0.0)
@@ -92,7 +81,6 @@ pub(super) const fn length(value: f32) -> f32 {
     }
 }
 
-/// 有限値。非数・無限大は 0。
 pub(super) const fn finite(value: f32) -> f32 {
     if value.is_finite() { value } else { 0.0 }
 }
@@ -116,7 +104,6 @@ impl ScrollViewState {
         Role::ScrollView
     }
 
-    /// 軸の最大オフセット。無効な軸は 0。
     #[must_use]
     pub const fn max_offset(&self, axis: ScrollAxis) -> f32 {
         if self.axes.enables(axis) {
@@ -126,13 +113,12 @@ impl ScrollViewState {
         }
     }
 
-    /// 軸のバーを表示する。軸が有効で、内容が窓より大きい。
     #[must_use]
     pub const fn shows_bar(&self, axis: ScrollAxis) -> bool {
         self.axes.enables(axis) && pick(axis, self.content) > pick(axis, self.viewport)
     }
 
-    /// 軸のトラックの長さ。反対の軸のバーも表示するときは、角の分を除く。
+    /// Excludes the corner when the other bar is also shown.
     const fn track(&self, axis: ScrollAxis) -> f32 {
         let corner = if self.shows_bar(axis.other()) {
             THICKNESS_HOVER
@@ -142,7 +128,6 @@ impl ScrollViewState {
         (pick(axis, self.viewport) - corner).max(0.0)
     }
 
-    /// `offset` と `target_offset` を各軸の有効範囲へ収める。
     pub(super) fn settle(&mut self) {
         for axis in AXES {
             let max = self.max_offset(axis);
@@ -156,7 +141,6 @@ impl ScrollViewState {
         }
     }
 
-    /// モーション設定を与える。[`MotionPreference::Reduced`] では目標へ即時移動する。
     pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
         self.set_motion_preference(preference);
         self
@@ -175,13 +159,11 @@ impl ScrollViewState {
         self.preference
     }
 
-    /// 目標へ滑走中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.gliding && self.offset != self.target_offset
     }
 
-    /// 現在の滑走速度 (px/s)。目標との差に比例し、近づくほど減衰する。
     #[must_use]
     pub fn velocity(&self) -> [f32; 2] {
         if self.animating() {
@@ -194,7 +176,6 @@ impl ScrollViewState {
         }
     }
 
-    /// 経過時間だけ目標へ指数減衰で近づく。滑走が続く間は真。
     pub fn tick(&mut self, dt: Duration) -> bool {
         if !self.animating() {
             self.target_offset = self.offset;
@@ -220,14 +201,12 @@ impl ScrollViewState {
         self.animating()
     }
 
-    /// 即時移動し、目標も合わせる。
     pub(super) fn jump_to(&mut self, offset: [f32; 2]) {
         self.offset = offset.map(finite);
         self.target_offset = self.offset;
         self.gliding = false;
     }
 
-    /// 有効な軸の目標へ `delta` を積む。ドラッグ中・Reduced では即時移動する。
     pub(super) fn scroll_by(&mut self, axis: ScrollAxis, delta: f32) {
         if !self.axes.enables(axis) {
             return;
@@ -245,7 +224,6 @@ impl ScrollViewState {
         }
     }
 
-    /// 内容座標の矩形 [x0, y0, x1, y1] を窓へ入れる。窓より大きい矩形は先頭を合わせる。
     pub(super) fn reveal(&mut self, [x0, y0, x1, y1]: [f32; 4]) {
         for (axis, (first, last)) in [
             (ScrollAxis::Horizontal, (x0, x1)),
@@ -269,7 +247,6 @@ impl ScrollViewState {
         self.gliding = false;
     }
 
-    /// つまみの先頭がトラック先頭から `pos − grab` にあるときの `offset` へ動かす。
     pub(super) fn drag_thumb(&mut self, axis: ScrollAxis, pos: f32) {
         let Some(held) = self.drag.filter(|held| held.axis == axis) else {
             return;
@@ -303,10 +280,6 @@ impl ScrollViewState {
         node
     }
 
-    /// 大きさ `size` の窓に `content` を入れる。バーは窓の右端・下端に重ねる。
-    ///
-    /// 部位ごとの `View::target` は `tag` が返す値。`ScrollViewAction::measured` が同じ `tag` で
-    /// `Viewport` と `Content` を探す。
     #[must_use]
     pub fn view_with(
         &self,

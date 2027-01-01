@@ -1,12 +1,7 @@
-//! `BottomNavigationAndroidState` (SDD `bottom-navigation-android` 準拠)。
+//! `BottomNavigationAndroidState` (SDD `bottom-navigation-android`).
 //!
-//! 等幅の項目を横に並べる。項目はアイコンの指示子 (選択でアクセント色の薄い地) とラベル。
-//! SDD の option は、棒の `labelPosition`・`background` と、項目の `label`・`icon`・`hasBadge`・`isDisabled`。
-//!
-//! SDD の宣言は option のみで、寸法・色・anatomy を持たない (archive-only)。
-//! 寸法の定数と `secondary` の地の色は SDD に根拠がない。
-//! キーボード操作は SDD の `navigate-items` (`FocusNext`・`FocusPrevious`) と `activate` (`Activate`)。
-//! 無効な項目は、フォーカスの移動と選択の対象にならない。
+//! SDD declares options only; dimension constants and the `secondary` background have no SDD
+//! source.
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -24,7 +19,6 @@ const SELECTED_ALPHA: f32 = 0.2;
 const BADGE_SIZE: f32 = 8.0;
 const SIDE_PADDING: f32 = 16.0;
 
-/// SDD の option `labelPosition`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BottomNavigationLabelPosition {
     #[default]
@@ -32,7 +26,6 @@ pub enum BottomNavigationLabelPosition {
     Side,
 }
 
-/// SDD の option `background`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BottomNavigationBackground {
     #[default]
@@ -49,14 +42,12 @@ impl BottomNavigationBackground {
     }
 }
 
-/// 棒全体の option。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BottomNavigationAndroidOptions {
     pub label_position: BottomNavigationLabelPosition,
     pub background: BottomNavigationBackground,
 }
 
-/// 項目の option (`label`・`icon`・`hasBadge`・`isDisabled`)。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BottomNavigationAndroidItem {
     icon: IconName,
@@ -124,7 +115,6 @@ impl BottomNavigationAndroidState {
         self.items.get(index).is_some_and(|item| !item.is_disabled)
     }
 
-    /// 範囲外の添字と無効な項目は無視する。
     pub fn select(&mut self, index: usize) {
         if self.is_enabled(index) {
             self.selected = index;
@@ -136,13 +126,11 @@ impl BottomNavigationAndroidState {
         self.selected
     }
 
-    /// キーボードフォーカスのある項目。
     #[must_use]
     pub const fn focused(&self) -> Option<usize> {
         self.focused
     }
 
-    /// 有効な次 (`forward`) または前の項目へフォーカスを移す。端で折り返す。
     fn move_focus(&mut self, forward: bool) {
         let count = self.items.len();
         let start = self.focused.unwrap_or(self.selected);
@@ -252,14 +240,10 @@ impl BottomNavigationAndroidState {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BottomNavigationAndroidAction {
-    /// `View::target` の添字の項目を選ぶ。
     Select(usize),
-    /// キーの `navigate-items`。
     FocusNext,
     FocusPrevious,
-    /// キーの `activate`。フォーカスのある項目を選ぶ。
     Activate,
-    /// フォーカスの出入り。`None` で外れる。
     SetFocused(Option<usize>),
 }
 

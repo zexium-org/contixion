@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion 入力 (入力型、1 行テキスト入力の Reducer)"
+description = "contixion input (input types and single-line text input reducer)"
 
 [dependencies]
 contixion-core.workspace = true

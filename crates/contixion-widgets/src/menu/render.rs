@@ -1,27 +1,19 @@
 use super::*;
 
-/// `levels` が `View::target` に付ける部位。`tag` の値はホストが決める。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuPart {
-    /// `level` 階層 (根は 0) の `index` 番目の項目。
     Item { level: usize, index: usize },
-    /// 根の階層の `ScrollView` の部位。
     Scroll(ScrollPart),
 }
 
-/// 浮かせた Menu の配置先。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MenuSite {
-    /// 基準となる矩形 [x, y, 幅, 高さ]。
     pub anchor: [f32; 4],
     pub placement: PopoverPlacement,
-    /// 基準から離す距離。
     pub offset: f32,
-    /// 画面の [幅, 高さ]。
     pub viewport: [f32; 2],
 }
 
-/// 描画に使う寸法。
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Look {
     pub(super) theme: Theme,
@@ -103,7 +95,6 @@ pub(super) fn row_view(look: Look, item: &MenuItemData, highlighted: bool, selec
     }
 }
 
-/// 仮の親へ置いて測った、面の寸法と、指定した項目の矩形。
 pub(super) struct Probe {
     pub(super) size: [f32; 2],
     pub(super) row: Option<[f32; 4]>,
@@ -129,7 +120,6 @@ pub(super) fn probe(view: &View, measure: Measure<'_>, row_tag: Option<u32>) -> 
 }
 
 impl MenuState {
-    /// `level` 階層の面。`window` が `Some` なら、内容を [幅, 高さ] の窓へ入れてスクロールできるようにする。
     pub(super) fn level_view(
         &self,
         look: Look,
@@ -179,14 +169,11 @@ impl MenuState {
         }
     }
 
-    /// 根の階層の面。サブメニューと `max_height` は反映しない。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with_presence(theme, scale, self.presence_value())
     }
 
-    /// 進行率 `presence` を指定して描く。論理開閉をホストが持つ場合に、
-    /// [`MenuState::presence_value_for`] の実効値を渡す。
     #[must_use]
     pub fn view_with_presence(&self, theme: Theme, scale: Scale, presence: f32) -> View {
         if presence <= 0.0 {
@@ -197,11 +184,9 @@ impl MenuState {
             .opacity(presence)
     }
 
-    /// 開いている全階層の面。背面から前面の順で、各 `View` は `at` で画面座標へ置いてある。
-    /// ホストが画面根の `Box` へ順に子として加える (D2)。
-    ///
-    /// 根は `site` へ `place` で置く。サブメニューは、開いている項目の右へ置き、画面端で左へ反転する。
-    /// `tag` は項目と `ScrollView` の部位を `View::target` の `tag` へ変換する。
+    /// All open levels back to front, positioned via `at`; the host adds them to the screen root
+    /// (D2).
+    /// Submenus open to the right, flipping left at the screen edge.
     #[must_use]
     pub fn levels(
         &self,
@@ -214,7 +199,6 @@ impl MenuState {
         self.levels_with_presence(theme, scale, measure, site, tag, self.presence_value())
     }
 
-    /// 進行率 `presence` を指定して全階層を描く。[`MenuState::view_with_presence`] 参照。
     #[must_use]
     pub fn levels_with_presence(
         &self,

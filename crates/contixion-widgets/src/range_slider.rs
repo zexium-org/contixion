@@ -1,10 +1,5 @@
-//! `RangeSlider` ウィジェット (S2)。2 つのつまみで区間 `start..=end` を選ぶ。
-//!
-//! 不変条件: `min ≤ start`、`start + min_distance ≤ end`、`end ≤ max`。
-//! 値の更新は全て `bound` を通り、範囲外の入力は最寄りの許容値へ寄る。
-//! 描画は `view::slider_track` を Slider と共用し、トークンは `slider-*` を使う。
-//! `label`・`size`・`min_value`・`max_value`・`step`・`is_disabled` は `SliderOptions` が単一の保持先である。
-//! `options` は非公開で、変更は不変条件を保つ `with_*` と reducer を通す。
+//! `RangeSlider` (S2). Invariant: `min <= start`, `start + min_distance <= end <= max`.
+//! `options` is private so changes go through `with_*` and the reducer.
 
 use std::ops::Deref;
 
@@ -16,7 +11,6 @@ use crate::common::Size;
 use crate::slider::{SliderOptions, SliderSize, TRACK_WIDTH, handle_size, labeled, ratio, track};
 use crate::view::{self, View};
 
-/// 区間の端のつまみ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RangeHandle {
     Start,
@@ -32,7 +26,7 @@ impl RangeHandle {
     }
 }
 
-/// `value` を `lo..=hi` へ収める。`hi < lo` のとき `lo` を返す。`clamp` と違い panic しない。
+/// Returns `lo` if `hi < lo`; unlike `clamp`, never panics.
 const fn bound(value: f64, lo: f64, hi: f64) -> f64 {
     value.max(lo).min(hi.max(lo))
 }
@@ -40,7 +34,6 @@ const fn bound(value: f64, lo: f64, hi: f64) -> f64 {
 #[derive(Debug, Clone, PartialEq)]
 pub struct RangeSliderState {
     options: SliderOptions,
-    /// 押下中のつまみ。
     pub active: Option<RangeHandle>,
     pub hovered: bool,
     pub focused: bool,
@@ -58,7 +51,6 @@ impl Deref for RangeSliderState {
 }
 
 impl RangeSliderState {
-    /// 範囲 `min..=max` の全域を選んだ状態。`min > max` なら入れ替える。刻みは 1、最小間隔は 0。
     #[must_use]
     pub fn new(label: impl Into<String>, min: f64, max: f64) -> Self {
         let (min, max) = if min <= max { (min, max) } else { (max, min) };
@@ -103,21 +95,18 @@ impl RangeSliderState {
         Size::from(self.options.size)
     }
 
-    /// 刻み。負値は 0 (刻みなし) とする。
     #[must_use]
     pub const fn with_step(mut self, step: f64) -> Self {
         self.options.step = step.max(0.0);
         self
     }
 
-    /// 最小間隔。`0..=(max - min)` へ収め、現在の値を不変条件へ寄せる。
     #[must_use]
     pub const fn with_min_distance(mut self, min_distance: f64) -> Self {
         self.min_distance = min_distance;
         self.settle()
     }
 
-    /// 値を設定し、不変条件へ寄せる。
     #[must_use]
     pub const fn with_values(mut self, start: f64, end: f64) -> Self {
         self.start = start;
@@ -167,7 +156,6 @@ impl RangeSliderState {
         }
     }
 
-    /// `handle` が取れる値の範囲 `[下限, 上限]`。
     #[must_use]
     pub const fn bounds(&self, handle: RangeHandle) -> [f64; 2] {
         match handle {
@@ -191,7 +179,6 @@ impl RangeSliderState {
         }
     }
 
-    /// 軌道全幅に対する位置 `fraction` (0.0..=1.0) を、つまみの中心が動く範囲の比率へ直す。
     #[must_use]
     pub fn ratio_at(&self, fraction: f32, scale: Scale) -> f32 {
         let handle = handle_size(self.size(), scale);
@@ -210,7 +197,6 @@ impl RangeSliderState {
         )
     }
 
-    /// 比率 `position` (0.0..=1.0) の値。`step` が正なら `min` からの刻みへ丸める。
     #[must_use]
     pub fn value_at(&self, position: f32) -> f64 {
         let raw = self.raw_at(position);
@@ -223,8 +209,7 @@ impl RangeSliderState {
         }
     }
 
-    /// 比率 `position` に近いつまみ。2 つのつまみの中点より下なら `Start`、上なら `End`。
-    /// 中点上では、範囲の下半分なら `End`、上半分なら `Start` を返す。重なったつまみを、動かせる側へ引き離すため。
+    /// At the midpoint, picks the thumb that can still move, to separate overlapping thumbs.
     #[must_use]
     pub fn handle_near(&self, position: f32) -> RangeHandle {
         let raw = self.raw_at(position);
@@ -240,7 +225,6 @@ impl RangeSliderState {
         }
     }
 
-    /// 各つまみは `Role::Slider` として公開する。
     #[must_use]
     pub const fn role(&self) -> Role {
         Role::Slider
@@ -312,7 +296,6 @@ pub enum RangeSliderAction {
 }
 
 impl RangeSliderAction {
-    /// `handle` の値を `value` にする動作。
     #[must_use]
     pub const fn set(handle: RangeHandle, value: f64) -> Self {
         match handle {

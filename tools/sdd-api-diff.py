@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""SDD の部品宣言と contixion-widgets の State 構造体を、名称の一致で突き合わせる (静的解析)。
+"""Matches SDD component declarations with contixion-widgets State structs by name (static analysis).
 
-出力: docs/SDD_API_DIFF.md、CONFORMANCE.toml の `api_diff` (要対応の件数。上書きする)、標準出力の JSON (部品ごとの要対応の件数)。
-対象は option (bool, 列挙, 文字列, 数値) と state。slots と anatomy は宣言済みの名前としてのみ使う。
-差分は 4 区分に分ける。件数 (`api_diff`) に数えるのは「要対応」だけ。
-- 要対応: 名称, 値域, 既定値の不一致、対応するフィールドがない state と option
-- 対象外 (D-S3): 配列とオブジェクトの option。`REPORTS` の `unsupported_options` に列挙される
-- 意図した差: `INTENDED` に理由を記録した不一致
-- 内部状態: ウィジェットの実行時の値 (`RUNTIME_FIELDS`)
-- 拡張: SDD に宣言のない、contixion 固有のフィールド
-使い方: tools/sdd-api-diff.py [リポジトリのルート]
+Outputs docs/SDD_API_DIFF.md, `api_diff` in CONFORMANCE.toml (gap count, overwritten) and per-component gap counts as JSON on stdout.
+Covers options (bool, enum, string, number) and states.
+Only "gap" differences count toward `api_diff`:
+- gap: name, range or default mismatch, or no matching field
+- unsupported (D-S3): array and object options
+- intended: mismatches with a reason in `INTENDED`
+- runtime: widget runtime values (`RUNTIME_FIELDS`)
+- extension: contixion fields not declared by SDD
+Usage: tools/sdd-api-diff.py [repository root]
 """
 
 import json
@@ -26,18 +26,18 @@ WIDGET_DIRS = [
 ]
 COMMON = ROOT / "crates/contixion-widgets-core/src/common.rs"
 
-GAP = "要対応"
-UNSUPPORTED = "対象外 (D-S3)"
-INTENDED_CATEGORY = "意図した差"
-RUNTIME = "内部状態"
-EXTENSION = "拡張"
+GAP = "gap"
+UNSUPPORTED = "unsupported (D-S3)"
+INTENDED_CATEGORY = "intended"
+RUNTIME = "runtime"
+EXTENSION = "extension"
 CATEGORIES = (GAP, UNSUPPORTED, INTENDED_CATEGORY, RUNTIME, EXTENSION)
 
 Diff = tuple[str, str]
 
 INTENDED = {
-    ("ProgressBar", "maxValue"): "値域の既定を `0..1` とする (`progress_bar.rs` の doc コメント)",
-    ("ProgressCircle", "maxValue"): "値域の既定を `0..1` とする (`progress_circle.rs` の doc コメント)",
+    ("ProgressBar", "maxValue"): "default range is `0..1` (`progress_bar.rs`  doc comment)",
+    ("ProgressCircle", "maxValue"): "default range is `0..1` (`progress_circle.rs`  doc comment)",
 }
 RUNTIME_FIELDS = {
     "hovered", "focused", "active", "open", "expanded", "scroll", "input", "selection",
@@ -97,7 +97,7 @@ def struct_fields(source: str, name: str) -> dict[str, str]:
 
 
 def options_type(source: str, name: str) -> str | None:
-    """`<name>` の `options` フィールドの型名。可視性は問わない。"""
+    """Type name of the `options` field of `<name>`, any visibility."""
     match = re.search(r"pub struct " + name + r"\s*\{(.*?)\n\}", source, re.S)
     found = re.search(r"^\s*(?:pub )?options:\s*(\w+),", match.group(1), re.M) if match else None
     return found.group(1) if found else None
@@ -140,7 +140,7 @@ class Declaration:
                 self.vocabulary.update(item["name"] for item in declaration.get(group) or [])
 
     def declares(self, field: str) -> bool:
-        """`field` が option, anatomy, slot の名前 (単複と `is_`, `has_` の接頭辞を除く) に一致する。"""
+        """Whether `field` matches an option, anatomy or slot name (ignoring plurals and `is_` / `has_`)."""
         for word in self.vocabulary:
             base = snake(word)
             bare = re.sub(r"^(is|has)_", "", base)
@@ -150,7 +150,7 @@ class Declaration:
 
 
 def state_fields(state: str, fields: dict[str, str]) -> set[str] | None:
-    """state に対応するフィールド。複合の state (`focus-+-hover` 等) は、構成語がすべて揃うときに対応する。"""
+    """Fields matching a state; compound states (e.g. `focus-+-hover`) need every part."""
 
     def names(word: str) -> list[str]:
         bases = STATE_FIELDS.get(word, [snake(word)])
@@ -177,13 +177,13 @@ def find_generated_components() -> str:
 def diff_component(name: str, sdd: list[str], generated_code: str = ""):
     path = next((p for p in (w / (snake(name) + ".rs") for w in WIDGET_DIRS) if p.exists()), None)
     if path is None:
-        return None, [(GAP, "widgets にソースファイルがない")]
+        return None, [(GAP, "no source file in widgets")]
     source = path.read_text(encoding="utf-8")
     common = COMMON.read_text(encoding="utf-8")
     state_name = f"{name}State"
     fields = struct_fields(source, state_name)
     if not fields:
-        return None, [(GAP, f"`{state_name}` がない")]
+        return None, [(GAP, f"`{state_name}` is missing")]
     known = enums(source, common, generated_code)
     dflt = defaults(source, state_name)
     declaration = Declaration(sdd)
@@ -205,30 +205,30 @@ def diff_component(name: str, sdd: list[str], generated_code: str = ""):
         if "$ref" in spec and kind is None:
             kind = "reference"
         if kind in ("array", "object") or kind is None:
-            diffs.append((UNSUPPORTED, f"option `{key}` ({kind or '型なし'}): SDD の型は生成対象外"))
+            diffs.append((UNSUPPORTED, f"option `{key}` ({kind or 'untyped'}): SDD type is not generated"))
             continue
         base = snake(key)
         names = [base, re.sub(r"^(is|has)_", "", base)] + ALIASES.get(key, [])
         field = next((n for n in names if n in fields), None)
         if field is None:
-            diffs.append((GAP, f"option `{key}`: 対応するフィールドがない"))
+            diffs.append((GAP, f"option `{key}`: no matching field"))
             continue
         matched.add(field)
         rust = fields[field]
         inner = re.sub(r"^Option<(.*)>$", r"\1", rust)
         values = [str(v["value"]) for v in spec.get("values", [])]
         if kind == "boolean" and inner != "bool":
-            diffs.append((GAP, f"option `{key}`: SDD は bool、実装は `{rust}`"))
+            diffs.append((GAP, f"option `{key}`: SDD is bool, implementation is `{rust}`"))
         elif values and inner in known:
             prefix = "n" if kind == "number" else ""
             sdd_values = {norm(prefix + v) for v in values}
             rust_values = {norm(v) for v in known[inner]}
             if sdd_values - rust_values:
-                diffs.append((GAP, f"option `{key}`: 実装 `{inner}` にない値 {sorted(sdd_values - rust_values)}"))
+                diffs.append((GAP, f"option `{key}`: values missing from implementation `{inner}` {sorted(sdd_values - rust_values)}"))
             if rust_values - sdd_values:
-                diffs.append((GAP, f"option `{key}`: SDD にない実装の値 {sorted(rust_values - sdd_values)}"))
+                diffs.append((GAP, f"option `{key}`: implementation values not in SDD {sorted(rust_values - sdd_values)}"))
         elif values and kind in ("string", "number") and inner not in known:
-            diffs.append((GAP, f"option `{key}`: SDD は列挙 {values}、実装は `{rust}`"))
+            diffs.append((GAP, f"option `{key}`: SDD is enum {values}, implementation is `{rust}`"))
         if "default" in spec and field in dflt:
             sdd_default = norm(str(spec["default"]).lower())
             rust_default = norm(dflt[field].split("::")[-1].replace("String::new()", ""))
@@ -246,15 +246,15 @@ def diff_component(name: str, sdd: list[str], generated_code: str = ""):
                 except ValueError:
                     pass
             if rust_default != sdd_default and not (kind == "string" and not values):
-                message = f"option `{key}`: 既定値が異なる (SDD `{spec['default']}`、実装 `{dflt[field]}`)"
+                message = f"option `{key}`: default differs (SDD `{spec['default']}`, implementation `{dflt[field]}`)"
                 reason = INTENDED.get((name, key))
-                diffs.append((INTENDED_CATEGORY, f"{message}。{reason}") if reason else (GAP, message))
+                diffs.append((INTENDED_CATEGORY, f"{message}. {reason}") if reason else (GAP, message))
     for state, trigger in declaration.states.items():
         if state == "default":
             continue
         found = state_fields(state, fields)
         if found is None:
-            diffs.append((GAP, f"state `{state}` ({trigger or 'trigger なし'}): 対応するフィールドがない"))
+            diffs.append((GAP, f"state `{state}` ({trigger or 'no trigger'}): no matching field"))
         else:
             matched |= found
 
@@ -267,12 +267,12 @@ def diff_component(name: str, sdd: list[str], generated_code: str = ""):
         if field in matched or declaration.declares(field):
             continue
         category = RUNTIME if field in RUNTIME_FIELDS else EXTENSION
-        diffs.append((category, f"フィールド `{field}`: SDD の option または state に対応しない"))
+        diffs.append((category, f"field `{field}`: matches no SDD option or state"))
     return fields, diffs
 
 
 def write_counts(path: Path, counts: dict[str, int | None]) -> None:
-    """`CONFORMANCE.toml` の各部品の `api_diff` を、`counts` の値へ更新する。"""
+    """Update `api_diff` of each component in `CONFORMANCE.toml` from `counts`."""
     blocks = re.split(r"(?m)^(?=\[\[components\]\])", path.read_text(encoding="utf-8"))
     updated = []
     for block in blocks:
@@ -293,10 +293,10 @@ def main() -> None:
     manifest = tomllib.loads((ROOT / "CONFORMANCE.toml").read_text(encoding="utf-8"))
     counts: dict[str, int | None] = {}
     lines = [
-        "# SDD API 差分 (SD2)\n",
-        "`tools/sdd-api-diff.py` が生成する。SDD の option と state を、`contixion-widgets` の `<Name>State` のフィールドと名称で突き合わせた静的解析。同義の別名は `ALIASES` と `STATE_FIELDS` で対応づける。型の変換は行わず、スコープは option と state に限る。\n",
-        "区分: 要対応 (件数に数える)、対象外 (D-S3: 配列とオブジェクトの option)、意図した差 (`INTENDED` に理由を記録)、内部状態 (ウィジェットの実行時の値)、拡張 (SDD に宣言のない contixion 固有のフィールド)。\n",
-        "| コンポーネント | SDD | 要対応 | 対象外 | 意図 | 内部状態 | 拡張 |\n|---|---|---|---|---|---|---|",
+        "# SDD API diff (SD2)\n",
+        "Generated by `tools/sdd-api-diff.py`: a static analysis matching SDD options and states to `<Name>State` fields in `contixion-widgets` by name. Synonyms are mapped by `ALIASES` and `STATE_FIELDS`. Scope is limited to options and states.\n",
+        "Categories: gap (counted), unsupported (D-S3: array and object options), intended (reason recorded in `INTENDED`), runtime (widget runtime values), extension (contixion fields not declared by SDD).\n",
+        "| Component | SDD | Gap | Unsupported | Intended | Runtime | Extension |\n|---|---|---|---|---|---|---|",
     ]
     sections: list[str] = []
     generated_code = find_generated_components()
@@ -309,7 +309,7 @@ def main() -> None:
         fields, diffs = diff_component(name, sdd, generated_code)
         if fields is None:
             counts[name] = None
-            lines.append(f"| {name} | {' + '.join(sdd)} | 解析不可: {diffs[0][1]} | | | | |")
+            lines.append(f"| {name} | {' + '.join(sdd)} | not analyzable: {diffs[0][1]} | | | | |")
             continue
         by_category = {category: [m for c, m in diffs if c == category] for category in CATEGORIES}
         counts[name] = len(by_category[GAP])
@@ -322,7 +322,7 @@ def main() -> None:
             )
             sections.append(f"## {name}\n\n{body}")
     analyzed = [c for c in counts.values() if c is not None]
-    lines.append(f"\n解析できた部品 {len(analyzed)} 件、要対応の合計 {sum(analyzed)} 件、要対応なし {sum(1 for c in analyzed if c == 0)} 件。\n")
+    lines.append(f"\nAnalyzed components: {len(analyzed)}, total gaps: {sum(analyzed)}, without gaps: {sum(1 for c in analyzed if c == 0)}.\n")
     out = ROOT / "docs/SDD_API_DIFF.md"
     out.write_text("\n".join(lines) + "\n" + "".join(sections).rstrip("\n") + "\n", encoding="utf-8")
     write_counts(ROOT / "CONFORMANCE.toml", counts)

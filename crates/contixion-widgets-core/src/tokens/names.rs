@@ -1,7 +1,5 @@
-/// `TokenName` の変種と SDD 上の名前の対応を宣言する。
 macro_rules! declare_tokens {
     ($($variant:ident => $name:literal),+ $(,)?) => {
-        /// ウィジェットが参照するトークン。
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub enum TokenName {
             $($variant),+

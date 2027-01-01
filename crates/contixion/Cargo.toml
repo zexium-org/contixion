@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "Rust 製 GUI クレート (Spectrum Design Data 準拠)"
+description = "A GUI crate in Rust (Spectrum Design Data compliant)"
 
 [dependencies]
 contixion-core.workspace = true

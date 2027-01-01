@@ -1,6 +1,5 @@
 use super::*;
 
-/// 中心 `center`、振幅 `amplitude`、周波数 `hz` (Hz)、位相 `phase` (rad) の正弦波の時刻 `t` (秒) の値。
 pub(super) fn swing(center: f32, amplitude: f32, hz: f32, phase: f32, t: f32) -> f32 {
     amplitude.mul_add((TAU * hz).mul_add(t, phase).sin(), center)
 }
@@ -13,7 +12,6 @@ impl Shell for GalleryApp {
             bg, bar_bg, sub, ..
         } = self.theme.palette(self.scale);
 
-        // ツールバーとサイドナビは固定表示。本文はその下を単一縦スクロールする。
         let header = self.chrome_view(lw, lh);
         let avail = lw - NAV_W - 48.0;
         let columns = f32_usize(((avail + 16.0) / (360.0 + 16.0)).floor()).max(1);
@@ -27,7 +25,6 @@ impl Shell for GalleryApp {
             theme: self.theme,
             bg,
             header,
-            // 帯は画面全体。固定表示の検索欄もヒット対象にする。
             header_h: 0.0,
             content,
             footer,
@@ -40,7 +37,6 @@ impl Shell for GalleryApp {
         (slot == Slot::ListView).then_some(ROW_KIND)
     }
 
-    /// 内部ドラッグ中の端スクロールと、合成した音量信号で `LevelMeter` を進める。
     fn tick(&mut self, lap: Lap) {
         self.tick_row_drag(lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
         self.basics
@@ -63,7 +59,6 @@ impl Shell for GalleryApp {
             .in_field_progress
             .with_motion_preference(preference);
         self.inputs.in_field_progress.tick(lap.since_start);
-        // 検索クエリが変わったら先頭へ戻す。
         if self.gallery_search.input.text != self.last_query {
             self.last_query = self.gallery_search.input.text.clone();
             self.scroll_page_to_top();
@@ -97,7 +92,6 @@ impl Shell for GalleryApp {
         let sf = f64_f32(window.scale_factor());
         let (x, y) = (x / sf, y / sf);
         if y < TOOLBAR_H {
-            // 検索欄は通常のヒット配送へ渡す。
             if (SEARCH_X..SEARCH_X + SEARCH_W).contains(&x) {
                 return false;
             }

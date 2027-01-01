@@ -1,4 +1,4 @@
-//! Tray ウィジェット (SDD 準拠)。
+//! Tray (SDD).
 
 use std::ops::{Deref, DerefMut};
 

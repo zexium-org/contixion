@@ -1,11 +1,3 @@
-//! `ContextualHelp` ウィジェット (SDD 準拠)。アイコンのボタンと、開いたときの説明の面。
-//!
-//! 面の最小幅は `contextual-help-minimum-width`、見出しは `contextual-help-title-font-size`、
-//! 本文は `contextual-help-body-font-size`。ボタンの直径は `component-height-100`。
-//! 面の位置決めは `place` と `Popover` の層に任せ、ここでは面の中身だけを組む。
-//! action-button の押下で開閉し、`PressOutside` と `Dismiss` は開いているときだけ閉じる
-//! (`is_open` が `aria-expanded`、ボタンは `aria-haspopup="dialog"`)。
-
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme};
@@ -116,19 +108,16 @@ impl ContextualHelpState {
         Role::Button
     }
 
-    /// action-button の `aria-expanded` に対応する開閉状態。
     #[must_use]
     pub const fn aria_expanded(&self) -> bool {
         self.open
     }
 
-    /// action-button の `aria-haspopup`。
     #[must_use]
     pub const fn aria_haspopup(&self) -> &'static str {
         "dialog"
     }
 
-    /// action-button の注釈。`view` のボタンと `accesskit_node` の両方がこれを使う。
     #[must_use]
     pub const fn aria(&self) -> view::Aria {
         view::Aria::new(Role::Button)
@@ -136,8 +125,6 @@ impl ContextualHelpState {
             .has_popup(HasPopup::Dialog)
     }
 
-    /// action-button の AccessKit ノード。`popup` は開いている面 (`Role::Dialog`) の
-    /// `NodeId` (`aria-controls`)。閉じているときは `None` を渡す。
     #[must_use]
     pub fn accesskit_node(&self, popup: Option<AccessNodeId>) -> AccessNode {
         self.aria().accesskit_node(popup)
@@ -204,9 +191,7 @@ pub enum ContextualHelpAction {
     Toggle,
     Open,
     Close,
-    /// 外側の押下。開いているときだけ閉じる (SDD `press-outside`)。
     PressOutside,
-    /// 閉じる要求 (`Escape` など)。開いているときだけ閉じる。
     Dismiss,
     SetDisabled(bool),
 }
@@ -268,7 +253,6 @@ mod tests {
         assert_eq!(node.is_expanded(), Some(false));
         assert_eq!(node.has_popup(), Some(HasPopup::Dialog));
         assert!(node.controls().is_empty());
-        // 閉じているときはボタンだけが注釈される。
         let view = state.view(Theme::Light, Scale::Desktop);
         assert_eq!(view.children[0].aria, Some(state.aria()));
 

@@ -1,4 +1,4 @@
-//! `ColorSlider` ウィジェット (SDD 準拠)。
+//! `ColorSlider` (SDD).
 
 use std::ops::{Deref, DerefMut};
 
@@ -17,7 +17,6 @@ use crate::view::{self, View};
 
 const LENGTH: f32 = 192.0;
 
-/// 色相 6 区間のグラデーション軌道。
 fn gradient_track(is_vert: bool, thickness: f32) -> View {
     let segment = LENGTH / 6.0;
     let radius = thickness / 2.0;
@@ -122,19 +121,15 @@ impl ColorSliderState {
         Self::default()
     }
 
-    /// 制約 (`ColorSliderOptions::validate`) に違反する組合せを拒否して option を差し替える。
-    /// 外部入力から組み立てる場合はこちらを使う。
-    ///
     /// # Errors
-    ///
-    /// 組合せが制約に違反する場合は、その説明を返す (状態は作らない)。
+    /// Returns a description if the combination violates `ColorSliderOptions::validate`.
     pub fn try_with_options(mut self, options: ColorSliderOptions) -> Result<Self, OptionError> {
         options.validate()?;
         self.options = options;
         Ok(self)
     }
 
-    /// option を差し替える。制約違反は debug ビルドで `view` / `reduce` が検出する。
+    /// Violations are detected in `view` / `reduce` in debug builds.
     #[must_use]
     pub fn with_options(mut self, options: ColorSliderOptions) -> Self {
         self.options = options;
@@ -147,7 +142,6 @@ impl ColorSliderState {
         self
     }
 
-    /// 色空間。`channel` がその色空間に無い組合せは制約違反になる。
     #[must_use]
     pub const fn with_color_space(mut self, color_space: Option<ColorSliderColorSpace>) -> Self {
         self.options.color_space = color_space;
@@ -163,7 +157,6 @@ impl ColorSliderState {
         states
     }
 
-    /// `0.0..=1.0` に正規化した値。`options.value` を単一の保持先とする。
     #[must_use]
     pub fn value(&self) -> f32 {
         self.options.value.map_or(0.0, f64_f32).clamp(0.0, 1.0)
@@ -320,7 +313,6 @@ mod tests {
 
     #[test]
     fn try_with_options_rejects_channel_outside_color_space() {
-        // 既定の channel は blue (rgb)。hsl との組合せは制約違反。
         let mismatched = ColorSliderOptions {
             color_space: Some(ColorSliderColorSpace::Hsl),
             ..ColorSliderOptions::default()

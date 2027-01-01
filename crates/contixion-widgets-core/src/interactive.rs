@@ -1,16 +1,10 @@
-//! ポインタ・活性・フォーカスの状態を、ウィジェットの種類によらず同じ呼び出しで配送する。
-
-/// ホバー・活性・フォーカスをウィジェット状態へ伝える。状態を持たないウィジェットは無視する。
 pub trait Interactive {
     fn set_hovered(&mut self, _on: bool) {}
     fn set_active(&mut self, _on: bool) {}
     fn set_focused(&mut self, _on: bool) {}
 }
 
-/// `bool` を取る `SetHovered` / `SetActive` / `SetFocused` を持つ `Action` から、`Interactive` を実装する。
-///
-/// `impl_interactive!(ButtonState, Button, ButtonAction { set_hovered => SetHovered })`
-/// は、`ButtonState::set_hovered(on)` を `Button.reduce(state, ButtonAction::SetHovered(on))` に写す。
+/// Implements `Interactive` for an `Action` with `SetHovered` / `SetActive` / `SetFocused`.
 #[macro_export]
 macro_rules! impl_interactive {
     ($state:ty, $reducer:ident, $action:ident { $($method:ident => $variant:ident),+ $(,)? }) => {

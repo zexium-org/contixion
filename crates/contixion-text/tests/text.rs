@@ -46,7 +46,7 @@ fn default_font_resolves() -> TestResult {
 #[test]
 fn glyphs_use_fonts_that_contain_the_character() -> TestResult {
     let mut fonts = system()?;
-    let text = "a日ع";
+    let text = "a\u{65e5}ع";
     let line = shape(&mut fonts, text, 16.0)?;
     for g in &line.glyphs {
         let ch = text
@@ -90,7 +90,7 @@ fn right_to_left_run_is_in_visual_order() -> TestResult {
 #[test]
 fn glyph_positions_are_monotonic_and_width_is_sum_of_advances() -> TestResult {
     let mut fonts = system()?;
-    let line = shape(&mut fonts, "日本語 English العربية", 20.0)?;
+    let line = shape(&mut fonts, "\u{65e5}\u{672c}\u{8a9e} English العربية", 20.0)?;
     let sum: f32 = line.glyphs.iter().map(|g| g.advance).sum();
     assert!((line.width - sum).abs() < 1e-3);
     assert!(
@@ -137,7 +137,7 @@ fn wrap_breaks_between_japanese_characters() -> TestResult {
     let mut fonts = system()?;
     let mut shaper = Shaper::new();
     let st = style(16.0);
-    let text = "日本語の文字を折り返す処理の確認";
+    let text = "\u{65e5}\u{672c}\u{8a9e}\u{306e}\u{6587}\u{5b57}\u{3092}\u{6298}\u{308a}\u{8fd4}\u{3059}\u{51e6}\u{7406}\u{306e}\u{78ba}\u{8a8d}";
     let lines = shaper.wrap(&mut fonts, text, &st, 16.0 * 6.0)?;
     assert!(lines.len() >= 3);
     assert!(lines.iter().all(|l| l.width <= 16.0f32.mul_add(6.0, 0.5)));
@@ -226,7 +226,7 @@ fn shape_cache_returns_the_uncached_result() -> TestResult {
     let mut fonts = system()?;
     let mut shaper = Shaper::new();
     let st = style(14.0);
-    let text = "日本語 English العربية";
+    let text = "\u{65e5}\u{672c}\u{8a9e} English العربية";
     let first = shaper.shape(&mut fonts, text, &st)?;
     let second = shaper.shape(&mut fonts, text, &st)?;
     let fresh = Shaper::new().shape(&mut fonts, text, &st)?;
@@ -310,7 +310,7 @@ fn failed_push_line_rolls_back_glyphs_and_revision() -> TestResult {
     let line = shape(&mut fonts, "abcdefghijklmnopqrstuvwxyz0123456789", 16.0)?;
     let mut scene = Scene::new(32);
     let revision = scene.glyph_revision();
-    // 途中まで積んだ後にアトラスが満杯になる。部分的なグリフは残らない。
+    // The atlas fills up partway; no partial glyphs may remain.
     assert!(
         scene
             .push_line(&fonts, &line, [0.0, 20.0], WHITE, CLIP, 0)
@@ -318,7 +318,6 @@ fn failed_push_line_rolls_back_glyphs_and_revision() -> TestResult {
     );
     assert!(scene.glyphs().is_empty());
     assert_eq!(scene.glyph_revision(), revision);
-    // 再試行しても重複しない。
     assert!(
         scene
             .push_line(&fonts, &line, [0.0, 20.0], WHITE, CLIP, 0)

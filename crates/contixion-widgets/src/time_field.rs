@@ -1,8 +1,4 @@
-//! `TimeField` ウィジェット (SDD `time-field` 準拠)。時・分・秒 (`granularity` まで) を区間ごとに入力する欄。
-//!
-//! `granularity` と `hourCycle` は区間の並びを決めるため、`with_granularity`・`with_hour_cycle` でだけ変える。
-//! 時間帯 (`time_zone`) は `hide_time_zone` でないときだけ末尾に描く。
-//! `is_read_only` は区間の値の変更 (増減・数字・消去) だけを止め、焦点の移動は通す。
+//! `TimeField` (SDD `time-field`). `is_read_only` blocks value changes only, not focus movement.
 
 use std::ops::Deref;
 
@@ -84,7 +80,6 @@ impl TimeFieldState {
         self
     }
 
-    /// 読み取り専用。区間の値の変更だけを止め、焦点の移動は通す。
     #[must_use]
     pub const fn with_read_only(mut self, read_only: bool) -> Self {
         self.options.is_read_only = read_only;
@@ -172,7 +167,6 @@ pub enum TimeFieldAction {
     SetReadOnly(bool),
     SetDisabled(bool),
     SetHovered(bool),
-    /// `true` は先頭の区間へ、`false` は焦点を外す。
     SetFocused(bool),
 }
 
@@ -188,7 +182,7 @@ impl Reducer for TimeField {
     type State = TimeFieldState;
     type Action = TimeFieldAction;
 
-    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
+    /// `is_disabled` blocks everything but `SetDisabled`.
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             TimeFieldAction::SetDisabled(disabled) => {
@@ -199,7 +193,6 @@ impl Reducer for TimeField {
             }
             _ if state.options.is_disabled => {}
             TimeFieldAction::Segment(action) => {
-                // 読み取り専用は値の変更だけを止める。焦点の移動は通す。
                 let edits = matches!(
                     action,
                     SegmentAction::Increment
@@ -299,7 +292,6 @@ mod tests {
             &mut state,
             TimeFieldAction::Segment(SegmentAction::Increment),
         );
-        // 焦点は分の区間にあるので分が増える。
         assert_eq!(state.time(), TimeOfDay::new(9, 31, 0));
     }
 }

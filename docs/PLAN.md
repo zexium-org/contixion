@@ -1,247 +1,247 @@
-# contixion 計画書
+# contixion plan
 
-構成: §0 現在地・時系列 → §1〜§14 方針 (不変部) → §15〜§20 実装記録 (時系列) → §21〜§24 残作業 (実施順)。
+Structure: §0 status and timeline → §1–§14 policy (stable) → §15–§20 implementation record (chronological) → §21–§24 remaining work (in execution order).
 
-## 0. 現在地と時系列
+## 0. Status and timeline
 
-### 0.1 状態 (2026-11-25)
+### 0.1 Status (2026-11-25)
 
-| 区分 | 状態 | 検証 |
+| Area | Status | Verification |
 |---|---|---|
-| P0〜P5 | 実装済み (§15〜§19) | P5 の clippy 未実行。M0 時点でワークスペース全体の test / clippy / fmt が 0 件 |
-| T-I8 (IconsUi) | 未実施 | — |
-| M0 | 実装済み (§20) | test / clippy (pedantic, nursery, cargo) / fmt 0 件 |
-| M1, M2, M3 | コード存在。実装記録なし (§20) | 未記録 |
-| M4〜M9 第 1 弾 | 実装済み (§20) | cargo test / clippy / fmt 未実施 |
-| M9 第 2 弾 | 11 ファイル作成済み・未接続 (§20.14) | 未実施 |
-| SD0〜SD5 (SDD 移行) | SD0〜SD4 完了。SD5 は実装・検証済み、残 2 項目 (§22.6) | 2026-11-25 `cargo test`, clippy 合格 (報告) |
-| P6 (NeoUtl 組み込み) | 未着手 | — |
+| P0–P5 | Implemented (§15–§19) | clippy not run for P5. At M0, workspace-wide test / clippy / fmt had 0 issues |
+| T-I8 (IconsUi) | Not done | — |
+| M0 | Implemented (§20) | test / clippy (pedantic, nursery, cargo) / fmt 0 issues |
+| M1, M2, M3 | Code exists. No implementation record (§20) | Not recorded |
+| M4–M9 batch 1 | Implemented (§20) | cargo test / clippy / fmt not run |
+| M9 batch 2 | 11 files created, not wired up (§20.14) | Not run |
+| SD0–SD5 (SDD migration) | SD0–SD4 complete. SD5 implemented and verified, 2 items left (§22.6) | 2026-11-25 `cargo test`, clippy passed (reported) |
+| P6 (NeoUtl integration) | Not started | — |
 
-- 実装順: M0〜M9 が先、SD0〜SD5 が後。M 系を含む実装済み 70 行が SDD 準拠への移行対象。`spec/` は撤去済み。`cases/` は 75 件 (2026-11-25 時点)。
-- `CONFORMANCE.md` の行数: 79。未実装 9 (Asset, Coachmark, ColorHandle, ColorLoupe, IconsUi, Icons, Iconset, IllustratedMessage, Thumbnail)。不合格 1 (IconsWorkflow, 外観 0/1)。記載は Coachmark, ColorHandle, ColorLoupe, IllustratedMessage, Thumbnail の配線前 (2026-11-25 に配線し、`cases/` を追加。`CONFORMANCE.md` は未再生成)。
-- 残作業の実施順: §0.3。
+- Implementation order: M0–M9 first, SD0–SD5 after. The 70 implemented rows including the M series are subject to migration to SDD conformance. `spec/` has been removed. `cases/` holds 75 entries (as of 2026-11-25).
+- `CONFORMANCE.md` rows: 79. 9 not implemented (Asset, Coachmark, ColorHandle, ColorLoupe, IconsUi, Icons, Iconset, IllustratedMessage, Thumbnail). 1 failing (IconsWorkflow, appearance 0/1). These figures predate wiring Coachmark, ColorHandle, ColorLoupe, IllustratedMessage and Thumbnail (wired on 2026-11-25 with `cases/` added; `CONFORMANCE.md` not regenerated).
+- Execution order of remaining work: §0.3.
 
-### 0.2 時系列
+### 0.2 Timeline
 
-| 順 | ID | 日付 | 内容 | 状態 |
+| # | ID | Date | Content | Status |
 |---|---|---|---|---|
-| 1 | P0 | 記録なし | `contixion-tokens`, `contixion-conformance` | 完了 |
-| 2 | P1 | 記録なし | GPU レイアウト・描画。実 GPU 測定 (§15) | 完了 |
-| 3 | P2 | 記録なし | テキスト。atlas 採用、outline 削除 (§16) | 完了 |
-| 4 | P3 | 記録なし | core, macros, runtime (§17) | 完了 |
-| 5 | P4 | 2026-11-13 (fcitx5 + Mozc 合格) | platform, IME, AccessKit (§18) | 実装完了。他 3 環境の IME 実機は未実施 |
-| 6 | P5 | 記録なし | W1〜W5 の 42 コンポーネント (§19) | 実装完了。外観の画像差分は未完了 |
-| 7 | アイコン I0〜I7 | 2026-11-14 (`docs/ICONS.md` 作成) | `contixion-icons`, `IconName` 393 件 (§19.2) | 完了。I8 (IconsUi 49 件) は未実施 |
-| 8 | ウィジェット拡張計画 | 2026-11-16 | M0〜M9 の計画作成 (旧 `docs/WIDGETS.md`) | §20 へ統合 (2026-11-20) |
-| 9 | M0 | 記録なし | 入力・ヒット判定・文書 | 完了 |
-| 10 | M1, M2, M3 | 記録なし | ScrollView, 複数行テキスト, Selection とグループ | コード存在 |
-| 11 | M4 | 2026-11-19 | メニュー | 実装済み・未検証 |
-| 12 | M5 | 2026-11-19 | 仮想化, ListView, TreeView | 実装済み・未検証 |
-| 13 | M6 | 2026-11-19 | RangeSlider | 実装済み・未検証 |
-| 14 | M7 | 2026-11-19 | Meter, LevelMeter | 実装済み・未検証 |
-| 15 | M8 | 2026-11-20 | Dropzone, ドラッグ & ドロップ | 実装済み・未検証 |
-| 16 | M9 第 1 弾 | 2026-11-20 | 10 仕様表 | 実装済み・未検証 |
-| 17 | M9 第 2 弾 | 記録なし | 11 ファイル | 作成済み・未接続 |
-| 18 | SDD 調査 (S1〜S12) | 2026-11-20 | Spectrum Design Data の事実確認 (§22.2) | 完了 |
-| 19 | SD0〜SD4 | 2026-11-22〜2026-11-25 (SD0 11-22, SD3, SD4 11-23, SD2 11-25) | SDD 移行 (SD0〜SD4) | 完了 |
-| 20 | SD5 | 2026-11-23 実装, 2026-11-25 検証 | 撤去と文書改訂 | 完了。残 2 項目 (§22.6) |
-| 21 | P6 | — | NeoUtl タイムライン 1 画面 | 未着手 |
+| 1 | P0 | Not recorded | `contixion-tokens`, `contixion-conformance` | Done |
+| 2 | P1 | Not recorded | GPU layout and drawing. Measured on a real GPU (§15) | Done |
+| 3 | P2 | Not recorded | Text. Atlas adopted, outline removed (§16) | Done |
+| 4 | P3 | Not recorded | core, macros, runtime (§17) | Done |
+| 5 | P4 | 2026-11-13 (passed with fcitx5 + Mozc) | platform, IME, AccessKit (§18) | Implementation done. IME not tested on real hardware in the other 3 environments |
+| 6 | P5 | Not recorded | 42 components of W1–W5 (§19) | Implementation done. Appearance image diff incomplete |
+| 7 | Icons I0–I7 | 2026-11-14 (`docs/ICONS.md` created) | `contixion-icons`, 393 `IconName`s (§19.2) | Done. I8 (49 IconsUi) not done |
+| 8 | Widget expansion plan | 2026-11-16 | M0–M9 plan created (former `docs/WIDGETS.md`) | Merged into §20 (2026-11-20) |
+| 9 | M0 | Not recorded | Input, hit testing, documents | Done |
+| 10 | M1, M2, M3 | Not recorded | ScrollView, multiline text, Selection and groups | Code exists |
+| 11 | M4 | 2026-11-19 | Menus | Implemented, unverified |
+| 12 | M5 | 2026-11-19 | Virtualization, ListView, TreeView | Implemented, unverified |
+| 13 | M6 | 2026-11-19 | RangeSlider | Implemented, unverified |
+| 14 | M7 | 2026-11-19 | Meter, LevelMeter | Implemented, unverified |
+| 15 | M8 | 2026-11-20 | Dropzone, drag and drop | Implemented, unverified |
+| 16 | M9 batch 1 | 2026-11-20 | 10 spec tables | Implemented, unverified |
+| 17 | M9 batch 2 | Not recorded | 11 files | Created, not wired up |
+| 18 | SDD survey (S1–S12) | 2026-11-20 | Fact check of Spectrum Design Data (§22.2) | Done |
+| 19 | SD0–SD4 | 2026-11-22 to 2026-11-25 (SD0 11-22, SD3 and SD4 11-23, SD2 11-25) | SDD migration (SD0–SD4) | Done |
+| 20 | SD5 | Implemented 2026-11-23, verified 2026-11-25 | Removal and document revision | Done. 2 items left (§22.6) |
+| 21 | P6 | — | One NeoUtl timeline screen | Not started |
 
-- `lib.rs` (widgets) の列挙順は M1, M4, M3, M5。M4 の前提は M3 (§20.8)。M3 と M4 の実装順は日付記録なし。
+- The listing order in `lib.rs` (widgets) is M1, M4, M3, M5. M4 requires M3 (§20.8). The implementation order of M3 and M4 has no date record.
 
-### 0.3 残作業の実施順
+### 0.3 Execution order of remaining work
 
-| 順 | 作業 | 理由 |
+| # | Work | Reason |
 |---|---|---|
-| 1 | 検証の基準線 (§21 V1〜V2) | `cargo test`, clippy は 2026-11-25 に合格 (報告)。`cargo fmt --all -- --check` と `CONFORMANCE.md` の再生成は記録なし |
-| 2 | SD5 の残 2 項目 (§22.6) | `tools/update-sdd.sh update` の実行確認。意味差分 (CLI `diff`) の PR 本文への接続 |
-| 3 | SD2 の網羅確認 | `CONFORMANCE.md` の API 差分列で未解消の部品を列挙 (§22.6 SD2) |
-| 4 | M9 第 2 弾の接続 (§23) | SD3 の定型手順 (§23.2) で追加 |
-| 5 | 実機・性能・外観の未完了 (§21 V3〜V9) | 2〜4 と並行可 |
-| 6 | P6 | §23.4 の前提を満たした後 |
+| 1 | Verification baseline (§21 V1–V2) | `cargo test` and clippy passed on 2026-11-25 (reported). No record of `cargo fmt --all -- --check` or regenerating `CONFORMANCE.md` |
+| 2 | 2 remaining SD5 items (§22.6) | Confirm `tools/update-sdd.sh update` runs. Connect the semantic diff (CLI `diff`) to the PR body |
+| 3 | SD2 coverage check | List unresolved components from the API diff column of `CONFORMANCE.md` (§22.6 SD2) |
+| 4 | Wire up M9 batch 2 (§23) | Add with the SD3 standard procedure (§23.2) |
+| 5 | Unfinished hardware, performance and appearance items (§21 V3–V9) | Can run alongside 2–4 |
+| 6 | P6 | After the prerequisites in §23.4 are met |
 
-## 1. 目的
+## 1. Purpose
 
-- Rust 製 GUI クレート contixion を開発する。
-- 標準ウィジェットの仕様は Spectrum Design Data (以下 SDD) に準拠する。SDD を唯一の正本とする (§22)。現状の正本は SDD。SWC と `@adobe/spectrum-tokens` は SD5 で撤去した。
-- 設計目標: 記述量の削減 / TCA / 非同期 Effect / Compute Shader による UI 計算。
-- 一次利用者: NeoUtl (動画編集ソフトウェア)。
+- Develop contixion, a GUI crate written in Rust.
+- Standard widgets conform to Spectrum Design Data (SDD). SDD is the single source of truth (§22). The current source of truth is SDD; SWC and `@adobe/spectrum-tokens` were removed in SD5.
+- Design goals: less code / TCA / async Effects / UI computation in compute shaders.
+- Primary user: NeoUtl (video editing software).
 
-## 2. ウェブ技術の排除
+## 2. Excluding web technology
 
-排除対象: HTML, CSS, DOM, JavaScript, ARIA, ブラウザエンジン, WebView, wasm ターゲット, CSS 実装ライブラリ (Taffy を含む)。
+Excluded: HTML, CSS, DOM, JavaScript, ARIA, browser engines, WebView, wasm targets, CSS implementation libraries (including Taffy).
 
-| 項目 | 方針 |
+| Item | Policy |
 |---|---|
-| レイアウト | 独自モデル (§6.2) |
-| スタイル | Rust の型付き構造体。文字列のスタイル記述を持たない |
-| 準拠検証 | ブラウザを使用しない (§3) |
-| アクセシビリティ | AccessKit のロールを直接使用。ARIA を経由しない |
-| トークン | JSON を `build.rs` で Rust 定数へ変換。データ形式のみを使用し、CSS 変数を持たない |
-| 開発環境 | ブラウザを必須としない |
+| Layout | Own model (§6.2) |
+| Style | Typed Rust structs. No string-based style descriptions |
+| Conformance verification | No browser (§3) |
+| Accessibility | Use AccessKit roles directly, not through ARIA |
+| Tokens | `build.rs` converts JSON into Rust constants. Only the data format is used; no CSS variables |
+| Development environment | A browser is not required |
 
-SDD は JSON データとして読み取る。SWC, `@adobe/spectrum-tokens`, `@spectrum-css/tokens` を正本としない (§22)。
+SDD is read as JSON data. SWC, `@adobe/spectrum-tokens` and `@spectrum-css/tokens` are not sources of truth (§22).
 
-## 3. 準拠の定義
+## 3. Definition of conformance
 
-SDD のデータとの一致を準拠とする。SWC, React Spectrum, ブラウザの実行結果との差分比較を行わない。
+Conformance means agreement with SDD data. There is no comparison against SWC, React Spectrum or browser output.
 
-| 項目 | 基準 (SDD の出典) | 検証方法 |
+| Item | Criterion (SDD source) | Verification |
 |---|---|---|
-| API | `components/<name>.json` の options (名前, 型, 値域, 既定値, required), slots, anatomy, states | 生成型を公開型とする。option 制約と状態の優先順位は表駆動テスト (§22.4) |
-| 寸法 | tokens, relationships, visual recipe の解決値 (高さ, 余白, 角丸, 線幅, フォントサイズ) | 表駆動テスト (部品 × size × state × scale)。recipe がある部品は scene の矩形を比較 |
-| 色 | 同上 (colorScheme: light, dark の 2 種) | 表駆動テスト |
-| 挙動 | `accessibility` の `intents`, `keyboardIntents` と、状態モデルの `trigger`, 優先順位 | 宣言された intent の網羅検査と、`cases/<name>.toml` の入力列 → Action 列 |
-| 外観 | contixion が生成するスナップショット | 差分率 ≤ 0.1%。recipe がある部品は SDD の SVG 出力と目視照合 |
-| アクセシビリティ | `accessibility` の `role`, `focusable` と、状態の `communicates`, `blocksInteraction` | AccessKit ツリーの検査 (写像表: §22.5) |
+| API | options (name, type, range, default, required), slots, anatomy and states of `components/<name>.json` | Generated types are the public types. Option constraints and state precedence are table-driven tests (§22.4) |
+| Dimensions | Resolved values of tokens, relationships and visual recipes (height, spacing, corner radius, line width, font size) | Table-driven tests (component × size × state × scale). Components with a recipe compare scene rectangles |
+| Colors | Same (colorScheme: light and dark) | Table-driven tests |
+| Behavior | `intents` and `keyboardIntents` of `accessibility`; `trigger` and precedence of the state model | Coverage check of declared intents, and input sequence → Action sequence in `cases/<name>.toml` |
+| Appearance | Snapshots generated by contixion | Difference ≤ 0.1%. Components with a recipe are compared visually with SDD's SVG output |
+| Accessibility | `role` and `focusable` of `accessibility`; `communicates` and `blocksInteraction` of states | AccessKit tree inspection (mapping table: §22.5) |
 
-- 準拠対象の版を `CONFORMANCE.toml` の `[meta]` に記録する (`spec_version`, `dataset_ref`, `layout_revision`)。
-- 部品ごとの SDD 上の名前を `CONFORMANCE.toml` の `sdd` に記録する。SDD に宣言のない部品は `source = "platform"` とし、`platform/extensions/` で同一スキーマにより宣言する (§22.5)。
-- `cases/<name>.toml` はテスト入力 (挙動, 外観) のみを持つ。準拠の主張を持たない。
-- スナップショットの承認はレビュー担当者が行う。recipe がある部品は `design-data render` の SVG と目視で照合する。recipe がない部品の外観は構造検査とスナップショットのみで検証し、その件数を `CONFORMANCE.md` に記録する。
-- トークンは SDD の `tokens/` を取り込む。取り込み後は `contixion-design-data` が値を所有する。
-- 現状 (SD3 完了後): `derived` に含まれる項目 (API, 寸法, 色, a11y) は SDD からの導出を基準に検証する。`derived` に含まれない項目に限り `cases/` を基準とする (§22.6)。
+- The target version is recorded in `[meta]` of `CONFORMANCE.toml` (`spec_version`, `dataset_ref`, `layout_revision`).
+- The SDD name of each component is recorded in `sdd` of `CONFORMANCE.toml`. Components SDD does not declare have `source = "platform"` and are declared under `platform/extensions/` with the same schema (§22.5).
+- `cases/<name>.toml` holds only test inputs (behavior, appearance). It makes no conformance claims.
+- A reviewer approves snapshots. Components with a recipe are compared visually with the SVG from `design-data render`. The appearance of components without one is verified only by structural checks and snapshots, and their count is recorded in `CONFORMANCE.md`.
+- Tokens are imported from SDD `tokens/`. After import, `contixion-design-data` owns the values.
+- Current state (after SD3): items in `derived` (API, dimensions, colors, a11y) are verified against derivation from SDD. `cases/` is the basis only for items not in `derived` (§22.6).
 
-## 4. クレート構成
+## 4. Crate layout
 
 ```
 contixion/
-  spec/                   仕様表 (TOML, 70 件)  ※SD3 以降は cases/ (テスト入力のみ)
-  platform/               SDD の platform 宣言 (manifest, extensions)  ※SD3 で追加
+  spec/                   spec tables (TOML, 70)  * cases/ (test inputs only) from SD3 on
+  platform/               SDD platform declarations (manifest, extensions)  * added in SD3
   crates/
     contixion-core        TCA (State / Action / Reducer / Effect / Store)
-    contixion-macros      #[derive(Lens)], #[derive(Prism)] (Scope の生成), view! (P5)
-    contixion-runtime     Executor, Runtime (Manual, Tokio), Effect の実行, キャンセル
-    contixion-layout      UI ツリー, レイアウト入力 (GPU バッファ形式), CPU 参照実装
-    contixion-gpu         ngpu, Compute Shader, 描画パイプライン
-    contixion-text        システムフォント解決, シェーピング, グリフ, アイコンのラスタライズ
-    contixion-icons       `IconName` (393 件, SWC icons-workflow 1.12.6)  ※SD1 で出典を SDD へ変更
-    contixion-input       入力型, 1 行・複数行テキスト入力 (ウィンドウ系の依存なし)
-    contixion-platform    ウィンドウ, IME, AccessKit 接続
-    contixion-design-data SDD データ (生成コード: トークン, 部品宣言, アイコン)  ※SD1 で追加
-    contixion-widgets     ウィジェット, トークン束縛 (`tokens`: `TokenName`, `Theme`, `resolve`)
-    contixion-conformance 準拠検査 (公開しない)
-    contixion-fixtures    tests と benches の共有データ (公開しない)
-    contixion             上記の再エクスポート
+    contixion-macros      #[derive(Lens)], #[derive(Prism)] (Scope generation), view! (P5)
+    contixion-runtime     Executor, Runtime (Manual, Tokio), Effect execution, cancellation
+    contixion-layout      UI tree, layout input (GPU buffer format), CPU reference implementation
+    contixion-gpu         ngpu, compute shaders, drawing pipeline
+    contixion-text        system font resolution, shaping, glyphs, icon rasterization
+    contixion-icons       `IconName` (393, SWC icons-workflow 1.12.6)  * source changed to SDD in SD1
+    contixion-input       input types, single and multiline text input (no windowing dependency)
+    contixion-platform    window, IME, AccessKit connection
+    contixion-design-data SDD data (generated code: tokens, component declarations, icons)  * added in SD1
+    contixion-widgets     widgets, token bindings (`tokens`: `TokenName`, `Theme`, `resolve`)
+    contixion-conformance conformance checks (not published)
+    contixion-fixtures    data shared by tests and benches (not published)
+    contixion             re-exports of the above
 ```
 
-- 依存方向: `widgets → {core, design-data, icons, input, layout}`、`gpu → {layout, text}`、`input → core`、`platform → input`、`runtime → core`。`core` と `macros` は互いに依存しない (`macros` の dev 依存に `core`)。逆向きの依存を禁止する。CI で `cargo deny` と依存グラフ検査を実行する。
+- Dependency direction: `widgets → {core, design-data, icons, input, layout}`, `gpu → {layout, text}`, `input → core`, `platform → input`, `runtime → core`. `core` and `macros` do not depend on each other (`core` is a dev dependency of `macros`). Reverse dependencies are forbidden. CI runs `cargo deny` and dependency graph checks.
 
-## 5. 実行モデル
+## 5. Execution model
 
 ### 5.1 TCA
 
-- `State`: `Clone + PartialEq`。
-- `Action`: enum。
-- `Reducer::reduce(&mut State, Action) -> Effect<Action>`。
-- 親は `Scope { state: lens, action: prism }` で子 Reducer を合成する。同じ `State`・`Action` の Reducer は `Reducer::combine` で順に実行し、Effect を `merge` する (`Action: Clone`)。
-- ウィジェットの内部状態 (hover, focus, pressed, 開閉) は各ウィジェットの Reducer が所有する。
+- `State`: `Clone + PartialEq`.
+- `Action`: enum.
+- `Reducer::reduce(&mut State, Action) -> Effect<Action>`.
+- A parent composes child reducers with `Scope { state: lens, action: prism }`. Reducers with the same `State` and `Action` are run in order by `Reducer::combine`, and their Effects are `merge`d (`Action: Clone`).
+- Each widget's reducer owns its internal state (hover, focus, pressed, open/closed).
 
 ### 5.2 Effect
 
-- `Effect<A>` は `Stream<Item = A>` を葉とする木。`Executor` が木をストリームへ変換する。
-- 演算: `none`, `run`, `merge`, `concat`, `cancellable(id)`, `debounce(id, dur)`, `cancel(id)`。
-  - `merge`: 全 Effect を同時に開始する。`concat`: 前の完了後に次を開始する。`merge` と `concat` は `None` を除く。
-  - `cancellable(id)`: `cancel(id)` で取り消せる。同じ `id` の複数登録を許し、`cancel(id)` は全てを取り消す。
-  - `debounce(id, dur)`: 同じ `id` の待機中・実行中の Effect を取り消し、`dur` 後に実行する。待機の起点は Effect を `Executor` へ渡した時点。
-  - `id` は型と実体番号 (`u64`) の組 (`EffectId`)。
-- Executor は `contixion-runtime` が所有する。タスク起動と時刻待ちは `Runtime` トレイトに分離し、実装は `Manual` (仮想時刻, 単一スレッド) と `Tokio` (feature `tokio`)。`Store` が必要とする入口は `contixion-core` の `EffectRunner`。
-- UI スレッドは Reducer の実行と描画命令の発行のみを行う。
+- `Effect<A>` is a tree with `Stream<Item = A>` leaves. The `Executor` turns the tree into a stream.
+- Operations: `none`, `run`, `merge`, `concat`, `cancellable(id)`, `debounce(id, dur)`, `cancel(id)`.
+  - `merge`: starts all Effects at once. `concat`: starts the next after the previous completes. `merge` and `concat` drop `None`.
+  - `cancellable(id)`: can be cancelled with `cancel(id)`. Multiple registrations under one `id` are allowed, and `cancel(id)` cancels all of them.
+  - `debounce(id, dur)`: cancels pending and running Effects with the same `id`, then runs after `dur`. The wait starts when the Effect is handed to the `Executor`.
+  - `id` is a pair of type and instance number (`u64`) (`EffectId`).
+- `contixion-runtime` owns the Executor. Task spawning and timers are separated into the `Runtime` trait, implemented by `Manual` (virtual time, single thread) and `Tokio` (feature `tokio`). The entry point `Store` needs is `EffectRunner` in `contixion-core`.
+- The UI thread only runs reducers and issues draw commands.
 
-### 5.3 フレーム
+### 5.3 Frame
 
-1. 入力イベントを Action に変換する。
-2. Reducer を実行する。
-3. State の差分から UI ツリーの変更ノードを求める。
-4. 変更ノードのみ GPU バッファへ書き込む。
-5. Compute Shader を dispatch する。
-6. 描画する。
+1. Convert input events into Actions.
+2. Run reducers.
+3. Find changed UI tree nodes from the State diff.
+4. Write only the changed nodes into GPU buffers.
+5. Dispatch compute shaders.
+6. Draw.
 
-## 6. Compute Shader による UI 計算
+## 6. UI computation with compute shaders
 
-### 6.1 パス構成
+### 6.1 Passes
 
-| パス | 入力 | 出力 |
+| Pass | Input | Output |
 |---|---|---|
-| layout | ノード配列 (親インデックス, スタイル) | 矩形配列 |
-| clip | 矩形配列, クリップ階層 | 可視フラグ, クリップ矩形 |
-| emit | 矩形配列, 見た目 | 描画命令 (矩形, 角丸, グラデーション, 影, グリフ) |
-| raster | 描画命令 | カラーバッファ |
+| layout | Node array (parent index, style) | Rectangle array |
+| clip | Rectangle array, clip hierarchy | Visibility flags, clip rectangles |
+| emit | Rectangle array, appearance | Draw commands (rect, rounded corner, gradient, shadow, glyph) |
+| raster | Draw commands | Color buffer |
 
-- 親→子の依存を持つ処理は深さごとに dispatch し、同一深さのノードを並列計算する。
-- 内容サイズの算出 (子→親) と位置決定 (親→子) の 2 パスで解く。
+- Work with parent → child dependencies is dispatched per depth, computing nodes of the same depth in parallel.
+- Solved in 2 passes: content size (child → parent) and positioning (parent → child).
 
-### 6.2 レイアウトモデル
+### 6.2 Layout model
 
-SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定義する。
+Defined by extracting the required features from SDD data (component declarations, recipes).
 
-| 種別 | 属性 | 状態 |
+| Kind | Attributes | Status |
 |---|---|---|
-| Box | width, height, min, max, padding, margin, border | 実装済み |
-| Stack | axis (row / column), gap, wrap, align, justify, grow, shrink, basis | 実装済み |
-| Clip | overflow の切り取り, `scroll: [f32; 2]` (D3) | 実装済み |
-| Grid | tracks (固定 / 比率 / 内容), gap | `TreeBuilder::build` が `UnsupportedKind` を返す |
-| Layer | 親基準の絶対配置 | 実装しない (D2) |
+| Box | width, height, min, max, padding, margin, border | Implemented |
+| Stack | axis (row / column), gap, wrap, align, justify, grow, shrink, basis | Implemented |
+| Clip | overflow clipping, `scroll: [f32; 2]` (D3) | Implemented |
+| Grid | tracks (fixed / fraction / content), gap | `TreeBuilder::build` returns `UnsupportedKind` |
+| Layer | absolute placement relative to parent | Not implemented (D2) |
 
-- 属性値は `f32` の数値と列挙型。式 (calc 相当) を持たない。
-- SDD recipe のレイアウト語彙 (direction, align, justify, gap, padding, grow, placement, ring) を属性追加の根拠とする (原則 7)。
-- 属性の追加は仕様表での必要性を根拠とする。
+- Attribute values are `f32` numbers and enums. No expressions (calc equivalents).
+- The layout vocabulary of SDD recipes (direction, align, justify, gap, padding, grow, placement, ring) justifies adding attributes (principle 7).
+- Attributes are added only when the spec tables need them.
 
-### 6.3 参照実装
+### 6.3 Reference implementation
 
-- CPU 実装を `contixion-layout` に保持する。Compute Shader の出力と proptest で比較し、差 0.01 px 以内を CI で検証する。
-- CPU 実装は GPU 非搭載環境のフォールバックを兼ねる。
+- A CPU implementation is kept in `contixion-layout`. It is compared with the compute shader output by proptest, and CI verifies a difference within 0.01 px.
+- The CPU implementation also serves as the fallback on machines without a GPU.
 
-### 6.4 フォールバック
+### 6.4 Fallback
 
-- Compute Shader 非対応アダプタでは CPU レイアウト + ngpu 描画に切り替える。実行時にアダプタ能力を検査して選択する。
+- On adapters without compute shader support, switch to CPU layout + ngpu drawing. Adapter capabilities are checked at run time.
 
-## 7. テキスト
+## 7. Text
 
-### 7.1 システムデフォルトフォント
+### 7.1 System default font
 
-- fontique (`system` feature) がフォント列挙・既定フォント・フォールバックを担う。OS ごとの取得元: Windows は DirectWrite, macOS は Core Text, Linux は fontconfig (`fontconfig-dlopen` により `libfontconfig-dev` を要求しない)。
-- 既定フォントは `GenericFamily::SansSerif` の先頭。文字ごとのフォールバックは既定フォントが字形を持たない場合に、スクリプトとロケールを鍵とする fontique のフォールバック順で決める。独自の優先順位表を持たない。
-- SDD が指定する Adobe Clean を使用しない (SDD の測定表は Source Sans 3。§22.3 D-S10)。テキスト寸法はフォントメトリクスから算出し、§3 の寸法検証は行高・余白・フォントサイズ (トークン値) を対象とする。
+- fontique (`system` feature) handles font enumeration, the default font and fallback. Source per OS: DirectWrite on Windows, Core Text on macOS, fontconfig on Linux (`fontconfig-dlopen` avoids requiring `libfontconfig-dev`).
+- The default font is the first of `GenericFamily::SansSerif`. When it lacks a glyph, per-character fallback follows fontique's fallback order keyed by script and locale. There is no own priority table.
+- Adobe Clean, which SDD specifies, is not used (SDD's measurement tables use Source Sans 3; §22.3 D-S10). Text dimensions are computed from font metrics, and the dimension verification of §3 covers line height, spacing and font size (token values).
 
-### 7.2 シェーピングとラスタライズ
+### 7.2 Shaping and rasterization
 
-- シェーピング: harfrust または OS 標準。双方向テキストは UAX #9、行分割は UAX #14。
-- グリフ: CPU でラスタライズし R8 アトラスへ詰める (採用)。GPU ラスタライズ (輪郭の面積カバレッジ) との測定で遅い方式を削除した (§16)。
-- サブピクセル位置は 1/4 px、可変フォント軸 `wght` は 1/16 に量子化してアトラスキーに含める。グリフは所属ノードの直後、次のノードの直前に描く。
+- Shaping: harfrust or the OS standard. Bidirectional text follows UAX #9, line breaking UAX #14.
+- Glyphs: rasterized on the CPU and packed into an R8 atlas (adopted). The slower method was removed after measuring against GPU rasterization (area coverage of outlines) (§16).
+- The subpixel position is quantized to 1/4 px and the variable font axis `wght` to 1/16, and both are part of the atlas key. Glyphs are drawn right after their owning node and before the next node.
 
 ## 8. IME
 
-- 入力源: winit の `Ime::{Enabled, Preedit, Commit, Disabled}`。
-- 対象: Textfield, Search, Number Field, Combobox。共通の `TextInput` Reducer に実装する。
-- 実装項目:
-  - プリエディット文字列の描画 (下線、変換対象節の強調)
-  - 候補ウィンドウ位置: カーソル矩形を `set_ime_cursor_area` で毎フレーム通知
-  - 確定時の選択範囲置換
-  - `Ime::Disabled` 時のプリエディット破棄
-  - 書記素クラスタ単位のカーソル移動
-  - 変換中の Backspace / 矢印キーを IME に渡す
-- 検証対象 IME: Windows Microsoft IME, macOS 日本語入力, Linux fcitx5 / ibus (Mozc)。手順は `docs/IME_TEST.md` に記録する。**同ファイルはリポジトリに存在しない** (§21 V5)。
+- Input source: winit `Ime::{Enabled, Preedit, Commit, Disabled}`.
+- Targets: Textfield, Search, Number Field, Combobox. Implemented in the shared `TextInput` reducer.
+- Items:
+  - Drawing the preedit string (underline, highlight of the clause being converted)
+  - Candidate window position: report the cursor rectangle with `set_ime_cursor_area` every frame
+  - Replacing the selection on commit
+  - Discarding the preedit on `Ime::Disabled`
+  - Cursor movement by grapheme cluster
+  - Passing Backspace / arrow keys to the IME during composition
+- IMEs to verify: Windows Microsoft IME, macOS Japanese input, Linux fcitx5 / ibus (Mozc). The procedure is recorded in `docs/IME_TEST.md`. **That file does not exist in the repository** (§21 V5).
 
-## 9. アクセシビリティ
+## 9. Accessibility
 
-- AccessKit を使用する。ウィジェットごとに `accesskit::Role` を `spec/<component>.toml` に記録する。SD3 以降は SDD `role` の写像表 (§22.5)。
+- Use AccessKit. The `accesskit::Role` of each widget is recorded in `spec/<component>.toml`. From SD3 on, the SDD `role` mapping table (§22.5) is used.
 
-## 10. ウィジェット
+## 10. Widgets
 
-- 対象: 次の 2 区分。一覧は `CONFORMANCE.toml` に記録する (`source`, `stage`)。
+- Targets: the following 2 categories. The list is recorded in `CONFORMANCE.toml` (`source`, `stage`).
 
-| `source` | 出典 | 着手条件 |
+| `source` | Origin | Condition to start |
 |---|---|---|
-| `sdd` | SDD `components/<name>.json` の宣言 | 全件 |
-| `platform` | contixion の `platform/extensions/` の宣言 (SDD に宣言がない部品。NeoUtl 固有を含む) | NeoUtl の画面仕様に参照が 1 件記録された時 (原則 7)。既存実装は維持 |
+| `sdd` | Declaration in SDD `components/<name>.json` | All |
+| `platform` | Declaration in contixion's `platform/extensions/` (components SDD does not declare, including NeoUtl-specific ones) | When one reference is recorded in NeoUtl's screen specification (principle 7). Existing implementations are kept |
 
-- 現行 `stage`: `W1`〜`W5`, `Extended`, `S2` (SDD 準拠の対象外にある SWC 外の部品), `NeoUtl`。`S2` は SD3 で `source` へ置換する (§22.6)。
-- `source = "platform"` は宣言の `meta.reason` に SDD に宣言がない理由を記録する。原則 9 (合格後に公開) を `sdd` と同様に適用する。
-- SDD に宣言が追加された部品は `source = "sdd"` へ移し、platform の宣言を削除する (§22.3 D-S7)。
-- 実装順序は依存の少ない順とする (W1〜W5 は完了。§19.1):
+- Current `stage` values: `W1`–`W5`, `Extended`, `S2` (non-SWC components outside SDD conformance), `NeoUtl`. SD3 replaces `S2` with `source` (§22.6).
+- For `source = "platform"`, `meta.reason` of the declaration records why SDD has no declaration. Principle 9 (publish after passing) applies as for `sdd`.
+- Components that gain an SDD declaration move to `source = "sdd"`, and the platform declaration is deleted (§22.3 D-S7).
+- Implementation order goes from fewer dependencies (W1–W5 are done; §19.1):
 
-| 段階 | コンポーネント |
+| Stage | Components |
 |---|---|
 | W1 | Icon, Divider, Button, Action Button, Link, Status Light, Badge, Progress Bar, Progress Circle |
 | W2 | Textfield, Checkbox, Radio, Switch, Slider, Number Field, Search, Field Label, Help Text |
@@ -249,699 +249,699 @@ SDD のデータ (部品宣言, recipe) から必要な機能を抽出して定�
 | W4 | Tabs, Accordion, Sidenav, Top Nav, Breadcrumbs, Split View, Table, Card, Avatar |
 | W5 | Color Area, Color Slider, Color Wheel, Color Field, Swatch, Swatch Group |
 
-- 各段階の完了条件: 当該コンポーネントの §3 の項目 (SD2 完了前は 5 項目、完了後は API を加えた 6 項目) が合格する。
-- M0〜M9 の追加部品は §20 に記録する。
+- Completion condition of each stage: the §3 items of its components pass (5 items before SD2 completes, 6 including API afterwards).
+- Components added in M0–M9 are recorded in §20.
 
-## 11. フェーズ
+## 11. Phases
 
-| フェーズ | 内容 | 完了条件 | 状態 |
+| Phase | Content | Completion condition | Status |
 |---|---|---|---|
-| P0 | `contixion-tokens` と `contixion-conformance` | Button の仕様表 1 件を読み込み、寸法テストが実行できる | 完了 |
-| P1 | `contixion-gpu` + `contixion-layout`。矩形, 角丸, 影, グラデーションを Compute Shader で描画。CPU 実装との差分テスト | 10,000 矩形のレイアウトと描画が 1 フレーム 4 ms 以下 | 完了 (§15) |
-| P2 | `contixion-text`。システムフォント, シェーピング, グリフ描画。2 方式を測定 | 日本語・英語・アラビア語の混在文字列 1,000 行が 1 フレーム 4 ms 以下。遅い方式を削除 | 完了 (§16) |
-| P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Scope 合成, Effect キャンセル, debounce の単体テスト合格 | 完了 (§17) |
-| P4 | `contixion-platform`。ウィンドウ, 入力, IME, AccessKit | Textfield 相当の最小実装で 3 OS の IME 入力が成立 | Linux (fcitx5 + Mozc) 全項目合格 (2026-11-13)。Windows, macOS, Linux (ibus + Mozc) 未実施 (§18) |
-| P5 | W1 → W5 のウィジェット | 全 42 コンポーネントの 5 項目 (寸法・色・挙動・外観・アクセシビリティ) 表駆動テスト全行合格 | 実装完了。外観の画像差分 (≤ 0.1%) と SDD recipe の SVG との目視照合が未完了 (§19.3) |
-| M0〜M9 | ウィジェット拡張 | §20 の各記録 | M9 第 1 弾まで実装済み。M4〜M9 は未検証 |
-| SD0〜SD5 | SDD への移行 | §22.6 の各完了条件 | SD0〜SD4 完了。SD5 は実装・検証済み、残 2 項目。`cargo test`, clippy 合格 (2026-11-25 報告) |
-| P6 | NeoUtl への組み込み (タイムライン 1 画面) | NeoUtl のタイムラインを contixion で描画 | 未着手 |
+| P0 | `contixion-tokens` and `contixion-conformance` | Load one Button spec table and run dimension tests | Done |
+| P1 | `contixion-gpu` + `contixion-layout`. Draw rects, rounded corners, shadows and gradients with compute shaders. Differential test against the CPU implementation | Layout and drawing of 10,000 rects in at most 4 ms per frame | Done (§15) |
+| P2 | `contixion-text`. System fonts, shaping, glyph drawing. Measure 2 methods | 1,000 lines of mixed Japanese, English and Arabic in at most 4 ms per frame. Remove the slower method | Done (§16) |
+| P3 | `contixion-core` + `contixion-macros` + `contixion-runtime` | Unit tests for Scope composition, Effect cancellation and debounce pass | Done (§17) |
+| P4 | `contixion-platform`. Window, input, IME, AccessKit | IME input works on 3 OSes with a minimal Textfield-like implementation | All items passed on Linux (fcitx5 + Mozc) (2026-11-13). Windows, macOS and Linux (ibus + Mozc) not run (§18) |
+| P5 | W1 → W5 widgets | Every row of the table-driven tests for 5 items (dimensions, colors, behavior, appearance, accessibility) passes for all 42 components | Implementation done. Appearance image diff (≤ 0.1%) and visual comparison with SDD recipe SVG incomplete (§19.3) |
+| M0–M9 | Widget expansion | Records in §20 | Implemented through M9 batch 1. M4–M9 unverified |
+| SD0–SD5 | Migration to SDD | Completion conditions in §22.6 | SD0–SD4 complete. SD5 implemented and verified, 2 items left. `cargo test` and clippy passed (reported 2026-11-25) |
+| P6 | Integration into NeoUtl (one timeline screen) | Draw the NeoUtl timeline with contixion | Not started |
 
-- P1 と P3 は並行できる。P4 は P1, P2, P3 に依存する。
+- P1 and P3 can run in parallel. P4 depends on P1, P2 and P3.
 
-## 12. テスト
+## 12. Tests
 
-- 単体: 各クレートの `cargo test`。
-- 差分: Compute Shader と CPU 実装の proptest。
-- 準拠: `contixion-conformance` が仕様表と `cases/*.toml` を読み込み、§3 の項目を全コンポーネント × 全状態で実行し、`CONFORMANCE.md` を生成する。移行中は `spec/*.toml` を併用する (§22.6)。
-- スナップショット: `insta` 相当の承認フロー。更新 PR に画像差分と SDD recipe の SVG との照合結果 (recipe がある場合) を添付する。
-- 性能: criterion。`main` への PR で回帰 5% 超を失敗とする。
-- CI 実行環境: Windows, macOS, Linux。GPU 実行は lavapipe / WARP を使用し、実 GPU の測定はローカルで行う。
-- 検査コマンド (M0 の条件): `cargo test --workspace`、`cargo clippy --all-targets --all-features --workspace -- -W clippy::all -W clippy::pedantic -W clippy::nursery -W clippy::cargo -D warnings`、`cargo fmt --all -- --check`。検査環境は Rust 1.97.1。
+- Unit: `cargo test` of each crate.
+- Differential: proptest of compute shaders against the CPU implementation.
+- Conformance: `contixion-conformance` loads the spec tables and `cases/*.toml`, runs the §3 items for all components × all states and generates `CONFORMANCE.md`. `spec/*.toml` is used alongside during migration (§22.6).
+- Snapshots: an `insta`-like approval flow. Update PRs attach the image diff and the comparison with SDD recipe SVG (where a recipe exists).
+- Performance: criterion. A PR to `main` with a regression over 5% fails.
+- CI environments: Windows, macOS, Linux. GPU runs use lavapipe / WARP; real GPU measurements are done locally.
+- Check commands (M0 condition): `cargo test --workspace`, `cargo clippy --all-targets --all-features --workspace -- -W clippy::all -W clippy::pedantic -W clippy::nursery -W clippy::cargo -D warnings`, `cargo fmt --all -- --check`. The check environment is Rust 1.97.1.
 
-## 13. リスクと対応
+## 13. Risks and responses
 
-| リスク | 影響 | 対応 |
+| Risk | Impact | Response |
 |---|---|---|
-| 仕様表の転記誤り | 準拠の誤判定 | 寸法, 色, a11y, API を SDD から生成・導出し、手書きを廃止する (§22) |
-| 外観の根拠が目視照合に限定される | 微細な差分の見逃し | 寸法・色の表駆動テストを併用し、照合対象を画像全体から構造 (配置・比率) に限定 |
-| レイアウト属性の不足 | 実装の停止 | 仕様表から不足属性を特定し、§6.2 に追加 |
-| Compute Shader の深さ別 dispatch の遅延 | ツリー深さに比例して増加 | P1 で測定。基準超過時は CPU とのハイブリッドに変更 |
-| IME の OS 差異 | 入力不具合 | 3 OS を実機検証 (§21 V5, V6)。複数行 IME の検証範囲は fcitx5 + Mozc のみ。他は `docs/IME_TEST.md` の未実施として記録 |
-| SDD の更新 | 準拠基準の移動 | 固定 ref の更新 PR 単位で再生成し、意味差分を提示 (§22.7) |
-| SDD が draft | スキーマと規範文の変動 | §22.9 |
-| 準拠範囲の拡大 | 工数増加 | W 段階ごとに準拠合格を完了条件とし、未合格のコンポーネントを公開しない |
-| `LayoutNode` のサイズ変更による CPU と GPU のバッファ形式の不一致 | 描画の破損 | `size_of` 一致テスト (`tests/gpu.rs`)。proptest に `scroll` を含める |
-| ホストの 2 パス再レイアウト (`Measured` 後) | フレーム時間の増加 | bench を測定 (§21 V4)。4 ms 超過時は `content` を View 構築時に解析的に求める方式へ変更 |
-| トークンがない寸法は準拠テストで検証されない (`should_resolve`) | 転記誤りの未検出 | D7 のウィジェット単体テストで同じ値を検証。SD3 以降は platform 拡張トークン (D-S9) |
-| 新規依存 (`rfd`, 暦計算) | 排除対象の混入 | 採用前に `cargo deny` と依存グラフ検査 |
+| Transcription errors in spec tables | Wrong conformance verdicts | Generate and derive dimensions, colors, a11y and API from SDD and drop handwriting (§22) |
+| Appearance evidence is limited to visual comparison | Small differences missed | Also use table-driven dimension and color tests, and narrow the comparison from whole images to structure (placement, ratios) |
+| Missing layout attributes | Implementation stalls | Identify missing attributes from the spec tables and add them to §6.2 |
+| Latency of per-depth compute shader dispatch | Grows with tree depth | Measure in P1. If over budget, switch to a CPU hybrid |
+| IME differences between OSes | Input bugs | Verify on real machines for 3 OSes (§21 V5, V6). Multiline IME is verified only with fcitx5 + Mozc. Others are recorded as not run in `docs/IME_TEST.md` |
+| SDD updates | The conformance baseline moves | Regenerate per pinned-ref update PR and present the semantic diff (§22.7) |
+| SDD is a draft | Schemas and normative text change | §22.9 |
+| Growing conformance scope | More effort | Passing conformance completes each W stage; failing components are not published |
+| CPU and GPU buffer formats diverge when `LayoutNode` changes size | Broken drawing | `size_of` equality test (`tests/gpu.rs`). Include `scroll` in proptest |
+| Two-pass relayout of the host (after `Measured`) | Longer frame time | Measure the bench (§21 V4). If over 4 ms, change to computing `content` analytically when building the View |
+| Dimensions without tokens are not verified by conformance tests (`should_resolve`) | Undetected transcription errors | Widget unit tests of D7 verify the same values. From SD3, platform extension tokens (D-S9) |
+| New dependencies (`rfd`, calendar arithmetic) | Excluded items creep in | `cargo deny` and dependency graph check before adoption |
 
-## 14. 決定事項
+## 14. Decisions
 
-### 14.1 基盤
+### 14.1 Foundation
 
-1. 対象 SDD の ref は最新 release に追従する (固定 ref を更新 PR で上げる)。
-2. 非同期ランタイムは tokio。
-3. フォント解決は fontique。
-4. グリフ描画はアトラス方式。GPU 輪郭方式は削除した。
-5. 正本は SDD。SWC と `@adobe/spectrum-tokens` を使用しない (§22)。
-6. SDD の Rust SDK/CLI: SDK (`design-data-core`) を依存にしない。CLI (`design-data` 0.61.0, linux-x64, sha256 固定) を CI 専用に使う (D-S6 代替案。SD0 判定, 根拠は `docs/SDD_SURVEY.md` §6)。
+1. The target SDD ref follows the latest release (the pinned ref is bumped by update PRs).
+2. The async runtime is tokio.
+3. Font resolution uses fontique.
+4. Glyph drawing uses an atlas. The GPU outline method was removed.
+5. SDD is the source of truth. SWC and `@adobe/spectrum-tokens` are not used (§22).
+6. SDD Rust SDK/CLI: do not depend on the SDK (`design-data-core`). Use the CLI (`design-data` 0.61.0, linux-x64, pinned sha256) in CI only (D-S6 alternative. SD0 decision; evidence in `docs/SDD_SURVEY.md` §6).
 
-### 14.2 ウィジェット拡張 (確定。§20 で実装済み)
+### 14.2 Widget expansion (final; implemented in §20)
 
-| # | 決定 | 理由 |
+| # | Decision | Reason |
 |---|---|---|
-| D1 | `CONFORMANCE.toml` の `stage` に `S2` と `NeoUtl` を追加する。PHILOSOPHY の非目標を「SWC 固定バージョン外のコンポーネントのうち、NeoUtl の画面仕様が参照しないもの」に改める | 原則 9 を S2, NeoUtl にも適用 |
-| D2 | `Layer` を実装しない。画面根の `Box` に子を `at(x, y)` で置き、後続の子が前面になる規則で絶対配置する | レイアウト 2 実装 (CPU, GPU) の追加を避ける |
-| D3 | `LayoutNode.scroll: [f32; 2]` を追加し、`kind == Clip` の子の原点を `-scroll` だけ移動する | 変更箇所は CPU と GPU の `place` の Box 分岐 1 箇所ずつ |
-| D4 | ヒット判定は `View.target: Option<u32>` を持たせ、`View::attach` が `Vec<Target { node, tag }>` を返す。`hit_test` は最大添字 (最前面) かつ `ClipRect.visible == 1` かつ点が `ClipRect ∩ LayoutRect` に含まれる対象を返す | ウィジェット追加ごとの分岐追加を止める |
-| D5 | 仮想化は固定行高のみ対象にする | NeoUtl のレイヤー一覧とアセット一覧は固定行高 |
-| D6 | 選択モデルは `Selection<K: Ord + Copy>` 1 種にする | 選択規則の重複実装を止める |
-| D7 | トークンがない寸法は `token = ""` + `value` で仕様表に記録し、ウィジェットの単体テストで同じ値を検証する。SD3 以降は platform 拡張トークン (D-S9) | 準拠テストが検証しない値の転記誤りを検出 |
-| D8 | M3 完了時に、1 ウィジェット追加で変更したウィジェット本体以外の行数を測定する。50 行を超える場合は `tools/new-widget.sh` を作る | 原則 8, 10。測定値は未記録 (§21 V8) |
+| D1 | Add `S2` and `NeoUtl` to `stage` in `CONFORMANCE.toml`. Change the PHILOSOPHY non-goal to "components outside the pinned SWC version that NeoUtl's screen specification does not reference" | Apply principle 9 to S2 and NeoUtl too |
+| D2 | Do not implement `Layer`. Place children with `at(x, y)` in a `Box` at the screen root, positioned absolutely with later children in front | Avoids adding 2 layout implementations (CPU, GPU) |
+| D3 | Add `LayoutNode.scroll: [f32; 2]` and shift the origin of children of `kind == Clip` by `-scroll` | One change each, in the Box branch of `place` on CPU and GPU |
+| D4 | For hit testing, give `View.target: Option<u32>`, and have `View::attach` return `Vec<Target { node, tag }>`. `hit_test` returns the target with the largest index (frontmost) whose `ClipRect.visible == 1` and whose `ClipRect ∩ LayoutRect` contains the point | Stops adding branches per new widget |
+| D5 | Virtualization covers fixed row height only | NeoUtl's layer list and asset list have fixed row heights |
+| D6 | A single selection model, `Selection<K: Ord + Copy>` | Stops duplicate implementations of selection rules |
+| D7 | Record dimensions without tokens in the spec table as `token = ""` + `value`, and verify the same value in widget unit tests. From SD3, platform extension tokens (D-S9) | Detects transcription errors in values the conformance tests do not verify |
+| D8 | When M3 completes, measure the lines changed outside the widget itself for adding one widget. If over 50, create `tools/new-widget.sh` | Principles 8 and 10. Measurement not recorded (§21 V8) |
 
-## 15. P1 測定記録
+## 15. P1 measurements
 
-条件: 10,000 矩形 (角丸, 影, グラデーション), 1920x1080, `cargo bench -p contixion-gpu`。フレームは layout + clip + emit + raster。
+Conditions: 10,000 rects (rounded corners, shadows, gradients), 1920x1080, `cargo bench -p contixion-gpu`. A frame is layout + clip + emit + raster.
 
-| 測定機 | アダプタ | timeline 100x100 | flat 10,000 | 判定 (≤ 4 ms) |
+| Machine | Adapter | timeline 100x100 | flat 10,000 | Verdict (≤ 4 ms) |
 |---|---|---|---|---|
-| コンテナ 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | 106.6 ms | 32.3 ms | 対象外 (CPU 実装) |
-| 実 GPU (連結リスト版) | AMD Radeon 780M (RADV PHOENIX, Mesa 26.2.6) | 3.98 ms | 16.4 ms | 不合格 (flat) |
-| 実 GPU (子配列版) | 同上 | 4.02 ms | 17.9 ms | 不合格 (flat) |
-| 実 GPU (layout 並列版) | 同上 | 3.61 ms | 3.34 ms | 合格 (余裕 0.4 ms) |
-| 実 GPU (タイル振り分け並列版) | 同上 | 1.27 ms | 1.09 ms | 合格 |
-| 実 GPU (raster 範囲外スキップ版) | 同上 | 0.92 ms | 1.08 ms | 合格 (余裕 2.9 ms) |
+| Container, 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | 106.6 ms | 32.3 ms | Not applicable (CPU implementation) |
+| Real GPU (linked list version) | AMD Radeon 780M (RADV PHOENIX, Mesa 26.2.6) | 3.98 ms | 16.4 ms | Fail (flat) |
+| Real GPU (child array version) | Same | 4.02 ms | 17.9 ms | Fail (flat) |
+| Real GPU (parallel layout version) | Same | 3.61 ms | 3.34 ms | Pass (0.4 ms margin) |
+| Real GPU (parallel tile binning version) | Same | 1.27 ms | 1.09 ms | Pass |
+| Real GPU (raster out-of-range skip version) | Same | 0.92 ms | 1.08 ms | Pass (2.9 ms margin) |
 
-- 実 GPU の測定はローカルで `cargo bench -p contixion-gpu` を実行して追記する (§12)。`load_and_draw` (ツリー書き込みを含む) は最新版で timeline 1.39 ms, flat 1.24 ms。
-- layout 対応種別は Box, Stack, Clip。Grid, Layer は `TreeBuilder::build` が `UnsupportedKind` を返す。仕様表で必要になった時点で追加する (§6.2)。
-- 1 フレームのタイル別リスト容量は max(2^20, 命令数 × 128)。命令数はノード数とグリフ数の和。超過分は `Renderer::dropped_tile_entries` で報告する。
+- Real GPU measurements are appended by running `cargo bench -p contixion-gpu` locally (§12). `load_and_draw` (including tree writes) is timeline 1.39 ms, flat 1.24 ms in the latest version.
+- Supported layout kinds are Box, Stack and Clip. For Grid and Layer, `TreeBuilder::build` returns `UnsupportedKind`. They are added when the spec tables need them (§6.2).
+- The per-tile list capacity of a frame is max(2^20, commands × 128). The command count is the sum of nodes and glyphs. Overflow is reported by `Renderer::dropped_tile_entries`.
 
-## 16. P2 測定記録
+## 16. P2 measurements
 
-条件: 1,000 行 (日本語 2 語, 英語 2 語, アラビア語 1 語), 3840x2160, 12 px, 列優先の密配置。グリフ 33,006 個。`cargo bench -p contixion-gpu --bench text`。フレームは layout + clip + emit + bin + raster。
+Conditions: 1,000 lines (2 Japanese words, 2 English words, 1 Arabic word), 3840x2160, 12 px, dense column-major placement. 33,006 glyphs. `cargo bench -p contixion-gpu --bench text`. A frame is layout + clip + emit + bin + raster.
 
-| 測定機 | アダプタ | 方式 | frame/draw | frame/load_and_draw | 判定 (≤ 4 ms) |
+| Machine | Adapter | Method | frame/draw | frame/load_and_draw | Verdict (≤ 4 ms) |
 |---|---|---|---|---|---|
-| コンテナ 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | atlas | 433.5 ms | 437.2 ms | 対象外 (CPU 実装) |
-| コンテナ 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | outline | 1258.9 ms | 1354.3 ms | 対象外 (CPU 実装) |
-| 実 GPU | AMD Radeon 780M (RADV PHOENIX, Mesa 26.2.6) | atlas | 2.44 ms | 5.91 ms | 合格 (余裕 1.56 ms) |
-| 実 GPU | 同上 | outline | 8.37 ms | 10.26 ms | 不合格 |
-| 実 GPU | 同上 | atlas + アトラス版番号 + 行キャッシュ + グリフ版番号 | 2.42 ms | 2.77 ms (テキスト不変) / 6.03 ms (テキスト変更) | 合格 (余裕 1.58 ms) |
+| Container, 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | atlas | 433.5 ms | 437.2 ms | Not applicable (CPU implementation) |
+| Container, 2 vCPU | llvmpipe (Mesa 25.2.8, Vulkan) | outline | 1258.9 ms | 1354.3 ms | Not applicable (CPU implementation) |
+| Real GPU | AMD Radeon 780M (RADV PHOENIX, Mesa 26.2.6) | atlas | 2.44 ms | 5.91 ms | Pass (1.56 ms margin) |
+| Real GPU | Same | outline | 8.37 ms | 10.26 ms | Fail |
+| Real GPU | Same | atlas + atlas revision + line cache + glyph revision | 2.42 ms | 2.77 ms (text unchanged) / 6.03 ms (text changed) | Pass (1.58 ms margin) |
 
-- 判定: outline を削除した。残る方式は atlas。
-- CPU 側 (実 GPU 測定機): shape 1,000 行 19.4 ms, シーン構築 (シェーピング + ラスタライズ込み) atlas 25.0 ms / outline 50.2 ms。テキスト変更時のみ発生する。
-- `load_and_draw` 5.91 ms の内訳: グリフ命令 5.8 MB と atlas 4 MiB の毎回書き込み。テキストが変わらないフレームは `draw` のみ (2.44 ms)。
-- 改善 (実装済み・測定済み):
-  - `Atlas::revision` が前回の書き込みと同じなら `Renderer::load_with_text` は 4 MiB の書き込みを省く。`Shaper` は (`FontSystem`, 文字列, `size`, `weight`) をキーに行を保持する (1 世代 4,096 行, 2 世代)。`text/shape_1000_lines_cached`: 0.164 ms (キャッシュなし 19.4 ms の約 1/118)。
-  - `frame/load_and_draw` (アトラス不変, グリフ命令は毎回書き込み): 5.41 ms。アトラスも毎回書き込む場合: 6.06 ms。差 0.65 ms がアトラス 4 MiB の書き込み。
-  - `load_and_draw` − `draw` の 3.09 ms の内訳: `interleave` 0.66 ms (CPU), 書き込み 2.43 ms (5.8 MB, 約 2.4 GB/s)。
-  - `Scene::glyph_revision` が前回の書き込みと同じなら、`interleave` と命令配列・`slots` の書き込みを省く。ツリーのみが変わるフレームが対象。`frame/load_and_draw` 2.77 ms (draw 2.42 ms + 0.35 ms), `frame/load_and_draw_new_scene` 6.03 ms (従来の条件)。
-- 実装済み (測定は `cargo bench -p contixion-gpu --bench text` / `-p contixion-text --bench shape_order` で追記する):
-  - グリフ命令の GPU 展開: CPU は 28 B の `GlyphRaw` (位置, 幅高, アトラス座標, RGBA8, クリップ添字, 展開先) だけを組み立てて書き込む (176 B → 28 B, 33,006 グリフで 5.8 MB → 0.92 MB)。`emit_glyph` パスが 176 B の命令へ展開する。`interleave` は廃止し `pack_glyphs` に置換した。色は 8 bit に量子化される (出力先が `Rgba8Unorm` のため差は 1/255 以内)。
-  - 差分書き込み: `Renderer` は前回書き込んだ `GlyphRaw`・`slots`・クリップ表を保持し、32 グリフ (896 B) 単位で比較して、変化した範囲だけを `write_buffer` する (間隔 2 チャンク以下は併合)。同じ個数のグリフで 1 行 (約 12 文字) だけ変わる場合の書き込みは約 2 KB。グリフ数が変わるとノード以降の展開先が変わるため、その範囲以降を書き込む。
-  - `emit_glyph` は、書き込みがあったフレームの `draw` の先頭でだけ実行する。命令 (`cmds`) は保持されるため、グリフが変わらないフレームでは GPU の追加コストがない。`STAGES` は 9 パスのまま。
-  - シェーピング: (1) 数字・記号 (`0-9 : . , - +`) だけの行はシェーピングせず直接並べる。表の作成時に全ての 2 文字の組でカーニング・合字がないことを確認し、成立しないフォントでは使わない。(2) 印字可能 ASCII で空白区切りが 2 単位以上の行は、直後の空白を含む単位ごとにキャッシュする。単位の境界をまたぐカーニングは含めない。(3) `Shaper::shape_many` は未キャッシュの行を `std::thread::scope` で分割して並列に処理する (1 スレッド 32 行以上のとき)。結果は逐次の `shape` と一致する。`dense_scene` が使う。
-  - 事前ベイク: `Scene::push_baked` は行全体を 1 枚のアトラス画像として出す (命令 1 個)。原点は x を 1/4 px、y を 1 px に丸め、同じグリフ列・スタイル・x 位相なら整数 px の移動で画像を再利用する。上限は 64 グリフ / 512 行 (追い出しなし、超過分は `push_line`)。
-- 測定 (AMD Radeon 780M, RADV, Mesa 26.3.1, Vulkan。`cargo bench -p contixion-gpu --bench text`。CPU governor は未記録)。比較元は上記の旧記録:
+- Decision: outline removed. The remaining method is atlas.
+- CPU side (real GPU machine): shaping 1,000 lines 19.4 ms; scene construction (including shaping and rasterization) atlas 25.0 ms / outline 50.2 ms. Occurs only when text changes.
+- Breakdown of `load_and_draw` 5.91 ms: writing 5.8 MB of glyph commands and the 4 MiB atlas every time. Frames with unchanged text only `draw` (2.44 ms).
+- Improvements (implemented and measured):
+  - If `Atlas::revision` equals that of the previous write, `Renderer::load_with_text` skips the 4 MiB write. `Shaper` caches lines keyed by (`FontSystem`, string, `size`, `weight`) (4,096 lines per generation, 2 generations). `text/shape_1000_lines_cached`: 0.164 ms (about 1/118 of the uncached 19.4 ms).
+  - `frame/load_and_draw` (atlas unchanged, glyph commands written every time): 5.41 ms. Writing the atlas every time too: 6.06 ms. The 0.65 ms difference is the 4 MiB atlas write.
+  - Breakdown of `load_and_draw` − `draw` = 3.09 ms: `interleave` 0.66 ms (CPU), writes 2.43 ms (5.8 MB, about 2.4 GB/s).
+  - If `Scene::glyph_revision` equals that of the previous write, `interleave` and the writes of the command array and `slots` are skipped. Applies to frames where only the tree changes. `frame/load_and_draw` 2.77 ms (draw 2.42 ms + 0.35 ms), `frame/load_and_draw_new_scene` 6.03 ms (previous conditions).
+- Implemented (measurements to be appended with `cargo bench -p contixion-gpu --bench text` / `-p contixion-text --bench shape_order`):
+  - GPU expansion of glyph commands: the CPU builds and writes only 28 B `GlyphRaw`s (position, width and height, atlas coordinates, RGBA8, clip index, expansion target) (176 B → 28 B; 5.8 MB → 0.92 MB for 33,006 glyphs). The `emit_glyph` pass expands them into 176 B commands. `interleave` was removed and replaced by `pack_glyphs`. Colors are quantized to 8 bits (the output is `Rgba8Unorm`, so the difference is within 1/255).
+  - Differential writes: `Renderer` keeps the previously written `GlyphRaw`s, `slots` and clip table, compares them in units of 32 glyphs (896 B) and `write_buffer`s only changed ranges (ranges with a gap of at most 2 chunks are merged). When only one line (about 12 characters) changes with the same glyph count, about 2 KB is written. When the glyph count changes, expansion targets after the node change, so everything from there on is written.
+  - `emit_glyph` runs only at the start of `draw` in frames that had writes. The commands (`cmds`) persist, so unchanged glyphs cost nothing extra on the GPU. `STAGES` remains 9 passes.
+  - Shaping: (1) Lines of only digits and symbols (`0-9 : . , - +`) are laid out directly without shaping. When building the table, every pair of characters is checked for no kerning or ligature, and fonts where this fails do not use it. (2) Lines of printable ASCII with 2 or more space-separated units are cached per unit including the following space. Kerning across unit boundaries is not included. (3) `Shaper::shape_many` splits uncached lines across `std::thread::scope` threads (when at least 32 lines per thread). Results match sequential `shape`. `dense_scene` uses it.
+  - Pre-baking: `Scene::push_baked` emits a whole line as one atlas image (1 command). The origin is rounded to 1/4 px in x and 1 px in y, and the image is reused for integer-pixel moves with the same glyph run, style and x phase. Limits are 64 glyphs / 512 lines (no eviction; the excess uses `push_line`).
+- Measurements (AMD Radeon 780M, RADV, Mesa 26.3.1, Vulkan. `cargo bench -p contixion-gpu --bench text`. CPU governor not recorded). The baseline is the old record above:
 
-| 項目 | 旧記録 | 今回 | 判定 |
+| Item | Old record | Now | Verdict |
 |---|---|---|---|
-| `text/scene_build` (`shape_many` を使用) | 25.0 ms | 12.97 ms | 約 1.9 倍。並列シェーピングの効果と見られる |
-| `text/shape_1000_lines` (逐次 `shape`) | 19.4 ms | 17.73 ms | 変更なし。経路は未変更で、差は CPU 速度の変動の範囲 (上記「測定の変動」) |
-| `text/shape_1000_lines_keep` | 21.08 ms | 17.89 ms | 同上 |
-| `text/shape_1000_lines_cached` | 0.164 ms | 0.188 ms | +15%。行ごとの数字・記号判定が加わった分と見られる (未切り分け) |
-| `frame/draw` | 2.42 ms | 2.53 ms | +4%。原因は未特定 (`emit_glyph` は不変フレームで実行しない) |
-| `frame/load_and_draw` | 2.77 ms | 2.54 ms | 差 +0.01 ms。`draw` との差がほぼ消えた |
-| `frame/load_and_draw_new_scene` | 6.03 ms | 6.08 ms | 変化なし。目標 (追加コスト 3.6 ms → 1 ms 未満) は未達 |
-| `frame/pack_glyphs` | 0.66 ms (`interleave`) | 0.614 ms | CPU 時間はほぼ同じ |
+| `text/scene_build` (uses `shape_many`) | 25.0 ms | 12.97 ms | About 1.9× faster; appears to be the parallel shaping |
+| `text/shape_1000_lines` (sequential `shape`) | 19.4 ms | 17.73 ms | No change. The path is unchanged; the difference is within CPU speed variation ("Measurement variation" above) |
+| `text/shape_1000_lines_keep` | 21.08 ms | 17.89 ms | Same |
+| `text/shape_1000_lines_cached` | 0.164 ms | 0.188 ms | +15%. Appears to be the added per-line digit/symbol check (not isolated) |
+| `frame/draw` | 2.42 ms | 2.53 ms | +4%. Cause not identified (`emit_glyph` does not run in unchanged frames) |
+| `frame/load_and_draw` | 2.77 ms | 2.54 ms | Difference +0.01 ms. The gap to `draw` has almost disappeared |
+| `frame/load_and_draw_new_scene` | 6.03 ms | 6.08 ms | No change. The target (additional cost 3.6 ms → under 1 ms) is not met |
+| `frame/pack_glyphs` | 0.66 ms (`interleave`) | 0.614 ms | CPU time about the same |
 
-- 判定:
-  - 効果を確認できたのは `shape_many` の並列化 (`scene_build`) のみ。
-  - 28 B 化による転送量の削減 (5.8 MB → 0.92 MB) は構造上の値で、時間の改善としては未確認。`pack_glyphs` の CPU 時間は `interleave` と同等で、`new_scene` の追加コスト 3.5 ms は縮んでいない。
-  - 差分書き込み・数字の直接配置・単語キャッシュ・`push_baked` は、このベンチに対象の入力がなく、効果は未測定。
-- `frame/load_and_draw_new_scene` が改善しない理由 (推定。プロファイルは未実施):
-  - このベンチは同一内容の 2 つの `Scene` を交互に読み込む。グリフ列は同一で差分書き込みの書き込みは 0 になるが、`Atlas::revision` が毎回異なるため、アトラス 4 MiB が毎回書き込まれる。
-  - 旧記録の書き込み速度 (約 2.4 GB/s) だと 4 MiB で約 1.7 ms となり、`draw` 2.5 ms + `pack_glyphs` 0.6 ms との合計が測定値 6.1 ms に近い。つまり支配項はグリフ転送ではなくアトラス書き込みと見られる。
-- 次の測定: アトラスを共有してグリフだけを変えるベンチ (`Scene::clear` と再 `push_line`。ラスタライズ結果は再利用され、アトラスは変わらない) と、1 行だけ文字列が変わるベンチを追加し、GPU 展開と差分書き込みを単独で測る。
-- 測定の変動:
-  - `text/shape_1000_lines_keep` (キャッシュなし, 結果と `Shaper` の破棄を計測外): 21.08 ms。変更前 19.4 ms に対し +1.7 ms (+9%)。`text/scene_build` の +1.8 ms と整合する。
-  - `text/shape_1000_lines` (破棄を計測内): 33.8, 47.9, 47.7, 41.6 ms (測定ごとに異なる)。原因は CPU 実行速度の時刻依存で、ベンチ本体の形ではない。`cargo bench -p contixion-text --bench shape_order`: 結果の保持、`Shaper` の破棄位置、プロセス内の実行位置の影響は絶対値 0.21 ms 以下。4 変種の確保 45,788–45,789 回、再確保 26,811 回は同一。同一バイナリの中央値が 20.6 ms (`all 20`) から 47.0 ms (`discard_inside 30`) まで変動し、連続 6 回の実行で 46.1 ms から 21.7 ms へ単調に減少した。`wall_ms` は `cpu_ms` にほぼ等しく、実行待ちは 1.1 ms 以下、governor は powersave。変動の機構 (周波数, 温度, 電源) は未特定。
-  - 行キャッシュの世代入れ替え (4,096 行の破棄を含む `shape` 1 回): 中央値 0.498 ms, 最大 0.674 ms。8,192 行を保持する `Shaper` の破棄: 中央値 0.464 ms。
-- 描画順: 命令配列を `slots[ノード添字]` で並べ、ノード i の命令の直後に所属グリフを置く。ビンの整列キーは命令添字なので、グリフはノード i より前面、ノード i+1 より背面になる。
-- 検証: GPU 出力は atlas 画素の CPU 合成と最大差 2/255 以内。ノード間の前後関係は 2 方向 (背面ノードに属する字は前面ノードに隠れる、前面ノードに属する字は背面ノードを覆う) をテストする。
-- 未実装: 同一ノード内のグリフ以外の要素 (Image 等) との順序。
+- Verdict:
+  - The only confirmed effect is the parallelization of `shape_many` (`scene_build`).
+  - The transfer reduction from the 28 B format (5.8 MB → 0.92 MB) is a structural figure and unconfirmed as a time improvement. The CPU time of `pack_glyphs` equals `interleave`, and the 3.5 ms additional cost of `new_scene` has not shrunk.
+  - Differential writes, direct digit layout, the word cache and `push_baked` have no matching input in this bench, so their effect is unmeasured.
+- Why `frame/load_and_draw_new_scene` does not improve (estimate; not profiled):
+  - This bench alternately loads 2 `Scene`s with identical content. The glyph runs are identical, so differential writes write nothing, but `Atlas::revision` differs every time, so the 4 MiB atlas is written every time.
+  - At the old record's write speed (about 2.4 GB/s), 4 MiB takes about 1.7 ms, and the sum with `draw` 2.5 ms + `pack_glyphs` 0.6 ms is close to the measured 6.1 ms. The dominant term thus appears to be the atlas write, not glyph transfer.
+- Next measurements: add a bench that shares the atlas and changes only glyphs (`Scene::clear` and `push_line` again; rasterization results are reused and the atlas does not change) and a bench that changes one line's string, and measure GPU expansion and differential writes in isolation.
+- Measurement variation:
+  - `text/shape_1000_lines_keep` (no cache; dropping the results and `Shaper` is outside the measurement): 21.08 ms. +1.7 ms (+9%) over 19.4 ms before the change, consistent with +1.8 ms in `text/scene_build`.
+  - `text/shape_1000_lines` (drop inside the measurement): 33.8, 47.9, 47.7, 41.6 ms (differs per measurement). The cause is time-dependent CPU execution speed, not the shape of the bench body. `cargo bench -p contixion-text --bench shape_order`: keeping results, where `Shaper` is dropped and the execution position in the process affect the absolute value by at most 0.21 ms. Allocations 45,788–45,789 and reallocations 26,811 are the same across the 4 variants. The median of the same binary varies from 20.6 ms (`all 20`) to 47.0 ms (`discard_inside 30`), and over 6 consecutive runs it fell monotonically from 46.1 ms to 21.7 ms. `wall_ms` is almost equal to `cpu_ms`, run-queue wait is at most 1.1 ms, and the governor is powersave. The mechanism of the variation (frequency, temperature, power) is not identified.
+  - Line cache generation rotation (one `shape` including discarding 4,096 lines): median 0.498 ms, max 0.674 ms. Dropping a `Shaper` holding 8,192 lines: median 0.464 ms.
+- Draw order: the command array is ordered by `slots[node index]`, placing a node's glyphs right after node i's command. The bin sort key is the command index, so glyphs are in front of node i and behind node i+1.
+- Verification: GPU output differs from CPU compositing of atlas pixels by at most 2/255. Front/back relations between nodes are tested in both directions (text of a back node is hidden by a front node; text of a front node covers a back node).
+- Not implemented: ordering relative to non-glyph elements (Image etc.) within the same node.
 
-## 17. P3 実装記録
+## 17. P3 implementation record
 
-条件: `cargo test -p contixion-core -p contixion-runtime -p contixion-macros --features contixion-runtime/tokio`。`cargo clippy --all-targets -- -D warnings` と `cargo fmt --check` は警告 0 件。
+Conditions: `cargo test -p contixion-core -p contixion-runtime -p contixion-macros --features contixion-runtime/tokio`. `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` report no warnings.
 
-| クレート | テスト | 件数 | 対象 |
+| Crate | Tests | Count | Covers |
 |---|---|---|---|
-| core | `effect.rs`, `reducer.rs`, `store.rs` | 9 | `map`, `merge`/`concat` の `None` 除去, `EffectId`, Scope の振り分け・無視・Effect の変換, `combine` の実行順・Effect の統合, `Store::drain` |
-| runtime | `tests/effect.rs` | 12 | Effect 演算 7 種を仮想時刻で検証 |
-| runtime | `tests/store.rs` | 1 | Scope + combine + debounce + Store の結合 (2 回の入力から検索結果 1 件) |
-| runtime | `tests/tokio.rs` | 1 | `Tokio` 上の debounce (実時間 400 ms, 3 回連続実行) |
-| macros | `src/lib.rs`, `tests/derive.rs` | 7 | snake_case, 導出の受理・拒否, Scope との合成, 可視性, ジェネリクス |
+| core | `effect.rs`, `reducer.rs`, `store.rs` | 9 | `map`, removal of `None` in `merge`/`concat`, `EffectId`, Scope routing, ignoring and Effect conversion, `combine` order and Effect merging, `Store::drain` |
+| runtime | `tests/effect.rs` | 12 | The 7 Effect operations in virtual time |
+| runtime | `tests/store.rs` | 1 | Scope + combine + debounce + Store together (one search result from 2 inputs) |
+| runtime | `tests/tokio.rs` | 1 | debounce on `Tokio` (400 ms real time, 3 consecutive runs) |
+| macros | `src/lib.rs`, `tests/derive.rs` | 7 | snake_case, derive acceptance and rejection, composition with Scope, visibility, generics |
 
-- 検出力の確認 (変異): `debounce` の同 id 取り消しを削除すると 2 件、`Cancel` を無効化すると 4 件、`Concat` を並行実行にすると 2 件のテストが失敗する。
-- `Reducer::reduce` が返す `Effect` は値であり、実行は `Store::send` が `EffectRunner` へ渡す。Effect の組み立ては UI スレッドで同期に行う。取り消しと `debounce` の先行 `id` の取り消しは、組み立て時点で確定する。
-- `Tokio::sleep` は作成時に現在のランタイムへ登録されるため、`Handle::enter` の後で作成する。UI スレッドから呼んでもパニックしない。
-- 生成コードは `::contixion_core` を参照する。`contixion` 経由の利用者も `contixion-core` に依存する。
-- 起床通知: `Store::with_waker` が実装済み。`platform` の `Waker` を接続する (§18)。
+- Detection power (mutation): removing same-id cancellation from `debounce` fails 2 tests, disabling `Cancel` fails 4, and making `Concat` concurrent fails 2.
+- The `Effect` returned by `Reducer::reduce` is a value; `Store::send` passes it to the `EffectRunner` to run. Effects are built synchronously on the UI thread. Cancellation, and `debounce`'s cancellation of the preceding `id`, are determined at build time.
+- `Tokio::sleep` registers with the current runtime on creation, so it is created after `Handle::enter`. Calling it from the UI thread does not panic.
+- Generated code refers to `::contixion_core`. Users going through `contixion` also depend on `contixion-core`.
+- Wake notification: `Store::with_waker` is implemented. Connect the `platform` `Waker` (§18).
 
-## 18. P4 実装記録
+## 18. P4 implementation record
 
-条件: `cargo test --workspace --features contixion-runtime/tokio` は失敗 0 件。`cargo clippy --workspace --all-targets -- -D warnings` と `cargo fmt --all --check` は警告 0 件。検証 toolchain は Rust 1.97.1。
+Conditions: `cargo test --workspace --features contixion-runtime/tokio` has no failures. `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all --check` report no warnings. The verification toolchain is Rust 1.97.1.
 
-| クレート | 追加 | 件数 |
+| Crate | Added | Count |
 |---|---|---|
-| core | `Store::with_waker` (Effect が Action を返すたびに起床関数を呼ぶ) | テスト 1 |
-| input | `input` (入力型), `text_input` (`TextInput` Reducer, `Composition`) | platform から移動 (テスト数は platform に含む) |
-| platform | `input` (winit 変換), `accessibility` (AccessKit ツリー, スクリーンリーダー要求の変換), `window` (イベントループ, `Waker`, `Handler`, 再描画時刻 `deadline`), `clipboard` (コピー・切り取り・貼り付け, arboard), `blink` (カーソル点滅) | テスト 47 |
-| gpu | `Presenter` (Surface への転送), `Gpu::request_with_surface`, `Renderer::target_view` | 実 Surface の自動テストなし |
-| contixion | `examples/textfield.rs` (`required-features = ["gpu", "platform"]`) | 手動確認 |
+| core | `Store::with_waker` (calls the wake function whenever an Effect returns an Action) | 1 test |
+| input | `input` (input types), `text_input` (`TextInput` reducer, `Composition`) | Moved from platform (test count included in platform) |
+| platform | `input` (winit conversion), `accessibility` (AccessKit tree, conversion of screen reader requests), `window` (event loop, `Waker`, `Handler`, redraw time `deadline`), `clipboard` (copy, cut, paste, arboard), `blink` (cursor blink) | 47 tests |
+| gpu | `Presenter` (transfer to Surface), `Gpu::request_with_surface`, `Renderer::target_view` | No automated tests on a real Surface |
+| contixion | `examples/textfield.rs` (`required-features = ["gpu", "platform"]`) | Manual check |
 
-- 依存方向は §4 のとおり。`platform` は `input` に依存し、`widgets` は `platform` に依存しない。`Window` が `HasWindowHandle` と `HasDisplayHandle` を実装し、`Gpu::request_with_surface` が raw-window-handle として受け取る。
-- `TextInput` の規則: カーソル移動と削除は書記素クラスタ単位。`Commit` は選択範囲を置換する。空の `Commit` は選択範囲を削除しない。プリエディット中は IME 以外の Action を無視する。`Ime::Disabled` はプリエディットを破棄する。
-- AccessKit 0.25 は `word_lengths` を持たず `word_starts` (`u8`) を持つ。255 文字を超える単語境界は出力しない。
-- クリップボード: `command` + C / X / V。貼り付けは改行を空白へ、他の制御文字を削除する (M2 で `multiline` 時に `\n` を保持)。プリエディット中と選択なしの切り取りは何もしない。OS 実装は `arboard` (Linux は x11 と wayland-data-control)。
-- カーソル点滅: 最後の入力から 530 ms ごとに表示を切り替える。入力で表示に戻る。`Handler::deadline` が次の切り替え時刻を返し、イベントループは `WaitUntil` で待つ。
-- マウス: 左ボタン押下でカーソル移動、Shift + 押下で選択拡張、押下中の移動で選択範囲を拡張する。
-- `Presenter` は sRGB でない形式を優先し、描画結果を色空間変換なしで転送する。
-- 手動確認 (Xvfb + lavapipe, llvmpipe LLVM 20.1.2): ウィンドウ表示 (640x160), 「Hello」の入力で 5 グリフ, Backspace で減少, カーソル描画。点滅 (600 ms 間隔の 2 画像で 84 px 差), ドラッグ選択, Ctrl+C → End → Ctrl+V, Ctrl+A → Ctrl+X, Ctrl+V。
-- clippy 1.97 が検出した既存コードの指摘 8 件 (`conformance` 4 件, `text` 2 件, `text` bench 1 件, `gpu` テスト 1 件) を、挙動を変えずに修正した。
-- IME 実機検証: Linux (fcitx5 + Mozc) 全項目合格 (2026-11-13)。未実施: Windows (Microsoft IME), macOS (日本語入力), Linux (ibus + Mozc)。Wayland の表示確認。AccessKit の OS 別動作確認 (§21 V5, V6)。
-- 未実施: Windows と macOS のクリップボード, Wayland のクリップボード。未対応: ダブルクリックの単語選択。幅を超える 1 行文字列の横スクロールは M2 で ScrollView を用いた実装を計画 (§20.6。実装有無は未確認)。
-- 双方向テキストのカーソル位置 (`x_of`, `hit`) は M2 の `LineMap` で扱う (§20.6)。
+- Dependency direction is as in §4. `platform` depends on `input`, and `widgets` does not depend on `platform`. `Window` implements `HasWindowHandle` and `HasDisplayHandle`, and `Gpu::request_with_surface` takes it as raw-window-handle.
+- `TextInput` rules: cursor movement and deletion are by grapheme cluster. `Commit` replaces the selection. An empty `Commit` does not delete the selection. Non-IME Actions are ignored during preedit. `Ime::Disabled` discards the preedit.
+- AccessKit 0.25 has no `word_lengths` but `word_starts` (`u8`). Word boundaries beyond 255 characters are not emitted.
+- Clipboard: `command` + C / X / V. Paste turns newlines into spaces and removes other control characters (M2 keeps `\n` when `multiline`). Does nothing during preedit, or for cut without a selection. The OS implementation is `arboard` (x11 and wayland-data-control on Linux).
+- Cursor blink: visibility toggles every 530 ms after the last input. Input makes it visible again. `Handler::deadline` returns the next toggle time, and the event loop waits with `WaitUntil`.
+- Mouse: left press moves the cursor, Shift + press extends the selection, movement while pressed extends the selection range.
+- `Presenter` prefers non-sRGB formats and transfers the result without color space conversion.
+- Manual check (Xvfb + lavapipe, llvmpipe LLVM 20.1.2): window display (640x160), typing "Hello" gives 5 glyphs, Backspace reduces them, cursor drawn. Blink (84 px difference between 2 images 600 ms apart), drag selection, Ctrl+C → End → Ctrl+V, Ctrl+A → Ctrl+X, Ctrl+V.
+- 8 findings of clippy 1.97 in existing code (4 in `conformance`, 2 in `text`, 1 in the `text` bench, 1 in a `gpu` test) were fixed without changing behavior.
+- IME verification on real machines: all items passed on Linux (fcitx5 + Mozc) (2026-11-13). Not run: Windows (Microsoft IME), macOS (Japanese input), Linux (ibus + Mozc). Display check on Wayland. Per-OS AccessKit checks (§21 V5, V6).
+- Not run: clipboard on Windows, macOS and Wayland. Unsupported: double-click word selection. Horizontal scrolling of a single line wider than the field was planned for M2 using ScrollView (§20.6; whether implemented is unconfirmed).
+- Cursor positions in bidirectional text (`x_of`, `hit`) are handled by `LineMap` in M2 (§20.6).
 
-## 19. P5 実装記録
+## 19. P5 implementation record
 
-条件: 各クレートの `cargo test` は失敗 0 件 (ウィジェット 36, 準拠 12 を含む)。`cargo fmt --all` 適用済み。`cargo clippy` は未実行 (clippy 未導入の環境で実装したため)。
+Conditions: `cargo test` of each crate has no failures (including 36 widget and 12 conformance tests). `cargo fmt --all` applied. `cargo clippy` not run (implemented in an environment without clippy).
 
-### 19.1 実装フェーズと対象コンポーネント (全 42 コンポーネント)
+### 19.1 Implementation stages and components (42 in total)
 
-| 段階 | コンポーネント | 完了状態 |
+| Stage | Components | Completion state |
 |---|---|---|
-| W1 | Icon, Divider, Button, ActionButton, Link, StatusLight, Badge, ProgressBar, ProgressCircle (9 件) | 仕様表・`view` 実装・外観の構造検査合格 (`CONFORMANCE.md`) |
-| W2 | TextField, Checkbox, Radio, Switch, Slider, NumberField, Search, FieldLabel, HelpText (9 件) | 同上 |
-| W3 | Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray (9 件) | 同上 |
-| W4 | Accordion, Avatar, Breadcrumbs, Card, Sidenav, SplitView, Table, Tabs, TopNav (9 件) | 同上 |
-| W5 | ColorArea, ColorSlider, ColorWheel, ColorField, Swatch, SwatchGroup (6 件) | 同上 |
+| W1 | Icon, Divider, Button, ActionButton, Link, StatusLight, Badge, ProgressBar, ProgressCircle (9) | Spec table, `view` implementation and appearance structural check pass (`CONFORMANCE.md`) |
+| W2 | TextField, Checkbox, Radio, Switch, Slider, NumberField, Search, FieldLabel, HelpText (9) | Same |
+| W3 | Overlay, Popover, Tooltip, Menu, Picker, Combobox, Dialog, Toast, Tray (9) | Same |
+| W4 | Accordion, Avatar, Breadcrumbs, Card, Sidenav, SplitView, Table, Tabs, TopNav (9) | Same |
+| W5 | ColorArea, ColorSlider, ColorWheel, ColorField, Swatch, SwatchGroup (6) | Same |
 
-### 19.2 準拠とアーキテクチャ
+### 19.2 Conformance and architecture
 
-- **5 項目検証**: `spec/*.toml` に基づき、寸法 (トークン値解決)、色 (Light/Dark テーマ解決)、挙動 (Action sequence による状態遷移)、外観 (`View` の CPU レイアウト結果。Light / Dark で全ノードのウィジェット内配置・テキスト収まり・描画有無を検査し、ノード数が `min_nodes` 以上、`texts` の各文字列が描画テキストに含まれることを検査。画像差分は §19.3)、アクセシビリティ (`accesskit::Role` 突合) を自動検証。
-- **アーキテクチャ**: Web 技術を排除し、TCA (`Reducer::reduce(&mut self, &mut State, Action) -> Effect<Action>`)、`LayoutNode`、AccessKit に準拠。
-- **描画記述**: 各ウィジェットは `view(theme, scale) -> View` を返す (`contixion-widgets/src/view.rs`)。`View` はレイアウト, 見た目, テキスト run, 子を持つ。内容を受け取る Popover, Dialog, Tray, Card, SplitView, Table は `view_with` を持つ。ホストは `View::attach` でノードを `TreeBuilder` へ追加し、`Placed` の矩形にテキストを描く。
-- **ギャラリー**: `examples/gallery.rs` (4,011 行)。ホスト側の座標指定は親相対 `margin` のみ。
-- **アイコン**: `contixion-icons` が SWC `icons-workflow` 1.12.6 の Spectrum 2 アイコン 393 件を `IconName` として持つ。`build.rs` が `data/workflow/*.svg` を変換し、`contixion-text` の `Scene::push_icon` が `swash::zeno` で R8 へラスタライズしてグリフと同じアトラスへ詰める。取り込みは `tools/update-spectrum.sh icons <版数>`。
-- **準拠レポート**: `CONFORMANCE.md`。外観列の合格は構造検査 (`min_nodes`, `texts`) の合格を指す。
+- **Verification of 5 items**: based on `spec/*.toml`, automatically verifies dimensions (token value resolution), colors (light/dark theme resolution), behavior (state transitions from Action sequences), appearance (CPU layout result of `View`; in light and dark, checks placement of all nodes within the widget, text fit and drawing presence, that the node count is at least `min_nodes`, and that each string in `texts` is in the drawn text; image diff in §19.3) and accessibility (`accesskit::Role` matching).
+- **Architecture**: excludes web technology and follows TCA (`Reducer::reduce(&mut self, &mut State, Action) -> Effect<Action>`), `LayoutNode` and AccessKit.
+- **Drawing description**: each widget returns `view(theme, scale) -> View` (`contixion-widgets/src/view.rs`). `View` holds layout, appearance, text runs and children. Popover, Dialog, Tray, Card, SplitView and Table, which receive content, have `view_with`. The host adds nodes to `TreeBuilder` with `View::attach` and draws text in the `Placed` rectangles.
+- **Gallery**: `examples/gallery.rs` (4,011 lines). Host-side positioning is only parent-relative `margin`.
+- **Icons**: `contixion-icons` holds 393 Spectrum 2 icons from SWC `icons-workflow` 1.12.6 as `IconName`. `build.rs` converts `data/workflow/*.svg`, and `Scene::push_icon` of `contixion-text` rasterizes them to R8 with `swash::zeno` into the same atlas as glyphs. Imported with `tools/update-spectrum.sh icons <version>`.
+- **Conformance report**: `CONFORMANCE.md`. A pass in the appearance column means passing the structural check (`min_nodes`, `texts`).
 
-### 19.3 未完了
+### 19.3 Incomplete
 
-- 外観の画像差分 (§3, ≤ 0.1%)。現状は構造検査のみ。承認画像は実装時に `spec/snapshots/` へ PNG で置く。
-- 承認画像と SDD recipe の SVG (`design-data render`) との目視照合 (承認者による。recipe がある部品のみ)。
-- 円弧と円錐勾配: `Paint` に円弧・円錐勾配がないため、`ProgressCircle` と `ColorWheel` は円周上の点の連なりで描く。
-- Tooltip, Popover の矢印 (tip) と、テキストの折り返しは未対応。
-- ギャラリーでウェイト 700 が太字に見えない。フォントの軸指定を未検証。
+- Appearance image diff (§3, ≤ 0.1%). Currently structural checks only. Approved images are placed as PNG in `spec/snapshots/` at implementation time.
+- Visual comparison of approved images with SDD recipe SVG (`design-data render`) (by the approver; only components with a recipe).
+- Arcs and conic gradients: `Paint` has neither, so `ProgressCircle` and `ColorWheel` draw chains of points on the circle.
+- Tooltip and Popover tips, and text wrapping, are unsupported.
+- Weight 700 does not look bold in the gallery. Font axis specification not verified.
 
-## 20. ウィジェット拡張 (M0〜M9) 実装記録
+## 20. Widget expansion (M0–M9) implementation record
 
-計画作成: 2026-11-16 (旧 `docs/WIDGETS.md`)。統合: 2026-11-20。記録の正は各項の「実装で確定した事項」。M1〜M3 は実装記録がないため計画を残す。
+Plan created: 2026-11-16 (former `docs/WIDGETS.md`). Merged: 2026-11-20. The authoritative record is "facts established in implementation" in each section. M1–M3 have no implementation record, so their plans are kept.
 
-### 20.1 着手前の事実 (2026-11-16 時点)
+### 20.1 Facts before starting (as of 2026-11-16)
 
-| # | 事実 | 解消先 |
+| # | Fact | Resolved by |
 |---|---|---|
-| F1 | `Input` に Wheel がない。`Key` に ArrowUp, ArrowDown, PageUp, PageDown がない。`from_window_event` が MouseWheel を `None` にする | M0 |
-| F2 | `LayoutNode` にスクロール量がない。`Grid`, `Layer` は `UnsupportedKind` | M1 (D3), D2 |
-| F3 | ヒット判定がウィジェットごとに別実装。`gallery.rs` が `kid` / `kid_at` / `rect_of_kid` で対象を探す | M0 (D4) |
-| F4 | `TextInputState` は 1 行。`Shaper::wrap` は widgets から未使用。`x_of` と `hit` は左から右のみ | M2 |
-| F5 | 貼り付けは改行を空白へ置換する | M2 |
-| F6 | `Table::view_with` が全行のノードを生成する。選択は `Vec<usize>` で Table 固有 | M3 (D6), M5 |
-| F7 | `MenuItemData` は `label`, `disabled`, `selected` のみ | M4 |
-| F8 | `PopoverPlacement` の配置計算関数の呼び出し元がない | M4 |
-| F9 | `ActionButtonState` は `selected`, `quiet`, `emphasized` を持ち、`ToggleSelected` を処理する | M3 |
-| F10 | 寸法行の `token` が空なら準拠テストは検証しない (`should_resolve`) | D7 |
-| F11 | tokens 15.6.0 の名前件数: scroll 0, toggle-button 0, button-group 0, clear-button 0, picker-button 0, meter 8, tree-view 28, list-view 5, action-bar 10, menu-item 28, tag-field 27, coach 22, alert-banner 9, in-field-button 37 | 各 M の仕様表 |
-| F12 | IconsUi 49 件は未取り込み。`tools/update-spectrum.sh icons` は `icons-workflow` のみ処理する | T-I8 (未実施) |
-| F13 | 件数表記が不一致 (README 39 / バッジ 40 / §19 42 / 依頼文 43) | M0 |
-| F14 | README の Reducer 例が実装のシグネチャと不一致 | M0 |
-| F15 | PHILOSOPHY の非目標が分類 B, C と衝突する | D1 |
+| F1 | `Input` has no Wheel. `Key` has no ArrowUp, ArrowDown, PageUp, PageDown. `from_window_event` turns MouseWheel into `None` | M0 |
+| F2 | `LayoutNode` has no scroll amount. `Grid` and `Layer` are `UnsupportedKind` | M1 (D3), D2 |
+| F3 | Hit testing is implemented separately per widget. `gallery.rs` finds targets with `kid` / `kid_at` / `rect_of_kid` | M0 (D4) |
+| F4 | `TextInputState` is single line. `Shaper::wrap` is unused by widgets. `x_of` and `hit` are left-to-right only | M2 |
+| F5 | Paste replaces newlines with spaces | M2 |
+| F6 | `Table::view_with` generates nodes for all rows. Selection is a Table-specific `Vec<usize>` | M3 (D6), M5 |
+| F7 | `MenuItemData` has only `label`, `disabled`, `selected` | M4 |
+| F8 | The placement function of `PopoverPlacement` has no caller | M4 |
+| F9 | `ActionButtonState` has `selected`, `quiet`, `emphasized` and handles `ToggleSelected` | M3 |
+| F10 | Conformance tests do not verify a dimension row with an empty `token` (`should_resolve`) | D7 |
+| F11 | Name counts in tokens 15.6.0: scroll 0, toggle-button 0, button-group 0, clear-button 0, picker-button 0, meter 8, tree-view 28, list-view 5, action-bar 10, menu-item 28, tag-field 27, coach 22, alert-banner 9, in-field-button 37 | Spec tables of each M |
+| F12 | The 49 IconsUi icons are not imported. `tools/update-spectrum.sh icons` handles only `icons-workflow` | T-I8 (not done) |
+| F13 | Inconsistent counts (README 39 / badge 40 / §19 42 / request 43) | M0 |
+| F14 | The README reducer example does not match the implemented signature | M0 |
+| F15 | A PHILOSOPHY non-goal conflicts with categories B and C | D1 |
 
-### 20.2 ウィジェット追加の定型手順 (SD3 完了前)
+### 20.2 Standard procedure for adding a widget (before SD3 completion)
 
-1 コンポーネントごとに次の 8 工程を実施する。SD3 完了後の手順は §23.2。
+Perform these 8 steps per component. The procedure after SD3 is in §23.2.
 
-1. `spec/<name>.toml` を作成する (寸法, 色, a11y, 挙動, 外観)。出典 URL を `meta` に記録する
-2. `CONFORMANCE.toml` に `[[components]]` を追加する (`stage`, `spec`)
-3. `crates/contixion-widgets/src/<name>.rs` に State, Action, Reducer, `role`, `view` を実装する
-4. `crates/contixion-widgets/src/lib.rs` に `mod` と `pub use` を追加する
-5. `contixion-conformance/src/behavior.rs` に `behavior_<name>` を追加し、振り分けに登録する
-6. `contixion-conformance/src/appearance.rs` に `sample_<name>` を追加し、`sample()` に登録する
-7. `contixion-widgets/tests/widgets.rs` (または `tests/m<N>.rs`) にウィジェット固有のテストを追加する
-8. `examples/gallery.rs` に表示と操作を登録し、`CONFORMANCE.md` を再生成する
+1. Create `spec/<name>.toml` (dimensions, colors, a11y, behavior, appearance). Record the source URL in `meta`
+2. Add `[[components]]` to `CONFORMANCE.toml` (`stage`, `spec`)
+3. Implement State, Action, Reducer, `role` and `view` in `crates/contixion-widgets/src/<name>.rs`
+4. Add `mod` and `pub use` to `crates/contixion-widgets/src/lib.rs`
+5. Add `behavior_<name>` to `contixion-conformance/src/behavior.rs` and register it in the dispatch
+6. Add `sample_<name>` to `contixion-conformance/src/appearance.rs` and register it in `sample()`
+7. Add widget-specific tests to `contixion-widgets/tests/widgets.rs` (or `tests/m<N>.rs`)
+8. Register display and interaction in `examples/gallery.rs` and regenerate `CONFORMANCE.md`
 
-### 20.3 M0 入力・ヒット判定・文書の整合 (実装済み)
+### 20.3 M0 input, hit testing, document consistency (implemented)
 
-条件: `cargo test --workspace` 失敗 0 件。clippy (§12 の条件) 0 件。fmt 0 件。検査環境は Rust 1.97.1。
+Conditions: `cargo test --workspace` has no failures. 0 clippy findings (§12 conditions). 0 fmt differences. The check environment is Rust 1.97.1.
 
-- 入力: `Input::Wheel`, `Key::{ArrowUp, ArrowDown, PageUp, PageDown}`。platform の `LineDelta` は 1 行 40 px。
-- ヒット判定: `contixion-widgets/src/host.rs` の `hit_test`, `PointerCapture`。テスト 11 件。
-- `View::build` の戻り値は `Built`。
-- gallery: `kid`, `kid_at`, `rect_of_kid` を削除。
-- 文書: PHILOSOPHY の非目標、§10、README の Reducer 例と件数 (42) を改訂。
-- 未確認: gallery の実機操作。
-- 既知: `CONFORMANCE.md` の `IconsWorkflow` が外観 0/1 で不合格 (M0 の範囲外)。
+- Input: `Input::Wheel`, `Key::{ArrowUp, ArrowDown, PageUp, PageDown}`. The platform's `LineDelta` is 40 px per line.
+- Hit testing: `hit_test` and `PointerCapture` in `contixion-widgets/src/host.rs`. 11 tests.
+- `View::build` returns `Built`.
+- gallery: removed `kid`, `kid_at`, `rect_of_kid`.
+- Documents: revised the PHILOSOPHY non-goal, §10, and the README reducer example and count (42).
+- Unconfirmed: operating the gallery on a real machine.
+- Known: `IconsWorkflow` in `CONFORMANCE.md` fails with appearance 0/1 (outside M0 scope).
 
-### 20.4 T-I8 UI アイコンの取り込み (SD1 で実装。`cargo test` 未実行)
+### 20.4 T-I8 UI icon import (implemented in SD1; `cargo test` not run)
 
-| 項目 | 内容 |
+| Item | Content |
 |---|---|
-| 目的 | `Checkbox` の `−`、`FieldLabel` の `*` をアイコンにする。`CloseButton` 等が UI アイコンを使う |
-| 出典 | SDD `icons/` の `ui` セット (D-S8)。SD1 の取り込みに含める。SWC `icons-ui` と `tools/update-spectrum.sh` の `icons-ui` 拡張は行わない |
-| 置換 | `docs/ICONS.md` I8 に従い、`Checkbox`, `Picker`, `Combobox`, `Accordion`, `Breadcrumbs`, `Tabs` の内部記号を `IconName` へ置換 | (SD1 の実装範囲: `Checkbox` と `FieldLabel`。`Picker`, `Combobox`, `Accordion`, `Breadcrumbs`, `Tabs` は未実施)
-| 完了条件 | `ui` セットの全件が `IconName` として列挙される (11 件。SD0 確定。旧: 49)。`Checkbox` indeterminate と `FieldLabel` required がアイコンで描画される。`tests/icons.rs` が全件を検査する | 実装: `IconName::Ui<名前>` (11 件。描画はサイズ 100 の 1 つ)。`Checkbox` は `UiDash`、`FieldLabel` は `UiAsterisk` を `dash-icon-size-*`, `asterisk-icon-size-*` の大きさで描く
+| Purpose | Make `−` of `Checkbox` and `*` of `FieldLabel` icons. `CloseButton` and others use UI icons |
+| Source | The `ui` set of SDD `icons/` (D-S8). Included in the SD1 import. SWC `icons-ui` and the `icons-ui` extension of `tools/update-spectrum.sh` are not done |
+| Replacement | Following `docs/ICONS.md` I8, replace the internal glyphs of `Checkbox`, `Picker`, `Combobox`, `Accordion`, `Breadcrumbs`, `Tabs` with `IconName` (implemented in SD1: `Checkbox` and `FieldLabel`; `Picker`, `Combobox`, `Accordion`, `Breadcrumbs`, `Tabs` not done) |
+| Completion | Every icon of the `ui` set is enumerated as `IconName` (11; fixed by SD0; formerly 49). `Checkbox` indeterminate and `FieldLabel` required are drawn with icons. `tests/icons.rs` checks all. Implementation: `IconName::Ui<name>` (11, each with one size-100 drawing). `Checkbox` draws `UiDash` and `FieldLabel` draws `UiAsterisk` at `dash-icon-size-*` and `asterisk-icon-size-*` |
 
-### 20.5 M1 ScrollView と ScrollBar (コード存在・記録なし)
+### 20.5 M1 ScrollView and ScrollBar (code exists, no record)
 
-計画:
+Plan:
 
-| 項目 | 内容 |
+| Item | Content |
 |---|---|
-| layout | `node.rs` に `scroll` を追加 (既定 `[0, 0]`)。`cpu.rs` と `shader.wgsl` の `place` で `Clip` の子の原点から `scroll` を引く。`view.rs` の `scale_in_place` が `scroll` を `k` 倍する |
-| GPU バッファ | `LayoutNode` は 4 byte × 31。`shader.wgsl` の `Node` との一致を `tests/gpu.rs` で検査 |
+| layout | Add `scroll` to `node.rs` (default `[0, 0]`). Subtract `scroll` from the origin of `Clip` children in `place` of `cpu.rs` and `shader.wgsl`. `scale_in_place` of `view.rs` multiplies `scroll` by `k` |
+| GPU buffer | `LayoutNode` is 4 bytes × 31. `tests/gpu.rs` checks agreement with `Node` of `shader.wgsl` |
 | ScrollViewState | `axes`, `offset: [f32; 2]`, `viewport`, `content`, `hovered`, `drag: Option<ThumbDrag>` |
 | ScrollViewAction | `Wheel`, `Measured { viewport, content }`, `ScrollTo`, `ScrollIntoView { rect }`, `Step`, `Page`, `ThumbPress`, `ThumbDrag`, `ThumbRelease`, `Hover` |
-| 不変条件 | `0 ≤ offset[a] ≤ max(content[a] − viewport[a], 0)` |
-| ScrollBar | thumb 長 = `clamp(track × viewport / content, 24, track)`。太さ 8 px、hover 時 12 px (tokens にない。D7) |
-| アクセシビリティ | `Role::ScrollView` (`scroll_x`, `scroll_y` と min / max)、`Role::ScrollBar` (`numeric_value`, min / max) |
-| 完了条件 | ホイールとサムのドラッグで 2 軸がスクロールする。`gallery.rs` の `row_offset` と `j` / `k` を削除する。timeline と flat が 4 ms 以下 (旧測定 0.92 ms, 1.08 ms) |
+| Invariant | `0 ≤ offset[a] ≤ max(content[a] − viewport[a], 0)` |
+| ScrollBar | thumb length = `clamp(track × viewport / content, 24, track)`. 8 px thick, 12 px on hover (not in tokens; D7) |
+| Accessibility | `Role::ScrollView` (`scroll_x`, `scroll_y` and min / max), `Role::ScrollBar` (`numeric_value`, min / max) |
+| Completion | Both axes scroll by wheel and thumb drag. Remove `row_offset` and `j` / `k` from `gallery.rs`. timeline and flat at most 4 ms (old measurements 0.92 ms, 1.08 ms) |
 
-確認済みの事実 (コード): `scroll_view.rs`, `scroll_bar.rs`, `spec/scroll-view.toml`, `spec/scroll-bar.toml` (stage `NeoUtl`) が存在する。`LayoutNode.scroll` が存在する。準拠は ScrollView (挙動 10), ScrollBar (寸法 3, 色 3) が合格。両仕様表の `source_url` は `docs/PLAN.md`。bench の再測定は未記録 (§21 V4)。ScrollView と ScrollBar は platform 宣言を維持し、`scroll-zoom-bar` は別部品として P6 で扱う (SD0 確定, `docs/SDD_SURVEY.md` §7)。
+Facts confirmed in code: `scroll_view.rs`, `scroll_bar.rs`, `spec/scroll-view.toml`, `spec/scroll-bar.toml` (stage `NeoUtl`) exist. `LayoutNode.scroll` exists. Conformance passes for ScrollView (behavior 10) and ScrollBar (dimensions 3, colors 3). The `source_url` of both spec tables is `docs/PLAN.md`. Bench remeasurement not recorded (§21 V4). ScrollView and ScrollBar keep their platform declarations, and `scroll-zoom-bar` is handled as a separate component in P6 (fixed by SD0, `docs/SDD_SURVEY.md` §7).
 
-### 20.6 M2 複数行テキスト (コード存在・記録なし)
+### 20.6 M2 multiline text (code exists, no record)
 
-計画:
+Plan:
 
-| 項目 | 内容 |
+| Item | Content |
 |---|---|
-| contixion-text | `lines.rs` の `LineMap` (`lines`, `line_of`, `x_of`, `index_at`)。双方向テキスト対応 |
-| contixion-input | `TextInputState.goal_x` (1/64 px 単位), `TextInputAction::MoveVertical { index, extend, goal_x }`。multiline の Enter は `Insert("\n")` |
-| clipboard | multiline のとき貼り付けで改行を保つ。CRLF は LF に正規化 |
-| view | `view::text_area`。行ごとの row、選択塗り、キャレット |
-| TextField | `multiline` で `text_area` を使う。`grows` を処理する |
-| 1 行入力 | 幅超過時の横スクロールを ScrollView (Horizontal) + `ScrollIntoView(caret)` で実装 |
-| IME | `set_ime_cursor_area` に行ごとのキャレット矩形を渡す |
-| 完了条件 | fcitx5 + Mozc で折り返し 3 行の変換が全項目合格。`load_and_draw` が 5,000 文字で 4 ms 以下。未対応として残るのは「ダブルクリックの単語選択」の 1 件 |
+| contixion-text | `LineMap` in `lines.rs` (`lines`, `line_of`, `x_of`, `index_at`). Bidirectional text support |
+| contixion-input | `TextInputState.goal_x` (in 1/64 px), `TextInputAction::MoveVertical { index, extend, goal_x }`. Enter in multiline is `Insert("\n")` |
+| clipboard | Keep newlines on paste when multiline. Normalize CRLF to LF |
+| view | `view::text_area`. A row per line, selection fill, caret |
+| TextField | Use `text_area` when `multiline`. Handle `grows` |
+| Single line input | Implement horizontal scrolling on overflow with ScrollView (Horizontal) + `ScrollIntoView(caret)` |
+| IME | Pass the per-line caret rectangle to `set_ime_cursor_area` |
+| Completion | Conversion over 3 wrapped lines with fcitx5 + Mozc passes all items. `load_and_draw` at most 4 ms for 5,000 characters. Only "double-click word selection" remains unsupported |
 
-確認済みの事実 (コード): `contixion-text/src/lines.rs`, `goal_x`, `MoveVertical` が存在する。clipboard の貼り付けは `multiline` 引数で改行を保つ。`docs/IME_TEST.md` は存在しない。5,000 文字の測定、fcitx5 + Mozc の折り返し 3 行の変換検証は未記録 (§21 V4, V5)。
+Facts confirmed in code: `contixion-text/src/lines.rs`, `goal_x` and `MoveVertical` exist. Clipboard paste keeps newlines via the `multiline` argument. `docs/IME_TEST.md` does not exist. The 5,000 character measurement and the 3-wrapped-line conversion check with fcitx5 + Mozc are not recorded (§21 V4, V5).
 
-### 20.7 M3 Selection とグループ (コード存在・記録なし)
+### 20.7 M3 Selection and groups (code exists, no record)
 
-計画:
+Plan:
 
-| 項目 | 内容 |
+| Item | Content |
 |---|---|
-| 前提 | M0, T-I8 (T-I8 は未実施) |
-| Selection | `selection.rs`。`SelectionMode { None, Single, Multiple }`、`Selection<K> { mode, anchor, selected }`。Action: `Click`, `Toggle`, `Range`, `SelectAll`, `Clear`。`Modifiers::command()` がトグル、Shift が範囲 |
-| ActionGroup | `selects`, `compact`, `justified`, `vertical`, `quiet`, `emphasized`, `size`。項目は `ActionButtonState` から導出。roving focus |
-| ButtonGroup | `Button` の並び (`vertical`, `size`)。選択なし |
-| ToggleButtonGroup, ActionButtonGroup | ActionGroup と同じ Reducer。`selects` の既定値が異なる別行 (stage `S2`) |
-| ActionBar | `open`, `count`, `emphasized`, `flexible`。tokens `action-bar-*` 10 件 |
-| CloseButton | 寸法トークンの存在を `token_by_name` で検査し、0 件の行は D7 で記録 |
-| ツールバー | ActionGroup + Divider で構成。別コンポーネントを作らない |
-| 完了条件 | 5 項目の表駆動テストが全行合格。D8 の測定値を記録 |
+| Prerequisites | M0, T-I8 (T-I8 not done) |
+| Selection | `selection.rs`. `SelectionMode { None, Single, Multiple }`, `Selection<K> { mode, anchor, selected }`. Actions: `Click`, `Toggle`, `Range`, `SelectAll`, `Clear`. `Modifiers::command()` toggles, Shift selects a range |
+| ActionGroup | `selects`, `compact`, `justified`, `vertical`, `quiet`, `emphasized`, `size`. Items derive from `ActionButtonState`. Roving focus |
+| ButtonGroup | A row of `Button`s (`vertical`, `size`). No selection |
+| ToggleButtonGroup, ActionButtonGroup | Same reducer as ActionGroup. Separate rows with different `selects` defaults (stage `S2`) |
+| ActionBar | `open`, `count`, `emphasized`, `flexible`. 10 `action-bar-*` tokens |
+| CloseButton | Check dimension tokens exist with `token_by_name`; record rows with none under D7 |
+| Toolbar | Built from ActionGroup + Divider. No separate component |
+| Completion | Every row of the 5-item table-driven tests passes. Record the D8 measurement |
 
-確認済みの事実 (コード): `selection.rs`, `action_group.rs`, `button_group.rs`, `action_bar.rs`, `close_button.rs`, `tests/m3.rs` が存在する。準拠は ActionBar, ActionGroup, ButtonGroup, CloseButton, ToggleButtonGroup, ActionButtonGroup が合格。D8 の測定値は未記録 (§21 V8)。
+Facts confirmed in code: `selection.rs`, `action_group.rs`, `button_group.rs`, `action_bar.rs`, `close_button.rs`, `tests/m3.rs` exist. Conformance passes for ActionBar, ActionGroup, ButtonGroup, CloseButton, ToggleButtonGroup and ActionButtonGroup. The D8 measurement is not recorded (§21 V8).
 
-### 20.8 M4 メニュー (2026-11-19・実装済み)
+### 20.8 M4 menus (2026-11-19, implemented)
 
-前提: M0, M1, M3。実装で確定した事項:
+Prerequisites: M0, M1, M3. Facts established in implementation:
 
-- `placement.rs` の `place(anchor, size, viewport, placement, offset) -> ([f32; 2], PopoverPlacement)`: `anchor` は [x, y, 幅, 高さ]。はみ出す場合は反対側へ反転し、反転後もはみ出す場合は画面内へ固定する。交差軸は始端揃え → 終端揃え → 画面内へ固定の順 (SWC の `*-start`)。返す配置は主軸の結果のみ。
-- 重なりの規則は `overlay.rs` の `OverlayStack` (`Open`, `Close`, `Escape`, `OutsidePress { inside }`)。既存の `OverlayState` は変更しない。
-- `MenuItemData` に `kind { Item, Divider, Section, Submenu }`, `icon`, `shortcut`, `checked`, `children`。`MenuState` に `focused`, `open_submenu`, タイプアヘッド用バッファ (`Effect::debounce` 1,000 ms で消去)。tokens `menu-item-*` 28 件。
-- `MenuState::levels` が開いている全階層を `at` で画面座標へ置いた `Vec<View>` で返す。寸法は仮の親へ置いたレイアウトで測る。
-- 長いメニューの `ScrollView` 包みは根の階層のみ。サブメニューは包まない。キー移動後はホストが `reveal_focused` を呼ぶ。
-- `ActionMenu` は `Scope` で `ActionButton`, `Popover`, `Menu` を合成する。`ContextMenu` (stage `NeoUtl`): `Open { at }`, `Close`, `MenuAction` の転送。`MenuBar` (stage `NeoUtl`): `menus`, `open`。メニュー展開中は hover で切り替え、ArrowLeft / ArrowRight で隣へ移る。ニーモニックは対象外。
-- アクセシビリティ: `Role::Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuBar`。
-- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`。`CONFORMANCE.md` の件数は仕様表から手計算した。
+- `place(anchor, size, viewport, placement, offset) -> ([f32; 2], PopoverPlacement)` in `placement.rs`: `anchor` is [x, y, width, height]. On overflow it flips to the opposite side, and if it still overflows it is pinned inside the screen. The cross axis tries start alignment → end alignment → pinning inside the screen (SWC `*-start`). The returned placement reflects only the main axis.
+- Stacking rules are `OverlayStack` in `overlay.rs` (`Open`, `Close`, `Escape`, `OutsidePress { inside }`). The existing `OverlayState` is unchanged.
+- `MenuItemData` has `kind { Item, Divider, Section, Submenu }`, `icon`, `shortcut`, `checked`, `children`. `MenuState` has `focused`, `open_submenu` and a typeahead buffer (cleared by `Effect::debounce` 1,000 ms). 28 `menu-item-*` tokens.
+- `MenuState::levels` returns a `Vec<View>` of all open levels placed in screen coordinates with `at`. Dimensions are measured by layout in a temporary parent.
+- Only the root level of a long menu is wrapped in `ScrollView`; submenus are not. The host calls `reveal_focused` after key navigation.
+- `ActionMenu` composes `ActionButton`, `Popover` and `Menu` with `Scope`. `ContextMenu` (stage `NeoUtl`): `Open { at }`, `Close`, forwarding of `MenuAction`. `MenuBar` (stage `NeoUtl`): `menus`, `open`. While a menu is open, hover switches menus and ArrowLeft / ArrowRight move to the neighbor. Mnemonics are out of scope.
+- Accessibility: `Role::Menu`, `MenuItem`, `MenuItemCheckBox`, `MenuBar`.
+- Not run: `cargo test`, `cargo clippy`, `cargo fmt`. The counts in `CONFORMANCE.md` were computed by hand from the spec tables.
 
-### 20.9 M5 仮想化リスト、TreeView、ListView (2026-11-19・実装済み)
+### 20.9 M5 virtualized list, TreeView, ListView (2026-11-19, implemented)
 
-前提: M1, M3, T-I8。実装で確定した事項:
+Prerequisites: M1, M3, T-I8. Facts established in implementation:
 
-- `virtual_list.rs`: `visible_range(offset, viewport, row_height, count, overscan)`、`spacer_heights`、`FocusMove`。`row_height` が正の有限値でないとき範囲は空。`f32` の除算の丸め (最大 1 行) は `overscan >= 1` が吸収する。
-- `Selection::retain` を追加した (行数・項目の減少時に範囲外のキーと `anchor` を除く)。
-- Table: `selected_rows` を `selection: Selection<usize>` へ置換した。呼び出し元 (`behavior.rs`, `appearance.rs`, `gallery.rs`, `tests/widgets.rs`) を同一変更で修正した。`view_with` は `height`, `tag` を取り、`TablePart::Row` を行の `View::target` にする。ヘッダは `ScrollView` の外。行の送り幅は `row_height + divider_width`。
-- ListView: `row_count` と `label(index)` を描画時に受け取る (全行の `String` を持たない)。`reveal_focused(scale)` はホストが `Focus` の後に呼ぶ。
-- TreeView: `focused` は id。`expanded` と `selection` は行が不可視になっても保持する。`Collapse` は子孫にあるフォーカスを畳む行へ移す。範囲選択と全選択の対象は可視行のみ。`TreeViewPart::Disclosure(id)` の押下で `Toggle` を送る。
-- アクセシビリティ: `item_node` が `level`, `expanded`, `selected`, `position_in_set`, `size_of_set` を出力する (accesskit 0.25 の `size_of_set` は可視行数)。
-- 仕様表: `spec/list-view.toml`, `spec/tree-view.toml` (stage `S2`)、`spec/table.toml` に挙動 2 行。`source_url` は React Spectrum の URL で、取得して確認していない。
-- `tag` を スロット 8 bit + 項目 24 bit に変更した。
-- gallery: 段階 M5 (ショートカット `9`) に ListView (100,000 行)、TreeView (4 分木 100,000 節点)、Table (10,000 行)。操作は行の押下、開閉記号の押下、ホイール、キー (ArrowUp / ArrowDown / Home / End / ArrowLeft / ArrowRight / Enter / Space)。スクロールバーのつまみのドラッグは未対応。
-- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`、100,000 行の `load_and_draw` 4 ms 測定。`CONFORMANCE.md` の件数は仕様表から手計算した。
+- `virtual_list.rs`: `visible_range(offset, viewport, row_height, count, overscan)`, `spacer_heights`, `FocusMove`. The range is empty unless `row_height` is a positive finite value. `overscan >= 1` absorbs the rounding of the `f32` division (at most 1 row).
+- Added `Selection::retain` (removes out-of-range keys and `anchor` when rows or items decrease).
+- Table: replaced `selected_rows` with `selection: Selection<usize>`. Callers (`behavior.rs`, `appearance.rs`, `gallery.rs`, `tests/widgets.rs`) were fixed in the same change. `view_with` takes `height` and `tag` and makes `TablePart::Row` the row's `View::target`. The header is outside the `ScrollView`. The row pitch is `row_height + divider_width`.
+- ListView: receives `row_count` and `label(index)` at draw time (does not hold a `String` for every row). The host calls `reveal_focused(scale)` after `Focus`.
+- TreeView: `focused` is an id. `expanded` and `selection` are kept even when rows become invisible. `Collapse` moves focus from a descendant to the collapsed row. Range selection and select all cover visible rows only. Pressing `TreeViewPart::Disclosure(id)` sends `Toggle`.
+- Accessibility: `item_node` emits `level`, `expanded`, `selected`, `position_in_set`, `size_of_set` (`size_of_set` of accesskit 0.25 is the visible row count).
+- Spec tables: `spec/list-view.toml`, `spec/tree-view.toml` (stage `S2`), 2 behavior rows in `spec/table.toml`. `source_url` is a React Spectrum URL, not fetched or checked.
+- Changed `tag` to slot 8 bits + item 24 bits.
+- gallery: stage M5 (shortcut `9`) has ListView (100,000 rows), TreeView (100,000-node 4-ary tree) and Table (10,000 rows). Interaction is pressing rows, pressing disclosure marks, wheel and keys (ArrowUp / ArrowDown / Home / End / ArrowLeft / ArrowRight / Enter / Space). Dragging the scrollbar thumb is unsupported.
+- Not run: `cargo test`, `cargo clippy`, `cargo fmt`, the 4 ms `load_and_draw` measurement with 100,000 rows. The counts in `CONFORMANCE.md` were computed by hand from the spec tables.
 
-### 20.10 M6 RangeSlider (2026-11-19・実装済み)
+### 20.10 M6 RangeSlider (2026-11-19, implemented)
 
-前提: M0 (`PointerCapture`)。実装で確定した事項:
+Prerequisite: M0 (`PointerCapture`). Facts established in implementation:
 
-- `range_slider.rs`: `RangeSliderState` の `start`, `end`, `min`, `max`, `step`, `min_distance` は非公開。構築子 (`new`, `with_step`, `with_min_distance`, `with_values`) と全 Action が `bound` を通り、`min ≤ start`、`start + min_distance ≤ end`、`end ≤ max` を常に保つ。`active`, `disabled`, `hovered`, `focused` は公開。
-- つまみの型名は `RangeHandle` (`Start`, `End`)。Action は `SetStart`, `SetEnd`, `StepUp(RangeHandle)`, `StepDown(RangeHandle)`, `Press(RangeHandle)`, `Release`, `Hover`, `Focus`, `SetDisabled`。`RangeSliderAction::set(handle, value)` が `SetStart` / `SetEnd` を選ぶ。無効時は `SetDisabled` 以外を無視し、無効化で `active` を解除する。
-- ポインタ: `ratio_at`、`value_at` (`step` へ丸め)、`handle_near` (2 つのつまみの中点より下なら `Start`、上なら `End`。中点上では範囲の下半分なら `End`、上半分なら `Start`) が純関数。ホストは押下で `handle_near` → `Press`、ドラッグ中は `active` のつまみへ `set` を送り、解放で `Release` を送る。
-- 描画: `view::slider_track(&SliderTrack, fill, handles)` を抽出し、Slider と共用。Slider の子の構成と寸法は変更なし。
-- アクセシビリティ: `handle_node(RangeHandle)` が `Role::Slider` の node を返す。`numeric_value`, `min_numeric_value`, `max_numeric_value` は、そのつまみが取れる範囲。
-- 仕様表: `spec/range-slider.toml` (stage `S2`)。寸法と色は `slider-*` トークン (`range-slider` 名のトークンは 0 件)。挙動 8 行。`source_url` は React Spectrum の URL で、取得して確認していない。
-- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`。`gallery.rs` の段階 W2 に配置。キー操作 (`StepUp` / `StepDown`) は gallery 未接続。
+- `range_slider.rs`: `start`, `end`, `min`, `max`, `step`, `min_distance` of `RangeSliderState` are private. Constructors (`new`, `with_step`, `with_min_distance`, `with_values`) and all Actions go through `bound`, which always keeps `min ≤ start`, `start + min_distance ≤ end` and `end ≤ max`. `active`, `disabled`, `hovered`, `focused` are public.
+- The thumb type is `RangeHandle` (`Start`, `End`). Actions are `SetStart`, `SetEnd`, `StepUp(RangeHandle)`, `StepDown(RangeHandle)`, `Press(RangeHandle)`, `Release`, `Hover`, `Focus`, `SetDisabled`. `RangeSliderAction::set(handle, value)` picks `SetStart` / `SetEnd`. When disabled, everything but `SetDisabled` is ignored, and disabling clears `active`.
+- Pointer: `ratio_at`, `value_at` (rounded to `step`) and `handle_near` (below the midpoint of the 2 thumbs is `Start`, above is `End`; exactly at the midpoint, `End` in the lower half of the range and `Start` in the upper half) are pure functions. The host does `handle_near` → `Press` on press, sends `set` to the `active` thumb while dragging, and sends `Release` on release.
+- Drawing: extracted `view::slider_track(&SliderTrack, fill, handles)`, shared with Slider. Slider's child structure and dimensions are unchanged.
+- Accessibility: `handle_node(RangeHandle)` returns a `Role::Slider` node. `numeric_value`, `min_numeric_value`, `max_numeric_value` are the range that thumb can take.
+- Spec table: `spec/range-slider.toml` (stage `S2`). Dimensions and colors use `slider-*` tokens (no tokens named `range-slider`). 8 behavior rows. `source_url` is a React Spectrum URL, not fetched or checked.
+- Not run: `cargo test`, `cargo clippy`, `cargo fmt`. Placed in stage W2 of `gallery.rs`. Key operations (`StepUp` / `StepDown`) are not connected in the gallery.
 
-### 20.11 M7 Meter と LevelMeter (2026-11-19・実装済み)
+### 20.11 M7 Meter and LevelMeter (2026-11-19, implemented)
 
-実装で確定した事項:
+Facts established in implementation:
 
-- 判断 (Q2): `LevelMeter` は contixion が所有する (stage `NeoUtl`)。`Meter` は stage `Extended`。
-- `view::bar(length, thickness, rail, fill)` を抽出し、`ProgressBar` と `Meter` が共用。`ProgressBar` の子の構成と寸法は変更なし。
-- `meter.rs`: `label`, `variant`, `size`, `side_label` は公開。`progress` (百分率) は非公開で、構築子と `SetProgress` が `0.0..=100.0` へ収める (`NaN` は 0)。`MeterVariant`: `Informative` (既定), `Positive`, `Notice`, `Negative`。Action: `SetProgress(f32)`, `SetVariant(MeterVariant)`。
-- 寸法は `meter-thickness-{small,medium,large,extra-large}` と `meter-{default,minimum,maximum}-width`。棒の色は変種ごとの `*-visual-color`、溝は `gray-300`。`role` は `Role::Meter`。描画: 通常は 見出し行 (`label` と `NN%`) の下に棒。`side_label` は 1 行に `label`, 棒, `NN%`。
-- `level_meter.rs`: チャンネルは `level`, `peak`, 保持時間を 1 つの非公開型に持つ。`levels()` と `peaks()` は同じ長さの反復子。dB 値は `-60..=0` へ収める (`NaN` は -60)。
-- `LevelMeterAction::Update { levels, elapsed_ms }` のみ。チャンネル数は `levels` の長さへ合わせる。時刻は Action で与え、Reducer は時計を持たない。
-- ピーク規則: 値がピーク以上ならピーク = 値、保持時間 = 0。それ以外は保持時間を `elapsed_ms` だけ進め、`1500 ms` を超えた分だけ `20 dB/s` で降下する。降下は値で止まる。
-- 帯: `-60..=-18` positive、`-18..=-6` notice、`-6..=0` negative (境界は上の帯に含めない)。ピーク表示は幅 2 px で、ピークが属する帯の色。
-- アクセシビリティ: `Meter` は `node()`、`LevelMeter` は `channel_node(index)` が `Role::Meter` の node を返す。
-- 仕様表: `spec/meter.toml` (寸法 8, 色 6, 挙動 6, 外観 3, a11y 1)、`spec/level-meter.toml` (寸法 7, 色 4, 挙動 9, 外観 1, a11y 1)。`LevelMeter` は上流に対応物がなく `source_url` は空。`Meter` の `source_url` は SWC の package で、取得して確認していない。変種と色トークンの対応も SWC の CSS で確認していない。
-- テスト: `tests/m7.rs` (進捗の範囲、変種、描画ノード数、`ProgressBar` との構造一致、ピークホールドと減衰の表駆動 9 行、ピーク ≥ 値の不変条件、決定性、a11y)。
-- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`。`CONFORMANCE.md` の 2 行は仕様表から手計算した。`gallery.rs` へ未配置。
+- Decision (Q2): contixion owns `LevelMeter` (stage `NeoUtl`). `Meter` is stage `Extended`.
+- Extracted `view::bar(length, thickness, rail, fill)`, shared by `ProgressBar` and `Meter`. `ProgressBar`'s child structure and dimensions are unchanged.
+- `meter.rs`: `label`, `variant`, `size`, `side_label` are public. `progress` (percentage) is private, and the constructor and `SetProgress` clamp it to `0.0..=100.0` (`NaN` is 0). `MeterVariant`: `Informative` (default), `Positive`, `Notice`, `Negative`. Actions: `SetProgress(f32)`, `SetVariant(MeterVariant)`.
+- Dimensions are `meter-thickness-{small,medium,large,extra-large}` and `meter-{default,minimum,maximum}-width`. The bar color is the per-variant `*-visual-color`, the track `gray-300`. `role` is `Role::Meter`. Drawing: normally the bar below a heading line (`label` and `NN%`). With `side_label`, `label`, bar and `NN%` on one line.
+- `level_meter.rs`: each channel holds `level`, `peak` and hold time in one private type. `levels()` and `peaks()` are iterators of the same length. dB values are clamped to `-60..=0` (`NaN` is -60).
+- Only `LevelMeterAction::Update { levels, elapsed_ms }`. The channel count follows the length of `levels`. Time is given by the Action; the reducer has no clock.
+- Peak rule: if the value is at or above the peak, peak = value and hold time = 0. Otherwise the hold time advances by `elapsed_ms`, and the peak falls at `20 dB/s` for the portion beyond `1500 ms`. It stops falling at the value.
+- Bands: `-60..=-18` positive, `-18..=-6` notice, `-6..=0` negative (a boundary does not belong to the upper band). The peak mark is 2 px wide in the color of the band it is in.
+- Accessibility: `node()` of `Meter` and `channel_node(index)` of `LevelMeter` return `Role::Meter` nodes.
+- Spec tables: `spec/meter.toml` (dimensions 8, colors 6, behavior 6, appearance 3, a11y 1), `spec/level-meter.toml` (dimensions 7, colors 4, behavior 9, appearance 1, a11y 1). `LevelMeter` has no upstream counterpart, so its `source_url` is empty. `Meter`'s `source_url` is the SWC package, not fetched or checked. The variant to color token mapping is also not checked against SWC's CSS.
+- Tests: `tests/m7.rs` (progress range, variants, drawn node count, structural match with `ProgressBar`, 9 table-driven rows of peak hold and decay, the peak ≥ value invariant, determinism, a11y).
+- Not run: `cargo test`, `cargo clippy`, `cargo fmt`. The 2 rows in `CONFORMANCE.md` were computed by hand from the spec tables. Not placed in `gallery.rs`.
 
-### 20.12 M8 Dropzone とドラッグ & ドロップ (2026-11-20・実装済み)
+### 20.12 M8 Dropzone and drag and drop (2026-11-20, implemented)
 
-前提: M0, M1。実装で確定した事項:
+Prerequisites: M0, M1. Facts established in implementation:
 
-- `Input::FileHovered { paths }`, `FileDropped { paths }`, `FileHoverCancelled` を `contixion-input` に追加し、`contixion-platform` の `from_window_event` が `HoveredFile`, `DroppedFile`, `HoveredFileCancelled` から変換する。winit は 1 ファイルにつき 1 回届けるため、変換結果の `paths` は常に 1 件。複数ファイルの落下はホストが蓄積する。
-- `host.rs`: `DragPayload { kind: u32, tag: u64 }`、`DragSession` (`new(payload, origin, threshold)`, `moved(point)`, `is_active`, `payload`)、`DRAG_THRESHOLD = 4.0`、`EDGE_SCROLL_PX = 24.0`、`edge_scroll(distance, speed_max)`、`move_item(items, from, gap)`。`DragSession` は押下位置からの距離が `threshold` を超えると開始し、解放まで継続する。非有限の点は開始しない。単位は呼び出し側が揃える (gallery は物理 px で `DRAG_THRESHOLD × dpi`)。
-- `edge_scroll`: 端からの距離 24 px 以上で 0、端と端の外で `speed_max`、間は線形。非数は 0。向きは呼び出し側が端ごとに決める。
-- `move_item`: `gap` は取り出す前の添字で数えた挿入位置 (`0..=len`)。移した先の添字を返す。範囲外は `None` で何も変えない。
-- `dropzone.rs`: `DropzoneState { title, body, accepts, focused }` は公開、`drag_over` と `disabled` は非公開で、`drag_over()`, `is_disabled()`, `can_accept(kind)` を持つ。無効のとき `drag_over` と `focused` は偽。Action: `DragEnter(kind)`, `DragLeave`, `Drop(kind)`, `SetFocused`, `SetDisabled`。種類 `FILES = 0` は OS のファイル。受理しない種類の `DragEnter` は `drag_over` を偽にする。`role` は `Role::Group`。
-- tokens `drop-zone-*` の使用: `drop-zone-width` (428 px)、`drop-zone-title-font-size` (20 / 24 px)、`drop-zone-body-font-size` (14 / 17 px)、`drop-zone-border-dash-length` (8 px)、`drop-zone-border-dash-gap` (6 px)、`drop-zone-background-color` と `drop-zone-background-color-opacity` (0.1)。未使用: `drop-zone-background-color-opacity-filled`, `drop-zone-content-maximum-width`, `drop-zone-cjk-title-font-size`。
-- D7: 高さ 160 px と破線の太さ 2 px は tokens にない。`dropzone.rs` の定数で持ち、`tests/m8.rs` の節点数 (破線 86 本を含む) で固定する。
-- 描画: 破線は `View::boxed` の小片を 4 辺に並べる (`Paint` に破線がないため)。枠の色は 無効 `gray-300`、ドラッグ中 `drop-zone-background-color`、フォーカス `focus-indicator-color`、通常 `gray-400`。
-- 仕様表: `spec/dropzone.toml` (寸法 5, 色 1, 挙動 9, 外観 2, a11y 1)。`source_css` は空で、枠の色と高さは SWC の CSS で確認していない。
-- gallery: 段階 M5 (タブ「M5: 仮想化・DnD」) に Dropzone を置く。OS のファイルは窓全体のイベントで `drag_over` になり、落とすと名前を記録する (winit は OS ドラッグ中のポインタ位置を全環境では送らない)。`ListView` の行は押下 → 4 px 超の移動でドラッグを開始し、ドラッグ像を画面根に `at()` で置く。`Dropzone` の上で解放すると行名を記録し、`ListView` の上で解放すると表示順を並び替える。ポインタが一覧の上端・下端から 24 px 以内なら、毎フレーム `edge_scroll` で一覧をスクロールする。
-- 計画との差: 端スクロールの送信は `Effect` のタイマーではなく、gallery のフレーム処理 (`deadline` が 16 ms ごとに起こす) で行う。`TreeView` の並び替えは未配線 (`payload` と `move_item` は共用できる)。
-- 対象外: ファイルダイアログ、OS 通知。
-- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`、実機での OS ファイルのドロップ。`CONFORMANCE.md` の 1 行は仕様表から手計算した。
+- Added `Input::FileHovered { paths }`, `FileDropped { paths }`, `FileHoverCancelled` to `contixion-input`; `from_window_event` of `contixion-platform` converts them from `HoveredFile`, `DroppedFile`, `HoveredFileCancelled`. winit delivers once per file, so `paths` of a conversion result always has 1 entry. The host accumulates multi-file drops.
+- `host.rs`: `DragPayload { kind: u32, tag: u64 }`, `DragSession` (`new(payload, origin, threshold)`, `moved(point)`, `is_active`, `payload`), `DRAG_THRESHOLD = 4.0`, `EDGE_SCROLL_PX = 24.0`, `edge_scroll(distance, speed_max)`, `move_item(items, from, gap)`. A `DragSession` starts when the distance from the press position exceeds `threshold` and lasts until release. It does not start for non-finite points. The caller keeps units consistent (the gallery uses `DRAG_THRESHOLD × dpi` in physical px).
+- `edge_scroll`: 0 at 24 px or more from the edge, `speed_max` at the edge and beyond, linear between. NaN gives 0. The caller chooses the direction per edge.
+- `move_item`: `gap` is the insertion position counted with indices before removal (`0..=len`). Returns the destination index. Out of range returns `None` and changes nothing.
+- `dropzone.rs`: `DropzoneState { title, body, accepts, focused }` are public; `drag_over` and `disabled` are private with `drag_over()`, `is_disabled()`, `can_accept(kind)`. When disabled, `drag_over` and `focused` are false. Actions: `DragEnter(kind)`, `DragLeave`, `Drop(kind)`, `SetFocused`, `SetDisabled`. Kind `FILES = 0` is OS files. `DragEnter` of an unaccepted kind sets `drag_over` to false. `role` is `Role::Group`.
+- Use of `drop-zone-*` tokens: `drop-zone-width` (428 px), `drop-zone-title-font-size` (20 / 24 px), `drop-zone-body-font-size` (14 / 17 px), `drop-zone-border-dash-length` (8 px), `drop-zone-border-dash-gap` (6 px), `drop-zone-background-color` and `drop-zone-background-color-opacity` (0.1). Unused: `drop-zone-background-color-opacity-filled`, `drop-zone-content-maximum-width`, `drop-zone-cjk-title-font-size`.
+- D7: the 160 px height and 2 px dash thickness are not in tokens. They are constants in `dropzone.rs`, pinned by the node count in `tests/m8.rs` (including 86 dashes).
+- Drawing: the dashed border is small `View::boxed` pieces along 4 sides (`Paint` has no dashes). Border color: disabled `gray-300`, dragging `drop-zone-background-color`, focused `focus-indicator-color`, otherwise `gray-400`.
+- Spec table: `spec/dropzone.toml` (dimensions 5, colors 1, behavior 9, appearance 2, a11y 1). `source_css` is empty; border color and height are not checked against SWC's CSS.
+- gallery: Dropzone is in stage M5 (tab "M5: virtualization and DnD"). OS files set `drag_over` through window-wide events, and dropping records the names (winit does not send the pointer position during an OS drag in every environment). A `ListView` row starts a drag on press → movement over 4 px and places a drag image at the screen root with `at()`. Releasing over the `Dropzone` records the row name; releasing over the `ListView` reorders it. While the pointer is within 24 px of the top or bottom of the list, `edge_scroll` scrolls the list every frame.
+- Difference from the plan: edge scrolling is sent from the gallery's frame processing (`deadline` wakes it every 16 ms), not an `Effect` timer. `TreeView` reordering is not wired (`payload` and `move_item` can be shared).
+- Out of scope: file dialogs, OS notifications.
+- Not run: `cargo test`, `cargo clippy`, `cargo fmt`, dropping OS files on a real machine. The 1 row in `CONFORMANCE.md` was computed by hand from the spec table.
 
-### 20.13 M9 第 1 弾 (2026-11-20・実装済み・未検証)
+### 20.13 M9 batch 1 (2026-11-20, implemented, unverified)
 
-着手条件: NeoUtl のタイムライン画面の仕様に参照が 1 件記録されたとき (原則 7)。依頼により 2026-11-20 に着手した。実装で確定した事項:
+Start condition: when one reference is recorded in the specification of NeoUtl's timeline screen (principle 7). Started on 2026-11-20 on request. Facts established in implementation:
 
-- 対象: `AlertBanner`, `AlertDialog`, `Underlay`, `Modal`, `ContextualHelp`, `FieldGroup`, `Tags`, `InfieldButton` / `ClearButton` / `PickerButton` (`InfieldButtonKind` で区別)。仕様表 10 件を `spec/` に置き、`m9_components_conformance` と `tests/m9.rs` が検証する。
-- `AlertBanner`, `Underlay`, `Modal`, `ContextualHelp` は SWC に従い既定で閉じる。`AlertDialog` は開く。`open` は非公開で `is_open()` が返す。
-- `AlertDialog`: `Secondary` と `Cancel` はラベルがあるときだけ閉じる。確認ボタンは `Destructive` と `Error` で否定色。
-- `Modal`: `content_rect` が配置の純関数。`Fullscreen` の余白 20 px は tokens にない (D7)。`FullscreenTakeover` は覆いを描かない。
-- `FieldGroup`: 欄の間隔 (横 16 px、縦 4 px) は tokens になく、`field_group.rs` の定数で持つ (D7)。`source_css` は未確認。
-- `Tags`: 焦点は端で止まる。削除できない項目と無効のときは `Remove` を無視する。
-- `InfieldButton`: `Search` (消去)、`NumberField` (増減。`StepUp`, `StepDown`)、`Picker`, `Combobox` (展開) の内部描画を `field_view` へ置換した。塗りの一辺は `side - 2 * inset`、増減は半分の高さ。
-- 未実施: `cargo test`, `cargo clippy`, `cargo fmt`、gallery への配置。
+- Targets: `AlertBanner`, `AlertDialog`, `Underlay`, `Modal`, `ContextualHelp`, `FieldGroup`, `Tags`, `InfieldButton` / `ClearButton` / `PickerButton` (distinguished by `InfieldButtonKind`). 10 spec tables are in `spec/`, verified by `m9_components_conformance` and `tests/m9.rs`.
+- `AlertBanner`, `Underlay`, `Modal`, `ContextualHelp` are closed by default, following SWC. `AlertDialog` is open. `open` is private and returned by `is_open()`.
+- `AlertDialog`: `Secondary` and `Cancel` close only when they have a label. The confirm button uses the negative color for `Destructive` and `Error`.
+- `Modal`: `content_rect` is a pure placement function. The 20 px margin of `Fullscreen` is not in tokens (D7). `FullscreenTakeover` draws no underlay.
+- `FieldGroup`: field spacing (16 px horizontal, 4 px vertical) is not in tokens and is a constant in `field_group.rs` (D7). `source_css` unconfirmed.
+- `Tags`: focus stops at the ends. `Remove` is ignored for non-removable items and when disabled.
+- `InfieldButton`: replaced the internal drawing of `Search` (clear), `NumberField` (step; `StepUp`, `StepDown`), `Picker` and `Combobox` (expand) with `field_view`. The fill side is `side - 2 * inset`; steppers have half height.
+- Not run: `cargo test`, `cargo clippy`, `cargo fmt`, placement in the gallery.
 
-### 20.14 M9 第 2 弾の現状 (作成済み・未接続)
+### 20.14 Current state of M9 batch 2 (created, not wired up)
 
-コードに存在する 11 ファイル (`crates/contixion-widgets/src/`。`coachmark.rs`, `color_handle.rs`, `color_loupe.rs`, `illustrated_message.rs`, `thumbnail.rs` は 2026-11-25 に `lib.rs` へ配線済み。残り 6 件は未配線): `asset.rs`, `coachmark.rs`, `color_handle.rs`, `color_loupe.rs`, `disclosure.rs`, `illustrated_message.rs`, `inline_alert.rs`, `notification_badge.rs`, `select_box_group.rs`, `tag_group.rs`, `thumbnail.rs`。
+11 files exist in the code (`crates/contixion-widgets/src/`; `coachmark.rs`, `color_handle.rs`, `color_loupe.rs`, `illustrated_message.rs` and `thumbnail.rs` were wired into `lib.rs` on 2026-11-25; the remaining 6 are not wired): `asset.rs`, `coachmark.rs`, `color_handle.rs`, `color_loupe.rs`, `disclosure.rs`, `illustrated_message.rs`, `inline_alert.rs`, `notification_badge.rs`, `select_box_group.rs`, `tag_group.rs`, `thumbnail.rs`.
 
-| 項目 | 状態 |
+| Item | State |
 |---|---|
-| `lib.rs` の `mod` 宣言 | 11 件とも無し (コンパイル対象外) |
-| `spec/*.toml` | 11 件とも無し |
-| `CONFORMANCE.toml` の行 | Asset, Coachmark, ColorHandle, ColorLoupe, IllustratedMessage, Thumbnail の 6 件あり (Asset を除く 5 件は `cases/` あり、配線済み。`CONFORMANCE.md` は未再生成)。Disclosure, InlineAlert, NotificationBadge, SelectBoxGroup, TagGroup の 5 件は無し |
-| テスト・gallery | 無し |
+| `mod` declarations in `lib.rs` | None for all 11 (not compiled) |
+| `spec/*.toml` | None for all 11 |
+| Rows in `CONFORMANCE.toml` | 6 exist: Asset, Coachmark, ColorHandle, ColorLoupe, IllustratedMessage, Thumbnail (the 5 other than Asset have `cases/` and are wired; `CONFORMANCE.md` not regenerated). None for Disclosure, InlineAlert, NotificationBadge, SelectBoxGroup, TagGroup |
+| Tests and gallery | None |
 
-- 前回の記述「第 2 弾 (未着手)」は誤り。接続は §23.1。
+- The earlier statement "batch 2 (not started)" was wrong. Wiring is in §23.1.
 
-### 20.15 NeoUtl タイムライン 1 画面と必要マイルストーン
+### 20.15 One NeoUtl timeline screen and required milestones
 
-| 画面要素 | 必要マイルストーン | 状態 | 未計画の項目 |
+| Screen element | Required milestones | State | Unplanned items |
 |---|---|---|---|
-| レイヤー一覧 | M5, M8 | 実装済み | |
-| タイムライン領域 | M1 (2 軸スクロール), M8 | 実装済み | 時間軸の拡大縮小、クリップの区間探索による仮想化、スナップ。SDD `scroll-zoom-bar` は別部品として適用 (SD0 確定) |
-| アセット一覧 | M5, M8 | 実装済み | サムネイル (Q4) |
-| プロパティ欄 | NumberField, Slider, ColorField + M2, M6 | 実装済み | |
-| ツールバー | M3, M4 | 実装済み | |
-| メニューバー | M4 | 実装済み | |
-| 音量メーター | M7 | 実装済み (gallery 未配置) | |
-| プレビュー面 | | 未着手 | 外部テクスチャの描画 (Q4) |
+| Layer list | M5, M8 | Implemented | |
+| Timeline area | M1 (2-axis scroll), M8 | Implemented | Time axis zoom, virtualization by interval search of clips, snapping. SDD `scroll-zoom-bar` is applied as a separate component (fixed by SD0) |
+| Asset list | M5, M8 | Implemented | Thumbnails (Q4) |
+| Property panel | NumberField, Slider, ColorField + M2, M6 | Implemented | |
+| Toolbar | M3, M4 | Implemented | |
+| Menu bar | M4 | Implemented | |
+| Volume meter | M7 | Implemented (not in gallery) | |
+| Preview surface | | Not started | Drawing external textures (Q4) |
 
-## 21. 未検証・未完了の一覧
+## 21. Unverified and incomplete items
 
-| ID | 項目 | 対象 | 完了条件 |
+| ID | Item | Target | Completion condition |
 |---|---|---|---|
-| V1 | `cargo test --workspace`, clippy (§12 の条件), `cargo fmt --all -- --check` | M1〜M9 の全変更。P5 の clippy | 3 検査が 0 件 |
-| V2 | `CONFORMANCE.md` の再生成 (`generate_conformance_file`) | M4〜M8 は手計算 | 生成値と一致 |
-| V3 | gallery の実機操作 | M0 未確認。M6 `StepUp` / `StepDown` 未接続。M7 `LevelMeter` 未配置。M5 スクロールバーのつまみのドラッグ未対応。M8 `TreeView` の並び替え未配線。M8 OS ファイルのドロップ実機 | 各操作の確認記録 |
-| V4 | 性能 (実 GPU) | M1 timeline と flat ≤ 4 ms。M2 `load_and_draw` 5,000 文字 ≤ 4 ms。M5 100,000 行 ≤ 4 ms | 測定機を §15, §16 の形式で記録 |
-| V5 | IME | `docs/IME_TEST.md` の作成 (リポジトリに無い)。M2 の fcitx5 + Mozc 折り返し 3 行の変換。Windows, macOS, ibus + Mozc | 全項目合格の記録 |
-| V6 | P4 の未実施 | Wayland 表示。AccessKit の OS 別動作。Windows, macOS, Wayland のクリップボード。ダブルクリックの単語選択 | 実機確認または未対応の記録 |
-| V7 | P5 の未完了 (§19.3) | 外観の画像差分 (≤ 0.1%)。SVG との目視照合。円弧・円錐勾配。矢印 (tip)。テキスト折り返し。ウェイト 700 | §19.3 の全項目 |
-| V8 | D8 | M3 完了時の「1 ウィジェット追加の変更行数」 | 測定値を §14.2 へ記録。50 行超なら `tools/new-widget.sh` |
-| V9 | `IconsWorkflow` の外観 0/1 不合格 | `CONFORMANCE.md` | 合格 |
-| V10 | T-I8 と `IconsUi` | §20.4。`docs/ICONS.md` I8, I9 | 解消: SD1 で実装、SD5 で `docs/ICONS.md` を改訂 (記録) |
-| V11 | `source_url` / `source_css` の未確認 | list-view, tree-view, range-slider, meter, dropzone, field-group | 解消: SD3 で `spec/` を撤去 (2026-11-25 時点で `spec/` 0 件) |
+| V1 | `cargo test --workspace`, clippy (§12 conditions), `cargo fmt --all -- --check` | All M1–M9 changes. clippy of P5 | All 3 checks report 0 |
+| V2 | Regenerate `CONFORMANCE.md` (`generate_conformance_file`) | M4–M8 computed by hand | Matches generated values |
+| V3 | Operating the gallery on a real machine | M0 unconfirmed. M6 `StepUp` / `StepDown` not connected. M7 `LevelMeter` not placed. M5 scrollbar thumb drag unsupported. M8 `TreeView` reordering not wired. M8 OS file drop on a real machine | Record of confirming each operation |
+| V4 | Performance (real GPU) | M1 timeline and flat ≤ 4 ms. M2 `load_and_draw` 5,000 characters ≤ 4 ms. M5 100,000 rows ≤ 4 ms | Record with the machine in the §15, §16 format |
+| V5 | IME | Create `docs/IME_TEST.md` (not in the repository). M2 conversion over 3 wrapped lines with fcitx5 + Mozc. Windows, macOS, ibus + Mozc | Record of all items passing |
+| V6 | Not run from P4 | Wayland display. Per-OS AccessKit behavior. Clipboard on Windows, macOS, Wayland. Double-click word selection | Real-machine check or record as unsupported |
+| V7 | Incomplete from P5 (§19.3) | Appearance image diff (≤ 0.1%). Visual comparison with SVG. Arcs and conic gradients. Tips. Text wrapping. Weight 700 | All items of §19.3 |
+| V8 | D8 | "Lines changed to add one widget" at M3 completion | Record the measurement in §14.2. If over 50 lines, `tools/new-widget.sh` |
+| V9 | `IconsWorkflow` appearance 0/1 failure | `CONFORMANCE.md` | Pass |
+| V10 | T-I8 and `IconsUi` | §20.4. `docs/ICONS.md` I8, I9 | Resolved: implemented in SD1, `docs/ICONS.md` revised in SD5 (record) |
+| V11 | Unchecked `source_url` / `source_css` | list-view, tree-view, range-slider, meter, dropzone, field-group | Resolved: `spec/` removed in SD3 (0 files in `spec/` as of 2026-11-25) |
 
-## 22. Spectrum Design Data への移行 (SD0〜SD4 完了。SD5 残 2 項目)
+## 22. Migration to Spectrum Design Data (SD0–SD4 complete; 2 SD5 items left)
 
-### 22.1 方針
+### 22.1 Policy
 
-- 正本: Spectrum Design Data (以下 SDD)。サイト `https://opensource.adobe.com/spectrum-design-data/`、リポジトリ `adobe/spectrum-design-data`、データ `packages/design-data/`。
-- 廃止する正本: SWC (`gen1-*` タグ), `@adobe/spectrum-tokens`, `@spectrum-css/tokens`, `@spectrum-web-components/icons-*`。
-- 使用範囲: JSON データのみ。SDD の Web 資産 (サイト, React 実装, WASM) を依存グラフに含めない (原則 6)。
-- 目的: 転記の廃止 (§13)。API (options, slots, anatomy, states) を含む準拠を、データからの生成と導出で成立させる。
-- `contixion` は SDD の platform として位置づける (§22.5)。SDD に宣言のない部品は同一スキーマで自前宣言する。
-- 移行対象: 実装済み 70 行 (W1〜W5 の 42 件 + M 系・Extended)。SD0 で名称対応を確定し、SD2 で W1 → W5 → Extended の順に置換する。
+- Source of truth: Spectrum Design Data (SDD). Site `https://opensource.adobe.com/spectrum-design-data/`, repository `adobe/spectrum-design-data`, data `packages/design-data/`.
+- Retired sources of truth: SWC (`gen1-*` tags), `@adobe/spectrum-tokens`, `@spectrum-css/tokens`, `@spectrum-web-components/icons-*`.
+- Scope of use: JSON data only. SDD's web assets (site, React implementation, WASM) are not in the dependency graph (principle 6).
+- Goal: eliminate transcription (§13). Achieve conformance including API (options, slots, anatomy, states) by generation and derivation from data.
+- `contixion` is positioned as an SDD platform (§22.5). Components SDD does not declare are declared in-house with the same schema.
+- Migration scope: the 70 implemented rows (42 of W1–W5 + M series and Extended). SD0 fixes the name mapping, and SD2 replaces them in the order W1 → W5 → Extended.
 
-### 22.2 確認した事実 (2026-11-20 取得)
+### 22.2 Confirmed facts (fetched 2026-11-20)
 
-| # | 事実 | 根拠 | 影響 |
+| # | Fact | Evidence | Impact |
 |---|---|---|---|
-| S1 | 仕様版 `1.0.0-draft`。スキーマ `$id` は `v0`。1.0.0 まで規範文とスキーマが変わりうる。固定 ref: `@adobe/spectrum-design-data@3.30.0` (commit `c2e368132159b963bd302aae3e8ba903d7fe8aed`, `layoutRevision` 4, `requires.cli` 0.60.0) | `/spec/`, `docs/SDD_SURVEY.md` §1 | 固定 ref と再生成 (D-S1) |
-| S2 | データセット構成: `tokens/` (必須, `*.tokens.json`), `components/`, `fields/`, `mode-sets/`, `registry/`, `guidelines/`, `icons/`, `relationships/` (91 ファイル。部品寸法の値と結び付き), `visuals/`。任意の `dataset.json` が `layoutRevision`, `requires.cli` を持つ。mode-set は `colorScheme`, `scale`, `contrast` の 3 軸 | `/spec/dataset-layout/`, `docs/SDD_SURVEY.md` §2 | 取り込み単位 (D-S1), 解決の組合せ (D-S2) |
-| S3 | `components/<name>.json` が options (型, 値域, 既定値, required), slots, anatomy, states, accessibility を宣言する。例: Button は `variant`, `style`, `size`, `isDisabled`, `isPending`, `isLabelHidden`, `icon`, `staticColor` | `/components/button/`, `/spec/component-format/` | API 準拠 (§22.4) |
-| S4 | accessibility 語彙: `role` 21 語, `intents` 8 語, `focusable`, `keyboardIntents` 9 語, `wcag`。状態に `announce`, `communicates`, `blocksInteraction`。具体のキー割当はアダプタが決める。`role` は ARIA 属性ではなく意味語彙 | `/spec/accessibility/` | AccessKit への直接写像。キー割当は contixion が所有 |
-| S5 | component visuals (draft RFC): recipe (part 木, レイアウト, token 束縛 paint) と scene graph。ソルバは Rust に 1 実装。recipe はパイロット数件。テキスト測定は Source Sans 3 の幅表 | `/spec/component-visuals/` | scene 比較は recipe のある部品に限る (D-S10) |
-| S6 | アイコン: `icons/ui.json` 11 件 (サイズ別描画) と `icons/workflow.json` 9 件 (20 px 1 描画)。`IconName` 393 件のうち名前一致は 8 件。出典は React Spectrum S2 | `docs/SDD_SURVEY.md` §5 | 例外 E1 の対象は 385 件 (D-S8) |
-| S7 | cascade は foundation / platform / product の 3 層。platform manifest が foundation を固定し、トークンの絞り込みと型付き上書きを行う。platform の `extensions/` に components, visuals を置ける | `/spec/`, `/spec/component-visuals/` | contixion = platform (D-S7) |
-| S8 | 配布: データ `@adobe/spectrum-design-data` (統合パッケージ), 仕様 `@adobe/design-data-spec` (6.4.0), CLI `design-data` (0.61.0, GitHub Releases の事前ビルド), Rust SDK `sdk/core` (0.1.0)。crates.io に公開クレートなし | GitHub, crates.io, `docs/SDD_SURVEY.md` §6 | D-S6 の判定済み |
-| S9 | `@adobe/spectrum-tokens` の現行形式は legacy (`color-set`, `scale-set`)。SDD の目標形式は cascade 形式 | `/spec/` | 現行 `contixion-tokens` は legacy 入力。置換 (SD1) |
-| S10 | SDD の部品一覧に `scroll-zoom-bar` (options 6, states 2, anatomy 0, relationships 0, scroll 系トークン 0), `stack-item`, `color-control`, `segmented-control`, `rating`, `steplist` がある | `/components/`, `docs/SDD_SURVEY.md` §7 | ScrollView / ScrollBar は platform を維持。`scroll-zoom-bar` は P6 の別部品 |
-| S11 | SDD に宣言がない実装名 (platform 候補): ActionMenu, Asset, ColorField, ContextMenu, Disclosure, FieldGroup, Icon, LevelMeter, MenuBar, Modal, NotificationBadge, Overlay, ScrollBar, ScrollView, SplitView, TopNav, Underlay。RangeSlider は `slider` (`isRange`)、ToggleButtonGroup と ActionButtonGroup は `action-group` に対応する | `docs/SDD_SURVEY.md` §3 | `source = "platform"` は上記のみ |
-| S12 | ライセンス: Apache-2.0 | GitHub, npm | contixion (LGPL-3.0-or-later) と併用可。帰属表示を README に記録 (SD5) |
-| S13 | 宣言量 (96 部品): states 41, slots 23, anatomy 91, recipe 21, accessibility `role` 33, constraints 3 | `docs/SDD_SURVEY.md` §2 | §22.4 の導出は宣言がある部品に限る |
-| S14 | 寸法トークン: 名前は 241/241 が解決。値は寸法 214/220 行、色 153/153 行が一致。不一致 6 行 (breadcrumbs, meter, tooltip)。deprecated 行を持つ名前 93 件 | `docs/SDD_SURVEY.md` §4 | SD1 の期待差分表の初期入力 |
-| S15 | `relationships/` の `$ref` のうち 29 件が uuid, conceptId のどちらにも一致しない | `docs/SDD_SURVEY.md` §4 | SD1 で除外または報告 |
-| S16 | `validate-dataset` (CLI 0.61.0): エラー 0, 警告 1,100 | `docs/SDD_SURVEY.md` §6 | Layer 1 は CI で実行可 |
+| S1 | Spec version `1.0.0-draft`. Schema `$id` is `v0`. Normative text and schemas may change until 1.0.0. Pinned ref: `@adobe/spectrum-design-data@3.30.0` (commit `c2e368132159b963bd302aae3e8ba903d7fe8aed`, `layoutRevision` 4, `requires.cli` 0.60.0) | `/spec/`, `docs/SDD_SURVEY.md` §1 | Pinned ref and regeneration (D-S1) |
+| S2 | Dataset layout: `tokens/` (required, `*.tokens.json`), `components/`, `fields/`, `mode-sets/`, `registry/`, `guidelines/`, `icons/`, `relationships/` (91 files; component dimension values and bindings), `visuals/`. An optional `dataset.json` has `layoutRevision` and `requires.cli`. Mode sets have 3 axes: `colorScheme`, `scale`, `contrast` | `/spec/dataset-layout/`, `docs/SDD_SURVEY.md` §2 | Import unit (D-S1), resolution combinations (D-S2) |
+| S3 | `components/<name>.json` declares options (type, range, default, required), slots, anatomy, states, accessibility. E.g. Button has `variant`, `style`, `size`, `isDisabled`, `isPending`, `isLabelHidden`, `icon`, `staticColor` | `/components/button/`, `/spec/component-format/` | API conformance (§22.4) |
+| S4 | accessibility vocabulary: 21 `role` words, 8 `intents`, `focusable`, 9 `keyboardIntents`, `wcag`. States have `announce`, `communicates`, `blocksInteraction`. Concrete key bindings are decided by the adapter. `role` is a semantic vocabulary, not ARIA attributes | `/spec/accessibility/` | Direct mapping to AccessKit. contixion owns key bindings |
+| S5 | component visuals (draft RFC): recipes (part tree, layout, token-bound paint) and scene graph. One Rust implementation of the solver. A few pilot recipes. Text measurement uses the Source Sans 3 width table | `/spec/component-visuals/` | Scene comparison is limited to components with a recipe (D-S10) |
+| S6 | Icons: 11 in `icons/ui.json` (drawings per size) and 9 in `icons/workflow.json` (one 20 px drawing). 8 of the 393 `IconName`s match by name. The source is React Spectrum S2 | `docs/SDD_SURVEY.md` §5 | 385 icons fall under exception E1 (D-S8) |
+| S7 | cascade has 3 layers: foundation / platform / product. The platform manifest pins the foundation and filters and overrides tokens with types. The platform's `extensions/` can hold components and visuals | `/spec/`, `/spec/component-visuals/` | contixion = platform (D-S7) |
+| S8 | Distribution: data `@adobe/spectrum-design-data` (unified package), spec `@adobe/design-data-spec` (6.4.0), CLI `design-data` (0.61.0, prebuilt on GitHub Releases), Rust SDK `sdk/core` (0.1.0). No published crate on crates.io | GitHub, crates.io, `docs/SDD_SURVEY.md` §6 | D-S6 decided |
+| S9 | The current format of `@adobe/spectrum-tokens` is legacy (`color-set`, `scale-set`). SDD's target format is cascade | `/spec/` | The current `contixion-tokens` takes legacy input. Replace (SD1) |
+| S10 | SDD's component list includes `scroll-zoom-bar` (6 options, 2 states, anatomy 0, relationships 0, 0 scroll tokens), `stack-item`, `color-control`, `segmented-control`, `rating`, `steplist` | `/components/`, `docs/SDD_SURVEY.md` §7 | ScrollView / ScrollBar stay platform. `scroll-zoom-bar` is a separate P6 component |
+| S11 | Implementation names SDD does not declare (platform candidates): ActionMenu, Asset, ColorField, ContextMenu, Disclosure, FieldGroup, Icon, LevelMeter, MenuBar, Modal, NotificationBadge, Overlay, ScrollBar, ScrollView, SplitView, TopNav, Underlay. RangeSlider maps to `slider` (`isRange`); ToggleButtonGroup and ActionButtonGroup to `action-group` | `docs/SDD_SURVEY.md` §3 | Only these have `source = "platform"` |
+| S12 | License: Apache-2.0 | GitHub, npm | Usable with contixion (LGPL-3.0-or-later). Record attribution in README (SD5) |
+| S13 | Declaration counts (96 components): states 41, slots 23, anatomy 91, recipe 21, accessibility `role` 33, constraints 3 | `docs/SDD_SURVEY.md` §2 | The derivations of §22.4 apply only to components with declarations |
+| S14 | Dimension tokens: 241/241 names resolve. Values match in 214/220 dimension rows and 153/153 color rows. 6 mismatching rows (breadcrumbs, meter, tooltip). 93 names have deprecated rows | `docs/SDD_SURVEY.md` §4 | Initial input of SD1's expected diff table |
+| S15 | 29 `$ref`s in `relationships/` match neither a uuid nor a conceptId | `docs/SDD_SURVEY.md` §4 | Exclude or report in SD1 |
+| S16 | `validate-dataset` (CLI 0.61.0): 0 errors, 1,100 warnings | `docs/SDD_SURVEY.md` §6 | Layer 1 can run in CI |
 
-SD0 で取得済みの仕様: manifest, state-model, relationship-format, option-constraints, cascade, mode-sets, token-format。D-S3, D-S7 の細部は下記に確定した。詳細は `docs/SDD_SURVEY.md` §2。
+Specs already fetched in SD0: manifest, state-model, relationship-format, option-constraints, cascade, mode-sets, token-format. The details of D-S3 and D-S7 are fixed below. See `docs/SDD_SURVEY.md` §2.
 
-### 22.3 設計決定
+### 22.3 Design decisions
 
-| # | 決定 | 理由 |
+| # | Decision | Reason |
 |---|---|---|
-| D-S1 | 取り込みは Git サブモジュール `third_party/spectrum-design-data` (adobe/spectrum-design-data) の tag 固定。gitlink が commit を保持する。使用範囲: `packages/design-data/` の `tokens/`, `components/`, `fields/`, `mode-sets/`, `registry/`, `icons/`, `relationships/`, `visuals/` (存在する場合), `dataset.json`、および `packages/design-data-spec/schemas/`。`crates/contixion-design-data/data/source.toml` に repo, release_tag, commit sha, `spec_version`, `layout_revision`, CI 用 CLI の版と sha256 を記録。`tools/update-sdd.sh check` が gitlink と `source.toml` の commit、`dataset.json` との整合を検査する。ビルドは非ネットワーク (サブモジュール未取得はビルド失敗) | 再現性。S1 の変動を更新 PR に閉じ込める。tarball の sha256 は git のオブジェクト識別子で代替 |
-| D-S2 | `build.rs` の処理: Layer 1 検証 (SD0 提案: SDK 非採用のため、`build.rs` は serde 型付き逆直列化 (`deny_unknown_fields`)、JSON Schema は CI の `validate-dataset` が担う。SD1 で確定) → cascade 解決 (mode-set の全組合せ。`colorScheme` × `scale` × `contrast`。値の欠落は解決失敗) → 静的配列の生成。検証失敗はビルド失敗。Layer 2 (規則 `SPEC-*`) は更新 PR の CI で実行 | 不正データの混入を build で止める |
-| D-S3 | 生成物: (a) トークン: `TokenId` (newtype) と値配列、構造名による引き (b) 部品: `<Name>Options`, option 値の enum, `Default`, `<Name>State`, `<Name>Slot`, `<Name>Part` (c) a11y: `role`, `focusable`, `keyboard_intents` の定数。命名: option 名 camelCase → snake_case、値 → PascalCase (数字始まりは `N` を前置)、予約語は `r#` 状態は部品ごとに 7 段階でプロパティ単位に解決する (優先度 hover 50, keyboard-focus 60, down 70。`disabled` は interaction 状態を除外)。部品寸法は `relationships/` の CTR を介して解決する。states 宣言がない部品 (55/96) は `<Name>State` を生成しない | API を型に固定する (2-09) |
-| D-S4 | widgets の公開 option 型は生成型のみ。State は `options: <Name>Options` を所有し、interaction 状態 (hover, pressed, focused) は SDD の state モデルに従う別項目とする。独自の公開項目は platform 宣言に記載したものに限る | 手書き型と宣言の乖離を排除 |
-| D-S5 | `spec/*.toml` の `dimensions`, `colors`, `accessibility` は導出テストに置換して削除。`behaviors` と `appearance` は `cases/<name>.toml` に残す (テスト入力)。`spec/` を `cases/` へ改名 | 正本を 1 つにする |
-| D-S6 | SDD の Rust SDK/CLI は、次の 4 条件を満たす場合に build / dev 依存にする: (1) crates.io または git sha 固定で取得可能 (2) `cargo deny` と依存グラフ検査に合格 (Web, MCP, WASM 向け依存を feature で除外可能) (3) Apache-2.0 の併用可 (4) 公開 API が 0.x の変動に耐える範囲。(1) または (2) を満たさない場合は、CLI を CI 専用ツールとして使い、出力 (scene JSON, 意味差分) を vendoring する。レイアウトとテキスト測定の再実装は行わない。判定 (SD0): 条件 (1) 部分的 (crates.io に無く git sha のみ), (2) 未検証, (4) 不成立。代替案を採用。§14.1 に記録 | 二重実装の回避。排除対象 9 項目の維持 |
-| D-S7 | `platform/manifest.json` が foundation の ref を固定する。`platform/extensions/` に contixion 独自の `components/`, `visuals/`, `tokens/` を SDD と同一スキーマで宣言する。各宣言の `meta.reason` に「SDD に宣言がない」理由を記録する。SDD に宣言が追加された時点で `source = "sdd"` へ移し、platform の宣言を削除する。manifest は必須 `specVersion`, `foundationVersion` を持つ。トークンの操作は `exclude`, `include`, `overrides` に限る。トークン以外は `extensions/` (`components`, `fields`, `mode-sets`, `relationships`, `visuals`, `tokens`, `guidelines`, `implementations`) で追加または置換する | S7。補完を表 (TOML) から SDD 形式へ統一 |
-| D-S8 | アイコンの出典は SDD `icons/` のみ。`contixion-icons` の `build.rs` は icon-set JSON から生成し、SVG 変換を廃止する。SDD にないアイコンは例外 E1 として凍結 (SWC `icons-workflow` 1.12.6, 自動更新なし)。SDD に同名が追加された時点で SDD を優先し、E1 から削除する | S6。承認待ち (Q6) |
-| D-S9 | SDD にトークンがない寸法 (D7 の対象) は platform 拡張トークンで宣言する。ウィジェットの定数直書きを禁止する。宣言を upstream 提案の候補一覧として保持する | 値の出典を宣言に集約 |
-| D-S10 | scene 比較 (SD4) の対象: テキスト幅に依存しない値 (高さ, 余白, gap, 角丸, 線幅, アイコン寸法, 色)。幅は固定幅リクエストの場合のみ比較する。許容差 0.01 px (初期仮説。SD4 で確定)。テキスト幅は比較しない (SDD は Source Sans 3 の幅表、contixion は fontique) | S5, §7.1 |
+| D-S1 | Import through the git submodule `third_party/spectrum-design-data` (adobe/spectrum-design-data) pinned to a tag. The gitlink holds the commit. Used: `tokens/`, `components/`, `fields/`, `mode-sets/`, `registry/`, `icons/`, `relationships/`, `visuals/` (if present), `dataset.json` of `packages/design-data/`, and `packages/design-data-spec/schemas/`. `crates/contixion-design-data/data/source.toml` records repo, release_tag, commit sha, `spec_version`, `layout_revision`, and the version and sha256 of the CI CLI. `tools/update-sdd.sh check` verifies that the gitlink, the commit in `source.toml` and `dataset.json` agree. The build is offline (a missing submodule fails the build) | Reproducibility. Confines the churn of S1 to update PRs. The git object id replaces the tarball sha256 |
+| D-S2 | `build.rs` processing: Layer 1 validation (SD0 proposal: since the SDK is not adopted, `build.rs` does typed serde deserialization (`deny_unknown_fields`) and CI's `validate-dataset` handles JSON Schema; fixed in SD1) → cascade resolution (all mode set combinations: `colorScheme` × `scale` × `contrast`; a missing value fails resolution) → generation of static arrays. Validation failure fails the build. Layer 2 (`SPEC-*` rules) runs in CI of update PRs | Stops bad data at build time |
+| D-S3 | Outputs: (a) tokens: `TokenId` (newtype) and value arrays, lookup by structured name (b) components: `<Name>Options`, option value enums, `Default`, `<Name>State`, `<Name>Slot`, `<Name>Part` (c) a11y: constants for `role`, `focusable`, `keyboard_intents`. Naming: option names camelCase → snake_case, values → PascalCase (prefix `N` when starting with a digit), reserved words use `r#`. States are resolved per component, per property, in 7 steps (precedence hover 50, keyboard-focus 60, down 70; `disabled` excludes interaction states). Component dimensions are resolved through the CTRs of `relationships/`. Components without a states declaration (55/96) get no `<Name>State` | Fixes the API in types (2-09) |
+| D-S4 | The public option types of widgets are the generated types only. State owns `options: <Name>Options`, and interaction states (hover, pressed, focused) are separate fields following SDD's state model. Own public fields are limited to those listed in platform declarations | Removes divergence between handwritten types and declarations |
+| D-S5 | Replace `dimensions`, `colors`, `accessibility` of `spec/*.toml` with derived tests and delete them. Keep `behaviors` and `appearance` in `cases/<name>.toml` (test inputs). Rename `spec/` to `cases/` | One source of truth |
+| D-S6 | Make SDD's Rust SDK/CLI a build / dev dependency if these 4 conditions hold: (1) available from crates.io or pinned by git sha (2) passes `cargo deny` and dependency graph checks (web, MCP and WASM dependencies can be excluded by feature) (3) Apache-2.0 compatible (4) public API tolerable under 0.x churn. If (1) or (2) fails, use the CLI as a CI-only tool and vendor its outputs (scene JSON, semantic diff). Layout and text measurement are not reimplemented. Decision (SD0): condition (1) partial (not on crates.io, git sha only), (2) unverified, (4) not met. The alternative is adopted. Recorded in §14.1 | Avoids double implementation. Keeps the 9 excluded items out |
+| D-S7 | `platform/manifest.json` pins the foundation ref. `platform/extensions/` declares contixion's own `components/`, `visuals/`, `tokens/` with the same schema as SDD. `meta.reason` of each declaration records why SDD has no declaration. When SDD adds one, move to `source = "sdd"` and delete the platform declaration. The manifest requires `specVersion` and `foundationVersion`. Token operations are limited to `exclude`, `include`, `overrides`. Everything else is added or replaced through `extensions/` (`components`, `fields`, `mode-sets`, `relationships`, `visuals`, `tokens`, `guidelines`, `implementations`) | S7. Unifies supplements from tables (TOML) into SDD format |
+| D-S8 | The only icon source is SDD `icons/`. `build.rs` of `contixion-icons` generates from icon-set JSON, and SVG conversion is removed. Icons SDD lacks are frozen as exception E1 (SWC `icons-workflow` 1.12.6, no automatic updates). When SDD adds the same name, SDD takes precedence and the icon is removed from E1 | S6. Awaiting approval (Q6) |
+| D-S9 | Dimensions SDD has no token for (the D7 cases) are declared as platform extension tokens. Hardcoding constants in widgets is forbidden. The declarations are kept as a list of upstream proposal candidates | Gathers value sources into declarations |
+| D-S10 | Scene comparison (SD4) covers values independent of text width (height, spacing, gap, corner radius, line width, icon size, color). Widths are compared only for fixed-width requests. Tolerance 0.01 px (initial hypothesis; fixed in SD4). Text widths are not compared (SDD uses the Source Sans 3 width table, contixion fontique) | S5, §7.1 |
 
-### 22.4 API 準拠
+### 22.4 API conformance
 
-SDD の宣言から生成した型が、contixion の公開 API そのものになる。
+Types generated from SDD declarations become contixion's public API itself.
 
-| SDD の宣言 | 生成物 | 検査 |
+| SDD declaration | Output | Check |
 |---|---|---|
-| `options[]` | `<Name>Options` のフィールド, option 値の enum, `Default` | 型の所有が生成クレートにあるため、コンパイルで担保。差分は更新 PR のコンパイルエラーで検出 |
-| option constraints (if-then) | `Options::validate() -> Result<(), OptionError>` | 制約ごとに適合・不適合の表駆動テスト |
-| `slots[]` | `<Name>Slot`。collection slot は反復入力に対応 | `view_with` の引数との対応を表駆動で検査 |
-| `anatomy[]` | `<Name>Part`。`View::target` のタグ (D4) に使用 | 手書きの `TablePart`, `TreeViewPart` 等を生成型へ置換 (SD2) |
-| `states[]` (trigger, 優先順位) | `<Name>State` と解決関数 | 優先順位の表駆動テスト (解決規則は SD0 で確定) |
-| `accessibility` | `role`, `focusable`, `keyboard_intents` の定数 | §22.5 の写像表で AccessKit と突合 |
+| `options[]` | Fields of `<Name>Options`, option value enums, `Default` | The generated crate owns the types, so compilation guarantees it. Differences are detected as compile errors in update PRs |
+| option constraints (if-then) | `Options::validate() -> Result<(), OptionError>` | Table-driven tests of conforming and non-conforming cases per constraint |
+| `slots[]` | `<Name>Slot`. A collection slot accepts repeated input | Table-driven check of the correspondence with `view_with` arguments |
+| `anatomy[]` | `<Name>Part`. Used as the `View::target` tag (D4) | Replace handwritten `TablePart`, `TreeViewPart` etc. with generated types (SD2) |
+| `states[]` (trigger, precedence) | `<Name>State` and a resolution function | Table-driven tests of precedence (resolution rules fixed in SD0) |
+| `accessibility` | Constants for `role`, `focusable`, `keyboard_intents` | Matched against AccessKit with the mapping tables of §22.5 |
 
-- Button の差分例: SDD の `isPending`, `isLabelHidden`, `staticColor` は現行 `ButtonState` にない可能性がある。SD2 で全部品の差分を列挙し、`CONFORMANCE.md` に記録する。
-- 値域外の入力は型で表現不能にする (2-09)。文字列の option 値を持たない。
+- Example of a Button difference: SDD's `isPending`, `isLabelHidden`, `staticColor` may be absent from the current `ButtonState`. SD2 lists the differences of all components and records them in `CONFORMANCE.md`.
+- Out-of-range input is made unrepresentable by types (2-09). There are no string option values.
 
-### 22.5 platform 宣言と写像
+### 22.5 platform declarations and mappings
 
-- 配置: `platform/manifest.json`, `platform/extensions/components/*.json`, `platform/extensions/visuals/*.json`, `platform/extensions/tokens/*.tokens.json`。
-- 対象: S11 の部品。SD0 の名称対応表で確定する。
-- 写像表 1: SDD `role` 21 語 → `accesskit::Role`。SD3 で作成し、accesskit 0.25 の `Role` 名を確認する。全語の網羅を検査する。custom role は platform 宣言に `description` を必須とする。置き場は `contixion-widgets` (`platform` 依存を避ける。§4)。
-- 写像表 2: SDD `keyboardIntents` 9 語 → `Key` 列 (contixion の既定割当)。各部品で宣言された intent を処理する挙動行が `cases/` にあることを検査する。
-- 写像表 3: 状態の `communicates`, `blocksInteraction` → AccessKit の属性 (`disabled`, `selected`, `expanded`, `toggled`, `busy` 等)。
-- SDD が定めない挙動 (タイプアヘッド, 範囲選択, ドラッグ等) は `cases/` の挙動行のみで規定する。SDD への準拠を主張しない。
+- Location: `platform/manifest.json`, `platform/extensions/components/*.json`, `platform/extensions/visuals/*.json`, `platform/extensions/tokens/*.tokens.json`.
+- Targets: the components of S11. Fixed by SD0's name mapping table.
+- Mapping table 1: the 21 SDD `role` words → `accesskit::Role`. Created in SD3, checking the `Role` names of accesskit 0.25. Coverage of all words is checked. A custom role requires `description` in the platform declaration. It lives in `contixion-widgets` (avoiding a `platform` dependency; §4).
+- Mapping table 2: the 9 SDD `keyboardIntents` → `Key` sequences (contixion's default bindings). A check verifies that `cases/` has behavior rows handling every intent each component declares.
+- Mapping table 3: state `communicates` and `blocksInteraction` → AccessKit attributes (`disabled`, `selected`, `expanded`, `toggled`, `busy`, etc.).
+- Behaviors SDD does not define (typeahead, range selection, dragging, etc.) are specified only by behavior rows in `cases/`. No SDD conformance is claimed.
 
-### 22.6 移行手順
+### 22.6 Migration procedure
 
-| 段階 | 内容 | 完了条件 |
+| Stage | Content | Completion condition |
 |---|---|---|
-| SD0 | 調査。(1) ref 固定 (D-S1) (2) 未取得の仕様 (§22.2) の取得と D-S3, D-S7 の細部確定 (3) 名称対応表 (contixion 部品 → SDD 部品, 複数対応を含む)。対象は `CONFORMANCE.md` の 79 行と §20.14 の 5 件 (4) 現行のトークン参照 (spec, widgets) → SDD トークンの解決率 (5) アイコン充足率 (393 件 → SDD `icons/`) (6) SDK/CLI の判定 (D-S6) (7) `scroll-zoom-bar` と ScrollView / ScrollBar の責務分担 (S10) | `CONFORMANCE.md` の全行に SDD 列 (宣言名または `—`) がある。(4), (5) は未解決の一覧を含めて記録。(6) を §14.1 へ記録。**完了 (2026-11-22)**。成果: `docs/SDD_SURVEY.md`, `CONFORMANCE.md` の SDD 列 (`CONFORMANCE.toml` の `sdd`) |
-| SD1 | `contixion-design-data` の追加 (トークンとアイコン。T-I8 の `ui` セットを含む)。`build.rs` (D-S2)。`contixion-tokens` を併存させ、全共通名の値を比較する値オラクルテストを置く | 値の差分が全件、理由付きの期待差分表に載る。`cargo test -p contixion-design-data` が 0 件失敗。T-I8 の完了条件 (§20.4) | **実装済み (2026-11-22)。`cargo test` 合格 (2026-11-25 報告)**。トークンは 2,724 件 × 12 文脈。値オラクルの期待差分は 60 名・204 セル (`crates/contixion-design-data/tests/expected_diffs.toml`)。Layer 1 は build.rs が `dataset.json`, mode-sets, uuid 重複を検査し、JSON Schema 検証は CI で実行する |
-| SD2 | 部品宣言の生成 (D-S3)。widgets の option 型を生成型へ置換。段階は W1 → W5 → Extended (M 系を含む) の順 | 段階の全部品で API 項目が合格。差分一覧を `CONFORMANCE.md` に記録 | **完了 (2026-11-25)**。成果: 全 96 部品の型生成 (`contixion-design-data` の `components` モジュール。`build/components.rs`)、状態解決の手順 1, 2, 5 (`effective_states`, `compare_precedences`)、SDD と現行 widgets の API 差分一覧 (`docs/SDD_API_DIFF.md`、`CONFORMANCE.md` の「API 差分」列)。widgets の option 型の生成型への置換: 53 部品が `options` を所有 (2026-11-25 時点。内訳は 2026-11-24 時点の 50 部品に、配線した Coachmark, ColorLoupe, IllustratedMessage, Thumbnail を加えた差。W3 は Tooltip, Toast, Tray, Picker, Dialog, Popover, Menu, Combobox の 8 件、W4 は Accordion, Avatar, Breadcrumbs, Card, Sidenav, Table, Tabs の 7 件、Extended は Tags, ListView, TreeView の 3 件)。Extended の RangeSlider は Slider、ToggleButtonGroup と ActionButtonGroup は ActionGroup、ClearButton と PickerButton は InfieldButton の型を共用する。Popover の 22 値の配置は `PopoverPlacement` (生成型) を配置関数が側だけで解釈する (交差軸の指定は未対応)。Menu の `items` は生成されず `MenuState::items` が保持する。Combobox の値は `input` が保持する。W4 の未対応 option は保持のみで描画に反映しない (Accordion の `is_multiple` 等、Breadcrumbs の `size` 等)。反映済みは Breadcrumbs の `separator`、Sidenav の `selection_mode` の `None`、Table の `size` と `hide_header`、Tabs の `orientation`、Card の `variant` の `Quiet`。Avatar の `N800` 以上はトークンが無く `N700` の寸法を使う。Extended の ListView と TreeView の `options.selection_mode` は使わず、選択方式は `selection` が保持する。Tags の `options` は並び全体の大きさと無効を保持する。Coachmark, ColorHandle, ColorLoupe, IllustratedMessage, Thumbnail の 5 部品は `lib.rs` へ配線した (`mod` と再エクスポート。IllustratedMessage は `IllustratedMessageState` のみ。Reducer を持たない)。`cases/` の 5 ファイル、適合試験の外観サンプルと挙動の写像 (`appearance.rs`, `behavior.rs`)、`tests/conformance.rs` の `extended_components_conformance` を追加した (2026-11-25)。IllustratedMessage は外観のみで、挙動の行は無い。API 差分の判定は `tools/sdd-api-diff.py` が行う: 要対応 0 件 (解析できた 56 部品)。区分は要対応、対象外 (D-S3: 配列とオブジェクトの option)、意図した差 (ProgressBar と ProgressCircle の `maxValue` の既定 `0..1`)、内部状態、拡張。interaction 状態 (`hovered`, `focused`, `active`) は保持のみで描画に反映しない。gallery への配線 (`Press`, `SetHovered` 等) は完了条件の外。Overlay は SDD 宣言なしで置換対象外 |
-| SD3 | platform 宣言 (D-S7)、導出テスト (寸法, 色, a11y, intent 網羅)、写像表 (§22.5)。`CONFORMANCE.toml` に `sdd`, `source`, `derived` を追加。部品ごとに `spec/` の該当行を削除し `cases/` へ移行。D1 の `S2`, `NeoUtl` を `source` へ置換 | `derived` に含まれる項目の行が `spec/` / `cases/` に存在しない (検査あり)。トークン不足の一覧 (D-S9) を記録 | **完了 (2026-11-23)**。成果: `platform/manifest.json`, `platform/extensions/`, `crates/contixion-widgets/src/mapping.rs`, `cases/`, `CONFORMANCE.toml` 改訂, `docs/SDD_MISSING_TOKENS.md` |
-| SD4 | scene 比較 (D-S10)。recipe のある部品 × size × state × colorScheme × scale | 比較対象の全行が許容差内。recipe のない部品数を `CONFORMANCE.md` に記録し、増加を禁止 | **完了 (2026-11-23)**。成果: `crates/contixion-conformance/src/scene.rs`, `src/scene_views.rs`, `tests/conformance.rs` (`scene_matches_sdd`), `tools/sdd-scene-requests.py`, `crates/contixion-conformance/scenes/requests.json` (268 要求行), `crates/contixion-conformance/scenes/expected_diffs.toml` (理由付き 462 差分) |
-| SD5 | 撤去と文書改訂 (下記) | 撤去対象の `rg` 検査が 0 件 | **実装済み (2026-11-23)。`cargo test`, clippy 合格 (2026-11-25 報告)**。成果: `crates/contixion-tokens` の撤去、`crates/contixion-widgets/src/tokens.rs` (トークン束縛: 308 名)、`contixion-design-data` の `token_by_name` と構造化名キー (`build.rs` の `structured_key`)、`tools/update-sdd.sh` (`current`, `latest`, `update`, `check`)、`.github/workflows/design-data-update.yml`、`docs/UPDATE_SPECTRUM.md` / `PHILOSOPHY.md` / `ICONS.md` / `README.md` の改訂、`CONFORMANCE.toml` の `requires_cli`。**解消**: SD1 の値オラクルの再確認 (旧 `adobe-tokens.json` との差 60 名・204 セルは、`cargo test` の外観・寸法・scene 比較で顕在化する。2026-11-25 に合格)。**未実施**: (1) 意味差分 (CLI `diff`) の PR 本文への接続 (2) `tools/update-sdd.sh update` の実行確認 (2026-11-25: 構文エラー `${repository#https://github.com/}` の欠落を修正。引数省略時は `latest` を採用。実行は未確認) |
+| SD0 | Survey. (1) Pin the ref (D-S1) (2) Fetch the remaining specs (§22.2) and fix details of D-S3, D-S7 (3) Name mapping table (contixion component → SDD component, including multiple mappings) for the 79 rows of `CONFORMANCE.md` and the 5 of §20.14 (4) Resolution rate of current token references (spec, widgets) → SDD tokens (5) Icon coverage (393 → SDD `icons/`) (6) SDK/CLI decision (D-S6) (7) Responsibilities of `scroll-zoom-bar` versus ScrollView / ScrollBar (S10) | Every row of `CONFORMANCE.md` has an SDD column (declaration name or `—`). (4) and (5) recorded with unresolved lists. (6) recorded in §14.1. **Done (2026-11-22)**. Deliverables: `docs/SDD_SURVEY.md`, SDD column of `CONFORMANCE.md` (`sdd` in `CONFORMANCE.toml`) |
+| SD1 | Add `contixion-design-data` (tokens and icons, including the `ui` set of T-I8). `build.rs` (D-S2). Keep `contixion-tokens` alongside with a value oracle test comparing all shared names | All value differences are in an expected diff table with reasons. `cargo test -p contixion-design-data` has 0 failures. T-I8 completion condition (§20.4). **Implemented (2026-11-22). `cargo test` passed (reported 2026-11-25)**. 2,724 tokens × 12 contexts. The value oracle's expected differences are 60 names and 204 cells (`crates/contixion-design-data/tests/expected_diffs.toml`). For Layer 1, build.rs checks `dataset.json`, mode-sets and duplicate uuids; JSON Schema validation runs in CI |
+| SD2 | Generate component declarations (D-S3). Replace widget option types with generated types, in the order W1 → W5 → Extended (including M series) | The API item passes for all components of a stage. Record the difference list in `CONFORMANCE.md`. **Done (2026-11-25)**. Deliverables: type generation for all 96 components (`components` module of `contixion-design-data`; `build/components.rs`), steps 1, 2, 5 of state resolution (`effective_states`, `compare_precedences`), a list of API differences between SDD and current widgets (`docs/SDD_API_DIFF.md`, "API diff" column of `CONFORMANCE.md`). Replacement of widget option types with generated types: 53 components own `options` (as of 2026-11-25; the 50 as of 2026-11-24 plus the wired Coachmark, ColorLoupe, IllustratedMessage, Thumbnail. W3: 8 — Tooltip, Toast, Tray, Picker, Dialog, Popover, Menu, Combobox; W4: 7 — Accordion, Avatar, Breadcrumbs, Card, Sidenav, Table, Tabs; Extended: 3 — Tags, ListView, TreeView). Of Extended, RangeSlider shares Slider's types, ToggleButtonGroup and ActionButtonGroup share ActionGroup's, ClearButton and PickerButton share InfieldButton's. Popover's 22 placements are `PopoverPlacement` (generated type), of which the placement function interprets only the side (cross axis unsupported). Menu's `items` is not generated; `MenuState::items` holds it. Combobox's value is held by `input`. Unsupported W4 options are stored only and do not affect drawing (Accordion's `is_multiple` etc., Breadcrumbs' `size` etc.). Applied: Breadcrumbs' `separator`, Sidenav's `selection_mode` `None`, Table's `size` and `hide_header`, Tabs' `orientation`, Card's `variant` `Quiet`. Avatar `N800` and above have no token and use `N700` dimensions. `options.selection_mode` of Extended ListView and TreeView is unused; `selection` holds the selection mode. Tags' `options` holds the size and disabled state of the whole row. Coachmark, ColorHandle, ColorLoupe, IllustratedMessage, Thumbnail were wired into `lib.rs` (`mod` and re-export; IllustratedMessage only `IllustratedMessageState`, with no reducer). Added 5 `cases/` files, appearance samples and behavior mappings for the conformance tests (`appearance.rs`, `behavior.rs`) and `extended_components_conformance` in `tests/conformance.rs` (2026-11-25). IllustratedMessage is appearance only, with no behavior rows. API differences are judged by `tools/sdd-api-diff.py`: 0 gaps (56 analyzed components). Categories are gap, unsupported (D-S3: array and object options), intended (ProgressBar and ProgressCircle `maxValue` default `0..1`), runtime and extension. Interaction states (`hovered`, `focused`, `active`) are stored only and not reflected in drawing. Gallery wiring (`Press`, `SetHovered` etc.) is outside the completion condition. Overlay has no SDD declaration and is not replaced |
+| SD3 | platform declarations (D-S7), derived tests (dimensions, colors, a11y, intent coverage), mapping tables (§22.5). Add `sdd`, `source`, `derived` to `CONFORMANCE.toml`. Per component, delete the rows of `spec/` and move to `cases/`. Replace D1's `S2`, `NeoUtl` with `source` | No rows for `derived` items exist in `spec/` / `cases/` (checked). Record the missing token list (D-S9). **Done (2026-11-23)**. Deliverables: `platform/manifest.json`, `platform/extensions/`, `crates/contixion-widgets/src/mapping.rs`, `cases/`, revised `CONFORMANCE.toml`, `docs/SDD_MISSING_TOKENS.md` |
+| SD4 | Scene comparison (D-S10): components with a recipe × size × state × colorScheme × scale | All compared rows within tolerance. Record the number of components without a recipe in `CONFORMANCE.md` and forbid increases. **Done (2026-11-23)**. Deliverables: `crates/contixion-conformance/src/scene.rs`, `src/scene_views.rs`, `tests/conformance.rs` (`scene_matches_sdd`), `tools/sdd-scene-requests.py`, `crates/contixion-conformance/scenes/requests.json` (268 request rows), `crates/contixion-conformance/scenes/expected_diffs.toml` (462 differences with reasons) |
+| SD5 | Removal and document revision (below) | `rg` checks for removed items find nothing. **Implemented (2026-11-23). `cargo test` and clippy passed (reported 2026-11-25)**. Deliverables: removal of `crates/contixion-tokens`, `crates/contixion-widgets/src/tokens.rs` (token bindings: 308 names), `token_by_name` and structured name keys in `contixion-design-data` (`structured_key` in `build.rs`), `tools/update-sdd.sh` (`current`, `latest`, `update`, `check`), `.github/workflows/design-data-update.yml`, revisions of `docs/UPDATE_SPECTRUM.md` / `PHILOSOPHY.md` / `ICONS.md` / `README.md`, `requires_cli` in `CONFORMANCE.toml`. **Resolved**: rechecking SD1's value oracle (the 60 names and 204 cells differing from the old `adobe-tokens.json` would surface in the appearance, dimension and scene comparisons of `cargo test`; passed on 2026-11-25). **Not done**: (1) connecting the semantic diff (CLI `diff`) to the PR body (2) confirming `tools/update-sdd.sh update` runs (2026-11-25: fixed a syntax error, a missing `${repository#https://github.com/}`. Without arguments `latest` is used. Execution unconfirmed) |
 
-SD5 の撤去対象:
+SD5 removal targets:
 
-- `crates/contixion-tokens` (`adobe-tokens.json`, `source.toml`, `build.rs`)。
-- `CONFORMANCE.toml` の `swc_*`, `tokens_version`, 各 spec の `swc_version`, `tokens_version`, `tokens_source_url`, `source_css`。
-- `tools/update-spectrum.sh` (廃止。D-S1 の `tools/update-sdd.sh` に統一)。`.github/workflows/spectrum-update.yml` → `design-data-update.yml` (1 種)。
-- 文書: `docs/UPDATE_SPECTRUM.md` (SDD 手順へ全面改訂), `docs/PHILOSOPHY.md` (原則 1, 排除対象の末尾, 非目標), `docs/ICONS.md` (D-S8), `README.md` (バッジ, 出典の記述, 帰属表示)。
-- 検査: コード, 設定, 生成物に対する `rg -i "spectrum-web-components|spectrum-tokens|swc_"` が 0 件 (§15〜§20 の過去記録を除く)。
+- `crates/contixion-tokens` (`adobe-tokens.json`, `source.toml`, `build.rs`).
+- `swc_*`, `tokens_version` of `CONFORMANCE.toml`, and `swc_version`, `tokens_version`, `tokens_source_url`, `source_css` of each spec.
+- `tools/update-spectrum.sh` (retired; unified into `tools/update-sdd.sh` of D-S1). `.github/workflows/spectrum-update.yml` → `design-data-update.yml` (one).
+- Documents: `docs/UPDATE_SPECTRUM.md` (full rewrite for the SDD procedure), `docs/PHILOSOPHY.md` (principle 1, end of exclusions, non-goals), `docs/ICONS.md` (D-S8), `README.md` (badges, source statements, attribution).
+- Check: `rg -i "spectrum-web-components|spectrum-tokens|swc_"` finds nothing in code, configuration and generated files (except the past records of §15–§20).
 
-併存期間の規則:
+Rules for the coexistence period:
 
-- SD1〜SD4 の間、`adobe-tokens.json` と `spec/*.toml` を残した (SD3, SD5 で撤去済み)。
-- 行の削除条件: 導出テストが同じ (部品, size, state, scale, property) を網羅していること。
-- `derived` に含まれる項目を `spec/` / `cases/` に持つ部品は検査で失敗とする。
+- During SD1–SD4, `adobe-tokens.json` and `spec/*.toml` were kept (removed in SD3 and SD5).
+- Condition for deleting rows: derived tests cover the same (component, size, state, scale, property).
+- A component having `derived` items in `spec/` / `cases/` fails the check.
 
-読み替え (SD 完了後):
+Reading guide (after SD completion):
 
-| 現行 (§20 の記述) | 移行後 |
+| Current (wording of §20) | After migration |
 |---|---|
-| `spec/<name>.toml` の寸法, 色, a11y の行 | SDD からの導出 (§22.4, SD3) |
-| `spec/<name>.toml` の挙動, 外観の行 | `cases/<name>.toml` (D-S5) |
-| `meta.source_url` (SWC, React Spectrum) | `CONFORMANCE.toml` の `sdd` と `dataset_ref` |
-| stage `S2`, `NeoUtl` (D1) | `source = "sdd"` または `"platform"` (§10)。`stage` は区分として残す |
-| 「5 項目」の表駆動テスト | 6 項目 (API を追加。SD2 完了後) |
-| D7 の `token = ""` + `value` | platform 拡張トークン (D-S9) |
-| T-I8 の `icons-ui` | SDD `icons/` の `ui` セット (D-S8) |
+| Dimension, color, a11y rows of `spec/<name>.toml` | Derivation from SDD (§22.4, SD3) |
+| Behavior and appearance rows of `spec/<name>.toml` | `cases/<name>.toml` (D-S5) |
+| `meta.source_url` (SWC, React Spectrum) | `sdd` and `dataset_ref` of `CONFORMANCE.toml` |
+| stage `S2`, `NeoUtl` (D1) | `source = "sdd"` or `"platform"` (§10). `stage` remains as a category |
+| Table-driven tests of "5 items" | 6 items (API added; after SD2) |
+| `token = ""` + `value` of D7 | platform extension tokens (D-S9) |
+| `icons-ui` of T-I8 | `ui` set of SDD `icons/` (D-S8) |
 
-### 22.7 更新手順 (SD5 以降)
+### 22.7 Update procedure (from SD5 on)
 
-- 毎週月曜 0:00 UTC に `design-data-update` を実行する。最新 release の tag を取得し、`tools/update-sdd.sh update <tag>` でサブモジュールと `source.toml` を更新する。
-- 意味差分 (SDD の change taxonomy: 追加, 削除, 変更, 非互換) を PR 本文へ出力する。差分実装は D-S6 の判定に従う。
-- `cargo test --workspace` の結果を PR 本文に記録する。失敗は draft。
-- 生成コードのコンパイルエラーが、削除・改名された宣言の検出手段になる。
-- `dataset.json` の `requires.cli` と `layoutRevision` を `CONFORMANCE.toml` の `[meta]` に記録し、更新時に差分を提示する。
+- Run `design-data-update` every Monday at 0:00 UTC. Get the latest release tag and update the submodule and `source.toml` with `tools/update-sdd.sh update <tag>`.
+- Output the semantic diff (SDD change taxonomy: added, removed, changed, breaking) to the PR body. The diff implementation follows the D-S6 decision.
+- Record the result of `cargo test --workspace` in the PR body. Failures make it a draft.
+- Compile errors in generated code detect removed or renamed declarations.
+- Record `requires.cli` and `layoutRevision` of `dataset.json` in `[meta]` of `CONFORMANCE.toml` and show differences on update.
 
-### 22.8 `CONFORMANCE.toml` の形式 (SD3 以降)
+### 22.8 Format of `CONFORMANCE.toml` (from SD3 on)
 
 ```toml
 [meta]
 spec_version    = "1.0.0-draft"
 dataset_repo    = "adobe/spectrum-design-data"
-dataset_ref     = "<tag または sha>"
+dataset_ref     = "<tag or sha>"
 layout_revision = 0
 
 [[components]]
 name    = "Button"
-sdd     = "button"      # 宣言なしは ""
+sdd     = "button"      # "" if not declared
 stage   = "W1"
 source  = "sdd"         # sdd | platform
 derived = ["api", "dimensions", "colors", "a11y"]
 cases   = "cases/button.toml"
 ```
 
-キー名は SD0 の確定後に変更しうる。
+Key names may change after SD0 is finalized.
 
-### 22.9 リスク
+### 22.9 Risks
 
-| リスク | 影響 | 対応 |
+| Risk | Impact | Response |
 |---|---|---|
-| SDD が draft (S1) | スキーマと規範文の変動 | ref 固定。更新 PR で再生成。生成コードの compile error と `requires.cli` / `layoutRevision` の差分で検出 |
-| recipe がパイロット数件 (S5) | scene 比較の対象が少ない | 寸法・色は relationship / token の導出で担保。未対応数の増加を禁止 (ratchet) |
-| relationship の `context` 文字列への依存 | 文言変更で束縛が壊れる | 構造化セレクタ (`attribute`, `part`, `between`) を使用。更新 PR で未解決束縛を検出 |
-| アイコンの不足 (S6) | 描画できないアイコン | D-S8 の例外 E1。件数を `CONFORMANCE.md` に記録 |
-| 名称と粒度の差 (例: Tags ↔ `tag`, `tag-group`, `tag-field`) | 対応の誤り | SD0 の名称対応表をレビューで確定 |
-| トークンの名前体系の変更 (S9) | 旧名との対応が崩れる | SD1 の値オラクルと期待差分表 |
-| SDK の依存に排除対象が混入 (D-S6) | 原則 6 の違反 | 採用前に `cargo deny` と依存グラフ検査。不合格時は CLI を CI 専用にする |
-| platform 宣言の増加 | 自前定義の肥大 | `CONFORMANCE.md` に `source` 別件数を表示。SDD への宣言追加で移管 |
-| M 系を含む 70 行の一括置換 (先行実装の影響) | SD2 の変更量の増加 | W1 → W5 → Extended の段階順。段階ごとに `cargo test` 0 件を条件とする |
-| テキスト測定の差 (D-S10) | 幅比較の不成立 | 幅を比較対象外とする |
+| SDD is a draft (S1) | Schemas and normative text change | Pin the ref. Regenerate in update PRs. Detect through compile errors of generated code and differences of `requires.cli` / `layoutRevision` |
+| Only a few pilot recipes (S5) | Few targets for scene comparison | Dimensions and colors are covered by relationship / token derivation. Forbid the uncovered count to grow (ratchet) |
+| Dependence on the relationship `context` string | Wording changes break bindings | Use structured selectors (`attribute`, `part`, `between`). Detect unresolved bindings in update PRs |
+| Missing icons (S6) | Icons that cannot be drawn | Exception E1 of D-S8. Record the count in `CONFORMANCE.md` |
+| Differences of names and granularity (e.g. Tags ↔ `tag`, `tag-group`, `tag-field`) | Wrong mapping | Fix SD0's name mapping table in review |
+| Change of the token naming scheme (S9) | Correspondence with old names breaks | SD1's value oracle and expected diff table |
+| Excluded items enter through an SDK dependency (D-S6) | Violation of principle 6 | `cargo deny` and dependency graph check before adoption. If it fails, CLI in CI only |
+| More platform declarations | Bloated in-house definitions | Show counts by `source` in `CONFORMANCE.md`. Transfer when SDD adds declarations |
+| Bulk replacement of 70 rows including M series (impact of prior implementation) | Larger SD2 change | Stage order W1 → W5 → Extended. Require 0 `cargo test` failures per stage |
+| Text measurement differences (D-S10) | Width comparison impossible | Exclude widths from comparison |
 
-## 23. SD 完了後の拡張
+## 23. Extensions after SD completion
 
-### 23.1 M9 第 2 弾の接続
+### 23.1 Wiring M9 batch 2
 
-対象: §20.14 の 11 ファイル。条件: SD3 完了。手順: §23.2。SD0 の名称対応表 (下記) で `source` を決める。
+Targets: the 11 files of §20.14. Condition: SD3 complete. Procedure: §23.2. `source` is decided with SD0's name mapping table (below).
 
-| 部品 | SDD 対応 (SD0 確定。`docs/SDD_SURVEY.md` §3) |
+| Component | SDD counterpart (fixed by SD0; `docs/SDD_SURVEY.md` §3) |
 |---|---|
-| Coachmark | 宣言あり (`coach-mark`, `coach-indicator`)。tokens `coach-*` 22 件。M4 の配置関数を使用 |
-| ColorHandle, ColorLoupe | 宣言あり (`color-handle`, `color-loupe`)。色ウィジェット内の描画を共通部品へ抽出 |
-| InlineAlert | 宣言あり (`in-line-alert`) |
-| SelectBoxGroup | 宣言あり (`select-box`) |
-| TagGroup | 宣言あり (`tag-group`, `tag-field`)。tokens `tag-field-*` 27 件。Tags と `tag-group` が重複するため SD2 で統合を判断 |
-| Thumbnail, IllustratedMessage | 宣言あり (`thumbnail`, `illustrated-message`)。前提: Q4 (画像描画) |
-| Asset | 宣言なし (`source = "platform"` 候補)。前提: Q4 |
-| Disclosure | 宣言なし (`source = "platform"`)。Accordion の 1 項目の `view` を再利用。`accordion` (isOpen, isMultiple) は 1 項目の宣言ではない |
-| NotificationBadge | 宣言なし (`source = "platform"`)。`badge` は通知数を宣言しない |
+| Coachmark | Declared (`coach-mark`, `coach-indicator`). 22 `coach-*` tokens. Uses M4's placement function |
+| ColorHandle, ColorLoupe | Declared (`color-handle`, `color-loupe`). Extract drawing inside color widgets into shared parts |
+| InlineAlert | Declared (`in-line-alert`) |
+| SelectBoxGroup | Declared (`select-box`) |
+| TagGroup | Declared (`tag-group`, `tag-field`). 27 `tag-field-*` tokens. Tags and `tag-group` overlap; merge to be decided in SD2 |
+| Thumbnail, IllustratedMessage | Declared (`thumbnail`, `illustrated-message`). Prerequisite: Q4 (image drawing) |
+| Asset | Not declared (`source = "platform"` candidate). Prerequisite: Q4 |
+| Disclosure | Not declared (`source = "platform"`). Reuse the `view` of one Accordion item. `accordion` (isOpen, isMultiple) does not declare a single item |
+| NotificationBadge | Not declared (`source = "platform"`). `badge` declares no notification count |
 
-### 23.2 ウィジェット追加の定型手順 (SD3 完了後)
+### 23.2 Standard procedure for adding a widget (after SD3 completion)
 
-1. SDD の `components/<name>.json` を確認する。ない場合は `platform/extensions/components/<name>.json` を作成する (`meta.reason` を記録)
-2. `CONFORMANCE.toml` に `[[components]]` を追加する (`sdd`, `stage`, `source`, `derived`, `cases`)
-3. `crates/contixion-widgets/src/<name>.rs` に、生成型 (`<Name>Options`, `<Name>Part`, `<Name>Slot`) を用いた State, Action, Reducer, `role`, `view` を実装する
-4. `crates/contixion-widgets/src/lib.rs` に `mod` と `pub use` を追加する
-5. `contixion-conformance/src/behavior.rs` に `behavior_<name>` を追加し、振り分けに登録する。入力列を `cases/<name>.toml` に記録する
-6. `contixion-conformance/src/appearance.rs` に `sample_<name>` を追加し、`sample()` に登録する
-7. `contixion-widgets/tests/` にウィジェット固有のテストを追加する
-8. `examples/gallery.rs` に表示と操作を登録し、`CONFORMANCE.md` を再生成する
+1. Check SDD's `components/<name>.json`. If absent, create `platform/extensions/components/<name>.json` (record `meta.reason`)
+2. Add `[[components]]` to `CONFORMANCE.toml` (`sdd`, `stage`, `source`, `derived`, `cases`)
+3. Implement State, Action, Reducer, `role` and `view` with the generated types (`<Name>Options`, `<Name>Part`, `<Name>Slot`) in `crates/contixion-widgets/src/<name>.rs`
+4. Add `mod` and `pub use` to `crates/contixion-widgets/src/lib.rs`
+5. Add `behavior_<name>` to `contixion-conformance/src/behavior.rs` and register it in the dispatch. Record input sequences in `cases/<name>.toml`
+6. Add `sample_<name>` to `contixion-conformance/src/appearance.rs` and register it in `sample()`
+7. Add widget-specific tests to `contixion-widgets/tests/`
+8. Register display and interaction in `examples/gallery.rs` and regenerate `CONFORMANCE.md`
 
-### 23.3 第 3 弾以降 (未着手)
+### 23.3 Batch 3 and later (not started)
 
-| 項目 | 前提 | 備考 |
+| Item | Prerequisite | Notes |
 |---|---|---|
-| Calendar, DatePicker, DateRangePicker, TimeField | 暦計算の依存 | 依存追加前に `cargo deny` と排除対象 9 項目を検査。SDD 宣言あり (`calendar`, `single-calendar`, `double-calendar`, `triple-calendar`, `date-picker`, `time-field`) |
-| CardView, TableView | M5 | SDD 宣言あり (`cards`)。Card の仮想化と Table の別名 |
-| Icons, Iconset | SD1 | アイコン登録 API |
-| ファイルダイアログ, OS 通知 | `rfd` の検査 | 採用前に `cargo deny` と WebView 排除を検査。`source = "platform"` 候補 |
-| `scroll-zoom-bar`, `segmented-control`, `rating`, `steplist`, `floating-action-button` 等 | 原則 7 | SDD にあり未計画。着手条件は NeoUtl の画面仕様の参照 1 件 |
+| Calendar, DatePicker, DateRangePicker, TimeField | Calendar arithmetic dependency | Check `cargo deny` and the 9 excluded items before adding a dependency. Declared in SDD (`calendar`, `single-calendar`, `double-calendar`, `triple-calendar`, `date-picker`, `time-field`) |
+| CardView, TableView | M5 | Declared in SDD (`cards`). Virtualized Card and an alias of Table |
+| Icons, Iconset | SD1 | Icon registration API |
+| File dialogs, OS notifications | Checking `rfd` | Check `cargo deny` and WebView exclusion before adoption. `source = "platform"` candidate |
+| `scroll-zoom-bar`, `segmented-control`, `rating`, `steplist`, `floating-action-button` etc. | Principle 7 | In SDD but unplanned. Start condition is one reference in NeoUtl's screen specification |
 
-### 23.4 P6 の前提
+### 23.4 Prerequisites of P6
 
-- タイムライン領域: 時間軸の拡大縮小、クリップの区間探索による仮想化 (Q5)、スナップ。
-- アセット一覧のサムネイル、プレビュー面の外部テクスチャ (Q4)。
-- テキストが変わるフレームの GPU 側展開の判断 (§16 未対応)。
-- NeoUtl のウィジェット記述行数の測定 (原則 10)。
+- Timeline area: time axis zoom, virtualization by interval search of clips (Q5), snapping.
+- Asset list thumbnails and an external texture for the preview surface (Q4).
+- Decision on GPU-side expansion for frames with changing text (unsupported in §16).
+- Measure lines of NeoUtl widget code (principle 10).
 
-## 24. 決定
+## 24. Decisions
 
-### 24.1 確定
+### 24.1 Final
 
-| # | 決定事項 | 結果 |
+| # | Item | Result |
 |---|---|---|
-| Q1 | D1 (stage `S2`, `NeoUtl` の追加と非目標の改訂) | 承認・実装済み |
-| Q2 | LevelMeter とタイムライン固有部品の所有先 | LevelMeter は contixion (M7 実装済み)。タイムライン本体は NeoUtl |
-| Q3 | `LayoutNode` のバッファ形式変更 (+8 byte) | 承認・実装済み |
+| Q1 | D1 (add stages `S2`, `NeoUtl` and revise the non-goal) | Approved, implemented |
+| Q2 | Owner of LevelMeter and timeline-specific components | LevelMeter belongs to contixion (implemented in M7). The timeline itself belongs to NeoUtl |
+| Q3 | Change of the `LayoutNode` buffer format (+8 bytes) | Approved, implemented |
 
-### 24.2 決定待ち
+### 24.2 Pending
 
-| # | 決定事項 | 既定 |
+| # | Item | Default |
 |---|---|---|
-| Q4 | 画像・外部テクスチャの描画 (`Paint` に画像がない。Thumbnail, Asset, IllustratedMessage, プレビュー面が前提) | 本計画の範囲外。P6 の前に別計画を作成する |
-| Q5 | タイムライン領域の 2 次元仮想化 (D5 は固定行高の 1 次元のみ) | 本計画の範囲外。別計画を作成する |
-| Q6 | SDD にないアイコンの例外 E1 (D-S8) | 承認 |
-| Q7 | SDD の SDK/CLI の採用形態 (D-S6) | SD0 の判定: CLI を CI 専用 (D-S6 代替案)。承認待ち |
-| Q8 | `spec/` → `cases/` の改名 (D-S5) | 承認 |
-| Q9 | 準拠項目を 5 → 6 (API を追加) | 承認 |
-| Q10 | SDD への upstream 提案 (不足トークン, recipe, 部品宣言) | 起票のみ行う。実装は platform 宣言で先行 |
+| Q4 | Drawing images and external textures (`Paint` has no images; required by Thumbnail, Asset, IllustratedMessage, preview surface) | Out of scope of this plan. Write a separate plan before P6 |
+| Q5 | 2D virtualization of the timeline area (D5 covers only 1D with fixed row height) | Out of scope. Write a separate plan |
+| Q6 | Exception E1 for icons not in SDD (D-S8) | Approve |
+| Q7 | How to adopt SDD's SDK/CLI (D-S6) | SD0 decision: CLI in CI only (D-S6 alternative). Awaiting approval |
+| Q8 | Rename `spec/` → `cases/` (D-S5) | Approve |
+| Q9 | Conformance items 5 → 6 (add API) | Approve |
+| Q10 | Upstream proposals to SDD (missing tokens, recipes, component declarations) | File issues only. Implementation proceeds first with platform declarations |
 
-## 25. アニメーション設計記録
+## 25. Animation design record
 
-SDD には motion トークンの数値が存在しない (easing / motionRole の registry は暫定と明記)。
-命名だけ SDD registry に合わせ、duration と曲線は contixion 側で定義する。Adobe が策定したら差し替える。
+SDD has no numeric motion tokens (the easing / motionRole registry is explicitly provisional).
+Only the names follow the SDD registry; durations and curves are defined by contixion. They are to be replaced once Adobe defines them.
 
-| 項目 | 定義 |
+| Item | Definition |
 |---|---|
-| 基盤 | `contixion-widgets-core::motion`: `Easing` (linear/ease-in/ease-out/ease-in-out/standard/decelerate/accelerate/cubic-bezier、既定曲線は Material 3 準拠)、`Tween<T: Lerp>`、`Presence` (overlay 開閉)、`BlendTransition` (色・数値の遷移) |
+| Base | `contixion-widgets-core::motion`: `Easing` (linear/ease-in/ease-out/ease-in-out/standard/decelerate/accelerate/cubic-bezier, default curves follow Material 3), `Tween<T: Lerp>`, `Presence` (overlay open/close), `BlendTransition` (color and number transitions) |
 | duration | enter 200ms / exit 150ms / transition 200ms / emphasis 300ms / loading 1000ms |
-| 時間の供給 | 状態は `Instant` を持たず、`tick(dt)` / `Tick(Duration)` で経過時間を注入する。決定的にテストでき、conformance は `Tick(ms)` 操作で検証する |
-| reduced-motion | `MotionPreference::Reduced` で全遷移が即時完了。入口は `Shell::set_motion_preference` と環境変数 `CONTIXION_REDUCED_MOTION`。OS 照会は platform 課題 |
-| overlay | Dialog/Popover/Menu は presence 進行率で opacity + 微小 offset。退場完了までレイヤー残置、aria は即時 |
-| 状態遷移 | Accordion 高さ、Tabs indicator、Button 系 hover/press 色を補間。静止時の描画は従来と一致 (conformance scene 不変) |
-| ProgressCircle | indeterminate は位相回転 (Reduced で静止)、determinate は表示値を補間 |
-| スムーズスクロール | `Wheel`/`Step`/`Page` は `target_offset` へ積み、時定数 80ms の指数減衰で `offset` が追随 (速度は残り距離に比例して減衰)。ドラッグ・`ScrollTo`・`ScrollIntoView`・Reduced は即時 |
-| transform | `LayoutNode` は GPU バッファ互換の固定形式のため scale/rotate は未対応。opacity は `View::opacity` の再帰 alpha 乗算で代替 |
+| Time source | States hold no `Instant`; elapsed time is injected with `tick(dt)` / `Tick(Duration)`. Deterministically testable; conformance verifies with the `Tick(ms)` operation |
+| reduced-motion | With `MotionPreference::Reduced` all transitions complete immediately. Entry points are `Shell::set_motion_preference` and the environment variable `CONTIXION_REDUCED_MOTION`. Querying the OS is a platform task |
+| overlay | Dialog/Popover/Menu use presence progress for opacity + a small offset. The layer remains until exit completes; aria is immediate |
+| State transitions | Interpolate Accordion height, Tabs indicator, hover/press colors of Button-like widgets. Drawing at rest matches the previous one (conformance scenes unchanged) |
+| ProgressCircle | indeterminate rotates the phase (still when Reduced); determinate interpolates the displayed value |
+| Smooth scrolling | `Wheel`/`Step`/`Page` accumulate into `target_offset`, and `offset` follows with exponential decay of time constant 80ms (speed decays in proportion to the remaining distance). Dragging, `ScrollTo`, `ScrollIntoView` and Reduced are immediate |
+| transform | `LayoutNode` has a fixed GPU-buffer-compatible format, so scale/rotate are unsupported. Opacity is substituted by recursive alpha multiplication of `View::opacity` |
 
-未対応: OS reduced-motion 照会、押下 scale 等の transform、ホストが全 `ScrollViewState` を一括 tick する配線 (現状は所有者が tick する)。
+Unsupported: querying the OS reduced-motion setting, transforms such as press scale, wiring for the host to tick all `ScrollViewState`s at once (currently the owner ticks them).

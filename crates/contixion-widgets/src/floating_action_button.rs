@@ -1,6 +1,4 @@
-//! `FloatingActionButtonState` (SDD `floating-action-button` 準拠)。
-//!
-//! 円形の主操作。背景はアクセント色、アイコンは白。影の色・縦・ぼかしは `floating-action-button-drop-shadow-*`。径 (56) とアイコン (24) は SDD に記載がない。
+//! `FloatingActionButtonState` (SDD). The diameter (56) and icon size (24) are not in SDD.
 
 use accesskit::Role;
 use contixion_icons::IconName;

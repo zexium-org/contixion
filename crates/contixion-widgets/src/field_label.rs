@@ -1,4 +1,4 @@
-//! `FieldLabel` ウィジェット (SDD 準拠)。
+//! `FieldLabel` (SDD).
 
 use contixion_design_data::components::{
     FieldLabelLabelPosition, FieldLabelNecessityIndicator, FieldLabelSize, FieldLabelStaticColor,
@@ -116,7 +116,6 @@ impl FieldLabelState {
         )
     }
 
-    /// 必須の記号 (`UiAsterisk`) の一辺。
     #[must_use]
     pub fn asterisk_icon_size(&self, scale: Scale) -> f32 {
         let (token, fallback) = self.step().pick([

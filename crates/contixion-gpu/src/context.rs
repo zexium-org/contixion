@@ -9,7 +9,7 @@ use crate::trace::trace;
 
 #[derive(Debug, thiserror::Error)]
 pub enum GpuError {
-    #[error("{0} の bindless id を取得できない")]
+    #[error("cannot get the bindless id of {0}")]
     MissingBindlessId(&'static str),
     #[error(transparent)]
     Ngpu(#[from] NgpuError),
@@ -23,14 +23,9 @@ pub struct Gpu {
 }
 
 impl Gpu {
-    /// アダプタとデバイスを取得する (同期)。
-    ///
-    /// # Errors
-    ///
-    /// アダプタまたはデバイスを取得できない場合 `GpuError` を返す。
     pub fn request() -> Result<Self, GpuError> {
-        // 診断: CI (lavapipe コンテナ) でアダプタ取得に失敗する際、
-        // ICD 指定が効いているか・どの段階で落ちたかをログ 1 本で判別する。
+        // Diagnostics: shows from one CI log whether the ICD setting applied and where adapter
+        // lookup failed.
         for key in [
             "VK_ICD_FILENAMES",
             "VK_DRIVER_FILES",
@@ -54,13 +49,8 @@ impl Gpu {
         Self::from_adapter(instance, &adapter)
     }
 
-    /// `target` (ウィンドウを所有する型。`Window` の複製等) へ表示する
-    /// `Presenter` を作る。`size` は物理 px。所有権は `Presenter` へ移り、
-    /// Surface より長く保持される。
-    ///
-    /// # Errors
-    ///
-    /// Surface の作成、アダプタまたはデバイスの取得に失敗した場合 `GpuError` を返す。
+    /// Creates a `Presenter` for `target`, which it owns and keeps alive longer than the surface.
+    /// `size` is in physical px.
     pub fn request_with_surface<W>(
         target: W,
         size: [u32; 2],
@@ -72,7 +62,7 @@ impl Gpu {
         let config = SurfaceConfig {
             present_mode: PresentMode::Fifo,
             depth_format: None,
-            // 色空間変換なしで書き込むため sRGB でない形式を優先する。
+            // Prefer a non-sRGB format since we write without color space conversion.
             format_preference: SurfaceFormatPreference::NonSrgb,
             alpha_mode: SurfaceAlphaMode::Opaque,
         };

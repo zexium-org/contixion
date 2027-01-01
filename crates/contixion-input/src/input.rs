@@ -1,10 +1,8 @@
-//! プラットフォーム非依存の入力型。
-
 use std::path::PathBuf;
 
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "4 つの修飾キーは独立した押下状態"
+    reason = "the four modifier keys are independent states"
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Modifiers {
@@ -15,8 +13,7 @@ pub struct Modifiers {
 }
 
 impl Modifiers {
-    /// ショートカットの修飾キー。macOS は Command、他は Ctrl。
-    /// `AltGr` は Ctrl + Alt として届くため、Alt を伴う Ctrl は含めない。
+    /// Command on macOS, Ctrl elsewhere. Ctrl with Alt is excluded because AltGr arrives that way.
     #[must_use]
     pub const fn command(self) -> bool {
         if cfg!(target_os = "macos") {
@@ -26,7 +23,7 @@ impl Modifiers {
         }
     }
 
-    /// Alt 単独のショートカット。macOS の Option は文字入力に使うため、常に偽。
+    /// Always false on macOS, where Option types characters.
     #[must_use]
     pub const fn alternate(self) -> bool {
         !cfg!(target_os = "macos") && self.alt && !self.ctrl && !self.logo
@@ -48,13 +45,11 @@ pub enum Key {
     Enter,
     Escape,
     Tab,
-    /// ファンクションキー。値は 1〜12。
     F(u8),
-    /// 小文字の文字キー。`Modifiers::command` か Alt と組み合わせるショートカット用。
     Character(char),
 }
 
-/// winit の `Ime` と同じ 4 種。`Preedit::cursor` は文字列内のバイト範囲。`None` はカーソル非表示。
+/// `Preedit::cursor` is a byte range; `None` hides the cursor.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImeEvent {
     Enabled,
@@ -79,10 +74,9 @@ pub enum Input {
         key: Key,
         modifiers: Modifiers,
     },
-    /// 制御文字を含まない入力文字列。
     Text(String),
     Ime(ImeEvent),
-    /// ウィンドウ内の物理 px。
+    /// Physical px within the window.
     PointerMoved {
         x: f32,
         y: f32,
@@ -92,20 +86,19 @@ pub enum Input {
         pressed: bool,
         modifiers: Modifiers,
     },
-    /// ホイールとタッチパッドの移動量 (論理 px)。正の値は内容を右・下へ動かす (winit と同じ符号)。
+    /// Logical px; positive moves content right / down (same sign as winit).
     Wheel {
         dx: f32,
         dy: f32,
         modifiers: Modifiers,
     },
     Focus(bool),
-    /// 修飾キーの押下状態が変わった。
     Modifiers(Modifiers),
-    /// OS のファイルがウィンドウの上へ入った。winit は 1 ファイルにつき 1 回届けるため、変換は `paths` を 1 件にする。
+    /// winit reports one event per file, so `paths` has one entry.
     FileHovered {
         paths: Vec<PathBuf>,
     },
-    /// OS のファイルが落とされた。1 回の落下は、ファイルごとに 1 回届く。
+    /// Delivered once per dropped file.
     FileDropped {
         paths: Vec<PathBuf>,
     },

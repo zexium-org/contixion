@@ -2,7 +2,6 @@ use contixion_input::Key;
 
 use crate::date_time::{CalendarDate, HourCycle, TimeOfDay, days_in_month};
 
-/// 区間の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Segment {
     Month,
@@ -14,7 +13,6 @@ pub enum Segment {
     DayPeriod,
 }
 
-/// 入力の細かさ。SDD の `granularity`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Precision {
     Day,
@@ -23,22 +21,18 @@ pub enum Precision {
     Second,
 }
 
-/// 区間への操作。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SegmentAction {
-    /// 範囲外は `None` にする。
     SetFocused(Option<usize>),
     FocusNext,
     FocusPrevious,
     Increment,
     Decrement,
-    /// `0..=9` 以外は無視する。
     Digit(u8),
     Clear,
 }
 
 impl SegmentAction {
-    /// キーに対応する操作。上下は値、左右は区間の移動、数字は入力、Backspace と Delete は消去。
     #[must_use]
     pub fn from_key(key: Key) -> Option<Self> {
         match key {
@@ -63,14 +57,11 @@ pub struct SegmentedField {
     year: Option<i32>,
     month: Option<u8>,
     day: Option<u8>,
-    /// 0..=23。
     hour: Option<u8>,
     minute: Option<u8>,
     second: Option<u8>,
-    /// `hour` が空のときの午前・午後の選択。`hour` があればそれに従う。
     pm: bool,
     pub(super) focused: Option<usize>,
-    /// 焦点の区間に入力した数字 (値, 桁数)。
     typed: Option<(u32, u8)>,
 }
 
@@ -106,7 +97,6 @@ impl SegmentedField {
         }
     }
 
-    /// 月・日・年に、`precision` までの時刻の区間を続ける。
     #[must_use]
     pub fn date(precision: Precision, cycle: HourCycle) -> Self {
         let date = [Segment::Month, Segment::Day, Segment::Year];
@@ -120,13 +110,12 @@ impl SegmentedField {
         Self::with_segments(segments, cycle)
     }
 
-    /// 時刻だけ。`Precision::Day` は `Precision::Hour` として扱う。
+    /// Time only; `Precision::Day` is treated as `Precision::Hour`.
     #[must_use]
     pub fn time(precision: Precision, cycle: HourCycle) -> Self {
         Self::with_segments(time_segments(precision, cycle).collect(), cycle)
     }
 
-    /// 区間の並びと時間の表記を `layout` のものへ替える。値は保ち、焦点は外す。
     pub fn relayout(&mut self, layout: Self) {
         self.segments = layout.segments;
         self.cycle = layout.cycle;
@@ -158,13 +147,12 @@ impl SegmentedField {
             .and_then(|index| self.segments.get(index).copied())
     }
 
-    /// 年・月・日がそろい、実在する日付のときだけ `Some`。
     #[must_use]
     pub fn date_value(&self) -> Option<CalendarDate> {
         CalendarDate::new(self.year?, self.month?, self.day?)
     }
 
-    /// 区間に含まれる時・分・秒がそろったときだけ `Some`。含まれない分と秒は 0。
+    /// Missing minutes and seconds are 0.
     #[must_use]
     pub fn time_value(&self) -> Option<TimeOfDay> {
         let needs = |segment| self.segments.contains(&segment);
@@ -198,7 +186,6 @@ impl SegmentedField {
         self.typed = None;
     }
 
-    /// 含まれる区間がすべて埋まっているか。
     #[must_use]
     pub fn is_complete(&self) -> bool {
         self.segments
@@ -226,7 +213,6 @@ impl SegmentedField {
         }
     }
 
-    /// 表示する値。12 時間制の時は 1..=12。
     pub(super) fn value(&self, segment: Segment) -> Option<u32> {
         match segment {
             Segment::Month => self.month.map(u32::from),
@@ -268,7 +254,6 @@ impl SegmentedField {
         self.clamp_day();
     }
 
-    /// 日を月の日数へ丸める。
     fn clamp_day(&mut self) {
         if let (Some(day), Some(month)) = (self.day, self.month) {
             self.day = Some(day.min(days_in_month(self.year.unwrap_or(2000), month)));

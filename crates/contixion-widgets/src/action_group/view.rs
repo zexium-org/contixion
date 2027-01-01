@@ -5,7 +5,6 @@ use crate::tokens::{Scale, Theme};
 use crate::view::{Measure, View};
 
 impl ActionGroupState {
-    /// 利用可能幅で判定してから描く。状態は変えない (`fit` の純粋版)。
     #[must_use]
     pub fn view_with(
         &self,
@@ -23,7 +22,6 @@ impl ActionGroupState {
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let shown = self.shown_count();
         let button_shown = self.shows_overflow_button();
-        // `compact` の角丸は、実際に並ぶ列 (項目 + overflow ボタン) の両端だけに残す。
         let last = (shown + usize::from(button_shown)).saturating_sub(1);
         let items = (0..shown).map(|index| {
             let button = self.item_button(index);
@@ -59,7 +57,7 @@ impl ActionGroupState {
             group
         };
         if button_shown && self.is_menu_open {
-            // 開いているメニューを組の下に組む。浮かせる配置はホストの層が行う。
+            // Keep compact rounding only at both ends of the visible row (items + overflow button).
             View::column()
                 .gap(4.0)
                 .with(group)

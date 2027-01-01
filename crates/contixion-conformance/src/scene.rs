@@ -1,8 +1,6 @@
-//! SD4: SDD の scene (`design-data render --batch` の出力) と contixion のレイアウト結果の比較 (D-S10)。
+//! SD4: compares SDD scenes (`design-data render --batch`) with contixion layout (D-S10).
 //!
-//! 比較する値: 高さ、角丸、アイコン寸法、文字サイズ、色。テキスト幅に依存する幅と位置は比較しない。
-//! scene は `scenes/<id>.scene.json` に置く。入力は `scenes/requests.json`。
-//! 差分の許容は認めない。1 件でもあれば失敗する。
+//! Widths and positions that depend on text width are not compared. No differences are tolerated.
 
 use std::fs;
 use std::path::Path;
@@ -22,9 +20,7 @@ const SCENES_DIR: &str = "crates/contixion-conformance/scenes";
 const VISUALS_DIR: &str = "third_party/spectrum-design-data/packages/design-data/visuals";
 const VIEWPORT: [f32; 2] = [800.0, 600.0];
 
-/// 長さの許容差 (px)。D-S10 の初期仮説。
 pub const SIZE_TOLERANCE: f32 = 0.01;
-/// 色の許容差 (0〜255 の最大チャネル差。alpha は 255 倍)。初期仮説。
 pub const COLOR_TOLERANCE: f32 = 1.0;
 
 #[derive(Debug, Deserialize)]
@@ -43,22 +39,15 @@ struct Request {
     scale: String,
 }
 
-/// scene 比較の結果。
 #[derive(Debug, Default)]
 pub struct SceneReport {
-    /// 比較した行数。
     pub compared: usize,
-    /// scene が未取得の行の id。
     pub missing: Vec<String>,
-    /// 比較できなかった行と理由。
     pub unsupported: Vec<String>,
-    /// 許容差を超えた差分。
     pub differences: Vec<String>,
-    /// 比較対象外の recipe 部品。
     pub uncompared: Vec<String>,
 }
 
-/// 値を取り出した contixion 側のノード。
 struct Measured {
     rect: LayoutRect,
     paint: Paint,
@@ -86,11 +75,6 @@ fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T, ConformanceError> {
     })
 }
 
-/// 全要求行の scene を比較する。
-///
-/// # Errors
-///
-/// 要求ファイル、scene を読み込めない、またはパースできない場合 `ConformanceError` を返す。
 pub fn run_scene_comparison(root: &Path) -> Result<SceneReport, ConformanceError> {
     let dir = root.join(SCENES_DIR);
     let requests: RequestFile = read_json(&dir.join("requests.json"))?;
@@ -120,7 +104,6 @@ pub fn run_scene_comparison(root: &Path) -> Result<SceneReport, ConformanceError
     Ok(report)
 }
 
-/// recipe を持つが比較対象でない部品の名前。
 fn uncompared_recipes(root: &Path) -> Result<Vec<String>, ConformanceError> {
     let dir = root.join(VISUALS_DIR);
     let entries = fs::read_dir(&dir).map_err(|source| ConformanceError::Read {
@@ -145,12 +128,12 @@ fn row_diffs(request: &Request, scene: &Value) -> Result<Vec<Diff>, String> {
     let theme = match request.color_scheme.as_str() {
         "light" => Theme::Light,
         "dark" => Theme::Dark,
-        other => return Err(format!("未対応の colorScheme: {other}")),
+        other => return Err(format!("unsupported colorScheme: {other}")),
     };
     let scale = match request.scale.as_str() {
         "desktop" => Scale::Desktop,
         "mobile" => Scale::Mobile,
-        other => return Err(format!("未対応の scale: {other}")),
+        other => return Err(format!("unsupported scale: {other}")),
     };
     let view = component_view(
         &request.component,
@@ -161,17 +144,17 @@ fn row_diffs(request: &Request, scene: &Value) -> Result<Vec<Diff>, String> {
     )?;
     let built = view
         .build(&measure)
-        .map_err(|error| format!("ツリー構築に失敗: {error}"))?;
+        .map_err(|error| format!("tree build failed: {error}"))?;
     let layout = compute(&built.tree, VIEWPORT);
     let nodes = scene
         .get("nodes")
         .and_then(Value::as_array)
-        .ok_or("scene に nodes がない")?;
+        .ok_or("scene has no nodes")?;
     let root_part = nodes
         .first()
         .and_then(|node| node.get("part"))
         .and_then(Value::as_str)
-        .ok_or("scene の根に part がない")?;
+        .ok_or("scene root has no part")?;
     Ok(nodes
         .iter()
         .filter_map(|node| {
@@ -193,7 +176,6 @@ fn row_diffs(request: &Request, scene: &Value) -> Result<Vec<Diff>, String> {
         .collect())
 }
 
-/// part に対応するノード。tag がなければ、recipe の根だけウィジェットの根へ対応させる。
 fn node_of(built: &Built, component: &str, part: &str, root_part: &str) -> Option<NodeId> {
     part_tag(component, part)
         .and_then(|tag| built.targets.iter().find(|target| target.tag == tag))
@@ -221,7 +203,7 @@ fn measured(built: &Built, layout: &Layout, node: NodeId) -> Option<Measured> {
 
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "scene の値は px。f32 の精度で足りる"
+    reason = "scene values are px; f32 precision is enough"
 )]
 fn number(node: &Value, key: &str) -> Option<f32> {
     node.get(key)?.as_f64().map(|value| value as f32)
@@ -278,7 +260,7 @@ fn push_size(out: &mut Vec<Prop>, property: &'static str, expected: Option<f32>,
     }
 }
 
-/// 角丸は描画時に短辺の半分へ収められるため、収めた値で比べる。
+/// Rendering clamps radius to half the short side, so compare clamped values.
 fn effective_radius(radius: f32, width: f32, height: f32) -> f32 {
     radius.min(width.min(height) / 2.0)
 }
@@ -298,7 +280,6 @@ fn push_radius(out: &mut Vec<Prop>, node: &Value, measured: &Measured) {
     push_size(out, "radius", Some(expected), actual);
 }
 
-/// `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `transparent`, `none` を [r, g, b, alpha × 255] (0〜255) へ変換する。
 fn parse_css_color(text: &str) -> Option<[f32; 4]> {
     let text = text.trim().to_ascii_lowercase();
     if text == "transparent" || text == "none" {
@@ -346,7 +327,7 @@ fn parse_css_color(text: &str) -> Option<[f32; 4]> {
     ])
 }
 
-/// 最大チャネル差。両方が透明なら色を問わず 0。
+/// Max channel difference; 0 if both are transparent.
 fn color_distance(expected: [f32; 4], actual: [f32; 4]) -> f32 {
     let actual = actual.map(|channel| channel * 255.0);
     if expected[3] < 0.5 && actual[3] < 0.5 {
@@ -365,7 +346,7 @@ fn push_color(
     expected: Option<&str>,
     actual: [f32; 4],
 ) {
-    // scene の null は未指定 (recipe に色の束縛がない) で、透明ではない。
+    // A null color in a scene means the recipe binds none, not transparent.
     let Some(expected) = expected else { return };
     let parsed = parse_css_color(expected);
     let differs = parsed.is_none_or(|color| color_distance(color, actual) > COLOR_TOLERANCE);

@@ -1,42 +1,42 @@
-# SDD 更新の作業手順
+# SDD update procedure
 
-## 起点
-毎週月曜 0:00 UTC に、GitHub 上で `design-data-update` が実行される。起点は、リポジトリに作成される PR である。
+## Starting point
+`design-data-update` runs on GitHub every Monday at 0:00 UTC. Work starts from the PR it creates in the repository.
 
-| 作成されたもの | 作業 |
+| What was created | Action |
 |---|---|
-| なし | 作業なし (SDD の新リリースなし) |
-| PR `SDD <版数>` (draft ではない) | PR 本文の件数を確認し、マージする |
-| PR `SDD <版数>` (draft) | 下記の手順 |
+| Nothing | None (no new SDD release) |
+| PR `SDD <version>` (not a draft) | Check the counts in the PR body and merge |
+| PR `SDD <version>` (draft) | Follow the procedure below |
 
-初回のみ: Settings → Actions → General → 「Allow GitHub Actions to create and approve pull requests」を有効にする。
+First time only: enable Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 
-## 手順: draft の PR
-`cargo test --workspace` が失敗している。
-1. `git fetch && git switch design-data-<版数>`
-2. `cargo test --workspace` を実行し、失敗箇所を確認する。
-3. コンパイルエラーの場合:
-   - 削除または改名されたトークン: `crates/contixion-widgets/src/tokens.rs` の `declare_tokens!` と、参照箇所を修正する。
-   - 削除または改名された option・状態・部品: 生成型を参照する `crates/contixion-widgets` と `crates/contixion-conformance` を修正する。
-4. 寸法・色・scene 比較の失敗の場合: widget を修正する。SDD の値変更による許容差は、`scenes/expected_diffs.toml` に理由付きで記録する。
-5. `tools/update-sdd.sh check` と `cargo test --workspace` の合格を確認する。
-6. コミットして push し、PR の draft を解除してマージする。
+## Procedure for a draft PR
+`cargo test --workspace` is failing.
+1. `git fetch && git switch design-data-<version>`
+2. Run `cargo test --workspace` and identify the failures.
+3. For compile errors:
+   - Removed or renamed tokens: fix `declare_tokens!` in `crates/contixion-widgets/src/tokens.rs` and its references.
+   - Removed or renamed options, states or components: fix `crates/contixion-widgets` and `crates/contixion-conformance`, which reference the generated types.
+4. For dimension, color or scene comparison failures: fix the widget. Record tolerances caused by SDD value changes in `scenes/expected_diffs.toml` with reasons.
+5. Confirm that `tools/update-sdd.sh check` and `cargo test --workspace` pass.
+6. Commit and push, mark the PR ready for review, and merge.
 
-## 手動実行
-| コマンド | 動作 |
+## Manual commands
+| Command | Effect |
 |---|---|
-| `tools/update-sdd.sh current` | 固定中のリリースタグを表示する |
-| `tools/update-sdd.sh latest` | 最新の正式リリースタグを表示する (`gh` が必要) |
-| `tools/update-sdd.sh update <タグ> [cli_version cli_sha256]` | submodule・`source.toml`・`CONFORMANCE.toml` を更新し、`git add` する |
-| `tools/update-sdd.sh check` | gitlink・`source.toml`・`CONFORMANCE.toml`・`dataset.json` の整合を検査する |
+| `tools/update-sdd.sh current` | Show the pinned release tag |
+| `tools/update-sdd.sh latest` | Show the latest official release tag (requires `gh`) |
+| `tools/update-sdd.sh update <tag> [cli_version cli_sha256]` | Update the submodule, `source.toml` and `CONFORMANCE.toml`, and `git add` them |
+| `tools/update-sdd.sh check` | Check that the gitlink, `source.toml`, `CONFORMANCE.toml` and `dataset.json` agree |
 
-## 自動化しない範囲
-- 新しい部品のウィジェット実装。
-- 新しいトークンのウィジェットへの利用。
-- `scenes/expected_diffs.toml` の更新。
+## Not automated
+- Widget implementations for new components.
+- Using new tokens in widgets.
+- Updating `scenes/expected_diffs.toml`.
 
-## scene 生成の CLI
-`source.toml` の `cli_version` は SDD 4.28.1 の `requires.cli` (0.63.21) に固定する。
-ただし 0.63.21 は埋め込み宣言が古く action-bar を描画できないため、scene 生成は
-CLI 0.65.0 に `--path` で 4.28.1 データを渡して行う。pin の更新は SDD 側の
-`requires.cli` が上がったときに行う。
+## Scene generation CLI
+`cli_version` in `source.toml` is pinned to `requires.cli` of SDD 4.28.1 (0.63.21).
+However, 0.63.21 embeds old declarations and cannot render action-bar, so scenes are generated
+with CLI 0.65.0, passing the 4.28.1 data with `--path`. Update the pin when SDD raises
+`requires.cli`.

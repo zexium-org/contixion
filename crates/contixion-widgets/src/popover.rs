@@ -1,4 +1,4 @@
-//! Popover ウィジェット (SDD 準拠)。
+//! Popover (SDD).
 
 use std::ops::{Deref, DerefMut};
 use std::time::Duration;
@@ -15,9 +15,7 @@ use crate::common::{resolve_color_or, resolve_length_or};
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct PopoverState {
     pub options: PopoverOptions,
-    /// 論理的な開閉。即時に切り替わり、`aria-expanded` 等はこちらを反映する。
     pub open: bool,
-    /// 表示の存在遷移。退場の完了まで面を残す。
     presence: Presence,
 }
 
@@ -53,7 +51,6 @@ impl PopoverState {
         self
     }
 
-    /// モーション設定を与える。縮小設定では開閉が即時になる。
     #[must_use]
     pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
         self.presence.set_preference(preference);
@@ -69,42 +66,35 @@ impl PopoverState {
         self.presence.preference()
     }
 
-    /// 論理的に開いているか。トリガーの `aria-expanded` に対応する。
     #[must_use]
     pub const fn is_open(&self) -> bool {
         self.open
     }
 
-    /// `aria-expanded` に対応する開閉状態。遷移中でも即時に切り替わる。
     #[must_use]
     pub const fn aria_expanded(&self) -> bool {
         self.open
     }
 
-    /// 面を描くべきか。退場の完了までは真。
     #[must_use]
     pub fn is_present(&self) -> bool {
         self.presence.is_present_for(self.open)
     }
 
-    /// 表示の進行率 `0.0..=1.0`。
     #[must_use]
     pub fn presence_value(&self) -> f32 {
         self.presence.effective_value(self.open)
     }
 
-    /// 開閉の遷移中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.presence.is_animating()
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
         self.presence.advance(dt)
     }
 
-    /// 開閉を切り替える。論理開閉は即時、表示は遷移する。
     pub fn set_open(&mut self, open: bool) {
         self.open = open;
         self.presence.set_open(open);
@@ -184,7 +174,6 @@ pub enum PopoverAction {
     Close,
     Toggle,
     SetPlacement(PopoverPlacement),
-    /// 経過時間を進める。ホストのフレーム周期で送る。
     Tick(Duration),
 }
 
@@ -251,7 +240,6 @@ mod tests {
         let mut state = PopoverState::new();
         assert!(!state.is_present());
         popover.reduce(&mut state, PopoverAction::Open);
-        // aria-expanded は即時、表示は遷移する。
         assert!(state.aria_expanded() && state.is_present() && state.animating());
         popover.reduce(&mut state, PopoverAction::Tick(Duration::from_millis(100)));
         let mid = state.view_with(

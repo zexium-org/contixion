@@ -1,4 +1,4 @@
-//! `HelpText` ウィジェット (SDD 準拠)。
+//! `HelpText` (SDD).
 
 use std::ops::{Deref, DerefMut};
 
@@ -14,7 +14,7 @@ use crate::view::{self, View};
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct HelpTextState {
     pub options: HelpTextOptions,
-    /// SDD は `hide_icon` だけを持ち、記号の種類は宣言しない。種類はここが唯一の表現である。
+    /// SDD has only `hide_icon` and declares no icon kind.
     pub icon: Option<IconName>,
 }
 

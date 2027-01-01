@@ -1,13 +1,6 @@
 use super::*;
 
 impl Renderer {
-    /// 1 フレーム分のパスを発行する。
-    /// 前回の `draw` 以降にグリフが書き換わっていれば、先頭で `emit_glyph` パスが命令を展開する。
-    ///
-    /// # Errors
-    ///
-    /// `load` 済みでない場合 `RendererError::NotLoaded`、未知のパス名の場合
-    /// `RendererError::UnknownStage`、提出に失敗した場合 `RendererError::Ngpu`。
     pub fn draw(&self) -> Result<SubmissionIndex, RendererError> {
         let s = self.loaded()?;
         trace!("draw: encoding");
@@ -18,11 +11,8 @@ impl Renderer {
         Ok(index)
     }
 
-    /// `stages` を順に発行するコマンドを作る。展開待ちのグリフがあれば先頭に `emit_glyph` を置き、
-    /// 成功したときだけ展開待ちを解除する。
-    ///
-    /// 全 dispatch は 1 pass 内。段間依存は `declare_uses` の宣言から
-    /// submit 時に導出される (計画書 §7)。
+    /// All dispatches share one pass; barriers are derived at submit from `declare_uses` (plan §7).
+    /// Pending glyph expansion is cleared only on success.
     pub(super) fn encode_frame(
         &self,
         s: &State,
@@ -240,7 +230,6 @@ impl Renderer {
         Ok(())
     }
 
-    /// 描画結果のテクスチャ (`Rgba8Unorm`)。`load` 前は `None`。
     #[must_use]
     pub(crate) fn target(&self) -> Option<&Texture> {
         self.state.as_ref().map(|s| &s.target)

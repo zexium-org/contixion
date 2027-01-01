@@ -1,5 +1,3 @@
-//! 「ダイアログ・パネル」の 4 部品の `Showcase` と `Stepper`。
-
 use contixion_core::Reducer;
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{
@@ -30,7 +28,6 @@ fn bar_actions(panel: BarPanelState) -> BarPanelState {
     })
 }
 
-/// `variant = "full-screen"` で画面を満たす。それ以外は余白と覆いを持つ。
 impl Showcase for TakeoverDialogState {
     const COMPONENT: &'static str = "TakeoverDialog";
 
@@ -66,7 +63,6 @@ impl Stepper for TakeoverDialogState {
             .with_cancel("Cancel")
     }
 
-    /// 操作: `Open`, `Confirm`, `Secondary`, `Cancel`, `Dismiss`。
     fn apply(&mut self, step: &str) -> Option<()> {
         let action = match step {
             "Open" => TakeoverDialogAction::Open,
@@ -85,8 +81,6 @@ impl Stepper for TakeoverDialogState {
     }
 }
 
-/// `size` は密度 (`s` は compact、`l` は spacious)、`variant = "secondary"` は副の背景、
-/// `treatment` は `floating`・`dragged`、名前に `bare` を含むと、つかみ・閉じるボタン・区切りを隠す。
 impl Showcase for StandardPanelState {
     const COMPONENT: &'static str = "StandardPanel";
 
@@ -129,7 +123,6 @@ impl Stepper for StandardPanelState {
         Self::new("Panel title")
     }
 
-    /// 操作: `Open`, `Close`。
     fn apply(&mut self, step: &str) -> Option<()> {
         let action = match step {
             "Open" => StandardPanelAction::Open,
@@ -145,8 +138,6 @@ impl Stepper for StandardPanelState {
     }
 }
 
-/// `size` は密度 (`s` は compact、`l` は spacious、`xl` は extra-spacious)、`variant = "secondary"` は副の背景、
-/// `treatment` に `horizontal`・`floating` を含めると、横並び・浮かせる。
 impl Showcase for BarPanelState {
     const COMPONENT: &'static str = "BarPanel";
 
@@ -178,7 +169,6 @@ impl Showcase for BarPanelState {
     }
 }
 
-/// `variant` は `icon`・`thumbnail`、`treatment = "checkbox"` は選択のチェックボックス、名前に `selected` を含むと選択済み。
 impl Showcase for StackItemState {
     const COMPONENT: &'static str = "StackItem";
 
@@ -208,8 +198,6 @@ impl Stepper for StackItemState {
         Self::new("Item label")
     }
 
-    /// 操作: `SetSelected(真偽)`, `ToggleSelected`, `SetDisabled(真偽)`, `SetHovered(真偽)`,
-    /// `SetFocused(真偽)`, `SetActive(真偽)`。
     fn apply(&mut self, step: &str) -> Option<()> {
         let (name, args) = call(step)?;
         let action = match name {
@@ -225,7 +213,6 @@ impl Stepper for StackItemState {
         Some(())
     }
 
-    /// 操作の状態は実効値 (無効なら偽)。
     fn observe(&self) -> Vec<String> {
         let interaction = self.interaction();
         vec![

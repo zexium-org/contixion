@@ -84,7 +84,6 @@ fn tags_view_node_counts() {
 #[test]
 fn infield_button_reducer_table() {
     use InfieldButtonAction::{Click, SetActive, SetDisabled, SetFocused, SetHovered};
-    /// (名前, 操作列, `hovered`, `focused`, `active`, `disabled`)
     type Case = (
         &'static str,
         Vec<InfieldButtonAction>,

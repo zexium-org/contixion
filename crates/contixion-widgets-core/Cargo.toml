@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion ウィジェット共通基盤 (View, tokens, host, scroll, selection)"
+description = "contixion widget foundations (View, tokens, host, scroll, selection)"
 
 [dependencies]
 accesskit.workspace = true

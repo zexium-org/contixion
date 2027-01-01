@@ -1,7 +1,4 @@
-//! `Underlay` と `Modal` (SWC)。画面根へ置く半透明の覆いと、その上の内容。
-//!
-//! `Underlay` は `overlay-color` を `overlay-opacity` の不透明度で画面全体へ塗る。
-//! `Modal` は覆いの上へ内容を置く。配置は `ModalKind` が決め、`content_rect` が純関数として返す。
+//! `Underlay` and `Modal` (SWC): a translucent overlay and content on top of it.
 
 use crate::tokens::{Scale, Theme, token_by_name};
 use accesskit::Role;
@@ -10,7 +7,7 @@ use contixion_core::{Effect, Reducer};
 use crate::common::resolve_length_or;
 use crate::view::{self, View};
 
-/// `Fullscreen` の四辺に残す余白。SWC の CSS の値で、tokens にない (D7)。
+/// Not in the tokens (D7); taken from SWC CSS.
 const FULLSCREEN_MARGIN: f32 = 20.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -40,7 +37,6 @@ impl UnderlayState {
         Role::GenericContainer
     }
 
-    /// 覆いの色。`overlay-color` に `overlay-opacity` を掛ける。
     #[must_use]
     pub fn color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         let base = view::token_color("overlay-color", theme, scale);
@@ -52,7 +48,6 @@ impl UnderlayState {
         ]
     }
 
-    /// `viewport` ([幅, 高さ]) を覆う箱。閉じていれば空。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale, viewport: [f32; 2]) -> View {
         if !self.open {
@@ -85,12 +80,9 @@ impl Reducer for Underlay {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ModalKind {
-    /// 内容の寸法で中央へ置く。
     #[default]
     Default,
-    /// 四辺に `FULLSCREEN_MARGIN` を残して画面を満たす。
     Fullscreen,
-    /// 余白なしで画面を満たす。
     FullscreenTakeover,
 }
 
@@ -122,8 +114,7 @@ impl ModalState {
         Role::Dialog
     }
 
-    /// 内容の矩形 `[x, y, 幅, 高さ]`。`Default` は `content` ([幅, 高さ]) を中央へ置く。
-    /// 画面より大きい内容は左上へ寄せる。
+    /// `Default` centers `content`; content larger than the screen is pinned top-left.
     #[must_use]
     pub fn content_rect(&self, viewport: [f32; 2], content: [f32; 2]) -> [f32; 4] {
         match self.kind {
@@ -143,8 +134,6 @@ impl ModalState {
         }
     }
 
-    /// 覆いと内容。内容の `View` は `content` ([幅, 高さ]) の寸法を持つ前提で、
-    /// `Fullscreen` と `FullscreenTakeover` では寸法を画面へ合わせる。閉じていれば空。
     #[must_use]
     pub fn view_with(
         &self,

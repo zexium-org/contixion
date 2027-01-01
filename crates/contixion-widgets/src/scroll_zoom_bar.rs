@@ -1,12 +1,7 @@
-//! `ScrollZoomBarState` (SDD `scroll-zoom-bar` 準拠)。表示範囲 (`extent`) と位置 (`position`) を示す棒。
+//! `ScrollZoomBarState` (SDD `scroll-zoom-bar`): `extent` and `position` as fractions.
 //!
-//! 軌道の長さに対する割合で、つまみの長さと位置を決める。いずれも `0.0..=1.0`。
-//! つまみの両端のハンドルが範囲の端を動かし (拡大縮小)、つまみ本体が位置を動かす (スクロール)。
-//!
-//! SDD の宣言は option と state のみで、寸法・色・anatomy を持たない (archive-only)。
-//! 太さの表 `THICKNESS` と、`scaleDown`・`isDetached` の描画は SDD に根拠がなく、次の解釈による。
-//! - `scaleDown`: 1 段小さい `size` で描く。
-//! - `isDetached`: 太さ 1 本分の余白で端から離す。
+//! SDD declares only options and states; `THICKNESS`, `scaleDown` and `isDetached` are our
+//! interpretation.
 
 use accesskit::{Node, Orientation, Role};
 use contixion_core::{Effect, Reducer};
@@ -15,14 +10,11 @@ use crate::ScrollAxis;
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, Interaction, View};
 
-/// 太さ (論理 px)。`ScrollZoomBarSize` の順 (s, m, l)。
 const THICKNESS: [f32; 3] = [6.0, 8.0, 12.0];
-/// キー 1 回で動かす位置の割合。
 const KEY_STEP: f32 = 0.1;
-/// 表示範囲の下限。0 ではつまみとハンドルを掴めない。
+/// At 0 the thumb and handles could not be grabbed.
 const MIN_EXTENT: f32 = 0.05;
 
-/// SDD の option `size`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ScrollZoomBarSize {
     S,
@@ -40,7 +32,6 @@ impl ScrollZoomBarSize {
     }
 }
 
-/// SDD の option 一式。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScrollZoomBarOptions {
     pub size: ScrollZoomBarSize,
@@ -64,7 +55,6 @@ impl Default for ScrollZoomBarOptions {
     }
 }
 
-/// `View::target` に付ける、ヒット判定の対象。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScrollZoomBarPart {
     Track,
@@ -96,7 +86,6 @@ impl Default for ScrollZoomBarState {
     }
 }
 
-/// 軸方向の長さ `along` と、交差方向の長さ `across` から `[幅, 高さ]`。
 const fn oriented(axis: ScrollAxis, along: f32, across: f32) -> [f32; 2] {
     match axis {
         ScrollAxis::Horizontal => [along, across],
@@ -116,7 +105,6 @@ impl ScrollZoomBarState {
         self
     }
 
-    /// 表示範囲を変える。位置は、つまみが軌道に収まるよう丸める。
     pub const fn set_extent(&mut self, extent: f32) {
         self.extent = extent.clamp(MIN_EXTENT, 1.0);
         self.position = self.position.min(1.0 - self.extent);
@@ -126,7 +114,6 @@ impl ScrollZoomBarState {
         self.position = position.clamp(0.0, 1.0 - self.extent);
     }
 
-    /// 開始端を `edge` へ動かす。終端は動かず、範囲は `MIN_EXTENT` を下回らない。
     const fn set_start(&mut self, edge: f32) {
         let end = self.position + self.extent;
         let start = edge.max(0.0).min(end - MIN_EXTENT);
@@ -134,7 +121,6 @@ impl ScrollZoomBarState {
         self.extent = end - start;
     }
 
-    /// 終端を `edge` へ動かす。開始端は動かず、範囲は `MIN_EXTENT` を下回らない。
     const fn set_end(&mut self, edge: f32) {
         let end = edge.max(self.position + MIN_EXTENT).min(1.0);
         self.extent = end - self.position;
@@ -150,13 +136,11 @@ impl ScrollZoomBarState {
         self.position
     }
 
-    /// state `hover`。
     #[must_use]
     pub const fn is_hovered(&self) -> bool {
         self.hovered
     }
 
-    /// state `keyboard-focus`。
     #[must_use]
     pub const fn is_focused(&self) -> bool {
         self.focused
@@ -180,7 +164,6 @@ impl ScrollZoomBarState {
         node
     }
 
-    /// `scaleDown` を反映した太さ。
     fn thickness(&self) -> f32 {
         let size = if self.options.scale_down {
             self.options.size.smaller()
@@ -190,7 +173,6 @@ impl ScrollZoomBarState {
         THICKNESS[size as usize]
     }
 
-    /// 軸方向の長さ `length` の棒を描く。
     #[must_use]
     pub fn view(&self, length: f32, theme: Theme, scale: Scale) -> View {
         let options = &self.options;
@@ -257,19 +239,14 @@ impl ScrollZoomBarState {
     }
 }
 
-/// 位置・範囲は軌道に対する `0.0..=1.0` の割合。ポインタ操作は、呼び出し側がヒット対象 (`ScrollZoomBarPart`) と
-/// 軌道上の割合へ変換して渡す。
+/// Callers convert pointer input to a `ScrollZoomBarPart` and track fraction.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ScrollZoomBarAction {
     SetExtent(f32),
     SetPosition(f32),
-    /// 開始端のハンドルを軌道上の割合 `edge` へ動かす。
     DragStartHandle(f32),
-    /// 終端のハンドルを軌道上の割合 `edge` へ動かす。
     DragEndHandle(f32),
-    /// キーの `increment`。
     StepUp,
-    /// キーの `decrement`。
     StepDown,
     SetHovered(bool),
     SetFocused(bool),

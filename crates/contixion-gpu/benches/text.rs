@@ -1,9 +1,6 @@
-//! P2 測定: 日本語・英語・アラビア語混在 1,000 行。3840x2160、12 px、列優先の密配置。
-//! 項目: `text/shape_1000_lines` (CPU, キャッシュなし), `text/shape_1000_lines_keep` (CPU, キャッシュなし, 結果と `Shaper` の破棄を計測外へ), `text/shape_1000_lines_cached` (CPU, 全行がキャッシュ済み),
-//! `text/scene_build` (CPU, シェーピング + ラスタライズ込み), frame/draw,
-//! `frame/load_and_draw` (グリフ・アトラス不変), `frame/load_and_draw_new_scene` (毎回グリフ命令とアトラスを書き込み),
-//! `frame/pack_glyphs` (CPU, 28 B グリフ配列・配置表・クリップ表の生成のみ)。
-//! 環境変数 `CONTIXION_BENCH_EVICT=1` のとき、行キャッシュの世代入れ替え (4,096 行の破棄) と `Shaper` 破棄の所要時間を標準エラー出力へ出す。
+//! P2 measurement: 1,000 mixed-script lines at 3840x2160, 12 px, column-major.
+//!
+//! With `CONTIXION_BENCH_EVICT=1`, prints line cache eviction and `Shaper` drop times to stderr.
 
 use std::error::Error;
 use std::hint::black_box;
@@ -18,7 +15,6 @@ use criterion::{Criterion, criterion_group, criterion_main};
 const LINES: usize = 1000;
 const VIEW: [u32; 2] = [3840, 2160];
 
-/// 値は i16 の範囲内 (ベンチのビューポート寸法)。
 fn exact<T: TryInto<i16>>(value: T) -> f32 {
     value.try_into().map_or(f32::NAN, f32::from)
 }
@@ -69,7 +65,7 @@ fn run(c: &mut Criterion) -> Result<(), Box<dyn Error>> {
         });
     });
     if std::env::var_os("CONTIXION_BENCH_EVICT").is_some() {
-        let unique: Vec<String> = (0..8193).map(|i| format!("行{i}")).collect();
+        let unique: Vec<String> = (0..8193).map(|i| format!("\u{884c}{i}")).collect();
         let (last, warm) = unique.split_last().ok_or("empty eviction set")?;
         let (mut evict, mut dropped) = (Vec::new(), Vec::new());
         for _ in 0..20 {

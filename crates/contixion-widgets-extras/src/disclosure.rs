@@ -1,6 +1,4 @@
-//! `Disclosure` ウィジェット (S2)。見出しの矢印で内容を開閉する。`Accordion` の 1 項目に相当する。
-//!
-//! 無効のとき `Toggle` と `Open` は無視する。`Close` と `SetDisabled` は常に効く。
+//! `Disclosure` (S2). When disabled, `Toggle` and `Open` are ignored; `Close` still works.
 
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
@@ -15,7 +13,6 @@ pub struct DisclosureState {
     pub title: String,
     pub content: String,
     pub size: Size,
-    /// 見出しの色。`None` はテーマの本文色。
     pub color: Option<[f32; 4]>,
     open: bool,
     disabled: bool,

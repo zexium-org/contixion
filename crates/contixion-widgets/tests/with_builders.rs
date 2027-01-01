@@ -1,4 +1,4 @@
-//! `with_*` 構築子の確認。値の保持先・丸め・同期が既存の `new` / Action と同じ規則かを見る。
+//! Checks that `with_*` builders follow the same rules as `new` / actions.
 
 use contixion_widgets::{
     AccordionItem, AccordionState, ButtonState, ButtonVariant, CheckboxState, IconName,
@@ -64,7 +64,6 @@ fn number_field_value_and_bounds_stay_in_sync() {
     assert_eq!(field.options.label.as_deref(), Some("Count"));
     assert_eq!(field.step, 2.0);
 
-    // 後から付けた下限でも値と表示は範囲へ収まる。
     let field = field.with_max(30.0).with_min(20.0);
     assert_eq!(field.value, Some(20.0));
     assert_eq!(field.input.text, "20");
@@ -92,7 +91,6 @@ fn text_builders_write_canonical_fields() {
     assert_eq!(search.input.text, "query");
     assert_eq!(search.options.placeholder.as_deref(), Some("Search"));
     assert!(search.is_disabled);
-    // SDD の `value` は使わない約束は保つ。
     assert_eq!(search.options.value, None);
 }
 
@@ -176,7 +174,6 @@ fn overlay_and_misc_builders() {
         })
         .with_layer(OverlayLayer { id: 2, modal: true })
         .with_layer(OverlayLayer { id: 1, modal: true });
-    // 同じ id は置き換えて最前面へ移る (`Open` と同じ規則)。
     assert_eq!(
         stack.layers(),
         [

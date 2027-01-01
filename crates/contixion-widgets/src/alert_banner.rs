@@ -1,9 +1,4 @@
-//! `AlertBanner` ウィジェット (SDD 準拠)。画面上部に出す通知帯。
-//!
-//! 寸法: 幅 `alert-banner-width`、最小高さ `alert-banner-minimum-height`、
-//! 文字の上下の余白 `alert-banner-top-to-text` と `alert-banner-bottom-to-text`。
-//! 背景色は `Neutral` が `neutral-background-color-default`、`Informative` が `informative-background-color-default`、
-//! `Negative` が `negative-background-color-default`。前景は白。
+//! `AlertBanner` (SDD).
 
 use std::ops::{Deref, DerefMut};
 
@@ -54,7 +49,6 @@ impl DerefMut for AlertBannerState {
 }
 
 impl AlertBannerState {
-    /// 閉じた状態の帯。
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
         Self {

@@ -1,51 +1,51 @@
-# contixion 思想
+# contixion Philosophy
 
-## 命題
+## Thesis
 
-UI は State の関数である。計算は GPU が行う。仕様は表である。
+UI is a function of State. The GPU does the computation. The specification is a table.
 
-## 目的
+## Purpose
 
-NeoUtl (AviUtl を超える動画編集ソフトウェア) の UI 基盤を、Rust 単体で構築する。
+Build, in Rust alone, the UI foundation for NeoUtl (video editing software that surpasses AviUtl).
 
-## 原則
+## Principles
 
-| # | 原則 | 帰結 | 検証 |
+| # | Principle | Consequence | Verification |
 |---|---|---|---|
-| 1 | 仕様は宣言データで記述する | Spectrum Design Data (SDD) が準拠の唯一の正本になる。SDD に宣言がない部品は `platform/` の宣言、挙動と外観は `cases/<component>.toml` | 表駆動テスト 5 項目 |
-| 2 | State の変更箇所は Reducer のみ | ウィジェットの内部状態は各 Reducer が所有する | `Reducer::reduce(&mut State, Action) -> Effect` 以外の変更経路を持たない |
-| 3 | 副作用は Effect が表現する | キャンセル・合成・debounce が演算として存在する | Effect 演算 7 種の単体テスト |
-| 4 | UI の計算は Compute Shader が行う | レイアウト・クリップ・描画命令生成を並列化する | 10,000 矩形 ≤ 4 ms / フレーム |
-| 5 | CPU 参照実装を保持する | GPU 出力の正誤判定とフォールバックを兼ねる | proptest 差 ≤ 0.01 px |
-| 6 | Web 技術を持ち込まない | 排除対象 9 項目を依存グラフに含めない | `cargo deny` + 依存グラフ検査 |
-| 7 | 属性は仕様表の必要性から追加する | レイアウト属性・API は根拠 1 件につき 1 追加 | 追加 PR に仕様表の行番号を記載 |
-| 8 | 測定が削除を決める | 2 方式の実装は測定後に 1 方式へ削減する | P2 のグリフ描画 2 方式 |
-| 9 | 合格後に公開する | 5 項目に合格しないコンポーネントを公開しない | `CONFORMANCE.md` の全行が合格 |
-| 10 | 記述量を減らす | マクロとスコープ合成が定型記述を生成する | NeoUtl のウィジェット記述行数を P6 で測定 |
+| 1 | Write the specification as declarative data | Spectrum Design Data (SDD) is the single source of truth for conformance. Components SDD does not declare are declared in `platform/`; behavior and appearance in `cases/<component>.toml` | 5 table-driven test items |
+| 2 | Only reducers change State | Each reducer owns its widget's internal state | No change path other than `Reducer::reduce(&mut State, Action) -> Effect` |
+| 3 | Effects express side effects | Cancellation, composition and debounce exist as operations | Unit tests for the 7 effect operations |
+| 4 | Compute shaders do the UI computation | Layout, clipping and draw command generation are parallelized | 10,000 rects ≤ 4 ms / frame |
+| 5 | Keep a CPU reference implementation | It both validates GPU output and serves as a fallback | proptest difference ≤ 0.01 px |
+| 6 | Bring in no web technology | The 9 excluded items are absent from the dependency graph | `cargo deny` + dependency graph inspection |
+| 7 | Add attributes only when the specification table needs them | One layout attribute or API per justification | Each adding PR cites the table row number |
+| 8 | Measurement decides what to delete | Two implementations are reduced to one after measuring | The two glyph rendering methods in P2 |
+| 9 | Publish only after passing | No component that fails the 5 items is published | Every row of `CONFORMANCE.md` passes |
+| 10 | Write less code | Macros and scope composition generate the boilerplate | Lines of NeoUtl widget code measured in P6 |
 
-## 排除対象
+## Excluded
 
-HTML, CSS, DOM, JavaScript, ARIA, ブラウザエンジン, WebView, wasm ターゲット, CSS 実装ライブラリ (Taffy を含む)。
+HTML, CSS, DOM, JavaScript, ARIA, browser engines, WebView, wasm targets, CSS implementation libraries (including Taffy).
 
-SDD は JSON データのみを使う。SDD の Web 資産 (サイト, React 実装, WASM) を依存グラフに含めない。
+Only SDD's JSON data is used. SDD's web assets (site, React implementation, WASM) are not in the dependency graph.
 
-## 判断順序
+## Order of priority
 
-衝突時は上位を優先する。
+On conflict, the higher item wins.
 
-1. 持続可能性 (保守する人数と時間が増えない選択)
-2. 準拠 (SDD と `cases/` との一致)
-3. 性能 (フレーム時間)
-4. 記述量 (利用者のコード行数)
+1. Sustainability (choose what does not increase maintenance people or time)
+2. Conformance (agreement with SDD and `cases/`)
+3. Performance (frame time)
+4. Code size (lines the user writes)
 
-## 非目標
+## Non-goals
 
-- ブラウザ上での実行
-- Web 実装 (SDD の React 実装を含む) の描画結果との画素一致
-- Adobe Clean の同梱
-- 式を持つレイアウト属性 (calc 相当)
-- SDD の固定 ref に宣言がないコンポーネントのうち、NeoUtl の画面仕様が参照しないもの
+- Running in a browser
+- Pixel parity with web implementations (including SDD's React implementation)
+- Bundling Adobe Clean
+- Layout attributes with expressions (calc equivalents)
+- Components not declared in the pinned SDD ref and not referenced by NeoUtl's screen specification
 
-## 成功条件
+## Success criteria
 
-NeoUtl のタイムライン 1 画面が contixion で描画され、入力・IME・アクセシビリティが 3 OS で動作する。
+One NeoUtl timeline screen is rendered with contixion, and input, IME and accessibility work on 3 OSes.

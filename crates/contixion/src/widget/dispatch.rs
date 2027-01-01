@@ -1,4 +1,4 @@
-//! 候補の面・状態への送信・内部ドラッグの受け手。
+//! Dropdown surfaces, dispatch to state and internal drag targets.
 
 use crate::widgets::host::DragPayload;
 use crate::widgets::{
@@ -19,13 +19,10 @@ use std::fmt::Debug;
 
 use super::*;
 
-/// 開閉する候補の面を持つ欄。
 pub trait Dropdown {
     fn is_open(&self) -> bool;
     fn toggle(&mut self);
-    /// 候補 `label` を選んで確定する。
     fn commit(&mut self, label: String);
-    /// 候補の面の基準にする項目。`None` は欄の全体。
     fn anchor_item(&self) -> Option<usize> {
         None
     }
@@ -60,7 +57,6 @@ impl Dropdown for ComboboxState {
     }
 }
 
-/// 状態へ `Action` を送る。`reducer.reduce(&mut state, action)` の結果を捨てる。
 pub trait Dispatch {
     type Action;
 
@@ -105,15 +101,10 @@ impl_dispatch! {
     TreeViewState => TreeView, TreeViewAction;
 }
 
-/// 内部ドラッグの荷を受ける部品。
 pub trait DropTarget {
-    /// 種類 `kind` の荷を受けるか。
     fn accepts(&self, kind: u32) -> bool;
-    /// 種類 `kind` の荷が上へ入った。
     fn drag_enter(&mut self, kind: u32);
-    /// 荷が上から外れた。
     fn drag_leave(&mut self);
-    /// 種類 `kind` の荷が落とされた。
     fn drop_in(&mut self, kind: u32);
 }
 
@@ -135,12 +126,12 @@ impl DropTarget for DropzoneState {
     }
 }
 
-/// 内部ドラッグの落とし先。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DragEnd<S> {
-    /// 荷を受ける部品 `slot` が受理した。
-    Accepted { slot: S, payload: DragPayload },
-    /// 行を持つ部品 `slot` の行 `target` の上で離した。
+    Accepted {
+        slot: S,
+        payload: DragPayload,
+    },
     OverRow {
         slot: S,
         target: usize,
@@ -148,17 +139,16 @@ pub enum DragEnd<S> {
     },
 }
 
-/// 押下・解放のうち、アプリだけが意味を持つ出来事。
 #[derive(Debug, Clone, Copy)]
 pub enum PointerEvent<S> {
-    /// 行を持つ部品の押下。行の選択と内部ドラッグの開始は、アプリが `click_row` と `begin_row_drag` で行う。
+    /// The app starts selection and row drag with `click_row` and `begin_row_drag`.
     Rows(Hit<S>),
-    /// 項目 `item` (`None` は部品全体) の押下。ライブラリが状態へ反映した後の通知。
-    Item { slot: S, item: Option<usize> },
-    /// 押下で `slot` の切替状態が変わった。
+    /// Sent after the library has applied the press to the state.
+    Item {
+        slot: S,
+        item: Option<usize>,
+    },
     Activated(S),
-    /// 押下の解放が、`slot` の上で操作として受理された。
     Clicked(S),
-    /// 内部ドラッグの落とし先。
     Dropped(DragEnd<S>),
 }

@@ -1,11 +1,5 @@
-//! `DatePicker` ウィジェット (SDD `date-picker` 準拠)。日付の欄 (`DateField` と同じ区間入力) とカレンダーの開閉。
-//!
-//! 選択値は区間 (`start`, `end`) が持つ。`options.selected_date` と `options.selected_range` は使わない。
-//! `selection_mode` が `range` のとき `end` を `start` の後ろに並べる。`min_value`・`max_value` は `YYYY-MM-DD`。
-//! カレンダーは持たない。開閉は `options.is_open` が唯一の保持先で、開いている間、
-//! ホストが `popover` へカレンダーの `View` を渡して面を得る。欄のボタンの押下 (`ToggleOpen`) で
-//! 開閉し、`Dismiss` (Escape・外側の押下・日の選択) で閉じる。
-//! `is_read_only` は編集と開閉を止め、`is_disabled` は焦点を含むすべての操作を止める。
+//! `DatePicker` (SDD `date-picker`). The value is (`start`, `end`); `options.selected_date` and
+//! `selected_range` are unused. The host passes the calendar `View` to `popover` while open.
 
 use std::ops::Deref;
 
@@ -109,14 +103,13 @@ impl DatePickerState {
         self
     }
 
-    /// カレンダーの開閉 (`is_open`)。無効・読み取り専用では開けないが、ここではそのまま入れる。
+    /// Disabled and read-only cannot open it, but the value is stored as given.
     #[must_use]
     pub const fn with_open(mut self, open: bool) -> Self {
         self.options.is_open = open;
         self
     }
 
-    /// カレンダーが開いているか。保持先は `options.is_open` だけである。
     #[must_use]
     pub const fn is_open(&self) -> bool {
         self.options.is_open
@@ -137,7 +130,6 @@ impl DatePickerState {
         &self.end
     }
 
-    /// 選択した日付。`range` では (開始, 終了) の両方がそろったときだけ `Some`。
     #[must_use]
     pub fn selection(&self) -> Option<(CalendarDate, CalendarDate)> {
         let start = self.start.date_value()?;
@@ -148,7 +140,6 @@ impl DatePickerState {
         }
     }
 
-    /// 欄の値が `min_value`・`max_value` の外、または終了が開始より前か。
     #[must_use]
     pub fn is_out_of_range(&self) -> bool {
         let min = self
@@ -191,19 +182,16 @@ impl DatePickerState {
         Role::Group
     }
 
-    /// 欄のボタンの `aria-expanded` に対応するカレンダーの開閉状態。
     #[must_use]
     pub const fn aria_expanded(&self) -> bool {
         self.options.is_open
     }
 
-    /// 欄のボタンの `aria-haspopup`。開くのはカレンダーの面 (dialog)。
     #[must_use]
     pub const fn aria_haspopup(&self) -> &'static str {
         "dialog"
     }
 
-    /// 欄のボタン (カレンダーのアイコン) の注釈。
     #[must_use]
     pub const fn aria(&self) -> view::Aria {
         view::Aria::new(Role::Button)
@@ -211,8 +199,6 @@ impl DatePickerState {
             .has_popup(HasPopup::Dialog)
     }
 
-    /// 欄のボタンの AccessKit ノード。`popup` は開いているカレンダーの面
-    /// (`Role::Dialog`) の `NodeId` (`aria-controls`)。閉じているときは `None`。
     #[must_use]
     pub fn accesskit_node(&self, popup: Option<AccessNodeId>) -> AccessNode {
         self.aria().accesskit_node(popup)
@@ -291,7 +277,6 @@ impl DatePickerState {
         )
     }
 
-    /// 開いているときだけ、`calendar` を載せた面を返す。
     #[must_use]
     pub fn popover(&self, theme: Theme, scale: Scale, calendar: View) -> Option<View> {
         self.options.is_open.then(|| {
@@ -310,15 +295,12 @@ pub enum DatePickerAction {
     SetStart(Option<CalendarDate>),
     SetEnd(Option<CalendarDate>),
     SetOpen(bool),
-    /// 欄のボタンの押下。開閉を切り替える。
     ToggleOpen,
-    /// Escape・外側の押下・日の選択。開いていれば閉じる。
     Dismiss,
     SetError(bool),
     SetReadOnly(bool),
     SetDisabled(bool),
     SetHovered(bool),
-    /// `true` は開始の先頭の区間へ、`false` は焦点を外す。
     SetFocused(bool),
 }
 

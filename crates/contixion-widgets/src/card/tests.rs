@@ -53,7 +53,6 @@ fn footer_action_reaches_the_button() {
             .as_ref()
             .is_some_and(|b| b.options.is_selected)
     );
-    // ボタンがなければ何も起きない。
     let mut bare = CardState::new("title");
     Card.reduce(
         &mut bare,
@@ -73,7 +72,6 @@ fn preview_wraps_content_and_loading_placeholder() {
     let mut preview_targets = Vec::new();
     targets(&view, &mut preview_targets);
     assert!(preview_targets.contains(&(CardPart::Preview as u32)));
-    // 中身がなく読み込み中でもなければ preview はない。
     assert!(!found(&state).contains(&(CardPart::Preview as u32)));
     let mut loading = CardState::new("title");
     loading.loading = true;
@@ -86,11 +84,9 @@ fn selection_plate_shows_for_selected_or_selectable_hover() {
     assert!(!found(&state).contains(&(CardPart::Selection as u32)));
     state.hovered = true;
     assert!(found(&state).contains(&(CardPart::Selection as u32)));
-    // 選択中は selectable でなくても板で示す。
     let mut selected = CardState::new("title");
     selected.selected = true;
     assert!(found(&selected).contains(&(CardPart::Selection as u32)));
-    // 選択できないカードのホバーでは出さない。
     let mut plain = CardState::new("title");
     plain.hovered = true;
     assert!(!found(&plain).contains(&(CardPart::Selection as u32)));
@@ -106,7 +102,6 @@ fn focus_indicator_is_the_container_border() {
         view.paint.border_color,
         view::token_color("focus-indicator-color", Theme::Light, Scale::Desktop)
     );
-    // 独立した focus-indicator ノードは持たない。
     assert!(!found(&state).contains(&(CardPart::FocusIndicator as u32)));
 }
 

@@ -1,7 +1,4 @@
-//! contixion-input: 入力型と 1 行テキスト入力。ウィンドウ系の依存を持たない。
-//!
-//! - `Input`: キー・テキスト・IME・ポインタ・フォーカス・サイズ変更の入力。
-//! - `TextInput`: 1 行テキスト入力の Reducer (書記素単位の編集、IME のプリエディット)。
+//! contixion-input: input types and single-line text input, with no windowing dependency.
 
 mod input;
 mod text_input;

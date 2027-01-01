@@ -1,4 +1,4 @@
-//! グリフ描画の検証。アダプタがない環境では skip (`CONTIXION_REQUIRE_GPU=1` で失敗)。
+//! Glyph rendering tests. Skipped without an adapter (fail if `CONTIXION_REQUIRE_GPU=1`).
 
 use contixion_fixtures::dense_scene;
 use contixion_gpu::{Gpu, Renderer, RendererError};
@@ -12,13 +12,14 @@ const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
 const BLUE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
 
-/// テスト座標は i16 の範囲内。
 fn exact<T: TryInto<i16>>(value: T) -> f32 {
     value.try_into().map_or(f32::NAN, f32::from)
 }
 
-/// 小数部を切り捨てる。テスト座標は i32 の範囲内。
-#[expect(clippy::cast_possible_truncation, reason = "テスト座標は i32 の範囲内")]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "test coordinates fit in i32"
+)]
 const fn floor_i32(value: f32) -> i32 {
     value as i32
 }

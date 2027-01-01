@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion テキスト"
+description = "contixion text"
 
 [dependencies]
 contixion-icons.workspace = true

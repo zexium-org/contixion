@@ -21,7 +21,6 @@ enum Span {
     Emphasis,
 }
 
-/// 描画文字列を、装飾が等しい連続範囲へ分ける。空文字列は空の結果。
 fn spans(input: &TextInputState, composition: &Composition) -> Vec<(Range<usize>, Span)> {
     let len = composition.text.len();
     let selection = if composition.preedit.is_none() {
@@ -63,7 +62,6 @@ fn spans(input: &TextInputState, composition: &Composition) -> Vec<(Range<usize>
         .collect()
 }
 
-/// 装飾が等しい 1 範囲の文字。
 fn span_view(text: &str, span: Span, fs: f32, content: [f32; 4], selection: [f32; 4]) -> View {
     let run = View::text(text, fs, 400.0, content);
     match span {
@@ -74,13 +72,10 @@ fn span_view(text: &str, span: Span, fs: f32, content: [f32; 4], selection: [f32
     }
 }
 
-/// 1 行入力の本文。変換中の文字列 (下線)、変換対象の節 (太い下線)、選択範囲、キャレットを描く。
-///
-/// 根は `Clip`。ホストは `View::node_mut` で根の `scroll` を設定し、キャレットが見えるように横へ動かせる。
-///
-/// 根を 0 とした前順の節点: 文字層 = 1、文字層の子 = 2 以降 (`span_count` 個)、
-/// キャレット層 = 2 + `span_count`、その先頭の透明な文字 = 3 + `span_count`、
-/// キャレット = 4 + `span_count`。キャレット層は `focused` かつ非 disabled のときだけ存在する。
+/// Single-line text with preedit underline, selection and caret. The root is a `Clip` the host can
+/// scroll. Preorder from the root: text layer = 1, spans from 2 (`span_count`), caret layer =
+/// 2 + `span_count`, its transparent text +1, caret +2. The caret layer exists only when focused
+/// and enabled.
 #[must_use]
 pub fn text_edit(
     input: &TextInputState,
@@ -134,7 +129,6 @@ pub fn text_edit(
     v
 }
 
-/// `text_edit` の根からキャレットまでの前順距離。カーソルが無ければ `None`。
 #[must_use]
 pub fn caret_offset(input: &TextInputState) -> Option<usize> {
     let composition = input.composition();
@@ -147,8 +141,6 @@ pub fn caret_offset(input: &TextInputState) -> Option<usize> {
     Some(4 + span_count)
 }
 
-/// `\n` で区切った行の範囲。末尾の `\r` は含めない。空文字列は空の 1 行。
-/// 折り返さない描画 (`LineMap` を持たない場合) に使う。
 #[must_use]
 pub fn hard_lines(text: &str) -> Vec<Range<usize>> {
     let mut start = 0;
@@ -161,7 +153,6 @@ pub fn hard_lines(text: &str) -> Vec<Range<usize>> {
         .collect()
 }
 
-/// 本文が空なら 1 行で子は 1 つ (placeholder)。そうでなければ、各行の描画範囲と交わる装飾範囲。
 fn area_rows(
     input: &TextInputState,
     composition: &Composition,
@@ -190,25 +181,17 @@ fn area_rows(
         .collect()
 }
 
-/// キャレットのある行。`lines` の先頭が `caret` 以下で最後の行。
 fn caret_line(lines: &[Range<usize>], caret: usize) -> usize {
     lines
         .partition_point(|r| r.start <= caret)
         .saturating_sub(1)
 }
 
-/// 複数行入力の本文。行ごとに 1 つの row を縦に積み、行ごとに選択の塗り・変換中の下線を描く。
-///
-/// `lines` は描画文字列 (`TextInputState::composition().text`) 上の各行の描画範囲 (バイト)。
-/// 改行と、折り返しでぶら下がる空白を含めない。先頭は昇順で、`LineMap` の `line_start`..`line_end` に等しい。
-/// 空なら全体を 1 行として描く。キャレットは行頭からの前順の文字幅で置く (論理順の連結、左から右)。
-///
-/// 根は `Clip`。ホストは `View::node_mut` で根の `scroll` を設定し、キャレットの行が見えるように縦へ動かせる。
-///
-/// 根を 0 とした前順の節点: 内容の列 = 1。行 `i` の row = `2 + Σ_{j<i} (1 + c_j)`、その子 (span) が続く
-/// (`c_j` は行 `j` の子の数。本文が空なら行は 1 つで子は placeholder の 1 つ)。
-/// `K = 2 + Σ_all (1 + c_j)` として、キャレット層 = `K`、その先頭の透明な文字 = `K + 1`、キャレット = `K + 2`。
-/// キャレット層は `focused` かつ非 disabled かつカーソルがあるときだけ存在する。
+/// Multiline text, one row per line. `lines` are byte ranges in the composed text, excluding
+/// newlines
+/// and hanging spaces (empty = one line). Preorder: content column = 1; row `i` =
+/// `2 + sum_{j<i}(1 + c_j)` followed by its `c_j` spans; with `K = 2 + sum_all(1 + c_j)`, caret
+/// layer = `K`, its transparent text `K + 1`, caret `K + 2`.
 #[must_use]
 pub fn text_area(
     input: &TextInputState,
@@ -266,7 +249,6 @@ pub fn text_area(
     v
 }
 
-/// `text_area` の根から各行の row までの前順距離。
 #[must_use]
 pub fn area_row_offsets(input: &TextInputState, lines: &[Range<usize>]) -> Vec<usize> {
     let mut next = 2;
@@ -280,7 +262,6 @@ pub fn area_row_offsets(input: &TextInputState, lines: &[Range<usize>]) -> Vec<u
         .collect()
 }
 
-/// `text_area` の根からキャレットまでの前順距離。カーソルが無ければ `None`。
 #[must_use]
 pub fn area_caret_offset(input: &TextInputState, lines: &[Range<usize>]) -> Option<usize> {
     let composition = input.composition();

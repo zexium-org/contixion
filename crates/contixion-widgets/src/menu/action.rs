@@ -5,29 +5,23 @@ pub enum MenuAction {
     Select(usize),
     AddItem(String),
     Key(Key),
-    /// `level` 階層の `index` 番目へポインタが入った。より外側の階層の別の項目なら、内側の階層を閉じる。
     Hover {
         level: usize,
         index: usize,
     },
-    /// `level` 階層の `index` 番目を押した。内側の階層を閉じてから実行する。
     Activate {
         level: usize,
         index: usize,
     },
     ClearTypeahead,
-    /// 閉じる要求 (SDD `dismiss`)。サブメニューが開いていれば最も内側を閉じ、根では `dismissed` を立てる。
+    /// Closes the innermost submenu, or sets `dismissed` at root.
     Dismiss,
     SetActive(Option<usize>),
     ClearHover,
     SetDisabled(bool),
-    /// 根の階層のスクロール。
     Scroll(ScrollViewAction),
-    /// 根の面を開く (入場遷移の開始)。開閉の概念はホストが持つ。
     Open,
-    /// 根の面を閉じる (退場遷移の開始)。完了まで面は残る。
     Close,
-    /// 経過時間を進める。ホストのフレーム周期で送る。
     Tick(Duration),
 }
 

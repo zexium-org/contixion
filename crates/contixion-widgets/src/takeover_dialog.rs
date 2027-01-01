@@ -1,10 +1,4 @@
-//! `TakeoverDialogState` ウィジェット (SDD `takeover-dialog` 準拠)。複雑な作業を載せる大きなダイアログ。
-//!
-//! `variant`: `dialog` は画面の四辺に `container-padding-3x-large` の余白を残し、`corner-radius-800` で角を丸め、
-//! 背面に `overlay-color` を `overlay-opacity` の不透明度で塗る。`full screen` は余白・角丸・覆いを持たず画面を満たす。
-//! 容器の背景は `background-layer-2-color`。ボタンは取り消し、副操作、確認の順に右へ寄せる。
-//! SDD に寸法の宣言がない見出しは `HeadingSize::M`、容器の余白は `spacing-400`、要素の間隔は `spacing-300` とする。
-//! `header-content` は見出しの右、`body` は見出しの下に置く。
+//! `TakeoverDialogState` (SDD `takeover-dialog`). Sizes SDD does not declare are chosen here.
 
 use std::ops::Deref;
 
@@ -23,8 +17,8 @@ use crate::view::{self, View};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TakeoverDialogState {
     options: TakeoverDialogOptions,
-    /// 取り消しボタンを出すか。SDD の `cancelActionLabel` は「未定義なら非表示」だが、生成型は
-    /// 既定値を持つ `String` で未定義を表せないため、表示の有無だけをここに持つ。
+    /// SDD hides an undefined `cancelActionLabel`, but the generated `String` has a default, so
+    /// visibility is tracked here.
     has_cancel: bool,
     open: bool,
 }
@@ -49,7 +43,6 @@ fn outline_button(label: &str) -> ButtonState {
 }
 
 impl TakeoverDialogState {
-    /// 開いた状態の `dialog` 変種。
     #[must_use]
     pub fn new(title: impl Into<String>) -> Self {
         Self {
@@ -109,7 +102,6 @@ impl TakeoverDialogState {
         Role::Dialog
     }
 
-    /// 容器の矩形 `[x, y, 幅, 高さ]`。`viewport` は `[幅, 高さ]`。
     fn container_rect(&self, scale: Scale, viewport: [f32; 2]) -> [f32; 4] {
         let [width, height] = viewport;
         match self.options.variant {
@@ -127,7 +119,6 @@ impl TakeoverDialogState {
         }
     }
 
-    /// 背面の覆い。`full screen` は持たない。
     fn overlay(&self, theme: Theme, scale: Scale, viewport: [f32; 2]) -> Option<View> {
         matches!(self.options.variant, TakeoverDialogVariant::Dialog).then(|| {
             let [red, green, blue, _] = view::token_color("overlay-color", theme, scale);
@@ -156,7 +147,6 @@ impl TakeoverDialogState {
             .with(group.view(theme, scale))
     }
 
-    /// 覆いと容器。`header_content` は見出しの右、`body` は見出しの下に置く。閉じていれば空。
     #[must_use]
     pub fn view_with(
         &self,
@@ -231,13 +221,9 @@ impl TakeoverDialogState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TakeoverDialogAction {
     Open,
-    /// 確認。閉じる。
     Confirm,
-    /// 副操作。ラベルがあるときだけ閉じる。
     Secondary,
-    /// 取り消し。ラベルがあるときだけ閉じる。
     Cancel,
-    /// SDD の `dismiss` intent (Escape)。閉じる。
     Dismiss,
 }
 

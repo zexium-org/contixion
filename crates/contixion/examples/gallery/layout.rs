@@ -1,12 +1,10 @@
 use super::*;
 
-/// 切替チップの左端 (論理 px)。検索欄の右に 3 個並ぶ。
 pub(super) const fn chip_x(index: usize) -> f32 {
     SEARCH_X + SEARCH_W + 16.0 + (CHIP_W + CHIP_GAP) * index as f32
 }
 
 impl GalleryApp {
-    /// 固定表示のツールバーと左サイドナビ。本文の上に重ねる。
     pub(super) fn chrome_view(&self, lw: f32, lh: f32) -> View {
         let Palette {
             bar_bg,
@@ -107,7 +105,7 @@ impl GalleryApp {
             .map(|&c| counts(c))
             .fold((0, 0), |(s, t), (cs, ct)| (s + cs, t + ct));
         nav = nav.with(View::text(
-            format!("掲載 {shown} / 全 {total} (TODO {})", total - shown),
+            format!("shown {shown} / total {total} (TODO {})", total - shown),
             12.0,
             500.0,
             sub,
@@ -116,8 +114,6 @@ impl GalleryApp {
         View::boxed().size(lw, lh).with(toolbar).with(nav)
     }
 
-    /// カテゴリ見出し＋未掲載 TODO＋カード格子を縦に並べた本文。
-    /// 左と上は固定表示のサイドナビ／ツールバー分だけ空ける。
     pub(super) fn cards(&self, columns: usize, card_w: f32) -> View {
         let Palette {
             card_bg,
@@ -154,7 +150,7 @@ impl GalleryApp {
             content = content.with(heading);
             if !todo.is_empty() {
                 content = content.with(View::text(
-                    format!("TODO 未掲載: {}", todo.join(", ")),
+                    format!("TODO not shown: {}", todo.join(", ")),
                     11.0,
                     400.0,
                     sub,
@@ -197,7 +193,7 @@ impl GalleryApp {
             .align_center()
             .fill(bg)
             .with(View::text(
-                "Keys: [Wheel/↑↓/PgUp/PgDn]: スクロール | [T]: Theme | [S]: Scale | [R]: Reduced motion | [M]: MenuBar | [Esc/Enter]: 入力解除",
+                "Keys: [Wheel/↑↓/PgUp/PgDn]: Scroll | [T]: Theme | [S]: Scale | [R]: Reduced motion | [M]: MenuBar | [Esc/Enter]: Unfocus",
                 12.0,
                 500.0,
                 text,

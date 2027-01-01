@@ -1,4 +1,4 @@
-//! `ColorControlState` (SDD `color-control` 準拠)。色の選択点。直径は `color-control-track-width`、白の縁で色を囲む。
+//! `ColorControlState` (SDD `color-control`): a color selection point.
 
 use accesskit::Role;
 

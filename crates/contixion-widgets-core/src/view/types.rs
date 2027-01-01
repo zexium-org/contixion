@@ -6,7 +6,6 @@ use crate::host::Target;
 
 pub const CLEAR: [f32; 4] = [0.0; 4];
 
-/// オーバーレイ系ウィジェットのプレビュー寸法 (論理 px)。
 pub const PREVIEW: [f32; 2] = [240.0, 140.0];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -17,7 +16,6 @@ pub struct TextRun {
     pub color: [f32; 4],
 }
 
-/// アイコン。`size` は一辺、`color` は塗り。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct IconRun {
     pub data: &'static IconData,
@@ -26,7 +24,6 @@ pub struct IconRun {
 }
 
 impl IconRun {
-    /// アイコン集の名前。`View::mask` の独自データは `None`。
     #[must_use]
     pub fn name(&self) -> Option<IconName> {
         IconName::ALL
@@ -35,17 +32,13 @@ impl IconRun {
     }
 }
 
-/// ノードのアクセシビリティ注釈。ホストは `Built::aria` から AccessKit のツリーを組む。
-///
-/// `controls` (`aria-controls`) はここに持たない。`View` には AccessKit の `NodeId` の空間がなく、
-/// `target` の `tag` はホストが決めるため、開く側と開かれる側の対応付けはホストが行い、
-/// `Aria::accesskit_node` へ開かれる側の `NodeId` を渡す。
+/// `controls` is not stored: `View` has no AccessKit id space, so the host passes the popup
+/// `NodeId`
+/// to `Aria::accesskit_node`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Aria {
     pub role: Role,
-    /// `aria-expanded`。開閉を持たないノードでは `None`。
     pub expanded: Option<bool>,
-    /// `aria-haspopup`。ポップアップを開かないノードでは `None`。
     pub has_popup: Option<HasPopup>,
 }
 
@@ -71,8 +64,7 @@ impl Aria {
         self
     }
 
-    /// AccessKit のノードへ変換する。`controls` は開かれる側のポップアップの `NodeId` で、
-    /// そのノードがツリーに存在するときだけ渡す (閉じていて存在しない場合は `None`)。
+    /// Pass `controls` only while the popup node exists in the tree.
     #[must_use]
     pub fn accesskit_node(&self, controls: Option<AccessNodeId>) -> AccessNode {
         let mut node = AccessNode::new(self.role);
@@ -95,49 +87,39 @@ pub struct View {
     pub paint: Paint,
     pub text: Option<TextRun>,
     pub icon: Option<IconRun>,
-    /// ヒット判定の対象にする `tag`。`hit_test` が返す。
     pub target: Option<u32>,
-    /// アクセシビリティ注釈。`Built::aria` へ記録される。
     pub aria: Option<Aria>,
     pub children: Vec<Self>,
 }
 
-/// テキストを持つノードと、そのテキスト。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Placed {
     pub node: NodeId,
     pub run: TextRun,
 }
 
-/// `aria` を持つノードと、その注釈。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlacedAria {
     pub node: NodeId,
     pub aria: Aria,
 }
 
-/// アイコンを持つノードと、そのアイコン。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PlacedIcon {
     pub node: NodeId,
     pub run: IconRun,
 }
 
-/// `View::build` の結果。
 #[derive(Debug, Clone)]
 pub struct Built {
     pub tree: Tree,
     pub placed: Vec<Placed>,
     pub icons: Vec<PlacedIcon>,
-    /// `View::target` を持つノード。前順。
     pub targets: Vec<Target>,
-    /// `View::aria` を持つノード。前順。
     pub aria: Vec<PlacedAria>,
-    /// ビューの根のノード。
     pub root: NodeId,
 }
 
-/// テキストの [幅, 高さ] を返す。
 pub type Measure<'a> = &'a dyn Fn(&TextRun) -> [f32; 2];
 
 pub(super) fn scaled(v: f32, k: f32) -> f32 {
@@ -148,7 +130,6 @@ pub(super) fn scaled(v: f32, k: f32) -> f32 {
     }
 }
 
-/// `attach` が前順に集める注釈。
 #[derive(Default)]
 pub(crate) struct Collect {
     pub(super) placed: Vec<Placed>,

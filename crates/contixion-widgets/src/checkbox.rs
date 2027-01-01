@@ -1,4 +1,4 @@
-//! Checkbox ウィジェット (SDD 準拠)。
+//! Checkbox (SDD).
 
 use contixion_design_data::components::CheckboxSize;
 use std::ops::{Deref, DerefMut};
@@ -149,7 +149,6 @@ impl CheckboxState {
         )
     }
 
-    /// 不確定の記号 (`UiDash`) の一辺。
     #[must_use]
     pub fn dash_icon_size(&self, scale: Scale) -> f32 {
         let step = self.step();
@@ -223,7 +222,6 @@ impl CheckboxState {
         }
     }
 
-    /// 選択面に重ねる記号の色。強調・エラーの塗りは白、中立の塗りは反転色。
     #[must_use]
     pub(crate) fn mark_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.is_emphasized || self.is_error {
@@ -297,9 +295,8 @@ impl Reducer for Checkbox {
     type State = CheckboxState;
     type Action = CheckboxAction;
 
-    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
-    /// `is_read_only` は `Toggle` (activate) だけを止め、focus・hover・press の表示は通す (SDD 4.6 toggle 契約)。
-    /// `Toggle` は `is_selected` を反転し `is_indeterminate` を解く (選択かつ不確定は解除される)。
+    /// `is_disabled` blocks all but `SetDisabled`; `is_read_only` blocks only `Toggle` (SDD 4.6).
+    /// `Toggle` also clears `is_indeterminate`.
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         let options = &mut state.options;
         match action {

@@ -1,6 +1,4 @@
-//! Slider ウィジェット (SDD `slider` 準拠)。
-//!
-//! 値は `options.value` (未設定は `min_value`)。寸法関数は `RangeSlider` と共有し、`Size` を受け取る。
+//! Slider (SDD `slider`). Size functions are shared with `RangeSlider`.
 
 use contixion_design_data::components::{
     SliderHandleStyle, SliderLabelPosition, SliderOrientation, SliderTrackStyle,
@@ -22,7 +20,6 @@ pub struct SliderState {
     pub hovered: bool,
     pub focused: bool,
     pub active: bool,
-    /// 見出しを持たず軌道だけを描く場合の幅。
     pub bare_width: Option<f32>,
 }
 
@@ -40,10 +37,8 @@ impl DerefMut for SliderState {
     }
 }
 
-/// 軌道の幅 (論理 px)。
 pub const TRACK_WIDTH: f32 = 192.0;
 
-/// 大きさ `size` のつまみの直径。
 pub fn handle_size(size: Size, scale: Scale) -> f32 {
     let (token, fallback) = match size {
         Size::S => (TokenName::SliderHandleSizeSmall, 14.0),
@@ -54,7 +49,6 @@ pub fn handle_size(size: Size, scale: Scale) -> f32 {
     resolve_length_or(Some(token), Theme::Light, scale, fallback)
 }
 
-/// 大きさ `size` の操作部の高さ。
 pub fn control_height(size: Size, scale: Scale) -> f32 {
     let (token, fallback) = match size {
         Size::S => (TokenName::SliderControlHeightSmall, 14.0),
@@ -83,7 +77,6 @@ pub fn label_color(disabled: bool, theme: Theme, scale: Scale) -> [f32; 4] {
     }
 }
 
-/// `value` の `min..=max` 内の位置 (0.0..=1.0)。幅が 0 以下なら 0.0。
 pub const fn ratio(value: f64, min: f64, max: f64) -> f32 {
     let span = max - min;
     if span > 0.0 {
@@ -93,7 +86,6 @@ pub const fn ratio(value: f64, min: f64, max: f64) -> f32 {
     }
 }
 
-/// Slider と `RangeSlider` が共有する軌道の寸法と配色。
 pub fn track(size: Size, disabled: bool, theme: Theme, scale: Scale) -> SliderTrack {
     let handle = handle_size(size, scale);
     let rail = view::gray(300, theme, scale);
@@ -122,7 +114,6 @@ pub fn track(size: Size, disabled: bool, theme: Theme, scale: Scale) -> SliderTr
     }
 }
 
-/// 押下中のつまみの枠幅。
 fn down_border_width(size: Size, scale: Scale) -> f32 {
     let (token, fallback) = match size {
         Size::S => (TokenName::SliderHandleBorderWidthDownSmall, 5.0),
@@ -133,7 +124,6 @@ fn down_border_width(size: Size, scale: Scale) -> f32 {
     resolve_length_or(Some(token), Theme::Light, scale, fallback)
 }
 
-/// 見出し行 (`label` と `value`) の下に `control` を縦に並べる。
 pub fn labeled(
     size: Size,
     disabled: bool,
@@ -293,7 +283,6 @@ impl SliderState {
         self.options.label.as_deref().unwrap_or("")
     }
 
-    /// 現在値。未設定は `min_value`。
     #[must_use]
     pub fn value(&self) -> f64 {
         self.options.value.unwrap_or(self.options.min_value)

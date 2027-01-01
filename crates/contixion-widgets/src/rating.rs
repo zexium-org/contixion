@@ -1,7 +1,4 @@
-//! `Rating` ウィジェット (SDD `rating` 準拠)。星の数で 0..=`MAX` の整数値を選ぶ。
-//!
-//! 値は `options.value` が唯一の保持先。`SetValue` は `0..=MAX` の整数へ丸める。ホバー中の星 (`preview`) は、
-//! 値の代わりにその星までを塗って描く。無効のとき `SetDisabled` 以外は無視する。
+//! `Rating` (SDD `rating`): 0..=`MAX` stars, held in `options.value`.
 
 use std::ops::{Deref, DerefMut};
 
@@ -16,13 +13,11 @@ use crate::num::{f32_usize, f64_f32, usize_f32};
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, View};
 
-/// 星の数。
 pub const MAX: usize = 5;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct RatingState {
     pub options: RatingOptions,
-    /// ホバー中の星の添字。
     pub preview: Option<usize>,
     pub focused: bool,
     pub active: bool,
@@ -84,13 +79,11 @@ impl RatingState {
         self
     }
 
-    /// 選択済みの星の数。
     #[must_use]
     pub fn stars(&self) -> usize {
         f32_usize(f64_f32(clamp_stars(self.options.value)))
     }
 
-    /// 塗る星の数。ホバー中はその星まで。
     #[must_use]
     pub fn shown(&self) -> usize {
         self.preview
@@ -106,7 +99,6 @@ impl RatingState {
         matches!(self.options.size, RatingSize::S)
     }
 
-    /// 全体の高さ。
     #[must_use]
     pub fn height(&self, scale: Scale) -> f32 {
         if self.compact() {
@@ -116,7 +108,6 @@ impl RatingState {
         }
     }
 
-    /// 星 1 つの一辺。
     #[must_use]
     pub fn star_size(&self, scale: Scale) -> f32 {
         self.height(scale) * 0.625
@@ -163,13 +154,10 @@ impl RatingState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum RatingAction {
-    /// `0..=MAX` の整数へ丸める。
     SetValue(f64),
-    /// 添字 `index` の星を選ぶ (値は `index + 1`)。範囲外は無視する。
     Select(usize),
     Increment,
     Decrement,
-    /// 範囲外は `None` にする。
     Preview(Option<usize>),
     SetFocused(bool),
     SetActive(bool),
@@ -188,7 +176,6 @@ impl Reducer for Rating {
     type State = RatingState;
     type Action = RatingAction;
 
-    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             RatingAction::SetDisabled(disabled) => {

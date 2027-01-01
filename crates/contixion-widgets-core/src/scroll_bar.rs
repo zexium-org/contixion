@@ -1,32 +1,24 @@
-//! `ScrollBar` ウィジェット。`ScrollView` の位置表示とつまみの描画に使う。
-//!
-//! SWC にスクロールバーはなく、寸法は定数である (D7)。`spec/scroll-bar.toml` の値と
-//! このファイルの単体テストが一致を検証する。長さと位置の単位は論理 px。
+//! `ScrollBar` widget. SWC has none, so sizes are constants (D7), checked against
+//! `spec/scroll-bar.toml`.
 
 use crate::tokens::{Scale, Theme};
 use accesskit::{Node, Orientation, Role};
 
 use crate::view::{self, View};
 
-/// 太さ。
 pub const THICKNESS: f32 = 8.0;
-/// ポインタが乗っている間の太さ。
 pub const THICKNESS_HOVER: f32 = 12.0;
-/// つまみの最短長。
 pub const THUMB_MIN: f32 = 24.0;
 
-/// スクロールの軸。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScrollAxis {
     Horizontal,
     Vertical,
 }
 
-/// 走査順は水平、垂直。
 pub const AXES: [ScrollAxis; 2] = [ScrollAxis::Horizontal, ScrollAxis::Vertical];
 
 impl ScrollAxis {
-    /// 交差する軸。
     pub(crate) const fn other(self) -> Self {
         match self {
             Self::Horizontal => Self::Vertical,
@@ -35,7 +27,6 @@ impl ScrollAxis {
     }
 }
 
-/// `[x, y]` から `axis` の成分を取り出す。
 #[must_use]
 pub const fn pick(axis: ScrollAxis, [x, y]: [f32; 2]) -> f32 {
     match axis {
@@ -44,7 +35,6 @@ pub const fn pick(axis: ScrollAxis, [x, y]: [f32; 2]) -> f32 {
     }
 }
 
-/// `[x, y]` の `axis` の成分を `value` にする。
 pub const fn put(values: &mut [f32; 2], axis: ScrollAxis, value: f32) {
     let [x, y] = values;
     match axis {
@@ -53,14 +43,12 @@ pub const fn put(values: &mut [f32; 2], axis: ScrollAxis, value: f32) {
     }
 }
 
-/// 軸方向の最大オフセット。`content <= viewport` では 0。非数は 0 になる。
 #[must_use]
 pub const fn scroll_range(viewport: f32, content: f32) -> f32 {
     (content - viewport).max(0.0)
 }
 
-/// つまみの長さ = `clamp(track × viewport / content, THUMB_MIN, track)`。
-/// `content <= viewport` では `track` 全体。`track < THUMB_MIN` では `track`。
+/// `clamp(track * viewport / content, THUMB_MIN, track)`; the whole track if nothing overflows.
 #[must_use]
 pub const fn thumb_len(track: f32, viewport: f32, content: f32) -> f32 {
     let track = track.max(0.0);
@@ -71,12 +59,10 @@ pub const fn thumb_len(track: f32, viewport: f32, content: f32) -> f32 {
     }
 }
 
-/// つまみの移動量 = `track − thumb_len`。
 const fn thumb_travel(track: f32, viewport: f32, content: f32) -> f32 {
     (track.max(0.0) - thumb_len(track, viewport, content)).max(0.0)
 }
 
-/// `offset` に対するつまみの開始位置 (トラック先頭から)。
 #[must_use]
 pub const fn thumb_start(track: f32, viewport: f32, content: f32, offset: f32) -> f32 {
     let range = scroll_range(viewport, content);
@@ -87,7 +73,6 @@ pub const fn thumb_start(track: f32, viewport: f32, content: f32, offset: f32) -
     }
 }
 
-/// つまみの開始位置 `start` に対するオフセット。`thumb_start` の逆写像。
 #[must_use]
 pub const fn offset_at(track: f32, viewport: f32, content: f32, start: f32) -> f32 {
     let travel = thumb_travel(track, viewport, content);
@@ -146,7 +131,6 @@ impl ScrollBarState {
         node
     }
 
-    /// 長さ `track` のトラックと、その中のつまみ。`tags` は [トラック, つまみ] の `View::target`。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale, track: f32, tags: [Option<u32>; 2]) -> View {
         let thickness = self.thickness();
@@ -186,7 +170,6 @@ mod tests {
         (left - right).abs() < 1e-4
     }
 
-    /// `spec/scroll-bar.toml` の `property` 行の直後にある `value = "<n>px"`。
     fn spec_px(property: &str) -> Option<f32> {
         let text = include_str!("../../../platform/extensions/tokens/platform.tokens.json");
         let needle = format!("scrollbar-{property}");

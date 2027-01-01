@@ -208,8 +208,8 @@ fn focus_ring_keeps_the_widget_rect_and_covers_all_four_edges() -> TestResult {
         let (tree, rects) = layout_of(focused)?;
         assert_eq!(tree.nodes.len(), plain_tree.nodes.len() + 1);
         assert_eq!(rects.get(..plain_rects.len()), Some(plain_rects.as_slice()));
-        let root = rects.get(1).ok_or("root の矩形がありません")?;
-        let ring = rects.last().ok_or("ring の矩形がありません")?;
+        let root = rects.get(1).ok_or("no rect for root")?;
+        let ring = rects.last().ok_or("no rect for ring")?;
         assert_eq!(ring, root);
     }
     Ok(())
@@ -224,20 +224,20 @@ fn text_edit_places_the_caret_after_the_preedit() -> TestResult {
     tf.reduce(
         &mut state,
         TextFieldAction::Input(TextInputAction::Ime(ImeEvent::Preedit {
-            text: "にほ".into(),
+            text: "\u{306b}\u{307b}".into(),
             cursor: Some((3, 6)),
         })),
     );
     let view = state.view(Theme::Light, Scale::Desktop);
     let (tree, rects) = layout_of(&view)?;
-    let caret = 1 + state.caret_node().ok_or("caret の node が存在しません")?;
-    let caret_node = tree.nodes.get(caret).ok_or("caret のノードがありません")?;
+    let caret = 1 + state.caret_node().ok_or("no caret node")?;
+    let caret_node = tree.nodes.get(caret).ok_or("no caret node in tree")?;
     assert_close!(caret_node.size[0], 1.5);
-    let field = rects.get(1).ok_or("field の矩形がありません")?;
+    let field = rects.get(1).ok_or("no rect for field")?;
     let text = rects
         .get(1 + TextFieldState::text_node())
-        .ok_or("text の矩形がありません")?;
-    let caret_rect = rects.get(caret).ok_or("caret の矩形がありません")?;
+        .ok_or("no rect for text")?;
+    let caret_rect = rects.get(caret).ok_or("no rect for caret")?;
     let typed = 8.0 * 4.0;
     assert_close!(caret_rect.x, text.x + typed);
     assert!(caret_rect.x > field.x);
@@ -253,7 +253,7 @@ fn text_edit_underlines_only_the_preedit() -> TestResult {
     tf.reduce(
         &mut state,
         TextFieldAction::Input(TextInputAction::Ime(ImeEvent::Preedit {
-            text: "にほ".into(),
+            text: "\u{306b}\u{307b}".into(),
             cursor: Some((3, 6)),
         })),
     );
@@ -303,7 +303,7 @@ fn symbols_are_icons() -> TestResult {
     } = view.build(&|run: &contixion_widgets::TextRun| [run.size, run.size])?;
     assert_eq!(texts.len(), 1);
     assert_eq!(icons.len(), 1);
-    let icon = icons.first().ok_or("icon がありません")?;
+    let icon = icons.first().ok_or("no icon")?;
     assert_eq!(icon.run.name(), Some(IconName::Checkmark));
     let gray = contixion_widgets::view::gray(800, Theme::Dark, Scale::Desktop);
     assert!(

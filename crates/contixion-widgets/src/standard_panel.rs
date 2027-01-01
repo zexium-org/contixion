@@ -1,10 +1,5 @@
-//! `StandardPanelState` ウィジェット (SDD `standard-panel` 準拠)。関連する内容と操作をまとめる容器。
-//!
-//! 余白は `density` が決める: `compact` は `spacing-200`、`regular` は `spacing-300`、`spacious` は `spacing-400`。
-//! 上の余白はつかみが見えるとき `spacing-100`。要素の間隔は `spacing-100`。
-//! 背景は `style` が決める: `primary` は `background-layer-2-color`、`secondary` は `background-layer-1-color`。
-//! 角丸 `corner-radius-700` は `floating` と `dragged` だけ。つかみの色は `dragged` のとき `standard-panel-gripper-color-drag`。
-//! `back-button` は SDD に表示の option がないため描かない。
+//! `StandardPanelState` (SDD `standard-panel`). `back-button` has no SDD visibility option and is
+//! not drawn.
 
 use std::ops::Deref;
 
@@ -19,18 +14,15 @@ use crate::divider::DividerState;
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, View};
 
-/// 内容領域の寸法。SDD に寸法のトークンがなく、visuals の placeholder (Figma の slot、regular) に従う。
+/// SDD has no dimension token; follows the Figma slot placeholder (regular).
 const CONTENT_SIZE: [f32; 2] = [228.0, 328.0];
 
-/// SDD の option `type`。Rust の予約語と衝突するため、生成型の外に持つ。
+/// SDD option `type`, kept outside the generated type because it is a Rust keyword.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum StandardPanelType {
-    /// 他の面と並べて固定する。
     #[default]
     Anchored,
-    /// 固定を外して浮かせる。
     Floating,
-    /// 移動中。
     Dragged,
 }
 
@@ -50,7 +42,6 @@ impl Deref for StandardPanelState {
 }
 
 impl StandardPanelState {
-    /// 開いた状態。`label` は題名。
     #[must_use]
     pub fn new(label: impl Into<String>) -> Self {
         Self {
@@ -109,7 +100,6 @@ impl StandardPanelState {
         Role::Group
     }
 
-    /// 左右と下の余白。
     fn inset(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.options.density {
             StandardPanelDensity::Compact => ("spacing-200", 12.0),
@@ -187,7 +177,6 @@ impl StandardPanelState {
             }))
     }
 
-    /// 容器。`content` は内容領域へ置く。閉じていれば空。
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, content: View) -> View {
         if !self.open {
@@ -212,7 +201,6 @@ impl StandardPanelState {
             )
     }
 
-    /// 空の内容領域 (`CONTENT_SIZE`) を持つ容器。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.view_with(
@@ -226,7 +214,6 @@ impl StandardPanelState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StandardPanelAction {
     Open,
-    /// 閉じるボタン。閉じる。
     Close,
 }
 

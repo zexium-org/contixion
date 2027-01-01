@@ -1,8 +1,4 @@
-//! `TagGroup` ウィジェット (SDD `tag-group` 準拠)。ラベル・タグの並び・群の操作・補助文を縦に束ねる。
-//!
-//! 大きさは `options.size` と `tags` が共有するため `with_size` でだけ変える。`label_position` が `Side` のとき
-//! ラベルを左に置く。`action_label` があるとき、タグの並びの後ろに操作ボタンを描く。
-//! 無効は `Tags` の `SetDisabled` が持つ。タグの操作は `Tags` の Reducer へ渡す。
+//! `TagGroup` (SDD `tag-group`). Disabled state is held by `Tags`.
 
 use std::ops::Deref;
 
@@ -95,7 +91,6 @@ impl TagGroupState {
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         let size = self.step();
-        // `actions` はタグの並びの後ろの群で、`action_label` があるときだけ描く。
         let actions = self.options.action_label.as_ref().map(|label| {
             let mut button = ActionButtonState::new().with_label(label.as_str());
             button.size = size.into();
@@ -195,7 +190,6 @@ mod tests {
         ] {
             assert!(found.contains(&(part as u32)), "{part:?}");
         }
-        // `action_label` がなければ `actions` ごと描かない。
         let mut bare = Vec::new();
         targets(
             &TagGroupState::new()

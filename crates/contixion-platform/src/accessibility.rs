@@ -1,6 +1,4 @@
-//! `TextInputState` から AccessKit のツリーを生成し、スクリーンリーダーの要求を Action へ変換する。
-//!
-//! ツリー: Window → `TextInput` → `TextRun`。`TextRun` の文字は書記素クラスタ単位。
+//! Builds the AccessKit tree from `TextInputState` and maps screen reader requests to actions.
 
 use accesskit::{
     Action, ActionData, ActionRequest, Node, NodeId, Rect, Role, TextPosition, TextSelection,
@@ -16,7 +14,6 @@ const RUN: NodeId = NodeId(2);
 
 pub struct TextField<'a> {
     pub label: &'a str,
-    /// [x0, y0, x1, y1] (物理 px、ウィンドウ内)。
     pub bounds: [f32; 4],
     pub focused: bool,
 }
@@ -30,8 +27,7 @@ fn rect(bounds: [f32; 4]) -> Rect {
     }
 }
 
-/// 書記素クラスタごとの UTF-8 バイト数。255 バイトを超える 1 クラスタは scalar value 単位に分ける。
-/// scalar value の UTF-8 バイト数は 1..=4 のため、`u8` への変換は常に成功する。
+/// UTF-8 bytes per grapheme; clusters over 255 bytes are split by scalar value.
 fn character_lengths(text: &str) -> Vec<u8> {
     let mut out = Vec::new();
     for grapheme in text.graphemes(true) {
@@ -48,7 +44,7 @@ fn character_lengths(text: &str) -> Vec<u8> {
     out
 }
 
-/// 単語境界 (UAX #29) の開始位置 (文字単位)。AccessKit の値は `u8` のため、255 を超える開始位置は含めない。
+/// Word starts (UAX #29); positions over 255 are omitted since AccessKit uses `u8`.
 fn word_starts(text: &str) -> Vec<u8> {
     let mut out = Vec::new();
     let mut index = 0usize;
@@ -114,7 +110,6 @@ pub fn text_field_tree(field: &TextField<'_>, state: &TextInputState) -> TreeUpd
     }
 }
 
-/// スクリーンリーダーの要求を `TextInputAction` の列へ変換する。対象外の要求は空列。
 #[must_use]
 pub fn actions_for_request(
     request: &ActionRequest,
@@ -160,7 +155,6 @@ mod tests {
         }
     }
 
-    /// 該当ノードがなければ `Role::Unknown` のノードを返す。以降の検証が失敗する。
     fn node(update: &TreeUpdate, id: NodeId) -> Node {
         update
             .nodes
@@ -171,7 +165,7 @@ mod tests {
 
     fn field(focused: bool) -> TextField<'static> {
         TextField {
-            label: "名前",
+            label: "Name",
             bounds: [10.0, 20.0, 210.0, 56.0],
             focused,
         }
@@ -187,7 +181,7 @@ mod tests {
         assert_eq!(node(&update, WINDOW).children(), [FIELD]);
         let input = node(&update, FIELD);
         assert_eq!(input.role(), Role::TextInput);
-        assert_eq!(input.label(), Some("名前"));
+        assert_eq!(input.label(), Some("Name"));
         assert_eq!(input.value(), Some("abc"));
         assert_eq!(input.children(), [RUN]);
         assert_eq!(
@@ -210,7 +204,7 @@ mod tests {
 
     #[test]
     fn run_lengths_follow_grapheme_clusters_and_word_starts() {
-        let update = text_field_tree(&field(true), &state("a日e\u{301} 🇯🇵", 0, 0));
+        let update = text_field_tree(&field(true), &state("a\u{65e5}e\u{301} 🇯🇵", 0, 0));
         let run = node(&update, RUN);
         assert_eq!(run.character_lengths(), [1, 3, 3, 1, 8]);
         assert_eq!(run.word_starts(), [0, 1, 2, 3, 4]);
@@ -247,7 +241,7 @@ mod tests {
 
     #[test]
     fn selection_uses_character_indices() {
-        let update = text_field_tree(&field(true), &state("a日b", 1, 4));
+        let update = text_field_tree(&field(true), &state("a\u{65e5}b", 1, 4));
         let selection = node(&update, FIELD).text_selection().copied();
         assert_eq!(
             selection,
@@ -270,7 +264,7 @@ mod tests {
         TextInput.reduce(
             &mut s,
             TextInputAction::Ime(ImeEvent::Preedit {
-                text: "に".into(),
+                text: "\u{306b}".into(),
                 cursor: None,
             }),
         );
@@ -280,7 +274,7 @@ mod tests {
 
     #[test]
     fn set_text_selection_request_maps_to_cursor_actions() {
-        let s = state("a日b", 0, 0);
+        let s = state("a\u{65e5}b", 0, 0);
         let request = ActionRequest {
             action: Action::SetTextSelection,
             target_tree: TreeId::ROOT,

@@ -1,7 +1,4 @@
-//! 同じ種類の部品を可変個持つ 1 つの欄 `Pool`。
-//!
-//! 欄の項目 (`Hit::item`) が部品の番号になる。部品ごとの欄を宣言せずに、行の数が変わる画面へ
-//! 同じ部品を並べるために使う。
+//! `Pool`: one slot holding a variable number of same-kind widgets, addressed by `Hit::item`.
 
 use contixion_layout::LayoutRect;
 
@@ -12,10 +9,9 @@ use super::Dropdown;
 
 use super::Widget;
 
-/// `W` を描くたびに先頭から割り当てる。番号が同じ部品はホバーや遷移の状態を引き継ぐ。
-///
-/// 描画の手順: `begin`、部品ごとに `next` で状態を受け取り、その `view` の `target` へ
-/// `WidgetId::new(slot, Some(番号))` を付ける。押下の解放は `take_clicked` で受ける。
+/// Allocates from the start each frame, so the same index keeps hover and transitions.
+/// Call `begin`, then `next` per widget, tag its view with `WidgetId::new(slot, Some(index))`,
+/// and read releases with `take_clicked`.
 #[derive(Debug)]
 pub struct Pool<W> {
     items: Vec<W>,
@@ -43,12 +39,10 @@ impl<W: Widget> Pool<W> {
         Self::default()
     }
 
-    /// 次のフレームの割り当てを先頭へ戻す。
     pub fn begin(&mut self) {
         self.used = 0;
     }
 
-    /// 次の番号の部品。まだ無ければ `make` で作る。
     pub fn next_with(&mut self, make: impl FnOnce() -> W) -> (usize, &mut W) {
         let index = self.used;
         self.used += 1;
@@ -67,35 +61,29 @@ impl<W: Widget> Pool<W> {
         self.items.get_mut(index)
     }
 
-    /// 押下中か、直前に押下した部品の番号。
     #[must_use]
     pub const fn held(&self) -> Option<usize> {
         self.held
     }
 
-    /// 候補を確定した部品の番号。
     pub fn take_committed(&mut self) -> Option<usize> {
         self.committed.take()
     }
 
-    /// 全ての部品。
     pub fn iter(&self) -> impl Iterator<Item = &W> {
         self.items.iter()
     }
 
-    /// 全ての部品。時間の進行 (`tick`) を配るために使う。
     pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut W> {
         self.items.iter_mut()
     }
 
-    /// 押下を始めた部品の上で解放したなら、その番号。`PointerEvent::Clicked` を受けて呼ぶ。
     pub fn take_clicked(&mut self) -> Option<usize> {
         self.held.take().filter(|&held| self.hovered == Some(held))
     }
 }
 
 impl<W: Widget> Ordinal for Pool<W> {
-    /// 押下した部品は `hold` が記録するため、何もしない。
     fn select_ordinal(&mut self, _ordinal: usize) {}
 }
 
@@ -178,7 +166,7 @@ impl<W: Widget> Widget for Pool<W> {
     }
 
     fn hold(&mut self, item: Option<usize>, on: bool) {
-        // 解放後も `take_clicked` まで番号を残す。部品の外の項目 (候補の面など) は数えない。
+        // Keep the index until `take_clicked`; items outside a widget (e.g. dropdown) do not count.
         let item = item.filter(|&item| item < self.items.len());
         if on && item.is_some() {
             if item != self.held && self.is_open() {
@@ -191,7 +179,6 @@ impl<W: Widget> Widget for Pool<W> {
         }
     }
 
-    /// 解放が押下した部品の上なら、その部品の切替や通知を行う。
     fn clicked(&mut self) -> bool {
         let Some(held) = self.held.filter(|&held| self.hovered == Some(held)) else {
             return false;

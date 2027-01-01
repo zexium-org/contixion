@@ -10,32 +10,30 @@
     <a href="CONFORMANCE.md"><img src="https://img.shields.io/badge/Spectrum_Design_Data-4.28.1-black.svg?style=for-the-badge" alt="Spectrum Design Data Conformance"></a>
 </p>
 
-**contixion** は、予測可能性・高速描画・高アクセシビリティを追求した、Rust 製の宣言的 GUI フレームワークです。
+**contixion** is a declarative GUI framework written in Rust, built for predictability, fast rendering and strong accessibility.
 
-DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックへの依存を避け**、
+It **avoids depending on the web stack** (DOM, CSS, HTML, JavaScript, Web ARIA and so on) and instead uses a pure Rust architecture combining:
 
 - The Composable Architecture (TCA)
-- GPU Compute Shader レイアウト
-- システムフォント シェーピング
-- ネイティブ IME
+- GPU compute shader layout
+- System font shaping
+- Native IME
 - AccessKit
 
-を統合したピュア Rust アーキテクチャを採用しています。
+The default UI design system is **Adobe Spectrum Design Data (SDD) 4.28.1**. Component APIs, tokens, dimensions, states and accessibility are generated or derived from SDD declarations. Conformance is recorded in [CONFORMANCE.md](CONFORMANCE.md).
 
-デフォルトの UI デザインシステムには **Adobe Spectrum Design Data (SDD) 4.28.1** を採用し、コンポーネントの API・トークン・寸法・状態・アクセシビリティを SDD の宣言から生成・導出します。適合状況は [CONFORMANCE.md](CONFORMANCE.md) に記録しています。
+## Features
 
-## 主な特徴
+### 1. Pure state management with The Composable Architecture (TCA)
 
-### 1. The Composable Architecture (TCA) による純粋な状態管理
+- Unidirectional data flow of `State` (immutable values), `Action` (enums expressing intent), `Reducer` (pure transitions) and `Effect` (side effects).
+- Scoping to localize state and actions and to compose parents with children.
+- Runtime guarantees for debouncing, cancellation, and sequential or parallel execution of async tasks.
 
-- `State`（不変の状態値）、`Action`（意図を表すイベント列挙型）、`Reducer`（純粋関数による遷移）、`Effect`（副作用）の単方向データフロー。
-- スコープによる状態・アクションの局所化・親子結合。
-- 非同期タスクのデバウンス、キャンセル、逐次・並列実行のランタイム保証。
+### 2. Over 100 widgets following Adobe Spectrum 2
 
-### 2. Adobe Spectrum 2 準拠の 100 以上のウィジェット
-
-主要な Spectrum コンポーネントをすべて網羅しています。
-詳細は [CONFORMANCE.md](CONFORMANCE.md) をご参照ください。
+All major Spectrum components are covered.
+See [CONFORMANCE.md](CONFORMANCE.md) for details.
 
 - **W1 (Core / Actions / Status)**: `Button`, `ActionButton`, `ActionBar`, `Icon`, `Divider`, `Link`, `StatusLight`, `Badge`, `ProgressBar`, `ProgressCircle`
 - **W2 (Form / Inputs)**: `TextField`, `Checkbox`, `Radio`, `Switch`, `Slider`, `NumberField`, `Search`, `FieldLabel`, `HelpText`
@@ -43,95 +41,95 @@ DOM、CSS、HTML、JavaScript、Web ARIA などの **Web 技術スタックへ�
 - **W4 (Layout / Navigation / Structure)**: `Accordion`, `Avatar`, `AvatarGroup`, `Breadcrumbs`, `Card`, `Sidenav`, `SplitView`, `Table`, `Tabs`, `TopNav`
 - **W5 (Color Widgets)**: `ColorArea`, `ColorSlider`, `ColorWheel`, `ColorField`, `Swatch`, `SwatchGroup`
 
-### 3. GPU レンダリング & Compute Shader レイアウト
+### 3. GPU rendering and compute shader layout
 
-- `ngpu` によるクロスプラットフォームハードウェアアクセラレーション。
-- GPU Compute Shader による高速並列 UI レイアウトツリー評価。
-- 角丸、枠線、ソリッドカラー、テキストクリッピングの単一バッチ描画パイプライン。
+- Cross-platform hardware acceleration through `ngpu`.
+- Parallel evaluation of the UI layout tree in GPU compute shaders.
+- A single batched pipeline for rounded corners, borders, solid colors and text clipping.
 
-### 4. 高度なテキストパイプライン & システムフォント解決
+### 4. Text pipeline and system font resolution
 
-- `fontique` による OS ネイティブ システムフォントの動的解決とフォールバック。
-- `harfrust` による OpenType テキストシェーピング（合字・カーニング・双方向 BiDi テキスト対応）。
-- UAX #14 準拠の和文禁則・単語境界対応行折り返し。
-- CPU ラスター + R8 動的グリフアトラスキャッシュ。
+- Dynamic resolution and fallback of native system fonts with `fontique`.
+- OpenType shaping with `harfrust` (ligatures, kerning, bidirectional text).
+- UAX #14 line breaking, including Japanese line breaking rules and word boundaries.
+- CPU rasterization with a dynamic R8 glyph atlas cache.
 
-### 5. OS ネイティブ IME 入力 & クリップボード
+### 5. Native IME input and clipboard
 
-- Windows, macOS, Linux のネイティブ IME プリエディットインライン合成。
-- IME 候補ウィンドウをカーソル位置に追従させる `Window::set_ime_cursor_area`。
-- システムクリップボードとのシームレスな統合。
+- Inline IME preedit on Windows, macOS and Linux.
+- `Window::set_ime_cursor_area` keeps the IME candidate window at the cursor.
+- System clipboard integration.
 
-### 6. スクリーンリーダー & アクセシビリティ
+### 6. Screen readers and accessibility
 
-- すべてのウィジェットが AccessKit 経由のアクセシビリティツリーに対応。
-- OS 標準のスクリーンリーダーから操作可能。
+- Every widget is exposed in the AccessKit accessibility tree.
+- Operable with the OS screen reader.
 
-## ワークスペース構成
+## Workspace layout
 
-contixion はモジュール化されたクレート群で構成されています。
+contixion is split into modular crates.
 
-| クレート名 | 役割 |
+| Crate | Role |
 |---|---|
-| [`contixion`](crates/contixion) | ファサードクレート（`gpu`, `platform`, `tokio` フィーチャフラグ） |
-| [`contixion-core`](crates/contixion-core) | TCA コア（`Reducer`, `Store`, `Scope`, `Effect`） |
-| [`contixion-runtime`](crates/contixion-runtime) | 非同期 Effect ランタイム、デバウンス、キャンセル管理 |
-| [`contixion-layout`](crates/contixion-layout) | Compute Shader (Slang) レイアウト、レイアウトツリービルダー |
-| [`contixion-gpu`](crates/contixion-gpu) | `ngpu` レンダラー、Present パイプライン、シェーダー管理 |
-| [`contixion-text`](crates/contixion-text) | システムフォント解決、harfrust シェーピング、グリフアトラス |
-| [`contixion-platform`](crates/contixion-platform) | `winit` イベントループ、ネイティブ IME、AccessKit、クリップボード |
-| [`contixion-design-data`](crates/contixion-design-data) | Spectrum Design Data 4.28.1 のトークン (cascade 解決済みの静的配列) と部品宣言の生成型 |
-| [`contixion-widgets`](crates/contixion-widgets) | Spectrum 準拠のウィジェット Reducer & 状態定義、トークン束縛 (`tokens`) |
-| [`contixion-widgets-core`](crates/contixion-widgets-core) | SDD 部品から参照される基盤 (View / 配置 / 選択 / スクロール) |
-| [`contixion-widgets-extras`](crates/contixion-widgets-extras) | SDD 定義外の部品 |
-| [`contixion-icons`](crates/contixion-icons) | Spectrum アイコン (`IconName` 生成 enum) |
-| [`contixion-input`](crates/contixion-input) | キー・テキスト入力の型と状態遷移 |
-| [`contixion-fixtures`](crates/contixion-fixtures) | テスト用フィクスチャ |
-| [`contixion-macros`](crates/contixion-macros) | TCA / 宣言的 UI サポート用マクロ |
-| [`contixion-conformance`](crates/contixion-conformance) | SDD 適合性テストスイート (導出テスト, scene 比較) |
+| [`contixion`](crates/contixion) | Facade crate (`gpu`, `platform`, `tokio` feature flags) |
+| [`contixion-core`](crates/contixion-core) | TCA core (`Reducer`, `Store`, `Scope`, `Effect`) |
+| [`contixion-runtime`](crates/contixion-runtime) | Async Effect runtime, debouncing and cancellation |
+| [`contixion-layout`](crates/contixion-layout) | Compute shader (Slang) layout and layout tree builder |
+| [`contixion-gpu`](crates/contixion-gpu) | `ngpu` renderer, present pipeline and shaders |
+| [`contixion-text`](crates/contixion-text) | System font resolution, harfrust shaping, glyph atlas |
+| [`contixion-platform`](crates/contixion-platform) | `winit` event loop, native IME, AccessKit, clipboard |
+| [`contixion-design-data`](crates/contixion-design-data) | Spectrum Design Data 4.28.1 tokens (cascade-resolved static arrays) and generated types from component declarations |
+| [`contixion-widgets`](crates/contixion-widgets) | Spectrum widget reducers, state and token bindings (`tokens`) |
+| [`contixion-widgets-core`](crates/contixion-widgets-core) | Foundations used by SDD components (View, placement, selection, scroll) |
+| [`contixion-widgets-extras`](crates/contixion-widgets-extras) | Components not defined by SDD |
+| [`contixion-icons`](crates/contixion-icons) | Spectrum icons (generated `IconName` enum) |
+| [`contixion-input`](crates/contixion-input) | Key and text input types and state transitions |
+| [`contixion-fixtures`](crates/contixion-fixtures) | Test fixtures |
+| [`contixion-macros`](crates/contixion-macros) | Macros supporting TCA and declarative UI |
+| [`contixion-conformance`](crates/contixion-conformance) | SDD conformance test suite (derived tests, scene comparison) |
 
-## サンプルの実行
+## Running the examples
 
-### 全ウィジェット Showcase Gallery (`gallery`)
+### Widget showcase gallery (`gallery`)
 
-ウィジェットをカテゴリごとに一覧表示し、操作できるギャラリーです。
+An interactive gallery listing the widgets by category.
 
 ```bash
 cargo run -p contixion --example gallery --features gpu,platform
 ```
 
-- **タブ切替**: `1`〜`9` キー、または `←` / `→` 矢印キー、あるいはヘッダータブをクリック
-- **テーマ切替**: `T` キー（Light テーマ ⇄ Dark テーマ）
-- **行送り**: `J` / `K` キー
-- **操作**: ウィジェットごとに入力方式が異なります。
-  - クリック（Button, Checkbox, Tabs, Table 等）
-  - ドラッグ（Slider, ProgressBar, ColorArea, ColorSlider, ColorWheel, SplitView）
-  - 文字入力（TextField, Search, NumberField, Combobox, ColorField）
-  - 操作を持たないウィジェットは Icon, Divider, StatusLight, Badge, FieldLabel, HelpText, Avatar
-- **入力解除**: 文字入力中は `Esc` / `Enter`。入力中は `1`〜`9`・`T`・`J`・`K` が文字として入力されます。
+- **Switch tabs**: keys `1` to `9`, the `←` / `→` arrow keys, or click a header tab
+- **Switch theme**: `T` (light ⇄ dark)
+- **Move by row**: `J` / `K`
+- **Interaction**: input methods differ per widget.
+  - Click (Button, Checkbox, Tabs, Table, ...)
+  - Drag (Slider, ProgressBar, ColorArea, ColorSlider, ColorWheel, SplitView)
+  - Type text (TextField, Search, NumberField, Combobox, ColorField)
+  - Non-interactive widgets: Icon, Divider, StatusLight, Badge, FieldLabel, HelpText, Avatar
+- **Leave input**: `Esc` / `Enter`. While typing, `1` to `9`, `T`, `J` and `K` are entered as text.
 
-### 日本語 IME 入力テキストフィールド (`textfield`)
+### IME text field (`textfield`)
 
-ネイティブ IME のインライン変換、カーソル移動、選択範囲、点滅キャレット、AccessKit アクセシビリティのデモです。
+A demo of inline native IME composition, cursor movement, selection, a blinking caret and AccessKit accessibility.
 
 ```bash
 cargo run -p contixion --example textfield --features gpu,platform
 ```
 
-## 設計とコード例
+## Design and code example
 
-TCA の `Reducer` を用いたシンプルなカウンター例：
+A simple counter using a TCA `Reducer`:
 
 ```rust
 use contixion::core::{Effect, Reducer};
 
-// 1. 状態
+// 1. State
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CounterState {
     pub count: i32,
 }
 
-// 2. アクション
+// 2. Action
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CounterAction {
     Increment,
@@ -155,15 +153,15 @@ impl Reducer for Counter {
 }
 ```
 
-## 検証とテスト
+## Verification and tests
 
-ワークスペース全体のテストスイート、型チェック、スタイルチェックを実行できます。
+Run the workspace test suite, type checks and style checks with:
 
 ```bash
-# 全クレートのユニットテスト・統合テスト実行
+# Unit and integration tests for all crates
 cargo test --workspace
 
-# Clippy による静的解析（警告ゼロを維持）
+# Static analysis with Clippy (keep zero warnings)
 cargo clippy --all-targets --all-features --workspace -- \
   -W clippy::all \
   -W clippy::pedantic \
@@ -180,30 +178,30 @@ cargo clippy --all-targets --all-features --workspace -- \
   -W clippy::indexing_slicing \
   -D warnings
   
-# フォーマット検証
+# Format check
 cargo fmt --all -- --check
 ```
 
-コンポーネントごとの詳細な適合性マトリックスや実装ステータスについては、[CONFORMANCE.md](CONFORMANCE.md) をご覧ください。
+See [CONFORMANCE.md](CONFORMANCE.md) for the per-component conformance matrix and implementation status.
 
-## ライセンスと帰属表示
+## License and attribution
 
-### contixion のライセンス
+### contixion license
 
-本プロジェクトは **[Mozilla Public License Version 2.0](LICENSE)** のもとで公開されています。
+This project is released under the **[Mozilla Public License Version 2.0](LICENSE)**.
 
-### Adobe Spectrum Design Data および関連資産のライセンス
+### Adobe Spectrum Design Data and related assets
 
-contixion が参照・準拠している Adobe のデザインデータおよび関連資産のライセンスは以下の通りです。
+The Adobe design data and assets that contixion references and follows are licensed as follows.
 
-- **Adobe Spectrum Design Data** ([adobe/spectrum-design-data](https://github.com/adobe/spectrum-design-data), `@adobe/spectrum-design-data@4.28.1`。トークン、部品宣言、UI アイコン)
-  - ライセンス: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)**
-  - 著作権表示: Copyright Adobe. All rights reserved.
-- **Spectrum 2 ワークフローアイコン** (SDD に無い 393 件。SWC icons-workflow 1.12.6 から取り込み、凍結。`crates/contixion-icons/data/workflow/`)
-  - ライセンス: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)**
-  - 著作権表示: Copyright Adobe. All rights reserved.
+- **Adobe Spectrum Design Data** ([adobe/spectrum-design-data](https://github.com/adobe/spectrum-design-data), `@adobe/spectrum-design-data@4.28.1`: tokens, component declarations, UI icons)
+  - License: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)**
+  - Copyright: Copyright Adobe. All rights reserved.
+- **Spectrum 2 workflow icons** (393 icons not in SDD, imported from SWC icons-workflow 1.12.6 and frozen in `crates/contixion-icons/data/workflow/`)
+  - License: **[Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)**
+  - Copyright: Copyright Adobe. All rights reserved.
 
-### 商標に関する帰属表示
+### Trademarks
 
-- Adobe、Spectrum、および Spectrum 2 は、米国およびその他の国における Adobe の商標または登録商標です。
-- contixion は独立したオープンソースプロジェクトであり、Adobe Inc. による公式な製品、提携、承認、後援を受けたものではありません。
+- Adobe, Spectrum and Spectrum 2 are trademarks or registered trademarks of Adobe in the United States and other countries.
+- contixion is an independent open source project. It is not an official product of Adobe Inc. and is not affiliated with, endorsed by or sponsored by Adobe Inc.

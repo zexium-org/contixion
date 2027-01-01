@@ -215,7 +215,7 @@ pub(super) fn sample_alert_dialog(app: &AppearanceTest, theme: Theme, scale: Sca
         .view(theme, scale)
 }
 
-/// 覆いの下に「Page」の文字を置く。覆い単体では根が描画対象にならないため、親を設ける。
+/// The underlay needs a parent because a root alone is not drawn.
 pub(super) fn sample_underlay(theme: Theme, scale: Scale) -> View {
     View::boxed().size(320.0, 200.0).with(label("Page")).with(
         UnderlayState::new()
@@ -224,7 +224,6 @@ pub(super) fn sample_underlay(theme: Theme, scale: Scale) -> View {
     )
 }
 
-/// `treatment` は `fullscreen`, `takeover`。それ以外は中央に置く。
 pub(super) fn sample_modal(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
     let kind = match app.treatment.as_str() {
         "fullscreen" => ModalKind::Fullscreen,
@@ -243,7 +242,6 @@ pub(super) fn sample_modal(app: &AppearanceTest, theme: Theme, scale: Scale) -> 
     )
 }
 
-/// `treatment = "open"` で面を開く。`variant = "info"` は情報のアイコン。
 pub(super) fn sample_contextual_help(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
     let variant = if app.variant == "info" {
         ContextualHelpVariant::Info
@@ -256,7 +254,6 @@ pub(super) fn sample_contextual_help(app: &AppearanceTest, theme: Theme, scale: 
         .view(theme, scale)
 }
 
-/// `treatment = "horizontal"` で横に並べる。
 pub(super) fn sample_field_group(app: &AppearanceTest, theme: Theme, scale: Scale) -> View {
     let layout = if app.treatment == "horizontal" {
         FieldGroupLayout::Horizontal
@@ -269,7 +266,6 @@ pub(super) fn sample_field_group(app: &AppearanceTest, theme: Theme, scale: Scal
         .view_with(theme, scale, vec![label("Option A"), label("Option B")])
 }
 
-/// 削除できる 2 項目と、削除できない 1 項目。
 pub(super) fn sample_tags(size: Size, theme: Theme, scale: Scale) -> View {
     TagsState::new()
         .with_size(size)

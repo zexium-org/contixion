@@ -3,7 +3,6 @@ use crate::common::Size;
 use crate::tokens::{Scale, Theme};
 use crate::view::{self, View};
 
-/// SDD `segmented-text-field-rounding`。区切りの間隔 (`segmented-text-field-gap`) は 0。
 const SEGMENT_ROUNDING: f32 = 2.0;
 
 impl SegmentedField {
@@ -27,7 +26,6 @@ impl SegmentedField {
         }
     }
 
-    /// 区間を横に並べた描画。焦点の区間は強調色で塗る。
     #[must_use]
     pub fn view(&self, size: Size, disabled: bool, theme: Theme, scale: Scale) -> View {
         let font = view::font(size, scale);

@@ -1,10 +1,5 @@
-//! `BodyState` ウィジェット (SDD `body` 準拠)。部品内と文章のかたまりに使う本文。
-//!
-//! 文字の大きさは `font-size-*`、色は `gray-800` (`body-color`)。
-//! 字の太さと斜体は `emphasis`・`family`・`script` から `body-*-font-weight`・`body-*-font-style` の表で決める。
-//! 斜体は `TextRun` が持たないため `is_italic` で返し、ノードには付けない。字体 (`family`) も同様に反映しない。
-//! `script` が `cjk` のときは一段小さい文字 (`body-cjk-size-*`) と広い行の高さ (`cjk-line-height-200`) で、
-//! 斜体にはならず、`emphasized`・`strong` はどちらも `extra-bold` になる。
+//! `BodyState` (SDD `body`). `TextRun` has no italic or family, so italic is only reported by
+//! `is_italic`. `cjk` uses smaller sizes, taller lines and no italic.
 
 use std::ops::Deref;
 
@@ -16,7 +11,6 @@ use crate::tokens::{Scale, Theme};
 use crate::typography::{self, Script, Style, Weight};
 use crate::view::{self, View};
 
-/// SDD の option `family`。生成型の `family` は使わず、ここで定義する (`detail` と同じ扱い)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BodyFamily {
     #[default]
@@ -24,7 +18,6 @@ pub enum BodyFamily {
     Serif,
 }
 
-/// SDD の option `emphasis` (集合)。生成型は配列の option を持たないため、ここで定義する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BodyEmphasis {
     pub emphasized: bool,
@@ -92,7 +85,6 @@ impl BodyState {
         Role::Paragraph
     }
 
-    /// `font-size-*` の添字。`cjk` は一段小さい (`body-cjk-size-*`)。
     const fn font_index(&self) -> u16 {
         match (self.options.size, self.script()) {
             (BodySize::Xxs, Script::Latin) => 50,
@@ -114,7 +106,6 @@ impl BodyState {
         }
     }
 
-    /// `body-{family,cjk}-{emphasis}-font-weight` の表。`family` によらない。
     const fn weight(&self) -> Weight {
         match (self.script(), self.family) {
             (Script::Cjk, _) if self.emphasis.emphasized || self.emphasis.strong => {
@@ -125,7 +116,6 @@ impl BodyState {
         }
     }
 
-    /// 斜体か (`font-style: italic`)。`latin` の `emphasized` だけが斜体で、`cjk` は太さで表す。
     #[must_use]
     pub const fn is_italic(&self) -> bool {
         self.emphasis.emphasized && matches!(self.script(), Script::Latin)
@@ -136,7 +126,6 @@ impl BodyState {
         typography::font_size(self.font_index(), scale)
     }
 
-    /// 行の高さの倍率。`latin` は `line-height-200`、`cjk` は `cjk-line-height-200`。
     #[must_use]
     pub fn line_height(&self, scale: Scale) -> f32 {
         typography::line_height(self.script(), 200, scale)
@@ -201,7 +190,6 @@ mod tests {
             let both = base.clone().with_emphasis(both);
             assert_eq!(both.weight(), Weight::Bold);
             assert!(both.is_italic());
-            // `cjk` は斜体にならず、`emphasized`・`strong` とも `extra-bold`。
             for emphasis in [emphasized, strong] {
                 let cjk = base
                     .clone()
@@ -211,7 +199,6 @@ mod tests {
                 assert!(!cjk.is_italic());
             }
         }
-        // 太さは描画ノードの `TextRun` に反映される。
         let view = BodyState::new("t")
             .with_emphasis(strong)
             .view(Theme::Light, Scale::Desktop);
@@ -220,7 +207,7 @@ mod tests {
 
     #[test]
     fn cjk_mobile_uses_sdd_value() {
-        // `font-size-100` の mobile 値は 17。未宣言時は desktop 値 14 に落ちていた。
+        // The mobile value of `font-size-100` is 17; undeclared it fell back to the desktop 14.
         let cjk = BodyState::new("t").with_script(BodyScript::Cjk);
         assert!((cjk.font_size(Scale::Mobile) - 17.0).abs() < 0.01);
     }

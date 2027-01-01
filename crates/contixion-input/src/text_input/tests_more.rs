@@ -3,7 +3,7 @@ use crate::input::Modifiers;
 
 #[test]
 fn caret_hidden_toggles_while_preediting() {
-    let mut state = run([insert("a"), preedit("あ", Some((3, 3)))]);
+    let mut state = run([insert("a"), preedit("\u{3042}", Some((3, 3)))]);
     TextInput.reduce(&mut state, TextInputAction::SetCaretHidden(true));
     assert!(state.caret_hidden);
     assert!(state.preedit.is_some());
@@ -13,7 +13,7 @@ fn caret_hidden_toggles_while_preediting() {
 
 #[test]
 fn with_text_puts_the_cursor_at_the_end() {
-    let state = TextInputState::with_text("a日");
+    let state = TextInputState::with_text("a\u{65e5}");
     assert_eq!(caret(&state), (4, 4));
     assert_eq!(state.preedit, None);
 }
@@ -21,7 +21,7 @@ fn with_text_puts_the_cursor_at_the_end() {
 #[test]
 fn selected_text_is_the_selection() {
     let state = run([
-        insert("a日b"),
+        insert("a\u{65e5}b"),
         TextInputAction::SetCursor {
             index: 1,
             extend: false,
@@ -31,7 +31,7 @@ fn selected_text_is_the_selection() {
             extend: true,
         },
     ]);
-    assert_eq!(state.selected_text(), "日");
+    assert_eq!(state.selected_text(), "\u{65e5}");
 }
 
 #[test]
@@ -53,10 +53,10 @@ fn composition_inserts_preedit_at_the_cursor() {
     let state = run([
         insert("ab"),
         TextInputAction::MoveLeft { extend: false },
-        preedit("にほ", Some((3, 6))),
+        preedit("\u{306b}\u{307b}", Some((3, 6))),
     ]);
     let composition = state.composition();
-    assert_eq!(composition.text, "aにほb");
+    assert_eq!(composition.text, "a\u{306b}\u{307b}b");
     assert_eq!(composition.preedit, Some(1..7));
     assert_eq!(composition.emphasis, Some(4..7));
     assert_eq!(composition.caret, Some(7));
@@ -68,10 +68,10 @@ fn composition_replaces_the_selection_and_hides_the_caret_for_none() {
     let state = run([
         insert("abc"),
         TextInputAction::SelectAll,
-        preedit("に", None),
+        preedit("\u{306b}", None),
     ]);
     let composition = state.composition();
-    assert_eq!(composition.text, "に");
+    assert_eq!(composition.text, "\u{306b}");
     assert_eq!(composition.preedit, Some(0..3));
     assert_eq!(composition.emphasis, None);
     assert_eq!(composition.caret, None);
@@ -80,7 +80,7 @@ fn composition_replaces_the_selection_and_hides_the_caret_for_none() {
 
 #[test]
 fn composition_snaps_invalid_preedit_offsets_to_char_boundaries() {
-    let state = run([preedit("にほ", Some((1, 99)))]);
+    let state = run([preedit("\u{306b}\u{307b}", Some((1, 99)))]);
     let composition = state.composition();
     assert_eq!(composition.preedit, Some(0..6));
     assert_eq!(composition.emphasis, Some(0..6));
@@ -128,10 +128,10 @@ fn action_for_table() {
         ),
         (key(Key::Character('a'), none), None),
         (key(Key::Enter, none), None),
-        (Input::Text("あ".into()), Some(insert("あ"))),
+        (Input::Text("\u{3042}".into()), Some(insert("\u{3042}"))),
         (
-            Input::Ime(ImeEvent::Commit("日".into())),
-            Some(commit("日")),
+            Input::Ime(ImeEvent::Commit("\u{65e5}".into())),
+            Some(commit("\u{65e5}")),
         ),
         (Input::Focus(true), None),
     ];
@@ -146,11 +146,11 @@ fn input_sequence_for_japanese_composition() {
         Input::Ime(ImeEvent::Enabled),
         Input::Text("a".into()),
         Input::Ime(ImeEvent::Preedit {
-            text: "に".into(),
+            text: "\u{306b}".into(),
             cursor: Some((3, 3)),
         }),
         Input::Ime(ImeEvent::Preedit {
-            text: "にほ".into(),
+            text: "\u{306b}\u{307b}".into(),
             cursor: Some((6, 6)),
         }),
         Input::Key {
@@ -161,14 +161,14 @@ fn input_sequence_for_japanese_composition() {
             text: String::new(),
             cursor: None,
         }),
-        Input::Ime(ImeEvent::Commit("日本".into())),
+        Input::Ime(ImeEvent::Commit("\u{65e5}\u{672c}".into())),
         Input::Key {
             key: Key::Backspace,
             modifiers: Modifiers::default(),
         },
     ];
     let state = run(inputs.iter().filter_map(|input| action_for(input, false)));
-    assert_eq!(state.text, "a日");
+    assert_eq!(state.text, "a\u{65e5}");
     assert_eq!(state.preedit, None);
     assert!(state.ime_enabled);
 }
@@ -217,7 +217,7 @@ fn other_cursor_changes_clear_the_goal() {
         TextInputAction::MoveEnd { extend: false },
         TextInputAction::SelectAll,
         at(0, false),
-        commit("あ"),
+        commit("\u{3042}"),
     ];
     for action in actions {
         let mut state = run([insert("abc\ndef"), vertical(1, false, 64)]);
@@ -233,7 +233,7 @@ fn blink_and_preedit_keep_the_goal() {
     for action in [
         TextInputAction::SetCaretHidden(true),
         TextInputAction::Ime(ImeEvent::Enabled),
-        preedit("あ", None),
+        preedit("\u{3042}", None),
     ] {
         TextInput.reduce(&mut state, action);
     }
@@ -281,7 +281,11 @@ fn action_for_multiline_table() {
             true,
             Some(TextInputAction::MoveHome { extend: false }),
         ),
-        (Input::Text("あ".into()), true, Some(insert("あ"))),
+        (
+            Input::Text("\u{3042}".into()),
+            true,
+            Some(insert("\u{3042}")),
+        ),
     ];
     for (input, multiline, expected) in table {
         assert_eq!(

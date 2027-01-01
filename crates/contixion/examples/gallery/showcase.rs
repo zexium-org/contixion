@@ -1,6 +1,3 @@
-//! フィードバック・案内とタイポグラフィ・コンテンツの見本カード (slice2)。
-//! 状態を持たない表示専用スロットで、バリエーション行をその場で組み立てる。
-
 use super::*;
 
 fn column(views: Vec<View>) -> View {
@@ -16,7 +13,6 @@ impl GalleryApp {
         state.view_of(self.theme, self.scale)
     }
 
-    /// フィードバック・案内 8 件。
     pub(super) fn stage_feedback_items(&self) -> Vec<StageItem> {
         let banners = column(
             [
@@ -121,7 +117,6 @@ impl GalleryApp {
         )
     }
 
-    /// タイポグラフィ・コンテンツ 13 件。
     pub(super) fn stage_content_items(&self) -> Vec<StageItem> {
         let body = column(vec![
             self.v(&BodyState::new("Body S").with_size(BodySize::S)),
@@ -221,7 +216,6 @@ impl GalleryApp {
     }
 }
 
-/// `view(theme, scale)` を持つ状態の共通化。
 trait ViewOf {
     fn view_of(&self, theme: Theme, scale: Scale) -> View;
 }

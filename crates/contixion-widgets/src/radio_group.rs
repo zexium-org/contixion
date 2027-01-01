@@ -1,11 +1,5 @@
-//! `RadioGroup` ウィジェット (SDD `radio-group` 準拠)。ラベルと補助文を持つ `Radio` の並び。
-//!
-//! 選択は 1 つだけ。矢印キー (SDD の `arrowOrder`) は、下と右が次、上と左が前で、水平かつ右から左 (`Rtl`) のときだけ
-//! 左右を入れ替える。移動は操作できる項目を巡って折り返し、移動先を選択する (SDD `radio-button` の
-//! `navigate-next` / `navigate-previous`)。Space は焦点の項目を選ぶ。
-//! 大きさ・強調・無効は項目へ引き継ぐ。`is_error` は補助文を `error_message` へ替え、
-//! 項目の輪も否定色にする (項目自身の `is_error` との論理和)。
-//! 無効のとき `SetDisabled` 以外は無視する。
+//! `RadioGroup` (SDD `radio-group`). Arrows wrap over enabled items and select; left/right swap
+//! when horizontal RTL.
 
 use std::ops::{Deref, DerefMut};
 
@@ -22,7 +16,6 @@ use crate::radio::RadioState;
 use crate::tokens::{Scale, Theme};
 use crate::view::View;
 
-/// 文字の向き。SDD の `direction`。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TextDirection {
     #[default]
@@ -81,13 +74,11 @@ impl RadioGroupState {
         self
     }
 
-    /// 選択中の項目の添字。
     #[must_use]
     pub fn selected(&self) -> Option<usize> {
         self.items.iter().position(|item| item.options.is_selected)
     }
 
-    /// 焦点のある項目の添字。
     #[must_use]
     pub fn focused(&self) -> Option<usize> {
         self.items.iter().position(|item| item.focused)
@@ -103,7 +94,6 @@ impl RadioGroupState {
         matches!(self.options.orientation, RadioGroupOrientation::Horizontal)
     }
 
-    /// SDD の `arrowOrder`。水平かつ `Rtl` のとき左右の矢印が入れ替わる。
     #[must_use]
     pub fn is_arrow_order_mirrored(&self) -> bool {
         self.is_horizontal() && self.direction == TextDirection::Rtl
@@ -135,7 +125,6 @@ impl RadioGroupState {
         }
     }
 
-    /// `from` の次 (前) の操作できる項目。端は折り返す。
     fn neighbor(&self, from: Option<usize>, forward: bool) -> Option<usize> {
         let len = self.items.len();
         let start = from.unwrap_or_else(|| if forward { len.saturating_sub(1) } else { 0 });
@@ -188,12 +177,9 @@ impl RadioGroupState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RadioGroupAction {
-    /// 操作できない項目と範囲外は無視する。
     Select(usize),
-    /// 範囲外と操作できない項目は `None` にする。
     SetHovered(Option<usize>),
     SetActive(Option<usize>),
-    /// 範囲外は `None` にする。
     SetFocused(Option<usize>),
     Key(Key),
     SetDirection(TextDirection),
@@ -378,7 +364,6 @@ mod tests {
         assert!(state.options.is_error);
         let mut after = Vec::new();
         ring_fills(&state.view(Theme::Light, Scale::Desktop), &mut after);
-        // 項目自身の状態は書き換えず、描画のときだけ引き継ぐ。
         assert!(state.items.iter().all(|item| !item.options.is_error));
         assert_ne!(before, after);
         RadioGroup.reduce(&mut state, RadioGroupAction::SetError(false));

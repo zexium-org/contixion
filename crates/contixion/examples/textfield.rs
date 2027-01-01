@@ -1,4 +1,5 @@
-//! Textfield 相当の最小実装。
+//! Minimal textfield example.
+//!
 //! `cargo run -p contixion --example textfield --features gpu,platform`
 
 use std::sync::Arc;
@@ -37,7 +38,7 @@ struct Geometry {
 }
 
 impl Geometry {
-    /// 論理順が視覚順に等しい (左から右) 文字列を前提とする。
+    /// Assumes left-to-right text where logical order equals visual order.
     fn x_of(&self, byte: usize) -> f32 {
         let x = self
             .line
@@ -75,7 +76,6 @@ struct App {
     last_input: Instant,
 }
 
-/// フィールド 1 フレーム分の描画ツリーの入力。座標は物理ピクセル。
 struct FieldTree<'a> {
     geometry: &'a Geometry,
     selection: std::ops::Range<usize>,
@@ -84,7 +84,6 @@ struct FieldTree<'a> {
     caret: Option<usize>,
     caret_visible: bool,
     scale: f32,
-    /// [x, y, 幅, 高さ]
     field: [f32; 4],
     border: f32,
     inner: [f32; 2],
@@ -94,7 +93,6 @@ struct FieldTree<'a> {
 }
 
 impl FieldTree<'_> {
-    /// ツリーとテキストを描くノードを返す。
     fn build(&self) -> Result<(Tree, NodeId), TreeError> {
         let [fx, fy, fw, fh] = self.field;
         let (inner, top, bottom, scale) = (self.inner, self.top, self.bottom, self.scale);
@@ -413,19 +411,17 @@ fn text_style(scale: f32) -> TextStyle {
     }
 }
 
-/// スケール係数は 1.0..=8.0 程度で、f32 の精度に収まる。
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "スケール係数は f32 の精度に収まる"
+    reason = "scale factor fits in f32 precision"
 )]
 const fn f64_f32(value: f64) -> f32 {
     value as f32
 }
 
-/// ウィンドウ寸法は 2^24 以下。
 #[expect(
     clippy::cast_precision_loss,
-    reason = "ウィンドウ寸法は 2^24 以下で f32 が厳密に表せる"
+    reason = "window size is at most 2^24, exact in f32"
 )]
 const fn u32_f32(value: u32) -> f32 {
     value as f32

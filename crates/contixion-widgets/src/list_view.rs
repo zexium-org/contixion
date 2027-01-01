@@ -1,15 +1,5 @@
-//! `ListView` ウィジェット (SDD 準拠)。固定行高の仮想化リスト。
-//!
-//! 選択方式は `selection` が保持し、`options.selection_mode` は使わない。`options.is_quiet` と `items` は未対応。
-//!
-//! 行数 `row_count` は状態が持ち、行の文字は描画時に `label(index)` で得る。生成するノードは `visible_range` の行だけ (D5)。
-//! 選択は `Selection<usize>`、フォーカスは `focused` が所有し、行の見た目は描画時に導出する。
-//!
-//! 寸法: 行高は `list-view-minimum-height`、最小幅は `list-view-minimum-width`、行の右余白は `list-view-end-edge-to-content`、
-//! 選択面の角丸は `list-view-item-top-corner-radius`。
-//!
-//! キー操作は `Focus` (Arrow / Home / End)、`Activate` (Enter / Space) へホストが変換する。`Focus` の後はホストが
-//! `reveal_focused` を呼ぶ (`MenuState::reveal_focused` と同じ規則)。
+//! `ListView` (SDD): virtualized fixed-height list. `options.selection_mode`, `is_quiet` and
+//! `items` are unsupported. After `Focus`, the host calls `reveal_focused`.
 
 use std::ops::{Deref, DerefMut};
 
@@ -27,7 +17,7 @@ use crate::virtual_list::{
     FocusMove, OVERSCAN, moved_focus, row_rect, spacer_heights, visible_range,
 };
 
-/// `view_with` が `View::target` に付ける部位。`tag` の値はホストが決める。
+/// Parts attached by `view_with`; the host chooses `tag` values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ListViewPart {
     Row(usize),
@@ -129,7 +119,7 @@ impl ListViewState {
         Role::List
     }
 
-    /// 全行数を `size_of_set` に持つ容器の node。範囲外の行はツリーに含まれないため、行側は `item_node` が位置を出力する。
+    /// Rows outside the range are not in the tree, so each row reports its position.
     #[must_use]
     pub fn accesskit_node(&self) -> Node {
         let mut node = Node::new(Role::List);
@@ -137,7 +127,6 @@ impl ListViewState {
         node
     }
 
-    /// 行 `index` の node。`position_in_set` は 0 起点。
     #[must_use]
     pub fn item_node(&self, index: usize) -> Node {
         let mut node = Node::new(Role::ListItem);
@@ -149,7 +138,6 @@ impl ListViewState {
         node
     }
 
-    /// `focused` の行を窓へ入れる。窓の寸法は直前の `Measured` による。
     pub fn reveal_focused(&mut self, scale: Scale) {
         if let Some(index) = self.focused {
             let rect = row_rect(index, Self::row_height(scale), self.scroll.viewport[0]);
@@ -157,7 +145,6 @@ impl ListViewState {
         }
     }
 
-    /// 大きさ `size` の窓へ `visible_range` の行だけを置く。`label` は行の文字、`tag` は部位ごとの `View::target`。
     #[must_use]
     pub fn view_with(
         &self,
@@ -178,7 +165,6 @@ impl ListViewState {
         )
     }
 
-    /// `view_with` の行の中身を `content` で組む版。
     #[must_use]
     pub fn view_rows(
         &self,
@@ -245,17 +231,11 @@ impl ListViewState {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ListViewAction {
-    /// 行の押下。`Selection` の規則 (Shift で範囲、それ以外で反転) に従い、`focused` を行へ移す。
-    Click {
-        index: usize,
-        modifiers: Modifiers,
-    },
+    Click { index: usize, modifiers: Modifiers },
     Focus(FocusMove),
-    /// `focused` の行の選択を反転する (Enter / Space)。
     Activate,
     SelectAll,
     Clear,
-    /// 行数の変更。範囲外になった `focused` と選択を除く。
     SetRowCount(usize),
     Scroll(ScrollViewAction),
 }
@@ -355,7 +335,7 @@ mod tests {
 
     #[test]
     fn click_on_huge_virtual_list_does_not_materialize_order() {
-        // 全行 Vec を作る実装では 8 GB 確保になる件数。クリック自体は O(1) で済む。
+        // An implementation building a `Vec` of all rows would allocate 8 GB at this size.
         let mut state = ListViewState::new(1_000_000_000, SelectionMode::Multiple);
         let _ = ListView.reduce(&mut state, click(42));
         assert_eq!(selected(&state), [42]);
@@ -363,7 +343,6 @@ mod tests {
         assert_eq!(selected(&state), [42, 43, 44]);
     }
 
-    /// (名前, モード, Action 列, 選択, `focused`)。
     type Case = (
         &'static str,
         SelectionMode,
@@ -377,28 +356,28 @@ mod tests {
         use FocusMove::{Down, End, Home, Up};
         let cases: [Case; 10] = [
             (
-                "単一選択は置換",
+                "single selection replaces",
                 SelectionMode::Single,
                 vec![click(1), click(3)],
                 vec![3],
                 Some(3),
             ),
             (
-                "複数選択は反転",
+                "multiple selection toggles",
                 SelectionMode::Multiple,
                 vec![click(1), click(3), click(1)],
                 vec![3],
                 Some(1),
             ),
             (
-                "Shift は範囲",
+                "Shift selects a range",
                 SelectionMode::Multiple,
                 vec![click(1), shift_click(3)],
                 vec![1, 2, 3],
                 Some(3),
             ),
             (
-                "Ctrl は反転",
+                "Ctrl toggles",
                 SelectionMode::Multiple,
                 vec![
                     click(0),
@@ -411,21 +390,21 @@ mod tests {
                 Some(2),
             ),
             (
-                "選択なしは選択しない",
+                "no-selection mode selects nothing",
                 SelectionMode::None,
                 vec![click(1)],
                 vec![],
                 Some(1),
             ),
             (
-                "範囲外の押下は無視",
+                "out-of-range press is ignored",
                 SelectionMode::Single,
                 vec![click(5)],
                 vec![],
                 None,
             ),
             (
-                "矢印は端で止まる",
+                "arrows stop at the ends",
                 SelectionMode::Single,
                 vec![
                     ListViewAction::Focus(Down),
@@ -436,14 +415,14 @@ mod tests {
                 Some(0),
             ),
             (
-                "Home と End",
+                "Home and End",
                 SelectionMode::Single,
                 vec![ListViewAction::Focus(End), ListViewAction::Focus(Down)],
                 vec![],
                 Some(4),
             ),
             (
-                "Activate は focused を選ぶ",
+                "Activate selects the focused row",
                 SelectionMode::Single,
                 vec![
                     ListViewAction::Focus(Home),
@@ -454,7 +433,7 @@ mod tests {
                 Some(1),
             ),
             (
-                "全選択と解除",
+                "select all and clear",
                 SelectionMode::Multiple,
                 vec![
                     ListViewAction::SelectAll,

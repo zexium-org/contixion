@@ -1,6 +1,4 @@
-//! 欄の外装。`field-label`、本体、`help-text` を並べる (SDD の `label-position` と補助文の規則)。
-//!
-//! 補助文は `is_error` で `error_message` (なければ `description`) を否定色で、そうでなければ `description` を中立色で描く。
+//! Field wrapper: `field-label`, body and `help-text` per SDD `label-position` rules.
 
 use crate::common::Size;
 use crate::field_label::FieldLabelState;
@@ -8,12 +6,10 @@ use crate::help_text::{HelpTextState, HelpTextVariant};
 use crate::tokens::{Scale, Theme};
 use crate::view::View;
 
-/// 外装の入力。
 #[derive(Debug, Clone, Copy)]
 pub struct Caption<'a> {
     pub label: Option<&'a str>,
     pub hide_label: bool,
-    /// `label-position` が `side` のとき、ラベルを本体の左に置く。
     pub side: bool,
     pub required: bool,
     pub disabled: bool,
@@ -49,7 +45,6 @@ impl Caption<'_> {
     }
 }
 
-/// `body` にラベルと補助文を添える。
 #[must_use]
 pub fn labelled(caption: &Caption<'_>, body: View, theme: Theme, scale: Scale) -> View {
     let label = caption.label().map(|label| label.view(theme, scale));

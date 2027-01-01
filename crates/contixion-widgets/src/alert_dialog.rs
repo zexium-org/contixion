@@ -1,8 +1,4 @@
-//! `AlertDialog` ウィジェット (SDD 準拠)。`Dialog` の拡張で、確認・警告・破壊的操作の応答を求める。
-//!
-//! 寸法: 幅は `alert-dialog-minimum-width` 以上 `alert-dialog-maximum-width` 以下、
-//! 見出しは `alert-dialog-title-font-size`、説明は `alert-dialog-description-font-size`。
-//! ボタンは確認、副操作、取り消しの順に並ぶ。確認ボタンは `Destructive` と `Error` で否定色になる。
+//! `AlertDialog` (SDD), a `Dialog` extension for confirmations and destructive actions.
 
 use std::ops::{Deref, DerefMut};
 
@@ -39,8 +35,8 @@ const fn variant_confirm_button(variant: AlertDialogVariant) -> ButtonVariant {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AlertDialogState {
     pub options: AlertDialogOptions,
-    /// 取り消しボタンを出すか。SDD の `cancelActionLabel` は「未定義なら非表示」だが、生成型は
-    /// 既定値を持つ `String` で未定義を表せないため、表示の有無だけをここに持つ。
+    /// SDD hides an undefined `cancelActionLabel`, but the generated `String` has a default, so
+    /// visibility is tracked here.
     has_cancel: bool,
     open: bool,
 }
@@ -59,7 +55,6 @@ impl DerefMut for AlertDialogState {
 }
 
 impl AlertDialogState {
-    /// 開いた状態の確認ダイアログ。
     #[must_use]
     pub fn new(headline: impl Into<String>, description: impl Into<String>) -> Self {
         Self {
@@ -194,11 +189,8 @@ impl AlertDialogState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AlertDialogAction {
     Open,
-    /// 確認。閉じる。
     Confirm,
-    /// 副操作。ラベルがあるときだけ閉じる。
     Secondary,
-    /// 取り消し。ラベルがあるときだけ閉じる。
     Cancel,
 }
 

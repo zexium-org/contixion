@@ -91,7 +91,6 @@ fn fit_narrow_truncates_to_last_and_menu_holds_rest() {
 #[test]
 fn fit_medium_keeps_trailing_items_that_fit() {
     let mut state = fixture().with_truncated(false);
-    // 全部は収まらないが、末尾 2 件 + 省略記号は収まる幅。
     state.fit(Scale::Desktop, &measure, 180.0);
     assert_eq!(state.hidden_count, 1);
     let mut drawn = Vec::new();

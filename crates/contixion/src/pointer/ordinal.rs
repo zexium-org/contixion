@@ -17,7 +17,6 @@ use crate::widgets::{
 use contixion_layout::LayoutRect;
 use std::f32::consts::TAU;
 
-/// 区間の外、`count == 0`、空の区間は `None`。
 #[must_use]
 pub fn equal_cell(position: f32, origin: f32, extent: f32, count: usize) -> Option<usize> {
     let offset = position - origin;
@@ -27,7 +26,6 @@ pub fn equal_cell(position: f32, origin: f32, extent: f32, count: usize) -> Opti
     Some(f32_usize(offset / extent * usize_f32(count)).min(count - 1))
 }
 
-/// `start` から `extent` の区間での `value` の位置。0 から 1 に収める。
 #[must_use]
 pub const fn fraction(value: f32, start: f32, extent: f32) -> f32 {
     if extent > 0.0 {
@@ -37,14 +35,12 @@ pub const fn fraction(value: f32, start: f32, extent: f32) -> f32 {
     }
 }
 
-/// 矩形の中心から見た (`x`, `y`) の向き。真上が 0、時計回りに 1 周で 1。
 #[must_use]
 pub fn turn_at(r: &LayoutRect, x: f32, y: f32) -> f32 {
     let (cx, cy) = (r.x + r.width / 2.0, r.y + r.height / 2.0);
     ((x - cx).atan2(cy - y) / TAU).rem_euclid(1.0)
 }
 
-/// `Breadcrumbs` の子 (項目と区切りの交互) の `ordinal` が指す項目。区切りは `None`。
 #[must_use]
 pub const fn crumb_index(ordinal: usize) -> Option<usize> {
     let item = ordinal / 2;
@@ -55,7 +51,6 @@ pub const fn crumb_index(ordinal: usize) -> Option<usize> {
     }
 }
 
-/// `Accordion` の子 (見出しと、開いた項目の本文 2 つ) の `ordinal` が指す項目。本文は `None`。
 #[must_use]
 pub fn accordion_item(state: &AccordionState, ordinal: usize) -> Option<usize> {
     let mut at = 0;
@@ -72,7 +67,6 @@ pub fn accordion_item(state: &AccordionState, ordinal: usize) -> Option<usize> {
     None
 }
 
-/// 子の序数で項目を選ぶウィジェット。
 pub trait Ordinal {
     fn select_ordinal(&mut self, ordinal: usize);
 }
@@ -84,7 +78,6 @@ impl Ordinal for MenuState {
 }
 
 impl Ordinal for ButtonGroupState {
-    /// 範囲内の項目を、最後に押された項目として記録する。
     fn select_ordinal(&mut self, ordinal: usize) {
         if ordinal < self.items.len() {
             self.clicked = Some(ordinal);
@@ -93,7 +86,6 @@ impl Ordinal for ButtonGroupState {
 }
 
 impl Ordinal for SwatchGroupState {
-    /// 選択済みの色見本なら解除し、そうでなければ選ぶ。
     fn select_ordinal(&mut self, ordinal: usize) {
         let action = match self.items.get(ordinal).map(|item| item.value.clone()) {
             Some(value) if self.selected.as_ref() == Some(&value) => {
@@ -107,7 +99,6 @@ impl Ordinal for SwatchGroupState {
 }
 
 impl Ordinal for ActionBarState {
-    /// 序数 0 が閉じるボタン。
     fn select_ordinal(&mut self, ordinal: usize) {
         if ordinal == 0 {
             let action = ActionBarAction::CloseButton(CloseButtonAction::Click);
@@ -202,7 +193,7 @@ impl Ordinal for SegmentedControlState {
     }
 }
 
-/// 区間の子は区間と区切りの交互なので、偶数の序数だけが区間を指す。
+/// Segments and separators alternate, so only even ordinals are segments.
 const fn segment_index(ordinal: usize) -> Option<usize> {
     if ordinal.is_multiple_of(2) {
         Some(ordinal / 2)
@@ -260,7 +251,7 @@ impl Ordinal for TagGroupState {
     }
 }
 
-/// Calendar の項目序数: 0 が前月、1 が次月、2 以降が表示中の日を月順に並べたもの。
+/// Calendar ordinals: 0 previous, 1 next, 2+ the shown days in month order.
 #[must_use]
 pub fn calendar_hit(state: &CalendarState, ordinal: usize) -> Option<CalendarHit> {
     match ordinal {
@@ -283,7 +274,6 @@ impl Ordinal for CalendarState {
     }
 }
 
-/// 子の序数で、項目単位のホバーと押下を受けるウィジェット。`None` は解除。
 pub trait ItemInteractive {
     fn set_item_hovered(&mut self, ordinal: Option<usize>);
     fn set_item_active(&mut self, ordinal: Option<usize>);

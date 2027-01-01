@@ -1,11 +1,8 @@
-//! ホスト画面の面と文字の配色。トークンは `TokenName` の列挙で指定する。
-
 use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName};
 
 const UNRESOLVED: [f32; 4] = [0.5, 0.5, 0.5, 1.0];
 
-/// ホスト画面の面 (背景・見出し・カード) と文字の色。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Palette {
     pub bg: [f32; 4],

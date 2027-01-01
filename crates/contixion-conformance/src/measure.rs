@@ -1,9 +1,7 @@
-//! 測定テスト。描画した `View` のノードの値を、SDD トークンの解決値と照合する。
+//! Measurement tests: node values of a built `View` against resolved SDD tokens.
 //!
-//! 測定行 (`[[measure]]`) は部品の標準内容を (`scale`, `theme`) で構築し、根から `path` (子の添字列) で辿ったノードの
-//! `property` を測る。期待値は `token` (SDD / platform トークン、`opacity` でアルファを乗じる) または `pinned` (固定値)。
-//! SDD に根拠がない行は `unsourced = true` で明示し、件数を `unsourced` に分けて数える。
-//! SDD に根拠がある行 (`unsourced = false`) は `token` のみ許す。固定値による照合は同語反復になるため。
+//! `path` is a list of child indices from the root. Rows without SDD backing set `unsourced = true`
+//! and use `pinned`; sourced rows must use `token`, as pinning them would be tautological.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -20,9 +18,9 @@ use crate::showcase;
 use crate::token::parse_expected_value;
 
 const VIEWPORT: [f32; 2] = [800.0, 600.0];
-/// 長さの許容差 (px)。
+/// Length tolerance in px.
 const LENGTH_TOLERANCE: f32 = 0.01;
-/// 色の許容差 (0〜255 の最大チャネル差)。
+/// Color tolerance: max channel difference (0-255).
 const COLOR_TOLERANCE: f32 = 1.0;
 
 #[derive(Deserialize)]
@@ -54,14 +52,11 @@ fn platform_token(name: &str) -> Option<TokenValue> {
     map.get(name).copied()
 }
 
-/// 測定結果の集計。各組は (合格数, 総数)。
+/// Each pair is (passed, total).
 #[derive(Debug, Default)]
 pub struct MeasureReport {
-    /// SDD に根拠のある寸法行。
     pub dimensions: (usize, usize),
-    /// SDD に根拠のある色行。
     pub colors: (usize, usize),
-    /// SDD に根拠がない行 (寸法・色の別なし)。
     pub unsourced: (usize, usize),
     pub failures: Vec<MeasureFailure>,
 }
@@ -147,7 +142,6 @@ impl Property {
     }
 }
 
-/// 測定値と期待値。色は RGBA を 0〜255 で持つ。
 #[derive(Debug, Clone, Copy)]
 enum Value {
     Length(f32),
@@ -158,7 +152,7 @@ fn scale_of(text: &str) -> Result<Scale, String> {
     match text {
         "desktop" => Ok(Scale::Desktop),
         "mobile" => Ok(Scale::Mobile),
-        other => Err(format!("未対応の scale: {other}")),
+        other => Err(format!("unsupported scale: {other}")),
     }
 }
 
@@ -166,45 +160,42 @@ fn theme_of(text: &str) -> Result<Theme, String> {
     match text {
         "light" => Ok(Theme::Light),
         "dark" => Ok(Theme::Dark),
-        other => Err(format!("未対応の theme: {other}")),
+        other => Err(format!("unsupported theme: {other}")),
     }
 }
 
-/// `opacity` トークンの値。未指定は 1。
 fn opacity_of(row: &MeasureTest, theme: Theme, scale: Scale) -> Result<f32, String> {
     let Some(token) = &row.opacity else {
         return Ok(1.0);
     };
-    let name = token_by_name(token).ok_or_else(|| format!("未宣言のトークン: {token}"))?;
+    let name = token_by_name(token).ok_or_else(|| format!("undeclared token: {token}"))?;
     match resolve(name, theme, scale) {
         Some(TokenValue::Number(value) | TokenValue::Length(value)) => Ok(value),
-        other => Err(format!("opacity が数値でない: {token} = {other:?}")),
+        other => Err(format!("opacity is not a number: {token} = {other:?}")),
     }
 }
 
 fn expected_of(row: &MeasureTest, kind: Kind, theme: Theme, scale: Scale) -> Result<Value, String> {
     let token_value = match (&row.token, &row.pinned) {
         (Some(_), Some(_)) | (None, None) => {
-            return Err("token と pinned のどちらか一方だけを指定する".to_owned());
+            return Err("specify exactly one of token and pinned".to_owned());
         }
         (_, Some(_)) if !row.unsourced => {
             return Err(
-                "SDD に根拠のある行は token で照合する (固定値は unsourced = true の行だけ)"
-                    .to_owned(),
+                "sourced rows must use token (pinned is only for unsourced = true rows)".to_owned(),
             );
         }
         (Some(token), None) => {
             if let Some(name) = token_by_name(token) {
-                resolve(name, theme, scale).ok_or_else(|| format!("トークンが未解決: {token}"))?
+                resolve(name, theme, scale).ok_or_else(|| format!("unresolved token: {token}"))?
             } else if let Some(value) = platform_token(token) {
                 value
             } else {
-                return Err(format!("未宣言のトークン: {token}"));
+                return Err(format!("undeclared token: {token}"));
             }
         }
-        (None, Some(text)) => {
-            parse_expected_value(text).ok_or_else(|| format!("固定値を解釈できない: {text}"))?
-        }
+        (None, Some(text)) => parse_expected_value(text)
+            .ok_or_else(|| format!("cannot parse pinned value: {text}"))?,
     };
     match (kind, token_value) {
         (Kind::Dimension, TokenValue::Length(value) | TokenValue::Number(value)) => {
@@ -216,11 +207,12 @@ fn expected_of(row: &MeasureTest, kind: Kind, theme: Theme, scale: Scale) -> Res
             f32::from(blue),
             f32::from(alpha) * opacity_of(row, theme, scale)?,
         ])),
-        (_, other) => Err(format!("値の型が測定対象と合わない: {other:?}")),
+        (_, other) => Err(format!(
+            "value type does not match the measured property: {other:?}"
+        )),
     }
 }
 
-/// 根から `path` の子を順に辿ったノードの添字。
 fn descend(built: &Built, path: &[usize]) -> Option<usize> {
     path.iter()
         .try_fold(built.tree.index(built.root), |index, &child| {
@@ -309,7 +301,6 @@ fn differs(expected: Value, actual: Value) -> bool {
     }
 }
 
-/// 1 行の照合。不一致の理由は `Err` を返す。
 fn check_row(component: &str, row: &MeasureTest, property: Property) -> Result<(), String> {
     let scale = scale_of(&row.scale)?;
     let theme = theme_of(&row.theme)?;
@@ -324,32 +315,31 @@ fn check_row(component: &str, row: &MeasureTest, property: Property) -> Result<(
         max_diff: None,
     };
     let view = showcase::view(component, &appearance, theme, scale)
-        .ok_or_else(|| format!("外観の標準内容が未登録です: {component}"))?;
+        .ok_or_else(|| format!("no registered appearance sample: {component}"))?;
     let built = view
         .build(&measure)
-        .map_err(|error| format!("ツリー構築に失敗: {error}"))?;
+        .map_err(|error| format!("tree build failed: {error}"))?;
     let layout = compute(&built.tree, VIEWPORT);
     let index =
-        descend(&built, &row.path).ok_or_else(|| format!("path {:?} のノードがない", row.path))?;
+        descend(&built, &row.path).ok_or_else(|| format!("no node at path {:?}", row.path))?;
     let actual = measured_of(&built, &layout, index, property)
-        .ok_or_else(|| format!("{} を測れない (path {:?})", row.property, row.path))?;
+        .ok_or_else(|| format!("cannot measure {} (path {:?})", row.property, row.path))?;
     if differs(expected, actual) {
         return Err(format!(
-            "{} 期待値 {expected:?} / 実際 {actual:?}",
+            "{} expected {expected:?} / actual {actual:?}",
             row.token.as_deref().or(row.pinned.as_deref()).unwrap_or("")
         ));
     }
     Ok(())
 }
 
-/// 仕様表の全測定行を実行する。
 #[must_use]
 pub fn run_measure_tests(spec: &Spec) -> MeasureReport {
     let mut report = MeasureReport::default();
     for row in &spec.measure {
         let property = Property::parse(&row.property);
         let result = property.map_or_else(
-            || Err(format!("未対応の property: {}", row.property)),
+            || Err(format!("unsupported property: {}", row.property)),
             |property| check_row(&spec.meta.component, row, property),
         );
         let bucket = if row.unsourced {

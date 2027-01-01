@@ -1,4 +1,4 @@
-//! `ProgressBar` ウィジェット (SDD 準拠)。
+//! `ProgressBar` (SDD).
 
 use std::ops::{Deref, DerefMut};
 
@@ -18,7 +18,7 @@ pub struct ProgressBarState {
     pub show_value_label: bool,
 }
 
-/// 値域の既定は `0..1` (SDD の `0..100` を上書きする)。
+/// The default range is `0..1`, overriding SDD's `0..100`.
 impl Default for ProgressBarState {
     fn default() -> Self {
         Self {

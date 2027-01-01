@@ -1,7 +1,7 @@
 use super::*;
 use std::collections::BTreeSet;
 
-/// clippy の `struct_field_names`: 3 個以上の全フィールドが同じ接頭辞または接尾辞を持つ。
+/// clippy `struct_field_names`: 3+ fields all sharing a prefix or suffix.
 pub(super) fn shares_affix(fields: &[Field]) -> bool {
     if fields.len() < 3 {
         return false;
@@ -19,7 +19,7 @@ pub(super) fn shares_affix(fields: &[Field]) -> bool {
     multiword && (first.len() == 1 || last.len() == 1)
 }
 
-/// 条件の原子式。`(成立, 不成立)` の式を持つ。否定は式の書き換えで作り、`!` の二重化を避ける。
+/// `(holds, fails)` expressions; negation rewrites the expression to avoid `!!`.
 pub(super) type Atom = (String, String);
 
 pub(super) fn negate(expr: &str) -> String {
@@ -68,7 +68,6 @@ pub(super) fn condition(field: &Field, spec: &Value) -> Option<Atom> {
     }
 }
 
-/// `{ "present": bool }` を `Option` または文字列の判定式にする。
 pub(super) fn present(field: &Field, spec: &Value, access: &str) -> Option<Atom> {
     let wanted = spec.get("present")?.as_bool()?;
     let (has, lacks) = match &field.kind {
@@ -88,9 +87,7 @@ pub(super) fn present(field: &Field, spec: &Value, access: &str) -> Option<Atom>
     Some(if wanted { (has, lacks) } else { (lacks, has) })
 }
 
-/// 制約の `when` または `require` の翻訳結果。
 pub(super) enum Clause {
-    /// 参照する option が生成されていない、または値の形式が未対応。
     Unsupported,
     Empty,
     Atoms(Vec<Atom>),

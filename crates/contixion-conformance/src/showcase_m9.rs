@@ -1,6 +1,3 @@
-//! M9 第 2 弾 (未配線だった 4 部品: `Asset`, `Disclosure`, `NotificationBadge`, `SelectBoxGroup`) の
-//! `Showcase` と `Stepper`。
-
 use contixion_core::Reducer;
 use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::{

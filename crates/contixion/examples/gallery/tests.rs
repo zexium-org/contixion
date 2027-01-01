@@ -18,8 +18,7 @@ fn widget_internal_parts_are_not_host_tags() {
     assert_eq!(WidgetId::from_tag(5), None);
 }
 
-/// 公開 `*State` をソースから走査し、レジストリと完全一致することを保証する。
-/// 新しい State が増えたらレジストリへ追加しない限り落ちる。
+/// Scans public `*State` types in the sources and requires an exact match with the registry.
 #[test]
 fn registry_covers_every_public_state() {
     use std::collections::BTreeSet;
@@ -27,7 +26,6 @@ fn registry_covers_every_public_state() {
         .join("../..")
         .join("crates");
     let mut found = BTreeSet::new();
-    // 各クレートの src 配下を再帰走査する。
     let mut stack: Vec<std::path::PathBuf> = std::fs::read_dir(&root)
         .expect("crates dir")
         .filter_map(|entry| entry.ok().map(|e| e.path().join("src")))
@@ -57,25 +55,27 @@ fn registry_covers_every_public_state() {
     assert_eq!(
         registered.len(),
         registry::REGISTRY.len(),
-        "レジストリに重複"
+        "duplicate registry entry"
     );
     let missing: Vec<&String> = found
         .iter()
         .filter(|name| !registered.contains(name.as_str()))
         .collect();
-    assert!(missing.is_empty(), "レジストリ未登録の State: {missing:?}");
+    assert!(
+        missing.is_empty(),
+        "State missing from the registry: {missing:?}"
+    );
     let stale: Vec<&&str> = registered
         .iter()
         .filter(|name| !found.contains(**name))
         .collect();
     assert!(
         stale.is_empty(),
-        "実在しない State がレジストリにある: {stale:?}"
+        "registry lists a nonexistent State: {stale:?}"
     );
     assert_eq!(registry::REGISTRY.len(), 112);
-    // 未掲載 TODO は許容しない。全 State にカードがあること。
     let todo = registry::REGISTRY.iter().filter(|e| !e.shown).count();
-    assert_eq!(todo, 0, "未掲載 TODO が残っている");
+    assert_eq!(todo, 0, "unlisted TODOs remain");
     for category in Category::ALL {
         let (shown, total) = counts(category);
         assert!(shown <= total && total > 0, "{}", category.label());
@@ -128,10 +128,10 @@ fn slice3_form_components_are_shown() {
             registry::REGISTRY
                 .iter()
                 .any(|entry| entry.name == name && entry.shown),
-            "{name} が未掲載"
+            "{name} is not shown"
         );
     }
-    // SegmentedField は `*State` ではないためレジストリ外だが、カードは Inputs に出る。
+    // SegmentedField is not a `*State`, so it is outside the registry but shown under Inputs.
     assert_eq!(category_of_card("SegmentedField"), Category::Inputs);
     assert_eq!(category_of_card("TextArea"), Category::Inputs);
     assert_eq!(category_of_card("Calendar"), Category::Collections);

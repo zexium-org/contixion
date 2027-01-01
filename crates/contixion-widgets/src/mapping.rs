@@ -1,13 +1,8 @@
-//! Spectrum Design Data (SDD) のアクセシビリティ・キー割り当て写像表 (§22.5)。
-//!
-//! 1. SDD `role` (21 語) → `accesskit::Role`
-//! 2. SDD `keyboardIntents` (9 語) → `Key` 列
-//! 3. SDD 状態属性 (`communicates`, `blocksInteraction`) → AccessKit ノード属性
+//! SDD accessibility and key mapping tables (§22.5): role, keyboard intents and state attributes.
 
 use accesskit::Role;
 use contixion_input::Key;
 
-/// SDD 標準語彙で定義される 21 語の role。
 pub const SDD_STANDARD_ROLES: [&str; 21] = [
     "button",
     "checkbox",
@@ -32,7 +27,6 @@ pub const SDD_STANDARD_ROLES: [&str; 21] = [
     "alert",
 ];
 
-/// SDD 標準語彙で定義される 9 語の keyboard intent。
 pub const SDD_KEYBOARD_INTENTS: [&str; 9] = [
     "activate",
     "collapse",
@@ -45,9 +39,7 @@ pub const SDD_KEYBOARD_INTENTS: [&str; 9] = [
     "select-all",
 ];
 
-/// 写像表 1: SDD `role` → `accesskit::Role`。
-///
-/// SDD 標準 21 語および platform 拡張 custom role を `accesskit::Role` へ写像する。
+/// Table 1: SDD `role` (21 standard plus platform custom roles) to `accesskit::Role`.
 #[must_use]
 pub fn sdd_role_to_accesskit(role: &str) -> Option<Role> {
     match role {
@@ -90,7 +82,6 @@ pub fn sdd_role_to_accesskit(role: &str) -> Option<Role> {
     }
 }
 
-/// SDD `role` 意味語彙が AccessKit の具体的な `Role` に適合するかを判定する。
 #[must_use]
 pub fn sdd_role_matches_accesskit(role: &str, actual: Role) -> bool {
     match role {
@@ -108,7 +99,7 @@ pub fn sdd_role_matches_accesskit(role: &str, actual: Role) -> bool {
     }
 }
 
-/// 写像表 2: SDD `keyboardIntents` 9 語 → `Key` 列 (contixion の既定割当)。
+/// Table 2: SDD `keyboardIntents` to `Key`s (contixion defaults).
 #[must_use]
 pub fn sdd_keyboard_intent_keys(intent: &str) -> &'static [Key] {
     match intent {
@@ -132,7 +123,7 @@ pub fn sdd_keyboard_intent_keys(intent: &str) -> &'static [Key] {
     }
 }
 
-/// 写像表 3: SDD 状態の `communicates`, `blocksInteraction` → AccessKit 属性の解釈。
+/// Table 3: SDD state `communicates` / `blocksInteraction` to AccessKit attributes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct AccessKitStateAttributes {
     pub disabled: bool,

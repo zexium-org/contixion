@@ -1,10 +1,6 @@
 use super::*;
 
 impl Renderer {
-    /// # Errors
-    ///
-    /// シェーダのコンパイルやパイプライン作成に失敗した場合
-    /// `RendererError::Ngpu` を返す。
     pub fn new(device: Device, queue: Queue) -> Result<Self, RendererError> {
         trace!("renderer: creating pipelines");
         let pipelines = Pipelines {
@@ -38,18 +34,14 @@ impl Renderer {
         })
     }
 
-    /// 描画に使う GPU。画像を同じ GPU 上で作るアプリが複製して使う。
+    /// Lets apps that produce images on the same GPU share the device.
     #[must_use]
     pub const fn gpu(&self) -> (&Device, &Queue) {
         (&self.device, &self.queue)
     }
 
-    /// `FillSource::Image` のノードが描く画像を差し替える。`None` は透明にする。
-    ///
-    /// # Errors
-    ///
-    /// `image` がサンプル可能でない場合 `RendererError::MissingBindlessId`、
-    /// 透明な画像の作成に失敗した場合 `RendererError::Ngpu` を返す。失敗時は前の画像を保つ。
+    /// Replaces the image for `FillSource::Image` nodes (`None` = transparent). Keeps the old one
+    /// on failure.
     pub fn set_image(&mut self, image: Option<&Texture>) -> Result<(), RendererError> {
         self.image = match image {
             Some(image) => {
@@ -61,28 +53,13 @@ impl Renderer {
         Ok(())
     }
 
-    /// ツリーを GPU バッファへ書き込む。ノード数・深さ構成・サイズが変わらなければバッファを再利用する。
-    ///
-    /// # Errors
-    ///
-    /// GPU 資源の確保や書き込みに失敗した場合 `RendererError` を返す。
     pub fn load(&mut self, tree: &Tree, size: [u32; 2]) -> Result<(), RendererError> {
         self.load_with_text(tree, size, None)
     }
 
-    /// `load` に加えて、グリフとアトラスを書き込む。
-    /// グリフは所属ノード (`GlyphInstance::node`) の直後、次のノードの直前に描く。
-    /// 同一ノード内の順序は `text.glyphs()` の順。グリフ数・アトラス辺も再利用条件に含む。
-    /// アトラスは `Atlas::revision`、グリフは `Scene::glyph_revision` が前回の書き込みと異なるときだけ処理する。
-    /// グリフは 1 個 32 B の `GlyphRaw` で転送し、`emit_glyph` パスが 176 B の命令へ展開する。
-    /// 前回の書き込みと異なる範囲 (32 グリフ単位) だけを `write_buffer` する。
-    ///
-    /// # Errors
-    ///
-    /// グリフの所属ノードが `tree` のノード数の範囲外の場合
-    /// `RendererError::GlyphNode`、GPU 資源の確保や書き込みに失敗した場合
-    /// `RendererError::Ngpu` 等を返す。所属ノードの検証は資源の確保や
-    /// 書き込みより前に行う。
+    /// Like `load`, plus glyphs and atlas. Glyphs draw right after their node, before the next one.
+    /// Only changed atlas contents and 32-glyph ranges are uploaded.
+    /// Node indices are validated before any allocation or write.
     pub fn load_with_text(
         &mut self,
         tree: &Tree,
@@ -95,8 +72,8 @@ impl Renderer {
             text.map_or(0, |t| t.glyphs().len())
         );
         let glyphs = text.map_or(&[][..], |t| t.glyphs());
-        // Scene はノード数を知らないため、所属ノードの範囲はここで検証する。
-        // 資源確保・書き込み前に弾き、失敗時に前回の状態を壊さない。
+        // `Scene` does not know the node count, so validate here, before writing, to keep the
+        // previous state.
         for g in glyphs {
             if g.node as usize >= tree.nodes.len() {
                 return Err(RendererError::GlyphNode {
@@ -148,8 +125,7 @@ impl Renderer {
         if s.glyph_revision != Some(glyph_revision) {
             let pack = pack_glyphs(tree.nodes.len(), glyphs)?;
             let queue = &self.queue;
-            // 失敗時は glyph_revision を進めない。再試行で未書き込み分を書き直す
-            // (書き込み済みの shadow は差分判定で省かれる)。
+            // Do not advance glyph_revision on failure, so a retry rewrites what is missing.
             let slots =
                 upload_changed(queue, &s.slots, &mut s.slot_shadow, pack.slots, SLOT_CHUNK)?;
             let clips = upload_changed(

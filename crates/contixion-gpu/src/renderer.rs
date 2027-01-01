@@ -65,8 +65,8 @@ pub const STAGES: [&str; 9] = [
 mod stride_tests {
     use super::gpu_types;
 
-    /// 全 GPU 型の storage stride 監査。host サイズと異なる型は
-    /// encode + stride 追随の確保が必須 (Node/Paint/GlyphRaw)。
+    /// Audits storage strides: types that differ from host size (Node/Paint/GlyphRaw) need explicit
+    /// encoding.
     #[test]
     fn storage_strides_match_buffer_allocation() {
         let stride = |t: &ngpu::api::GpuType<'_>| t.storage_stride().expect("stride");

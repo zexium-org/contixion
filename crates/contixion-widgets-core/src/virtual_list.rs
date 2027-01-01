@@ -1,21 +1,16 @@
-//! 固定行高の仮想化 (D5)。
+//! Fixed row height virtualization (D5): rows intersecting the viewport plus `overscan`,
+//! with spacers for the rest.
 //!
-//! 行 `i` の上端は `i * row_height`。表示領域 `[offset, offset + viewport)` と交わる行に、前後 `overscan` 行を加えた範囲を返す。
-//! 範囲外の行は上下のスペーサ (高さ `start * row_height` と `(count - end) * row_height`) が占める。
-//!
-//! 不変条件:
-//! - 返す範囲は `0..=count` に収まり、`start <= end`。
-//! - `row_height` が有限の正値で、`offset` が有限のとき、表示領域と交わる全ての行が範囲に入る。
-//! - `row_height` が有限の正値でないとき、範囲は空。`offset` と `viewport` は非数・無限大・負値を 0 として扱う。
+//! Invariants: the range is within `0..=count` and empty unless `row_height` is finite and
+//! positive;
+//! non-finite or negative `offset` / `viewport` count as 0.
 
 use std::ops::Range;
 
 use crate::num::{f32_usize, usize_f32};
 
-/// 表示領域の外側に生成する行数の既定値。
 pub const OVERSCAN: usize = 2;
 
-/// 行の焦点移動の向き。`ListView` と `TreeView` が共有する。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FocusMove {
     Up,
@@ -24,7 +19,6 @@ pub enum FocusMove {
     End,
 }
 
-/// 長さ。非数・無限大・負値は 0。
 const fn length(value: f32) -> f32 {
     if value.is_finite() {
         value.max(0.0)
@@ -33,7 +27,6 @@ const fn length(value: f32) -> f32 {
     }
 }
 
-/// 表示領域と交わる行 + 前後 `overscan` 行。
 #[must_use]
 pub fn visible_range(
     offset: f32,
@@ -51,7 +44,6 @@ pub fn visible_range(
     first.saturating_sub(overscan)..last.saturating_add(overscan).min(count)
 }
 
-/// `range` の外側の上下のスペーサ高さ `(上, 下)`。
 #[must_use]
 pub fn spacer_heights(range: &Range<usize>, row_height: f32, count: usize) -> (f32, f32) {
     (
@@ -60,7 +52,7 @@ pub fn spacer_heights(range: &Range<usize>, row_height: f32, count: usize) -> (f
     )
 }
 
-/// `focused` を `step` で動かした先。端で止まる。`None` からは `Down` / `Home` が先頭、`Up` / `End` が末尾。
+/// Stops at the ends. From `None`, `Down` / `Home` give the first, `Up` / `End` the last.
 #[must_use]
 pub fn moved_focus(focused: Option<usize>, count: usize, step: FocusMove) -> Option<usize> {
     let last = count.checked_sub(1)?;
@@ -72,7 +64,6 @@ pub fn moved_focus(focused: Option<usize>, count: usize, step: FocusMove) -> Opt
     })
 }
 
-/// 内容座標で行 `index` を窓へ入れるための矩形 `[x0, y0, x1, y1]`。
 #[must_use]
 pub fn row_rect(index: usize, row_height: f32, width: f32) -> [f32; 4] {
     let top = usize_f32(index) * row_height;
@@ -85,15 +76,14 @@ mod tests {
 
     use super::*;
 
-    /// (名前, `offset`, `viewport`, `row_height`, `count`, `overscan`, 期待する範囲)。
     type Case = (&'static str, f32, f32, f32, usize, usize, Range<usize>);
 
     #[test]
     fn visible_range_table() {
         let cases: [Case; 14] = [
-            ("先頭", 0.0, 100.0, 10.0, 1000, 0, 0..10),
+            ("start", 0.0, 100.0, 10.0, 1000, 0, 0..10),
             (
-                "overscan は先頭で 0 に止まる",
+                "overscan stops at 0 at the start",
                 0.0,
                 100.0,
                 10.0,
@@ -101,10 +91,26 @@ mod tests {
                 2,
                 0..12,
             ),
-            ("途中は前後へ広がる", 55.0, 100.0, 10.0, 1000, 2, 3..18),
-            ("行境界ちょうどの上端", 50.0, 100.0, 10.0, 1000, 0, 5..15),
             (
-                "末尾は count に止まる",
+                "extends both ways in the middle",
+                55.0,
+                100.0,
+                10.0,
+                1000,
+                2,
+                3..18,
+            ),
+            (
+                "top exactly on a row boundary",
+                50.0,
+                100.0,
+                10.0,
+                1000,
+                0,
+                5..15,
+            ),
+            (
+                "end stops at count",
                 9_950.0,
                 100.0,
                 10.0,
@@ -113,7 +119,7 @@ mod tests {
                 993..1000,
             ),
             (
-                "offset が範囲外でも範囲は count 以内",
+                "range stays within count for out-of-range offsets",
                 1.0e9,
                 100.0,
                 10.0,
@@ -121,12 +127,28 @@ mod tests {
                 2,
                 998..1000,
             ),
-            ("行数 0", 0.0, 100.0, 10.0, 0, 2, 0..0),
-            ("表示領域 0", 30.0, 0.0, 10.0, 100, 0, 3..3),
-            ("負の offset は 0", -50.0, 100.0, 10.0, 100, 0, 0..10),
-            ("NaN の offset は 0", f32::NAN, 100.0, 10.0, 100, 0, 0..10),
+            ("zero rows", 0.0, 100.0, 10.0, 0, 2, 0..0),
+            ("zero viewport", 30.0, 0.0, 10.0, 100, 0, 3..3),
             (
-                "無限大の viewport は 0",
+                "negative offset counts as 0",
+                -50.0,
+                100.0,
+                10.0,
+                100,
+                0,
+                0..10,
+            ),
+            (
+                "NaN offset counts as 0",
+                f32::NAN,
+                100.0,
+                10.0,
+                100,
+                0,
+                0..10,
+            ),
+            (
+                "infinite viewport counts as 0",
                 0.0,
                 f32::INFINITY,
                 10.0,
@@ -134,10 +156,18 @@ mod tests {
                 0,
                 0..0,
             ),
-            ("行高 0 は空", 0.0, 100.0, 0.0, 100, 2, 0..0),
-            ("負の行高は空", 0.0, 100.0, -10.0, 100, 2, 0..0),
+            ("zero row height is empty", 0.0, 100.0, 0.0, 100, 2, 0..0),
             (
-                "overscan が桁外れでも溢れない",
+                "negative row height is empty",
+                0.0,
+                100.0,
+                -10.0,
+                100,
+                2,
+                0..0,
+            ),
+            (
+                "huge overscan does not overflow",
                 0.0,
                 100.0,
                 10.0,
@@ -188,7 +218,7 @@ mod tests {
     }
 
     proptest! {
-        /// `overscan >= 1` が `f32` の除算の丸め (最大 1 行) を吸収する。
+        /// `overscan >= 1` absorbs `f32` division rounding (at most one row).
         #[test]
         fn range_covers_the_viewport(
             offset in 0.0_f32..1.0e6,

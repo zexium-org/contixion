@@ -1,11 +1,11 @@
-//! contixion-gpu: ngpu による Compute Shader 描画パイプライン。
+//! contixion-gpu: compute shader rendering pipeline on ngpu.
 //!
-//! パス: (グリフ変更時のみ) `emit_glyph` → layout (深さごと) → clip → emit → bin → raster (タイル分割)。
-//! `emit_glyph` は 32 B の `GlyphRaw` を 176 B の描画命令へ展開する。
-//! 出力は `Rgba8Unorm` の premultiplied alpha。`Presenter` が Surface へ転送する。
+//! Passes: `emit_glyph` (only when glyphs change), layout (per depth), clip, emit, bin, raster
+//! (tiled).
+//! Output is premultiplied alpha `Rgba8Unorm`.
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "duplicate versions come from upstream dependencies (winit, ngpu, fontique, ...) and cannot be fixed here"
 )]
 
 mod context;

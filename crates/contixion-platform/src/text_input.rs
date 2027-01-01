@@ -1,6 +1,4 @@
-//! 1 行テキスト入力の State・Action・Reducer。IME のプリエディットを含む。
-//!
-//! 位置はすべて UTF-8 のバイト位置。カーソル移動と削除は書記素クラスタ単位。
+//! Single-line text input with IME preedit. Positions are UTF-8 byte offsets.
 
 use std::ops::Range;
 
@@ -12,16 +10,13 @@ use crate::input::{ImeEvent, Input, Key};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Preedit {
     pub text: String,
-    /// `text` 内のバイト範囲。`None` はカーソル非表示。範囲が空でなければ変換対象の節。
     pub cursor: Option<(usize, usize)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TextInputState {
     pub text: String,
-    /// 選択の固定端。
     pub anchor: usize,
-    /// 選択の可動端。選択が空のときのカーソル位置。
     pub cursor: usize,
     pub preedit: Option<Preedit>,
     pub ime_enabled: bool,
@@ -41,20 +36,15 @@ pub enum TextInputAction {
     Ime(ImeEvent),
 }
 
-/// 描画用の文字列。プリエディットは選択範囲を置き換えて挿入する。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Composition {
     pub text: String,
-    /// `text` 内のプリエディットのバイト範囲。
     pub preedit: Option<Range<usize>>,
-    /// `preedit` 内の変換対象の節 (強調して描く範囲)。
     pub emphasis: Option<Range<usize>>,
-    /// `text` 内のカーソル位置。`None` は非表示。
     pub caret: Option<usize>,
 }
 
 impl Composition {
-    /// 候補ウィンドウの基準位置。カーソル、なければプリエディットの先頭。
     #[must_use]
     pub fn ime_anchor(&self) -> usize {
         self.caret
@@ -148,7 +138,6 @@ impl TextInputState {
         }
     }
 
-    /// プリエディット中は IME が入力を所有するため、IME 以外の Action を無視する。
     fn apply(&mut self, action: TextInputAction) {
         use TextInputAction::{
             DeleteBackward, DeleteForward, Ime, Insert, MoveEnd, MoveHome, MoveLeft, MoveRight,
@@ -206,7 +195,6 @@ impl TextInputState {
     }
 }
 
-/// `index` 以前で最大の書記素クラスタ境界。
 #[must_use]
 pub fn boundary_at_or_before(text: &str, index: usize) -> usize {
     if index >= text.len() {
@@ -235,7 +223,6 @@ fn next_boundary(text: &str, index: usize) -> usize {
         .map_or(text.len(), |g| index + g.len())
 }
 
-/// 入力を Action へ変換する。`ImeEvent` はそのまま、`Key`・`Text` は編集操作へ。
 #[must_use]
 pub fn action_for(input: &Input) -> Option<TextInputAction> {
     use TextInputAction::{

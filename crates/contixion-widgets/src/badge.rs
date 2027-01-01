@@ -1,5 +1,3 @@
-//! Badge ウィジェット (SDD 準拠)。
-
 use std::ops::{Deref, DerefMut};
 
 use crate::tokens::{Scale, Theme, TokenName, token_by_name};
@@ -65,7 +63,6 @@ impl BadgeState {
         self
     }
 
-    /// アイコンは `options.icon` が唯一の保持先である。
     #[must_use]
     pub const fn with_icon(mut self, icon: IconName) -> Self {
         self.options.icon = Some(icon);

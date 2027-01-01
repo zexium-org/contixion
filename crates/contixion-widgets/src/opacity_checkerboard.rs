@@ -1,7 +1,4 @@
-//! `OpacityCheckerboardState` (SDD `opacity-checkerboard` 準拠)。透明度の下地の市松。
-//!
-//! `opacity-checkerboard-square-light` と `-square-dark` の升を互い違いに置く。
-//! 升の辺は `-square-size-small` (小) と `-square-size-medium` (大)。
+//! `OpacityCheckerboardState` (SDD `opacity-checkerboard`).
 
 use accesskit::Role;
 
@@ -9,7 +6,6 @@ use crate::common::{color_of, length_of};
 use crate::tokens::{Scale, Theme, TokenName};
 use crate::view::View;
 
-/// 升の大きさ。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CheckerSize {
     Small,

@@ -1,8 +1,5 @@
-//! `CheckboxGroup` ウィジェット (SDD `checkbox-group` 準拠)。ラベルと補助文を持つ `Checkbox` の並び。
-//!
-//! 各項目は独立して切り替わり (`Checkbox` の規則: 無効と read-only は `Toggle` を無視する)、グループは束ねない。
-//! 無効と `is_error` は項目へ引き継ぎ、`is_error` は補助文を `error_message` へ替える。
-//! 大きさは SDD にないため `M` 固定。無効のとき `SetDisabled` 以外は無視する。
+//! `CheckboxGroup` (SDD `checkbox-group`). Items toggle independently; disabled and `is_error`
+//! propagate. SDD declares no size, so it is fixed at `M`.
 
 use std::ops::{Deref, DerefMut};
 
@@ -62,7 +59,6 @@ impl CheckboxGroupState {
         self
     }
 
-    /// 選択中の項目の添字。
     #[must_use]
     pub fn selected(&self) -> Vec<usize> {
         self.items
@@ -123,12 +119,9 @@ impl CheckboxGroupState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CheckboxGroupAction {
-    /// 範囲外は無視する。切り替えは `Checkbox` の規則に従う。
     Toggle(usize),
-    /// 範囲外と操作できない項目は `None` にする。
     SetHovered(Option<usize>),
     SetActive(Option<usize>),
-    /// 範囲外は `None` にする。
     SetFocused(Option<usize>),
     SetDisabled(bool),
 }

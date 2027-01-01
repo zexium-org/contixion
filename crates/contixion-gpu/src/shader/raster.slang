@@ -53,7 +53,7 @@ float4 image_bilinear(Interpolated<float4> image, float2 texel, int2 last) {
     return lerp(top, bottom, f.y);
 }
 
-// 縮小時は 1 画素が覆う範囲を格子状に平均し、折り返し雑音を防ぐ。
+// When minifying, average a grid over the pixel footprint to avoid aliasing.
 float4 sample_image(Interpolated<float4> image, float2 p, float2 lo, float2 hi) {
     uint width;
     uint height;

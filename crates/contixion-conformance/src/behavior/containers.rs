@@ -1,5 +1,3 @@
-//! 容器・表示系部品の挙動テスト。
-
 use super::helpers::*;
 use crate::schema::{BehaviorFailure, BehaviorTest};
 use contixion_core::Reducer;
@@ -24,7 +22,7 @@ pub(super) fn behavior_dialog(b: &BehaviorTest, failures: &mut Vec<BehaviorFailu
         if exp == "open=false" && state.open {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: open=false, 実際: true".to_string(),
+                message: "expected: open=false, actual: true".to_string(),
             });
         }
     }
@@ -43,7 +41,7 @@ pub(super) fn behavior_toast(b: &BehaviorTest, failures: &mut Vec<BehaviorFailur
         if exp == "open=false" && state.open {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: open=false, 実際: true".to_string(),
+                message: "expected: open=false, actual: true".to_string(),
             });
         }
     }
@@ -62,7 +60,7 @@ pub(super) fn behavior_tray(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure
         if exp == "open=false" && state.open {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: open=false, 実際: true".to_string(),
+                message: "expected: open=false, actual: true".to_string(),
             });
         }
     }
@@ -80,7 +78,7 @@ pub(super) fn behavior_accordion(b: &BehaviorTest, failures: &mut Vec<BehaviorFa
         if exp == "open_index=0" && state.open_indexes != vec![0] {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: open_index=0, 実際: {:?}", state.open_indexes),
+                message: format!("expected: open_index=0, actual: {:?}", state.open_indexes),
             });
         }
     }
@@ -98,7 +96,7 @@ pub(super) fn behavior_avatar(b: &BehaviorTest, failures: &mut Vec<BehaviorFailu
         if exp == "disabled=true" && !state.is_disabled {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: disabled=true, 実際: false".to_string(),
+                message: "expected: disabled=true, actual: false".to_string(),
             });
         }
     }
@@ -116,7 +114,10 @@ pub(super) fn behavior_breadcrumbs(b: &BehaviorTest, failures: &mut Vec<Behavior
         if exp == "selected_index=1" && state.selected_index != Some(1) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: selected_index=1, 実際: {:?}", state.selected_index),
+                message: format!(
+                    "expected: selected_index=1, actual: {:?}",
+                    state.selected_index
+                ),
             });
         }
     }
@@ -134,7 +135,7 @@ pub(super) fn behavior_card(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure
         if exp == "selected=true" && !state.selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: selected=true, 実際: false".to_string(),
+                message: "expected: selected=true, actual: false".to_string(),
             });
         }
     }
@@ -152,7 +153,10 @@ pub(super) fn behavior_sidenav(b: &BehaviorTest, failures: &mut Vec<BehaviorFail
         if exp == "selected_index=1" && state.selected_index != Some(1) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: selected_index=1, 実際: {:?}", state.selected_index),
+                message: format!(
+                    "expected: selected_index=1, actual: {:?}",
+                    state.selected_index
+                ),
             });
         }
     }
@@ -170,14 +174,12 @@ pub(super) fn behavior_split_view(b: &BehaviorTest, failures: &mut Vec<BehaviorF
         if exp == "position=0.5" && (state.position - 0.5).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: position=0.5, 実際: {}", state.position),
+                message: format!("expected: position=0.5, actual: {}", state.position),
             });
         }
     }
 }
 
-/// 初期値なし (5 行)。操作: `SelectRow(i)`, `DeselectRow(i)`, `Click(i)`, `ShiftClick(i)`, `SelectAll`, `ClearSelection`。
-/// 期待値: `selected_rows=[i,j]`。
 fn table_action(text: &str) -> Option<TableAction> {
     let (name, args) = call(text)?;
     let row = || args.trim().parse::<usize>().ok();
@@ -214,7 +216,7 @@ pub(super) fn behavior_table(b: &BehaviorTest, failures: &mut Vec<BehaviorFailur
             Some(action) => {
                 let _ = Table.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     let actual = format!(
@@ -223,7 +225,7 @@ pub(super) fn behavior_table(b: &BehaviorTest, failures: &mut Vec<BehaviorFailur
     );
     for exp in &b.expected {
         if *exp != actual {
-            fail(format!("期待値: {exp}, 実際: {actual}"));
+            fail(format!("expected: {exp}, actual: {actual}"));
         }
     }
 }

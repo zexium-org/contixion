@@ -129,7 +129,6 @@ fn fit_narrow_collapses_suffix_into_menu() {
     let mut drawn = Vec::new();
     texts(&state.view(Theme::Light, Scale::Desktop), &mut drawn);
     assert_eq!(drawn.len(), shown);
-    // 開くとメニューの項目も描かれる。
     act(&mut state, ActionGroupAction::ToggleOverflowMenu);
     assert!(state.is_menu_open);
     let mut drawn = Vec::new();

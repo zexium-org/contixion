@@ -16,9 +16,9 @@ pub(super) fn anatomy_code(
     let mut parts: Vec<(String, &Value)> = Vec::new();
     for part in anatomy {
         let name = str_field(part, "name")
-            .ok_or_else(|| format!("{}: anatomy の name がない", component.name))?;
+            .ok_or_else(|| format!("{}: anatomy has no name", component.name))?;
         if !known.insert(name.to_owned()) {
-            return Err(format!("{}: anatomy {name} が重複している", component.name).into());
+            return Err(format!("{}: duplicate anatomy {name}", component.name).into());
         }
         parts.push((name.to_owned(), part));
     }
@@ -107,12 +107,12 @@ pub(super) fn slots_code(
     let mut entries: Vec<(String, &Value)> = Vec::new();
     for slot in slots {
         let name = str_field(slot, "name")
-            .ok_or_else(|| format!("{}: slot の name がない", component.name))?;
+            .ok_or_else(|| format!("{}: slot has no name", component.name))?;
         if entries
             .iter()
             .any(|(existing, _)| pascal(existing) == pascal(name))
         {
-            return Err(format!("{}: slot {name} が重複している", component.name).into());
+            return Err(format!("{}: duplicate slot {name}", component.name).into());
         }
         entries.push((name.to_owned(), slot));
     }

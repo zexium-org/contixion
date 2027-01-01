@@ -261,7 +261,6 @@ fn box_stretch_fills_auto_child_and_keeps_sized_child() -> Result<(), TreeError>
     };
     let mut b = TreeBuilder::new(LayoutNode::default(), Paint::default());
     let c = b.add(b.root(), holder, Paint::default())?;
-    // 寸法未指定の子は内側いっぱい、明示寸法の子 (ツールチップ等) はそのまま。
     b.add(c, LayoutNode::default(), Paint::default())?;
     b.add(
         c,
@@ -310,7 +309,6 @@ fn mutated_parent_cycle_does_not_hang_clip() -> Result<(), TreeError> {
     let mut b = TreeBuilder::new(LayoutNode::default(), Paint::default());
     b.add(b.root(), LayoutNode::default(), Paint::default())?;
     let mut tree = b.build()?;
-    // 公開 field 経由の改変で自己循環を作る。
     tree.nodes[0].parent_index = 0;
     tree.nodes[1].parent_index = 1;
     let rects = layout(&tree, [100.0, 100.0]);

@@ -196,7 +196,7 @@ fn host_ticks_every_scroll_without_owner_wiring() {
         menu: crate::widgets::MenuState::new(),
     };
     app.ui.motion = contixion_widgets_core::MotionPreference::Full;
-    // 全スクロールを滑走状態にする (所有者は tick しない)。
+    // Start every scroll gliding without owners ticking them.
     for slot in [
         ScrollProbe::Page,
         ScrollProbe::List,
@@ -228,9 +228,8 @@ fn host_ticks_every_scroll_without_owner_wiring() {
         );
     }
     assert!(app.scrolls_animating());
-    assert!(app.surfaces_animating(), "メニュー内蔵も animating に含む");
+    assert!(app.surfaces_animating(), "menu scrolls count as animating");
 
-    // ホストの一括 tick だけで全て進む。
     assert!(app.tick_surfaces(Duration::from_millis(80)));
     assert!(app.tick_scrolls(Duration::from_millis(80)));
     for offset in [
@@ -243,7 +242,6 @@ fn host_ticks_every_scroll_without_owner_wiring() {
         assert!(offset > 50.0 && offset < 100.0, "{offset}");
     }
 
-    // 収束後は animating が落ちる。
     assert!(!app.tick_surfaces(Duration::from_secs(2)));
     assert!(!app.tick_scrolls(Duration::from_secs(2)));
     assert!(!app.scrolls_animating());
@@ -266,7 +264,6 @@ fn form_widgets_receive_items_and_keys_through_host_traits() {
         modifiers: Modifiers::default(),
     };
 
-    // Calendar: 入れ子の日セルへ序数 tag が付き、序数で日を選べる。
     let mut calendar = CalendarState::new()
         .with_month(YearMonth::new(2026, 12).unwrap())
         .with_date(CalendarDate::new(2026, 12, 1).unwrap());
@@ -282,15 +279,14 @@ fn form_widgets_receive_items_and_keys_through_host_traits() {
     }
     let mut found = Vec::new();
     tags(&view, &mut found);
-    assert_eq!(found.len(), 2 + 31, "前月・次月・12月の日");
+    assert_eq!(found.len(), 2 + 31, "previous, next and December days");
     assert!(calendar.key(&key(Key::ArrowRight)));
     assert_eq!(
         calendar.focused(),
         CalendarDate::new(2026, 12, 2),
-        "矢印で焦点が進む"
+        "arrows advance focus"
     );
 
-    // CheckboxGroup: ラベル付き外装の本体の子が項目になる。
     let mut group = CheckboxGroupState::new()
         .with_label("Notifications")
         .with_item("Email")
@@ -304,7 +300,6 @@ fn form_widgets_receive_items_and_keys_through_host_traits() {
     assert!(group.key(&Input::Text(" ".into())));
     assert_eq!(group.selected(), vec![0]);
 
-    // DateField: 数字入力が区間へ入る。
     let mut date = DateFieldState::new();
     assert!(date.key(&key(Key::ArrowRight)));
     assert_eq!(date.segments().focused(), Some(0));
@@ -313,12 +308,10 @@ fn form_widgets_receive_items_and_keys_through_host_traits() {
     assert!(date.key(&Input::Text("28".into())));
     assert_eq!(date.segments().focused(), Some(2));
 
-    // Rating: 矢印で増減する。
     let mut rating = RatingState::new(3.0);
     assert!(rating.key(&key(Key::ArrowRight)));
     assert_eq!(rating.stars(), 4);
 
-    // TagField: Enter で入力がタグになり、空入力の Backspace で末尾が消える。
     let mut tag_field = TagFieldState::new().with_tag("Rust");
     tag_field.input.text = "Design".into();
     assert!(tag_field.key(&key(Key::Enter)));

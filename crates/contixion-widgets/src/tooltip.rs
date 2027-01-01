@@ -1,4 +1,4 @@
-//! Tooltip ウィジェット (SDD 準拠)。
+//! Tooltip (SDD).
 
 use contixion_design_data::components::TooltipVariant;
 use std::ops::{Deref, DerefMut};

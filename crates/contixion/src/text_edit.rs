@@ -1,4 +1,4 @@
-//! 文字入力欄の編集ホスト: 種類によらない操作、キャレットへのスクロール追従、複数行の折り返しと移動。
+//! Text field editing host: generic operations, caret scrolling, multiline wrapping and movement.
 
 use std::ops::Range;
 
@@ -15,22 +15,17 @@ use contixion_widgets::{
 use contixion_widgets_extras::{ColorField, ColorFieldAction, ColorFieldState};
 use unicode_segmentation::UnicodeSegmentation;
 
-/// 文字入力欄の状態。
 pub trait TextEdit {
     fn input(&self) -> &TextInputState;
     fn dispatch(&mut self, action: TextInputAction);
     fn size(&self) -> Size;
-    /// 欄の根からの前順距離 (本文, キャレット)。
     fn nodes(&self) -> (usize, Option<usize>);
-    /// 複数行欄の折り返し `lines` を使う `nodes`。複数行でなければ `nodes` と同じ。
     fn nodes_in(&self, _lines: &[Range<usize>]) -> (usize, Option<usize>) {
         self.nodes()
     }
-    /// 折り返した `line` 行目の row までの前順距離。複数行でなければ `None`。
     fn line_node(&self, _lines: &[Range<usize>], _line: usize) -> Option<usize> {
         None
     }
-    /// 複数行入力か。
     fn multiline(&self) -> bool {
         false
     }
@@ -131,7 +126,7 @@ impl TextEdit for TagFieldState {
     }
 
     fn nodes(&self) -> (usize, Option<usize>) {
-        // 根、候補面があるときの外側の列、ラベル、積み重ね、本体、タグの並びの順。
+        // Order: root, outer column when a dropdown exists, label, stack, body, tags.
         let outer = usize::from(self.open && !self.matches().is_empty());
         let label = if self.label.is_some() && !self.hide_label {
             2
@@ -176,7 +171,6 @@ impl TextEdit for ColorFieldState {
     }
 }
 
-/// 本文 `text` の、`x` (物理 px) に最も近い書記素境界のバイト位置。`origin` は本文の左端、`width` は接頭辞の幅。
 #[must_use]
 pub fn caret_boundary(
     text: &str,
@@ -195,7 +189,6 @@ pub fn caret_boundary(
         .map_or(0, |(index, _)| index)
 }
 
-/// 欄内のスクロール量。キャレットが見えるように追従する。
 #[derive(Debug, Default)]
 pub struct EditScroll {
     pub scroll: ScrollViewState,
@@ -203,13 +196,11 @@ pub struct EditScroll {
 }
 
 impl EditScroll {
-    /// フォーカスを得た欄のために、先頭へ戻す。
     pub fn reset(&mut self, axes: ScrollAxes) {
         self.scroll = ScrollViewState::new(axes);
         self.caret = None;
     }
 
-    /// `widget` (欄の根の `Tree` 添字) の本文と `caret` の矩形から、スクロール量を更新する。変わったら `true`。
     pub fn fit(
         &mut self,
         layout: &Layout,
@@ -244,7 +235,6 @@ impl EditScroll {
         self.scroll != before
     }
 
-    /// スムーズスクロールを経過時間だけ進める。まだ滑走中なら真。
     pub fn tick(
         &mut self,
         dt: std::time::Duration,
@@ -254,20 +244,17 @@ impl EditScroll {
         self.scroll.tick(dt)
     }
 
-    /// スムーズスクロールの滑走中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.scroll.animating()
     }
 
-    /// 縦のスクロールが可能か。
     #[must_use]
     pub fn scrolls_vertically(&self) -> bool {
         self.scroll.max_offset(ScrollAxis::Vertical) > 0.0
     }
 }
 
-/// 候補ウィンドウの位置 `[x0, y0, x1, y1]`。キャレット (変換中でカーソルが無ければ本文の先頭) の位置。
 #[must_use]
 pub fn ime_area(
     layout: &Layout,
@@ -278,7 +265,6 @@ pub fn ime_area(
     Some([r.x, r.y, r.x + 1.0, r.y + r.height])
 }
 
-/// 複数行入力の折り返し結果。
 #[derive(Default)]
 pub struct AreaLines {
     map: Option<LineMap>,
@@ -286,7 +272,6 @@ pub struct AreaLines {
 }
 
 impl AreaLines {
-    /// `text` を `width` (物理 px) で折り返す。
     pub fn wrap(
         &mut self,
         shaper: &mut Shaper,
@@ -303,13 +288,11 @@ impl AreaLines {
         });
     }
 
-    /// 各行の本文の範囲。
     #[must_use]
     pub fn lines(&self) -> &[Range<usize>] {
         &self.lines
     }
 
-    /// `ArrowUp` / `ArrowDown` / `Home` / `End` に対する操作。変換中と対象外のキーは `None`。
     #[must_use]
     pub fn key(&self, state: &TextInputState, input: &Input, dpi: f32) -> Option<TextInputAction> {
         let Input::Key { key, modifiers } = input else {
@@ -347,8 +330,6 @@ impl AreaLines {
         })
     }
 
-    /// `[x, y]` (物理 px) の行と、行内で最も近い書記素境界へカーソルを移す操作。変換中は `None`。
-    /// `row` は行番号から、その行の矩形を返す。
     #[must_use]
     pub fn caret_at(
         &self,

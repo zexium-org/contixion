@@ -1,5 +1,3 @@
-//! `TopNav` ウィジェット。
-
 use crate::common::resolve_color_or;
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
@@ -25,7 +23,6 @@ impl TopNavItem {
 pub struct TopNavState {
     pub items: Vec<TopNavItem>,
     pub selected_index: Option<usize>,
-    /// 偽なら下辺に区切り線を引く。
     pub quiet: bool,
 }
 

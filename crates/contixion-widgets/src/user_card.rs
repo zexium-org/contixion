@@ -1,7 +1,4 @@
-//! `UserCard` ウィジェット (SDD `user-card` 準拠)。利用者の識別 (アバターと名前) を示すカード。
-//!
-//! SDD の宣言は `title` の 1 部品のみで、option と状態を持たない (archive-only, card の変種)。
-//! 枠・塗り・操作状態は `Card` の規則に従い、操作は `Card` の Reducer へ渡す。
+//! `UserCard` (SDD `user-card`): a `Card` identifying a user.
 
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -18,7 +15,6 @@ pub struct UserCardState {
 }
 
 impl UserCardState {
-    /// 名前 `name` をカードの見出しとアバターの代替文にする。
     #[must_use]
     pub fn new(name: impl Into<String>) -> Self {
         let name = name.into();

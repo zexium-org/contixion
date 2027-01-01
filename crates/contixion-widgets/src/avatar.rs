@@ -1,6 +1,4 @@
-//! Avatar ウィジェット (SDD 準拠)。
-//!
-//! `AvatarSize` は SDD の数値段階 (`N50` .. `N1500`)。全段階のトークンを解決する。
+//! Avatar (SDD).
 
 use std::ops::{Deref, DerefMut};
 

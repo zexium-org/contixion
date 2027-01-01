@@ -1,6 +1,4 @@
-//! `Size` と、生成された段階別 size 列挙体の相互変換。
-//!
-//! 孤児規則により、`From` の実装は `Size` を定義する本 crate に置く。
+//! Conversions between `Size` and generated size enums (orphan rule keeps them here).
 
 use contixion_design_data::components::{
     AccordionSize, ActionButtonSize, ActionGroupSize, BadgeSize, ButtonGroupSize, ButtonSize,
@@ -13,7 +11,6 @@ use contixion_design_data::components::{
 
 use crate::common::Size;
 
-/// `Size` と、生成された 4 段階 (`S`, `M`, `L`, `Xl`) の size 列挙体の相互変換を実装する。
 macro_rules! impl_size_conversions {
     ($generated:ident) => {
         impl From<$crate::common::Size> for $generated {
@@ -130,7 +127,7 @@ impl From<Size> for SliderSize {
     }
 }
 
-/// SDD の deprecated 値 (`Small` など) は、置換先の値 (`S` など) と同じ段階へ写す。
+/// Deprecated SDD values map to the same step as their replacements.
 impl From<SliderSize> for Size {
     fn from(size: SliderSize) -> Self {
         match size {

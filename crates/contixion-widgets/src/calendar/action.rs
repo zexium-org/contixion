@@ -7,18 +7,14 @@ use crate::date_time::{CalendarDate, YearMonth};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CalendarAction {
-    /// 日の選択、または前後の月への移動。
     Activate(CalendarHit),
-    /// ホバー中の日。表示外の日は `None` にする。
     SetHovered(Option<CalendarDate>),
-    /// 先頭に表示する月を指定する。
     Show(YearMonth),
-    /// 矢印: 日・週、Home・End: 週の端、PageUp・PageDown: 月、Enter・Space: 焦点の日を選ぶ。
+    /// Arrows: day / week; Home, End: week ends; PageUp, PageDown: month; Enter, Space: select.
     Key(Key),
-    /// `true` は選択・今日・先頭の月の 1 日の順で焦点を置く。`false` は焦点を外す。
+    /// `true` focuses the selection, today, or the first of the month, in that order.
     SetFocused(bool),
     Clear,
-    /// 補助文 (`description`)。`None` で消す。
     SetDescription(Option<String>),
     SetError(bool),
     SetDisabled(bool),
@@ -35,7 +31,7 @@ impl Reducer for Calendar {
     type State = CalendarState;
     type Action = CalendarAction;
 
-    /// `is_disabled` は `SetDisabled` 以外のすべての操作を止める。
+    /// `is_disabled` blocks everything but `SetDisabled`.
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             CalendarAction::SetDisabled(disabled) => {

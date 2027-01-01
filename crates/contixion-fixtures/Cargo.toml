@@ -8,7 +8,7 @@ repository.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "contixion の tests と benches が共有する測定データ"
+description = "Measurement data shared by contixion tests and benches"
 publish = false
 
 [dependencies]

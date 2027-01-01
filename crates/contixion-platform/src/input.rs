@@ -1,5 +1,3 @@
-//! winit イベントから `contixion_input::Input` への変換。
-
 use contixion_input::{ImeEvent, Input, Key, Modifiers, PointerButton};
 use winit::event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::keyboard::{Key as WinitKey, ModifiersState, NamedKey};
@@ -37,10 +35,8 @@ pub const fn pointer_button(button: MouseButton) -> Option<PointerButton> {
     }
 }
 
-/// `MouseScrollDelta::LineDelta` の 1 行あたりの px。
 pub const WHEEL_LINE_PX: f32 = 40.0;
 
-/// ホイールの移動量を [dx, dy] へ変換する。`LineDelta` は `WHEEL_LINE_PX` 倍、`PixelDelta` は値をそのまま使う。
 #[must_use]
 pub fn wheel_delta(delta: &MouseScrollDelta) -> [f32; 2] {
     match delta {
@@ -80,9 +76,6 @@ const fn named_key(key: NamedKey) -> Option<Key> {
     }
 }
 
-/// 押下された 1 キーを入力へ変換する。`text` は修飾キーを除いた入力文字列。
-/// 名前付きキーは `Input::Key`。`command` か Alt 付きの文字キーは `Input::Key`。
-/// それ以外で制御文字を含まない `text` は `Input::Text`。
 #[must_use]
 pub fn key_input(logical: &WinitKey, text: Option<&str>, modifiers: Modifiers) -> Option<Input> {
     if let WinitKey::Named(named) = logical
@@ -107,7 +100,6 @@ pub fn key_input(logical: &WinitKey, text: Option<&str>, modifiers: Modifiers) -
         .map(|t| Input::Text(t.to_owned()))
 }
 
-/// winit のウィンドウイベントを入力へ変換する。`ModifiersChanged` は `modifiers` も更新する。
 pub fn from_window_event(event: &WindowEvent, modifiers: &mut Modifiers) -> Option<Input> {
     match event {
         WindowEvent::ModifiersChanged(m) => {
@@ -153,10 +145,9 @@ pub fn from_window_event(event: &WindowEvent, modifiers: &mut Modifiers) -> Opti
     }
 }
 
-/// ポインタ座標は画面ピクセルで、絶対値は 2^24 未満。
 #[expect(
     clippy::cast_possible_truncation,
-    reason = "座標は 2^24 未満で f32 が厳密に表せる"
+    reason = "coordinates are below 2^24, exact in f32"
 )]
 const fn f64_f32(value: f64) -> f32 {
     value as f32
@@ -269,10 +260,10 @@ mod tests {
                 }),
             ),
             (
-                character("あ"),
-                Some("あ"),
+                character("\u{3042}"),
+                Some("\u{3042}"),
                 NONE,
-                Some(Input::Text("あ".into())),
+                Some(Input::Text("\u{3042}".into())),
             ),
             (character("x"), Some("\u{18}"), NONE, None),
         ];
@@ -343,9 +334,9 @@ mod tests {
     fn ime_event_table() {
         assert_eq!(ime_event(&Ime::Enabled), ImeEvent::Enabled);
         assert_eq!(
-            ime_event(&Ime::Preedit("にほ".into(), Some((3, 6)))),
+            ime_event(&Ime::Preedit("\u{306b}\u{307b}".into(), Some((3, 6)))),
             ImeEvent::Preedit {
-                text: "にほ".into(),
+                text: "\u{306b}\u{307b}".into(),
                 cursor: Some((3, 6)),
             }
         );
@@ -357,8 +348,8 @@ mod tests {
             }
         );
         assert_eq!(
-            ime_event(&Ime::Commit("日本".into())),
-            ImeEvent::Commit("日本".into())
+            ime_event(&Ime::Commit("\u{65e5}\u{672c}".into())),
+            ImeEvent::Commit("\u{65e5}\u{672c}".into())
         );
         assert_eq!(ime_event(&Ime::Disabled), ImeEvent::Disabled);
     }

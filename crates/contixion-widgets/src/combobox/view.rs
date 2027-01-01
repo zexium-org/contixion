@@ -24,7 +24,6 @@ impl ComboboxState {
             .aria(self.aria())
             .with(view::text_edit(
                 &self.input,
-                // 空 (`is_populated` が偽) のときだけ placeholder を薄い色で描く。
                 if self.options.is_populated {
                     ""
                 } else {
@@ -46,7 +45,6 @@ impl ComboboxState {
         if !self.open || matches.is_empty() {
             return field;
         }
-        // 開いている候補を欄の下に組む。浮かせる配置はホストの層が行う。
         let fs = view::font(size, scale);
         let rows = matches.iter().map(|&index| {
             let item = &self.items[index];
@@ -88,13 +86,11 @@ impl ComboboxState {
         )
     }
 
-    /// 欄の根から本文までの前順距離。
     #[must_use]
     pub const fn text_node() -> usize {
         1
     }
 
-    /// 欄の根からキャレットまでの前順距離。
     #[must_use]
     pub fn caret_node(&self) -> Option<usize> {
         view::caret_offset(&self.input).map(|offset| Self::text_node() + offset)

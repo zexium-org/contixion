@@ -20,9 +20,7 @@ use contixion_layout::LayoutRect;
 
 use super::ordinal::{fraction, turn_at};
 
-/// 右端の操作ボタンを押せる文字入力欄。
 pub trait SidePress {
-    /// 端のボタンが押された。`upper` は上半分。押下を消費したら `true`。
     fn press_side(&mut self, upper: bool) -> bool;
 }
 
@@ -55,19 +53,15 @@ impl SidePress for NumberFieldState {
     }
 }
 
-/// 押下の解放で状態が切り替わるウィジェット。
 pub trait Activatable {
     fn activate(&mut self);
 }
 
-/// 領域内のポインタ位置から値が決まるウィジェット。
 pub trait Draggable {
-    /// 値を決める領域の項目。`None` はウィジェット全体。
     fn area_item(&self) -> Option<usize> {
         None
     }
 
-    /// `area` は `area_item` が指す矩形、`[x, y]` はポインタ位置 (同じ単位)。
     fn drag_to(&mut self, area: LayoutRect, point: [f32; 2], scale: Scale);
 }
 
@@ -183,7 +177,6 @@ impl Draggable for SplitViewState {
 }
 
 impl Draggable for SliderState {
-    /// 子の 2 番目 (序数 1) がトラック。見出しが無ければ全体がトラック。
     fn area_item(&self) -> Option<usize> {
         self.bare_width.is_none().then_some(1)
     }
@@ -201,7 +194,6 @@ impl Draggable for SliderState {
 }
 
 impl Draggable for RangeSliderState {
-    /// 子の 2 番目 (序数 1) が軌道。押下位置に近いつまみを選び、解放まで固定する。
     fn area_item(&self) -> Option<usize> {
         Some(1)
     }

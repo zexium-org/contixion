@@ -52,7 +52,6 @@ fn placeholder_drawn_only_when_unpopulated() {
     texts(&state.view(Theme::Light, Scale::Desktop), &mut drawn);
     let placeholder = drawn.iter().find(|(text, _)| text == "Choose");
     assert!(placeholder.is_some());
-    // placeholder は値より薄い色。
     let subdued = view::subdued_color(Theme::Light, Scale::Desktop);
     assert_eq!(placeholder.map(|(_, color)| *color), Some(subdued));
     act(&mut state, ComboboxAction::SetValue("Apple".to_owned()));
@@ -78,7 +77,6 @@ fn input_opens_unless_manual() {
         ComboboxAction::Input(TextInputAction::Insert("Ap".to_owned())),
     );
     assert!(!manual.open);
-    // カーソル移動だけでは開かない。
     let mut moved = fixture();
     act(
         &mut moved,
@@ -106,7 +104,6 @@ fn navigate_opens_moves_and_clamps() {
     act(&mut state, ComboboxAction::NavigateNext);
     act(&mut state, ComboboxAction::NavigateNext);
     assert_eq!(state.highlighted, Some(2));
-    // 端では折り返さない。
     act(&mut state, ComboboxAction::NavigateNext);
     assert_eq!(state.highlighted, Some(2));
     act(&mut state, ComboboxAction::NavigatePrevious);
@@ -142,7 +139,6 @@ fn activate_and_select_close_with_value() {
     act(&mut direct, ComboboxAction::Select(2));
     assert!(!direct.open);
     assert_eq!(direct.value(), "Banana");
-    // 範囲外は無視する。
     act(&mut direct, ComboboxAction::Select(9));
     assert_eq!(direct.value(), "Banana");
 }
@@ -194,7 +190,6 @@ fn disabled_item_is_listed_but_not_navigable_or_selectable() {
     assert_eq!(state.highlighted, Some(2));
     act(&mut state, ComboboxAction::Select(1));
     assert!(state.open && state.value().is_empty());
-    // 値が無効な候補と一致しても強調しない。
     act(&mut state, ComboboxAction::SetValue("Apricot".to_owned()));
     assert_eq!(state.highlighted, None);
 }
@@ -229,13 +224,11 @@ fn read_only_blocks_edit_open_and_select_but_not_focus() {
     act(&mut state, ComboboxAction::SetFocused(true));
     act(&mut state, ComboboxAction::SetHovered(true));
     assert!(state.focused && state.hovered && !state.open);
-    // `SetValue` はプログラム側の設定として通す。
     act(&mut state, ComboboxAction::SetValue("Apple".to_owned()));
     assert_eq!(state.value(), "Apple");
     act(&mut state, ComboboxAction::SetReadOnly(false));
     act(&mut state, ComboboxAction::ToggleOpen);
     assert!(state.open);
-    // 開いた状態で読み取り専用にすると閉じる。
     act(&mut state, ComboboxAction::SetReadOnly(true));
     assert!(!state.open);
 }

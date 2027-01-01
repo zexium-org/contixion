@@ -1,5 +1,4 @@
-//! アプリ殻の駆動: フレーム (blink・tick・compose・present) と、`Handler` への入力配送。
-//! アプリが渡すのは `Shell` の固有部分 (1 フレームの部品 `Parts`、出来事の結線) だけ。
+//! App shell driver: frames (blink, tick, compose, present) and input dispatch to `Handler`.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -25,26 +24,18 @@ use crate::virtual_list::Followup;
 use crate::widget::{Capability, Hit, PointerEvent, SlotKey};
 use crate::widgets::ScrollViewAction;
 
-/// 場面の文字・アイコン atlas の一辺 (px)。
 const ATLAS_SIDE: u32 = 2048;
-/// 動きのある間の再描画周期。
 const FRAME_PERIOD: Duration = Duration::from_millis(16);
-/// ドラッグ像の寸法 (論理 px)。
 const DRAG_IMAGE_SIZE: [f32; 2] = [96.0, 28.0];
-/// ポインタからドラッグ像までの、右下への距離 (論理 px)。
 const DRAG_IMAGE_OFFSET: f32 = 8.0;
 
-/// 殻が持つ部品: 描画面、場面、文字の整形、時計。
 pub struct Chrome {
     gfx: Option<Gfx>,
-    /// 直近の表示・リサイズが失敗したか。失敗のログを連続で出さないため。
     gfx_failed: bool,
-    /// 直近の画面の構築が失敗したか。同上。
     compose_failed: bool,
     scene: Scene,
     pub(crate) typesetter: Typesetter,
     pub(crate) clock: Clock,
-    /// モーション設定。`Ui::motion` と同期し、`Shell::set_motion_preference` で差し替える。
     pub motion: MotionPreference,
 }
 
@@ -70,21 +61,18 @@ impl Chrome {
     }
 
     fn open(&mut self, window: &Window) {
-        // 殻の方針: GPU が使えなくてもアプリは起動し、描画なしで続行する。
-        // 失敗はここで 1 回だけ知らせる。`Gfx::open` 自体はエラーを返す。
+        // Policy: the app starts without drawing if the GPU is unavailable; report it once here.
         match Gfx::open(window) {
             Ok(gfx) => self.gfx = Some(gfx),
             Err(error) => eprintln!("gpu init error: {error}"),
         }
     }
 
-    /// `View::image` が描く画像の作成に使う GPU。GPU が使えなければ `None`。
     #[must_use]
     pub fn gpu(&self) -> Option<(&Device, &Queue)> {
         self.gfx.as_ref().map(Gfx::gpu)
     }
 
-    /// `View::image` が描く画像を差し替える。`None` は透明にする。
     pub fn set_image(&mut self, image: Option<&Texture>) {
         if let Some(gfx) = &mut self.gfx {
             let result = gfx.set_image(image).map(|()| true);
@@ -106,7 +94,7 @@ impl Chrome {
         }
     }
 
-    /// 表示・リサイズの失敗を、成功を挟むまで 1 回だけ知らせる。
+    /// Reports surface failures once until a success.
     fn report_gfx(&mut self, result: Result<bool, crate::app::GfxError>) {
         match result {
             Ok(_) => self.gfx_failed = false,
@@ -120,25 +108,18 @@ impl Chrome {
     }
 }
 
-/// アプリが `Shell::parts` で渡す、1 フレームの部品。殻が、ヘッダ・スクロールする本文・フッタ・
-/// メニューの面・ドラッグ像の順に重ねて画面にする。
+/// One frame's parts, stacked as header, scrolling content, footer, menus, drag image.
 pub struct Parts {
     pub theme: Theme,
-    /// 背景色。
     pub bg: [f32; 4],
-    /// 画面の上端に置く。高さは `header_h`。
     pub header: View,
     pub header_h: f32,
-    /// ページ全体のスクロール部品の中身。
     pub content: View,
-    /// 位置は `footer` 自身が持つ。高さは `footer_h`。
     pub footer: View,
     pub footer_h: f32,
-    /// 内部ドラッグ中の荷のラベル。殻が像にして、ポインタの右下の最前面に置く。
     pub drag_label: Option<String>,
 }
 
-/// ドラッグ中の荷 `label` の像。`at` はポインタの論理 px の位置。
 fn drag_view(label: String, theme: Theme, scale: Scale, at: [f32; 2]) -> View {
     let [width, height] = DRAG_IMAGE_SIZE;
     View::row()
@@ -156,144 +137,108 @@ fn drag_view(label: String, theme: Theme, scale: Scale, at: [f32; 2]) -> View {
         ))
 }
 
-/// 殻が駆動するアプリ。固有部分だけを実装し、`run` へ渡す。
 pub trait Shell: Editor + 'static {
-    /// アクセシビリティ根のラベル。
     const LABEL: &'static str;
 
-    /// `viewport` (論理 px) の 1 フレームの部品を作る。`Ui::dpi` は設定済み。
     fn parts(&mut self, viewport: [f32; 2]) -> Parts;
 
-    /// フレームの先頭で、前回からの経過を状態へ進める。
     fn tick(&mut self, _lap: Lap) {}
 
-    /// 時間で変わる表示があるか。`true` の間は周期で再描画する。
     fn animating(&self) -> bool {
         false
     }
 
-    /// 現在のモーション設定。既定は環境変数 `CONTIXION_REDUCED_MOTION` 由来。
     fn motion_preference(&self) -> MotionPreference {
         self.ui().motion
     }
 
-    /// モーション設定を差し替える。`Ui` と `Chrome` の両方へ反映する。
     fn set_motion_preference(&mut self, preference: MotionPreference) {
         self.ui_mut().set_motion_preference(preference);
         self.chrome_mut().motion = preference;
     }
 
-    /// 遷移群を `lap` だけ進め、まだ進行中なら真を返す。
-    /// `tick` で状態群へ時間を流し、結果を `animating` 判定へ合成する転送ヘルパー。
     fn advance_tweens<T: Lerp>(&mut self, tweens: &mut [Tween<T>], lap: Lap) -> bool {
         advance_tweens(tweens, lap.elapsed)
     }
 
-    /// リストの操作で木が変わったとき、行を表示する前に状態を整える。
     fn reflow(&mut self) {}
 
-    /// `slot` の行を内部ドラッグで運ぶときの荷の種類。運ばない種類は `None`。
     fn row_drag_kind(&self, _slot: Self::Slot) -> Option<u32> {
         None
     }
 
-    /// ポインタが操作帯の内か外かをページへ伝える。
     fn hover_page(&mut self, inside: bool) {
         self.scroll_page(ScrollViewAction::SetHovered(inside));
     }
 
-    /// 入力状態を初期化し、押下の解放で生じた出来事を `apply` へ流す。
     fn reset_and_apply(&mut self, window: &Window) {
         for event in self.reset_input(window) {
             self.apply(window, event);
         }
     }
 
-    /// 帯の外 (ヘッダなど) の押下。受理したら `true`。
     fn press_chrome(&mut self, _window: &Window, _point: [f32; 2]) -> bool {
         false
     }
 
-    /// 副ボタンの押下。アプリが受理したら `true`。既定ではメニューの面を開く。
     fn secondary_pressed(&mut self, _window: &Window, _hit: Hit<Self::Slot>) -> bool {
         false
     }
 
-    /// `Capability::Drag` の部品が、ドラッグで値を変えたかもしれない。
     fn dragged(&mut self, _window: &Window, _hit: Hit<Self::Slot>) {}
 
-    /// 部品の上のホイール。消費したら `true` (既定のスクロールを行わない)。
     fn wheel_widget(&mut self, _hit: Hit<Self::Slot>, _delta: [f32; 2]) -> bool {
         false
     }
-    /// 仮想化リストの行を、押した行の上で放した。
     fn row_clicked(&mut self, _window: &Window, _hit: Hit<Self::Slot>) {}
-    /// `Capability::Drag` の部品を放した。部品の外で放した場合も呼ぶ。
     fn drag_ended(&mut self, _window: &Window, _hit: Hit<Self::Slot>) {}
 
-    /// ライブラリが状態へ反映しなかった出来事のうち、アプリの状態へ結ぶもの。
     fn apply(&mut self, _window: &Window, _event: PointerEvent<Self::Slot>) {}
 
-    /// 受理されたファイルの落下。
     fn accept_files(&mut self, _paths: &[PathBuf]) {}
 
-    /// `Capability::Canvas` の種類への操作。
     fn canvas(&mut self, _window: &Window, _event: CanvasEvent<Self::Slot>) {}
 
-    /// メニューの面 `slot` の項目が実行された。`path` は外側の階層からの添字の列。
     fn menu_picked(&mut self, _window: &Window, _slot: Self::Slot, _path: &[usize]) {}
 
-    /// キー・文字入力を、フォーカス中の部品より先に受ける。消費したら `true`。
-    /// メニューの面が開いている間は呼ばれない。
+    /// Not called while a menu surface is open.
     fn intercept_key(&mut self, _window: &Window, _input: &Input) -> bool {
         false
     }
 
-    /// フォーカスが `from` から移った後。移った先は `Ui::focus`。
     fn focus_moved(&mut self, _from: Option<Self::Slot>) {}
 
-    /// 現在のポインタの形。入力のたびに反映する。
     fn cursor(&self) -> Cursor {
         Cursor::Default
     }
 
-    /// `Waker::wake` の後。
     fn wake(&mut self, _window: &Window) {}
 
-    /// OS からの終了要求。`false` は閉じずに続行する。
     fn close_requested(&mut self) -> bool {
         true
     }
 
-    /// アプリが終了を決めたか。
     fn finished(&self) -> bool {
         false
     }
 
-    /// 開いておく子ウィンドウ。
     fn windows(&mut self) -> Vec<ChildWindow> {
         Vec::new()
     }
 
-    /// 以後の呼び出しが対象にするウィンドウ。子ウィンドウを持つアプリは、
-    /// `ui`・`chrome`・`editing` が `window` の面を指すようにする。
+    /// Apps with child windows must point `ui`, `chrome` and `editing` at `window`.
     fn activate(&mut self, _window: WindowKey) {}
 
-    /// 子ウィンドウの終了要求。`windows` から外すと閉じる。
     fn close_window(&mut self, _window: WindowKey) {}
 
-    /// 選んでいるウィンドウが動いた。
     fn moved(&mut self, _window: &Window) {}
 
-    /// 子ウィンドウを破棄する直前。面の状態と描画面を手放す。
     fn window_closed(&mut self, _window: WindowKey) {}
 
-    /// 殻が扱わない入力。
     fn unhandled(&mut self, _window: &Window, _input: &Input) {}
 }
 
-/// 部品・メニューの面・画面の構築、配置、スクロール寸法の測定、場面の積み込みを行い、結果を `Ui` へ取り込む。
-/// 測定が状態を変えたら、1 回だけ部品から作り直す。
+/// If measurement changes state, rebuilds once.
 fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
     app.ui_mut().dpi = sf;
     let viewport @ [lw, lh] = size.map(|side| u32_f32(side) / sf);
@@ -360,7 +305,6 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
     }
 }
 
-/// 1 フレーム: 点滅、時間の進行、構成、欄のスクロール追従、IME 位置、表示。
 fn frame<A: Shell>(app: &mut A, window: &Window) {
     app.blink();
     let lap = app.chrome_mut().clock.lap();
@@ -385,7 +329,6 @@ fn frame<A: Shell>(app: &mut A, window: &Window) {
     app.ui_mut().tree = Some(tree);
 }
 
-/// 描画面へ、現在のポインタ位置と修飾キーで `input` を渡す。
 fn send_canvas<A: Shell>(
     app: &mut A,
     window: &Window,
@@ -406,7 +349,6 @@ fn send_canvas<A: Shell>(
     );
 }
 
-/// 描画面の押下。外側の面を閉じ、フォーカスを外してから渡す。
 fn press_canvas<A: Shell>(app: &mut A, window: &Window, hit: Hit<A::Slot>, button: PointerButton) {
     app.dismiss_outside(Some(hit));
     app.dismiss_dropdowns(Some(hit.slot));
@@ -424,7 +366,6 @@ fn press_canvas<A: Shell>(app: &mut A, window: &Window, hit: Hit<A::Slot>, butto
     }
 }
 
-/// 前回伝えた後にフォーカスが移っていれば、アプリへ伝える。
 fn notify_focus<A: Shell>(app: &mut A) {
     let ui = app.ui_mut();
     if ui.focus != ui.notified_focus {
@@ -450,13 +391,12 @@ fn press<A: Shell>(app: &mut A, window: &Window, shift: bool) {
         Some(event) => app.apply(window, event),
         None => {}
     }
-    // 押下した位置へ値が動く部品があるため、移動前にも知らせる。
+    // Some widgets move to the pressed position, so notify before moving too.
     if let Some(held) = dragging(app) {
         app.dragged(window, held);
     }
 }
 
-/// 行の押下。選択を更新し、木が変わるなら作り直し、運べる種類なら内部ドラッグを始める。
 fn press_rows<A: Shell>(app: &mut A, hit: Hit<A::Slot>) {
     if app.click_row(hit) == Followup::Reflow {
         app.reflow();
@@ -466,7 +406,6 @@ fn press_rows<A: Shell>(app: &mut A, hit: Hit<A::Slot>) {
     }
 }
 
-/// 押下して `Capability::Drag` の部品をつかんでいる対象。
 fn dragging<A: Shell>(app: &A) -> Option<Hit<A::Slot>> {
     app.ui()
         .captured()
@@ -595,12 +534,10 @@ fn route<A: Shell>(app: &mut A, window: &Window, input: Input) {
 
 struct Hosted<A> {
     app: A,
-    /// 開いているウィンドウと、最後に設定したポインタの形。
     cursors: HashMap<WindowKey, Cursor>,
 }
 
 impl<A: Shell> Hosted<A> {
-    /// 選んでいる面の、次の再描画時刻。
     fn surface_deadline(&mut self) -> Option<Instant> {
         let blink = self
             .app
@@ -688,11 +625,6 @@ impl<A: Shell> Handler for Hosted<A> {
     }
 }
 
-/// `make` が作るアプリをウィンドウで実行する。
-///
-/// # Errors
-///
-/// イベントループまたはウィンドウの作成に失敗した場合 `PlatformError` を返す。
 pub fn run<A: Shell>(
     config: WindowConfig,
     make: impl FnOnce(Waker) -> A,

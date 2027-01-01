@@ -1,19 +1,10 @@
-//! Typography 部品 (`heading`・`body`・`title`・`code`・`detail`) の共通部。
-//!
-//! 文字の大きさは `font-size-{scaleIndex}`、上下の余白は文字の大きさに対する比 (SDD の `margin`)。
-//! 字体は `TextRun` が持たないため反映しない。
-//!
-//! `script` (`latin`・`cjk`) の効果は SDD relationships の `script: cjk` 行に従う。
-//! 多くの部品で `cjk` は文字の大きさが一段小さく、行の高さが広い (`cjk-line-height-*`)。
-//! 大きさの段の対応は部品ごとに違うため、各部品の `font_index` が持つ。ここでは行の高さと、
-//! 宣言済みトークン (`font-size-25`・`font-size-800` など `tokens.rs` に無い添字) の
-//! フォールバック値だけを持つ。フォールバックは SDD の desktop 値で、mobile ではずれる。
+//! Shared parts of the typography widgets. Fallback sizes are SDD desktop values and differ on
+//! mobile.
 
 use crate::common::token_length;
 use crate::tokens::Scale;
 use crate::view::View;
 
-/// SDD の option `script`。部品ごとの生成型 (`BodyScript` など) から変換して使う。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Script {
     #[default]
@@ -28,7 +19,6 @@ impl Script {
     }
 }
 
-/// SDD の `font-weight` 値 (`light`・`regular`・`medium`・`bold`・`extra-bold`・`black`)。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Weight {
     Light,
@@ -52,8 +42,6 @@ impl Weight {
     }
 }
 
-/// 文字の組の指定。`margin` は (上, 下) で、文字の大きさに対する比。
-/// `font_index` は `script` 適用後の `font-size-*` の添字。
 #[derive(Debug, Clone, Copy)]
 pub struct Style {
     pub font_index: u16,
@@ -62,7 +50,6 @@ pub struct Style {
     pub margin: (f32, f32),
 }
 
-/// `font-size-{index}` の desktop 値。トークン解決のフォールバック。
 const fn font_size_fallback(index: u16) -> f32 {
     match index {
         25 => 10.0,
@@ -87,7 +74,6 @@ const fn font_size_fallback(index: u16) -> f32 {
     }
 }
 
-/// `font-size-{index}` の長さ。解決できない添字は SDD の desktop 値。
 pub fn font_size(index: u16, scale: Scale) -> f32 {
     token_length(
         &format!("font-size-{index}"),
@@ -96,8 +82,6 @@ pub fn font_size(index: u16, scale: Scale) -> f32 {
     )
 }
 
-/// 行の高さの倍率。`index` は 100 か 200 で、`cjk` は `cjk-line-height-{index}`。
-/// `cjk-line-height-*` は宣言済みトークンのため、SDD の値 (100: 1.5、200: 1.7) が効く。
 pub fn line_height(script: Script, index: u16, scale: Scale) -> f32 {
     let (name, fallback) = match (script.is_cjk(), index) {
         (false, 100) => ("line-height-100", 1.3),
@@ -108,7 +92,6 @@ pub fn line_height(script: Script, index: u16, scale: Scale) -> f32 {
     token_length(name, scale, fallback)
 }
 
-/// 1 つの文字の組。行の高さは呼び出し側が `line_height` で付ける。
 pub fn run(text: &str, style: &Style, scale: Scale) -> View {
     let size = font_size(style.font_index, scale);
     let (top, bottom) = style.margin;
@@ -145,7 +128,6 @@ mod tests {
 
     #[test]
     fn undeclared_index_uses_sdd_desktop_value() {
-        // `font-size-25`・`font-size-800` は宣言済み。cjk の段で使う。
         assert!((font_size(25, Scale::Desktop) - 10.0).abs() < 0.01);
         assert!((font_size(800, Scale::Desktop) - 32.0).abs() < 0.01);
         assert!(font_size(800, Scale::Desktop) < font_size(900, Scale::Desktop));

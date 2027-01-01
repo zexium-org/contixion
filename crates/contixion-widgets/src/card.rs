@@ -1,12 +1,5 @@
-//! Card ウィジェット (SDD 準拠)。
-//!
-//! 静かな見た目は `options.variant` が `Quiet` の状態。
-//! 部品は `container` の中に `preview` (`view_with` の中身。読み込み中は代替面と
-//! 進捗円)、`content` (`header` の `title` と `description`)、`footer_action` が
-//! あるときだけ `footer` (`action-button`) を置く。選択できるカードは左上隅に
-//! `selection` の板 (チェックボックス) を重ねる。`focus-indicator` は独立した
-//! ノードを持たず、`container` の枠そのものが担う (自動寸法のカードへ重ねる
-//! 全面ノードをレイアウトが表せないため。`select-box` と同じ扱い)。
+//! Card (SDD). No separate `focus-indicator` node: the container border serves, since layout cannot
+//! overlay a full-size node on an auto-sized card.
 
 use std::ops::{Deref, DerefMut};
 
@@ -23,9 +16,7 @@ pub struct CardState {
     pub options: CardOptions,
     pub title: String,
     pub description: Option<String>,
-    /// `footer` の `action-button` の状態。`None` なら `footer` を描かない。
     pub footer_action: Option<ActionButtonState>,
-    /// 選択できるか。真のときホバー・フォーカス・選択で `selection` の板を出す。
     pub selectable: bool,
     pub selected: bool,
     pub horizontal: bool,
@@ -63,14 +54,12 @@ impl CardState {
         }
     }
 
-    /// `footer` に文言だけの `action-button` を置く。
     #[must_use]
     pub fn with_footer_action(mut self, label: impl Into<String>) -> Self {
         self.footer_action = Some(ActionButtonState::new().with_label(label));
         self
     }
 
-    /// `footer` の `action-button` の状態ごと差し替える。
     #[must_use]
     pub fn with_footer_action_state(mut self, action: ActionButtonState) -> Self {
         self.footer_action = Some(action);
@@ -83,22 +72,19 @@ impl CardState {
         self
     }
 
-    /// 旧名。`description` へ改名した (SDD の部品名に合わせた)。
-    #[deprecated(note = "subtitle は description へ改名した。with_description を使う")]
+    #[deprecated(note = "subtitle was renamed to description; use with_description")]
     #[must_use]
     pub fn with_subtitle(self, subtitle: impl Into<String>) -> Self {
         self.with_description(subtitle)
     }
 
-    /// 旧名の読み取り。`description` を使う。
-    #[deprecated(note = "subtitle は description へ改名した")]
+    #[deprecated(note = "subtitle was renamed to description")]
     #[must_use]
     pub fn subtitle(&self) -> Option<&str> {
         self.description.as_deref()
     }
 
-    /// 旧名の書き込み。`description` へ直接代入する。
-    #[deprecated(note = "subtitle は description へ改名した")]
+    #[deprecated(note = "subtitle was renamed to description")]
     pub fn set_subtitle(&mut self, subtitle: Option<String>) {
         self.description = subtitle;
     }
@@ -158,7 +144,6 @@ pub enum CardAction {
     SetHovered(bool),
     SetFocused(bool),
     SetActive(bool),
-    /// `footer` の `action-button` への操作。ボタンがなければ何もしない。
     FooterAction(ActionButtonAction),
 }
 
@@ -277,9 +262,6 @@ impl CardState {
             .with_all(footer)
     }
 
-    /// `preview` 部品。`view_with` の中身を包む。中身がなく読み込み中でも
-    /// なければ描かない。読み込み中は代替面 (`card-background-loading-color`)
-    /// に進捗円を置く。
     fn preview(&self, theme: Theme, scale: Scale, content: Vec<View>) -> Option<View> {
         if content.is_empty() && !self.loading {
             return None;
@@ -305,8 +287,7 @@ impl CardState {
         )
     }
 
-    /// `selection` の板。左上隅へ重ね、配置を動かさないよう負の余白で
-    /// 流れの分を相殺する。選択中か、選択可能でホバー・フォーカス中に出す。
+    /// Negative margins cancel its flow space so it overlays the top-left corner.
     fn selection(&self, theme: Theme, scale: Scale) -> Option<View> {
         if !(self.selected || (self.selectable && (self.hovered || self.focused))) {
             return None;
@@ -331,7 +312,6 @@ impl CardState {
         } else {
             control.border(2.0, view::content_color(theme, scale, self.disabled))
         };
-        // 主軸の進みを 0 にする余白。縦配置は上・下、横配置は左・右で相殺する。
         let margin = if self.horizontal {
             [-16.0, -16.0, 4.0 - size, 0.0]
         } else {
@@ -350,8 +330,7 @@ impl CardState {
         )
     }
 
-    /// 枠の (幅, 色)。フォーカス、選択、静かな型 (枠なし)、通常の順。
-    /// 幅は操作状態で変えず、配置を動かさない。
+    /// Width does not change with interaction state, to keep layout stable.
     fn outline(&self, theme: Theme, scale: Scale) -> (f32, [f32; 4]) {
         if self.focused {
             (
@@ -376,7 +355,6 @@ impl CardState {
         }
     }
 
-    /// 背景。静かな型は枠がないため、ホバーと押下を背景で示す。
     fn fill(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.is_quiet() && self.active {
             view::gray(200, theme, scale)

@@ -1,9 +1,8 @@
-//! `Widgets` のホバー・追跡・フォーカスの実体。
+//! Hover, tracking and focus for `Widgets`.
 
 use super::*;
 use contixion_input::{ImeEvent, TextInputAction};
 
-/// ポインタが `hot` の種類の上にあるとして、全ウィジェットのホバーを揃える。
 pub(super) fn hover_all<W: Widgets + ?Sized>(app: &mut W, hot: Option<W::Slot>) {
     for &slot in <W::Slot as SlotKey>::ALL {
         if let Some(widget) = app.widget_mut(slot) {
@@ -12,7 +11,6 @@ pub(super) fn hover_all<W: Widgets + ?Sized>(app: &mut W, hot: Option<W::Slot>) 
     }
 }
 
-/// `hot` の種類の `item` だけを項目単位のホバーにし、他の項目のホバーを外す。
 pub(super) fn hover_items<W: Widgets + ?Sized>(
     app: &mut W,
     hot: Option<W::Slot>,
@@ -26,7 +24,6 @@ pub(super) fn hover_items<W: Widgets + ?Sized>(
     }
 }
 
-/// ポインタの下のヒット対象を反映する。種類と項目のホバーを揃える。
 pub(super) fn track<W: Widgets + ?Sized>(app: &mut W, hit: Option<Hit<W::Slot>>) {
     let hot = hit.map(|hit| hit.slot);
     let item = hit.and_then(|hit| hit.item);
@@ -40,7 +37,6 @@ pub(super) fn track<W: Widgets + ?Sized>(app: &mut W, hit: Option<Hit<W::Slot>>)
     app.hover_items(hot, item);
 }
 
-/// フォーカスを `next` へ移す。変わったら `true`。
 pub(super) fn set_focus<W: Widgets + ?Sized>(app: &mut W, next: Option<W::Slot>) -> bool {
     let old = app.ui().focus;
     if old == next {
@@ -71,7 +67,6 @@ pub(super) fn focus_widget<W: Widgets + ?Sized>(app: &mut W, slot: W::Slot, on: 
     }
 }
 
-/// 押下の対象に応じた、フォーカスの移し先。フォーカスを変えない対象は `None`。
 pub(super) fn press_focus_target<W: Widgets + ?Sized>(
     app: &W,
     hit: Option<Hit<W::Slot>>,

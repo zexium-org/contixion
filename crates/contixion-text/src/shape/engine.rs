@@ -6,11 +6,6 @@ impl Shaper {
         Self::default()
     }
 
-    /// 1 行をシェーピングする。`text` は改行を含まない。改行は `wrap` が処理する。
-    ///
-    /// # Errors
-    ///
-    /// フォントを読み込めない場合 `TextError::Font`、シェーピングに失敗した場合 `TextError::Shape` を返す。
     pub fn shape(
         &mut self,
         fonts: &mut FontSystem,
@@ -29,13 +24,6 @@ impl Shaper {
         Ok(line)
     }
 
-    /// 複数の行を同じ `style` でシェーピングする。結果は `texts` と同じ順序で、各行の結果は
-    /// `shape` と一致する。キャッシュ済みの行・重複する行は再計算せず、残りの行を複数スレッドで処理する。
-    /// 空白区切りで単語単位に分割できる行は単語キャッシュを使うため、呼び出しスレッドで処理する。
-    ///
-    /// # Errors
-    ///
-    /// フォントを読み込めない場合 `TextError::Font`、シェーピングに失敗した場合 `TextError::Shape` を返す。
     pub fn shape_many(
         &mut self,
         fonts: &mut FontSystem,
@@ -102,8 +90,6 @@ impl Shaper {
             .collect())
     }
 
-    /// 数字・記号だけの行を、シェーピングせずに並べる。対象外の行、または直接配置の前提を満たさない
-    /// フォントでは `None`。
     pub(super) fn shape_symbols(
         &mut self,
         fonts: &mut FontSystem,
@@ -186,7 +172,6 @@ impl Shaper {
         }))
     }
 
-    /// 行キャッシュに無い行。単語単位に分割できてフォントが既定の 1 つだけなら単語キャッシュを使う。
     fn shape_miss(
         &mut self,
         fonts: &mut FontSystem,
@@ -270,12 +255,7 @@ impl Shaper {
         shape_runs(&mut self.buffer, text, &runs, style, metrics)
     }
 
-    /// UAX #14 の改行機会で `max_width` 以内に折り返す。
-    /// 区間の幅は区間単独のシェーピングで求め、区間境界をまたぐカーニングは含めない。
-    ///
-    /// # Errors
-    ///
-    /// フォントを読み込めない場合 `TextError::Font`、シェーピングに失敗した場合 `TextError::Shape` を返す。
+    /// Segments are shaped on their own, so kerning across break points is ignored.
     pub fn wrap(
         &mut self,
         fonts: &mut FontSystem,

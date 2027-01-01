@@ -8,27 +8,16 @@ use super::state::{TreeRowMeta, TreeViewState};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum TreeViewAction {
-    /// 開閉の反転 (開閉記号の押下)。
     Toggle(u64),
     Expand(u64),
     Collapse(u64),
-    /// 行の押下。`Selection` の規則に従い、`focused` を行へ移す。
-    Click {
-        id: u64,
-        modifiers: Modifiers,
-    },
+    Click { id: u64, modifiers: Modifiers },
     Focus(FocusMove),
-    /// 可視行でなければ `None` にする。
     SetHovered(Option<u64>),
-    /// 可視行でなければ `None` にする。
     SetActive(Option<u64>),
-    /// 展開中なら畳む。畳めなければ親へ移る。
     Left,
-    /// 畳まれていれば展開する。展開済みなら先頭の子へ移る。
     Right,
-    /// `focused` の行の選択を反転する (Enter / Space)。
     Activate,
-    /// ホストが平坦化した可視行。`focused` が可視行になければ外す。
     SetRows(Vec<TreeRowMeta>),
     Scroll(ScrollViewAction),
 }

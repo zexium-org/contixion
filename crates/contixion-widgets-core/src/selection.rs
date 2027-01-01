@@ -1,12 +1,7 @@
-//! 選択モデル (D6)。`ActionGroup`, `ListView`, `TreeView`, `Table` が共有する。
+//! Selection model (D6) shared by `ActionGroup`, `ListView`, `TreeView` and `Table`.
 //!
-//! `order` は選択可能なキーの表示順。disabled 項目は含めない。範囲選択は `order` 上の位置で定める。
-//!
-//! 不変条件:
-//! - `SelectionMode::None` のとき `selected` と `anchor` は空。
-//! - `SelectionMode::Single` のとき `selected` の要素数は 1 以下で、`anchor` は選択中のキー。
-//! - `single_deselect` が偽のとき、`Single` の `Toggle` は選択済みのキーを維持する。真のとき解除する。
-//! - `Reducer` 相当の `apply` は `order` に含まれないキーを `selected` に加えない。
+//! `order` lists selectable keys in display order, excluding disabled ones. `None` mode keeps
+//! `selected` and `anchor` empty; `Single` holds at most one key, which is the anchor.
 
 use std::collections::BTreeSet;
 
@@ -22,17 +17,13 @@ pub enum SelectionMode {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelectionAction<K> {
-    /// 項目の押下。Shift で `Range`、それ以外で `Toggle`。
-    ///
-    /// `Multiple` の通常押下と Ctrl / Command 押下は同じ `Toggle` で、SWC の `selects="multiple"` に一致する。
     Click {
         key: K,
         modifiers: Modifiers,
     },
-    /// `Single` は `key` のみを選択する。選択済みの場合は `single_deselect` が偽なら維持し (SWC の radio 相当)、真なら解除する
-    /// (S2 `ToggleButtonGroup` の既定)。`Multiple` は反転する。
+    /// `Single` selects only `key`, deselecting a selected one only with `single_deselect`;
+    /// `Multiple` toggles.
     Toggle(K),
-    /// `anchor` から `key` までを選択する。`anchor` を持たない場合は `Toggle` と同じ。
     Range(K),
     SelectAll,
     Clear,
@@ -57,7 +48,6 @@ impl<K: Ord + Copy> Selection<K> {
         }
     }
 
-    /// `Single` で選択済みのキーの `Toggle` を解除にするか。既定は偽。
     #[must_use]
     pub const fn with_single_deselect(mut self, enabled: bool) -> Self {
         self.single_deselect = enabled;
@@ -84,7 +74,6 @@ impl<K: Ord + Copy> Selection<K> {
         self.selected.contains(key)
     }
 
-    /// モードを変え、新しいモードの不変条件を満たすように選択を縮める。`Single` は最小のキーを残す。
     pub fn set_mode(&mut self, mode: SelectionMode) {
         self.mode = mode;
         match mode {
@@ -119,7 +108,7 @@ impl<K: Ord + Copy> Selection<K> {
         }
     }
 
-    /// `keep` が真のキーだけを残す。`anchor` は `keep` が偽なら `None`。行や項目の削除後に呼ぶ。
+    /// Call after removing rows or items.
     pub fn retain(&mut self, keep: impl Fn(&K) -> bool) {
         self.selected.retain(&keep);
         self.anchor = self.anchor.filter(&keep);
@@ -168,9 +157,7 @@ impl<K: Ord + Copy> Selection<K> {
 }
 
 impl Selection<usize> {
-    /// `order` が `0..count` の連続行である場合の `apply`。
-    /// 仮想化リストがクリック毎に全行分の `Vec` を作らずに済む。
-    /// 範囲選択・全選択は選択集合自体がその大きさになるため、その分は確保する。
+    /// `apply` for contiguous rows `0..count`, avoiding a full `Vec` per click in virtual lists.
     pub fn apply_contiguous(&mut self, action: SelectionAction<usize>, count: usize) {
         match action {
             SelectionAction::Click { key, modifiers } if modifiers.shift => {

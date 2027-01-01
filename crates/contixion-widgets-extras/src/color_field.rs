@@ -1,5 +1,3 @@
-//! `ColorField` ウィジェット。
-
 use crate::tokens::{Scale, Theme, TokenName, TokenValue, resolve};
 use accesskit::Role;
 use contixion_core::{Effect, Reducer};
@@ -14,7 +12,7 @@ pub struct ColorFieldState {
     pub focused: bool,
 }
 
-/// 色コード欄が受け付ける編集。挿入は 16 進数字と `#` に限り、IME は受け付けない。
+/// Only hex digits and `#` may be inserted; no IME.
 fn hex_only(action: TextInputAction) -> Option<TextInputAction> {
     match action {
         TextInputAction::Insert(text) => {
@@ -167,13 +165,11 @@ impl ColorFieldState {
         ))
     }
 
-    /// 欄の根から本文までの前順距離。有効な色コードのとき、先頭に見本の円が入る。
     #[must_use]
     pub fn text_node(&self) -> usize {
         1 + usize::from(parse_hex(self.value()).is_some())
     }
 
-    /// 欄の根からキャレットまでの前順距離。
     #[must_use]
     pub fn caret_node(&self) -> Option<usize> {
         view::caret_offset(&self.input).map(|offset| self.text_node() + offset)

@@ -2,7 +2,7 @@
   "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
   "name": "field-group",
   "meta": {
-    "reason": "SDD に FieldGroup の宣言が存在しないため platform 拡張として宣言 (form-item, field は別責務)"
+    "reason": "Platform extension because SDD does not declare FieldGroup (form-item and field have other responsibilities)"
   },
   "options": [],
   "accessibility": {

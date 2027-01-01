@@ -1,15 +1,11 @@
-//! 折り返した本文の行と、行内のキャレット位置。
+//! Wrapped lines and caret positions. Positions are UTF-8 byte offsets.
 //!
-//! 位置はすべて元文字列内の UTF-8 バイト位置。`ShapedLine` は視覚順 (左から右) のグリフ列で、
-//! 各グリフの `cluster` が論理位置を表す。双方向テキストでは視覚順と論理順が異なるため、
-//! クラスタ単位で論理位置と視覚上の端を対応付ける。
-//!
-//! - 行の範囲は、次の行の先頭までを含む。末尾の改行・折り返しの空白は直前の行に属し、
-//!   全てのバイト位置がちょうど 1 行に属する。
-//! - 折り返し位置の添字は次の行に属する。`text.len()` は最終行に属する。
-//! - 末尾が改行の本文と空の本文は、末尾に空の行を 1 つ持つ。
-//! - 折り返しでぶら下がる空白は描かない (行の幅に含めない)。改行直前の空白と最終行の末尾の空白は描く。
-//! - 双方向テキストの境界の添字は、論理順で後ろのクラスタの先頭側の端に置く。行末は最後のクラスタの末尾側の端に置く。
+//! - Each byte belongs to exactly one line; a trailing newline or wrap space belongs to the
+//!   previous one.
+//! - A wrap boundary belongs to the next line; `text.len()` to the last.
+//! - Empty text, or text ending in a newline, has a final empty line.
+//! - Hanging wrap spaces are not drawn or counted in width.
+//! - At a bidi boundary, the index sits at the leading edge of the logically later cluster.
 
 use std::ops::Range;
 
@@ -19,7 +15,6 @@ use crate::fonts::FontSystem;
 use crate::num::{u32_f32, usize_u32};
 use crate::shape::{ShapedLine, Shaper, TextError, TextStyle};
 
-/// 論理上の 1 クラスタが占める視覚上の区間。
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Cluster {
     start: usize,
@@ -30,19 +25,15 @@ struct Cluster {
 }
 
 impl Cluster {
-    /// 論理順で先頭側の端。
     const fn leading(&self) -> f32 {
         if self.rtl { self.right } else { self.left }
     }
 
-    /// 論理順で末尾側の端。
     const fn trailing(&self) -> f32 {
         if self.rtl { self.left } else { self.right }
     }
 }
 
-/// 同じ `cluster` を持つグリフを 1 つの区間へまとめ、論理順 (`cluster` の昇順) に並べる。
-/// 最後のクラスタの `end` は `line.range.end`。
 fn clusters_of(line: &ShapedLine) -> Vec<Cluster> {
     let mut found: Vec<Cluster> = Vec::new();
     for g in &line.glyphs {
@@ -79,7 +70,6 @@ fn clusters_of(line: &ShapedLine) -> Vec<Cluster> {
     found
 }
 
-/// UAX #14 の必須改行 (BK, CR, LF, NL) の文字。
 const fn is_break(c: char) -> bool {
     matches!(
         c,
@@ -87,7 +77,6 @@ const fn is_break(c: char) -> bool {
     )
 }
 
-/// 末尾の改行のバイト長。改行がなければ 0。`\r\n` は 2。
 fn trailing_break(text: &str) -> usize {
     if text.ends_with("\r\n") {
         2
@@ -103,12 +92,10 @@ fn trailing_break(text: &str) -> usize {
 struct Row {
     shaped: ShapedLine,
     clusters: Vec<Cluster>,
-    /// 描く文字列の終端。`range.start` 以上、`range.end` 以下。
     shown_end: usize,
 }
 
 impl Row {
-    /// 行内の添字 `index` の視覚上の x。範囲外の添字は両端へ収める。
     fn x_of(&self, text: &str, index: usize) -> f32 {
         let Some(at) = self
             .clusters
@@ -133,14 +120,12 @@ impl Row {
     }
 }
 
-/// 上下方向の移動。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Vertical {
     Up,
     Down,
 }
 
-/// 折り返した本文の行の表。行は 1 つ以上ある。
 #[derive(Debug, Clone)]
 pub struct LineMap {
     text: String,
@@ -149,11 +134,6 @@ pub struct LineMap {
 }
 
 impl LineMap {
-    /// `text` を `max_width` で折り返し、行の表を作る。
-    ///
-    /// # Errors
-    ///
-    /// フォントを読み込めない場合 `TextError::Font`、シェーピングに失敗した場合 `TextError::Shape` を返す。
     pub fn wrap(
         shaper: &mut Shaper,
         fonts: &mut FontSystem,
@@ -186,8 +166,6 @@ impl LineMap {
         Ok(Self::new(text, lines, &empty))
     }
 
-    /// `Shaper::wrap` の結果から作る。`lines` は連続し、先頭は 0 から始まる。
-    /// `empty` は空文字列のシェーピング結果で、末尾の空の行に使う。
     #[must_use]
     pub fn new(text: &str, mut lines: Vec<ShapedLine>, empty: &ShapedLine) -> Self {
         if lines.is_empty() || trailing_break(text) > 0 {
@@ -224,7 +202,6 @@ impl LineMap {
         self.lines.len()
     }
 
-    /// 各行のバイト範囲。次の行の先頭までを含む。
     #[must_use]
     pub fn lines(&self) -> &[Range<usize>] {
         &self.lines
@@ -235,13 +212,11 @@ impl LineMap {
         self.rows.get(line).map(|row| &row.shaped)
     }
 
-    /// 行の先頭の添字。
     #[must_use]
     pub fn line_start(&self, line: usize) -> usize {
         self.lines.get(line).map_or(self.text.len(), |r| r.start)
     }
 
-    /// 描く文字列の終端の添字。行末の改行と、折り返しでぶら下がる空白の前。
     #[must_use]
     pub fn line_end(&self, line: usize) -> usize {
         self.rows
@@ -249,7 +224,6 @@ impl LineMap {
             .map_or(self.text.len(), |row| row.shown_end)
     }
 
-    /// 添字が属する行。
     #[must_use]
     pub fn line_of(&self, index: usize) -> usize {
         self.lines
@@ -257,7 +231,6 @@ impl LineMap {
             .saturating_sub(1)
     }
 
-    /// 行の左端から、添字の位置までの距離。
     #[must_use]
     pub fn x_of(&self, line: usize, index: usize) -> f32 {
         self.rows
@@ -265,7 +238,7 @@ impl LineMap {
             .map_or(0.0, |row| row.x_of(&self.text, index))
     }
 
-    /// 行の左端から `x` に最も近い書記素境界の添字。距離が等しければ小さい添字。
+    /// Nearest grapheme boundary to `x`; ties pick the smaller index.
     #[must_use]
     pub fn index_at(&self, line: usize, x: f32) -> usize {
         let Some(row) = self.rows.get(line) else {
@@ -282,8 +255,8 @@ impl LineMap {
             .unwrap_or(start)
     }
 
-    /// 上下へ 1 行動かした添字と、使った目標の x。`goal_x` が `None` なら現在の x を目標にする。
-    /// 先頭行の上は本文の先頭、最終行の下は本文の末尾。
+    /// Returns the new index and the goal x used. Moving past the first or last line goes to the
+    /// text start or end.
     #[must_use]
     pub fn vertical(&self, index: usize, goal_x: Option<f32>, direction: Vertical) -> (usize, f32) {
         let line = self.line_of(index);

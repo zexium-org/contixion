@@ -1,5 +1,4 @@
-//! M9: `AlertBanner`, `AlertDialog`, `Underlay`, `Modal`, `ContextualHelp`, `FieldGroup`, `Tags`,
-//! `InfieldButton` の Reducer 表、配置の純関数、描画の節点数。
+//! M9: reducer tables, placement functions and node counts for the M9 widgets.
 
 #[path = "m9/part_a.rs"]
 mod part_a;

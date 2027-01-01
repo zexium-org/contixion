@@ -1,5 +1,3 @@
-//! 挙動テストの共通部品。操作列の解析と適用・照合。
-
 use crate::schema::{BehaviorFailure, BehaviorTest};
 use contixion_core::Reducer;
 use contixion_widgets::{
@@ -38,7 +36,6 @@ pub(super) fn click_modifiers(name: &str) -> Option<Modifiers> {
     }
 }
 
-/// `Name(args)` または `Name` を名前と引数に分ける。
 pub fn call(text: &str) -> Option<(&str, &str)> {
     match text.split_once('(') {
         Some((name, rest)) => Some((name, rest.strip_suffix(')')?)),
@@ -46,7 +43,6 @@ pub fn call(text: &str) -> Option<(&str, &str)> {
     }
 }
 
-/// `"0,2"` を添字の列にする。空文字列は空。
 pub(super) fn indexes(text: &str) -> Vec<usize> {
     text.split(',')
         .filter_map(|part| part.trim().parse().ok())
@@ -74,7 +70,6 @@ pub(super) fn disabled_items(b: &BehaviorTest) -> Vec<usize> {
         .map_or_else(Vec::new, |value| indexes(value))
 }
 
-/// `"1,Action"` を添字と残りにする。
 pub(super) fn item_args(args: &str) -> Option<(usize, &str)> {
     let (index, rest) = args.split_once(',')?;
     Some((index.trim().parse().ok()?, rest.trim()))
@@ -165,7 +160,6 @@ pub(super) fn action_group_action(text: &str) -> Option<ActionGroupAction> {
     }
 }
 
-/// 操作列 `b.sequence` を `parse` で操作へ直し、順に Reducer へ適用する。解釈できない操作は失敗にする。
 pub(super) fn apply_all<R: Reducer>(
     b: &BehaviorTest,
     failures: &mut Vec<BehaviorFailure>,
@@ -180,13 +174,12 @@ pub(super) fn apply_all<R: Reducer>(
             }
             None => failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("解釈できない操作: {text}"),
+                message: format!("unrecognized operation: {text}"),
             }),
         }
     }
 }
 
-/// 期待値 `名前=値` を、状態から求めた `(名前, 値)` の表と照合する。
 pub(super) fn check_expected(
     b: &BehaviorTest,
     failures: &mut Vec<BehaviorFailure>,
@@ -201,7 +194,7 @@ pub(super) fn check_expected(
         if !matched {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: {exp}, 実際: {actual:?}"),
+                message: format!("expected: {exp}, actual: {actual:?}"),
             });
         }
     }

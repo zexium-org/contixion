@@ -2,7 +2,7 @@
   "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
   "name": "notification-badge",
   "meta": {
-    "reason": "SDD に NotificationBadge の宣言が存在しないため platform 拡張として宣言 (badge は通知数の宣言を持たない)"
+    "reason": "Platform extension because SDD does not declare NotificationBadge (badge declares no notification count)"
   },
   "options": [],
   "accessibility": {

@@ -1,5 +1,3 @@
-//! Scope 合成 + Effect (debounce) + Store の結合。
-
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
@@ -112,8 +110,6 @@ enum PairAction {
     Right(SearchAction),
 }
 
-/// 同じ子 Reducer を 2 つの Scope で並べる。子の EffectId は両方とも
-/// `EffectId::of::<SearchDebounce>()` で同一。
 fn pair() -> impl Reducer<State = Pair, Action = PairAction> {
     Scope::new(
         SearchReducer,
@@ -188,7 +184,6 @@ fn two_stores_sharing_an_executor_are_independent_and_drop_is_scoped() {
     let mut first = Store::with_waker(app(), App::default(), executor.clone(), waker(&wakes[0]));
     let mut second = Store::with_waker(app(), App::default(), executor.clone(), waker(&wakes[1]));
 
-    // 同じ EffectId の debounce でも互いを取り消さない。
     first.send(AppAction::Search(SearchAction::Typed("a".into())));
     second.send(AppAction::Search(SearchAction::Typed("bb".into())));
     manual.advance(Duration::from_millis(100));
@@ -197,7 +192,6 @@ fn two_stores_sharing_an_executor_are_independent_and_drop_is_scoped() {
     assert_eq!(first.state().search.hits, Some(1));
     assert_eq!(second.state().search.hits, Some(2));
 
-    // 片方を drop しても、もう片方のタスクと wake は止まらない。
     first.send(AppAction::Search(SearchAction::Typed("ccc".into())));
     second.send(AppAction::Search(SearchAction::Typed("dddd".into())));
     manual.advance(Duration::from_millis(50));
@@ -222,7 +216,6 @@ enum SlowAction {
     Done,
 }
 
-/// 取り消し可能でない素の Effect。終了処理がタスク自体を止めることの検証用。
 struct Slow {
     manual: Manual,
     finished: Arc<AtomicBool>,

@@ -10,61 +10,45 @@ use crate::widgets::{
 };
 use contixion_input::Key;
 
-/// 実行された項目。`path` は外側の階層からの添字の列で、`MenuBar` では先頭が見出しの添字。
+/// `path` indices run from the outermost level; for `MenuBar` the first is the heading.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenuPick {
     pub path: Vec<usize>,
     pub label: String,
 }
 
-/// 階層メニューを持つ面。`level` は階層、`index` はその階層の項目。
 pub trait MenuSurface {
     fn hover(&mut self, level: usize, index: usize);
     fn activate(&mut self, level: usize, index: usize);
     fn key(&mut self, key: Key);
-    /// 面を閉じる。閉じる概念を持たない面では何もしない。
     fn close(&mut self);
-    /// 面が開いているか。開く概念を持たない面は `false`。
     fn is_open(&self) -> bool {
         false
     }
-    /// 面を描くべきか。退場の完了までは真。既定は `is_open`。
     fn is_present(&self) -> bool {
         self.is_open()
     }
-    /// 開閉の遷移中か。
     fn animating(&self) -> bool {
         false
     }
-    /// 経過時間を進める。まだ遷移中なら真を返す。
     fn tick(&mut self, _dt: Duration) -> bool {
         false
     }
-    /// 論理開閉を面の存在遷移へ伝える。開閉を外側が持つ面で使う。
     fn set_open(&mut self, _open: bool) {}
-    /// 押下が面の一部として扱われる `item` か。外側の押下で閉じる判定に使う。
     fn owns(&self, _item: Option<usize>) -> bool {
         true
     }
-    /// 面の外にある引き金の項目 `item` へのホバー。
     fn hover_trigger(&mut self, _item: usize) {}
-    /// 面の外にある引き金の押下。`item` は押した項目。
     fn press_trigger(&mut self, _item: Option<usize>) {}
-    /// 論理 px の位置 `at` で開く。位置で開く概念を持たない面では何もしない。
     fn open_at(&mut self, _at: [f32; 2]) {}
-    /// 実行された項目を取り出す。
     fn take_pick(&mut self) -> Option<MenuPick> {
         None
     }
-    /// キー操作を受ける先頭の項目へフォーカスを置く。
     fn focus_first(&mut self) {}
-    /// キー操作のフォーカスを外す。
     fn release_key(&mut self) {}
-    /// 面の基準にする引き金の項目。`None` は引き金の全体。
     fn anchor_item(&self) -> Option<usize> {
         None
     }
-    /// 開いている面の複製。描画を持たない面は `None`。
     fn popup(&self) -> Option<Popup> {
         None
     }
@@ -83,7 +67,7 @@ impl MenuSurface for MenuState {
         Some(Popup::Options(self.clone()))
     }
 
-    /// 論理開閉は欄 (ドロップダウン) が持つため、退場中だけを存在として返す。
+    /// The open state is owned by the field, so only the exit phase counts as present.
     fn is_present(&self) -> bool {
         self.is_exiting()
     }

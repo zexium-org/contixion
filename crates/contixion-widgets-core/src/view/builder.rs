@@ -41,15 +41,13 @@ impl View {
         Self::stack(Axis::Column)
     }
 
-    /// 子を内側の原点 + `margin` へ重ねて置く。
-    /// `stretch()` を付けると寸法未指定の子だけ内側いっぱいに広がる
-    /// (重ねた面の下の子が自然寸法へ縮んでずれるのを防ぐ)。
+    /// With `stretch()`, only unsized children fill the parent, so lower layers do not shrink and
+    /// shift.
     #[must_use]
     pub fn boxed() -> Self {
         Self::with_kind(LayoutKind::Box, Axis::Row)
     }
 
-    /// `boxed` と同じ配置で、子孫を自身の矩形で切り取る。
     #[must_use]
     pub fn clip() -> Self {
         Self::with_kind(LayoutKind::Clip, Axis::Row)
@@ -71,24 +69,20 @@ impl View {
         v
     }
 
-    /// 一辺 `size` の正方形にアイコンを描く。
     #[must_use]
     pub fn icon(name: IconName, size: f32, color: [f32; 4]) -> Self {
         Self::mask(data(name), size, color)
     }
 
-    /// 一辺 `size` の正方形に、アイコン集にない `data` を描く。
     #[must_use]
     pub fn mask(data: &'static IconData, size: f32, color: [f32; 4]) -> Self {
         let mut v = Self::boxed().size(size, size);
-        // 主軸の縮小で幅だけが変わると矩形が正方形でなくなり、
-        // 描画側が幅基準で描くため形が歪んで見える。アイコンは縮めない。
+        // Do not shrink icons: a non-square rect would distort them.
         v.layout.shrink = 0.0;
         v.icon = Some(IconRun { data, size, color });
         v
     }
 
-    /// `w` × `h` いっぱいに、レンダラーへ設定した画像を描く。
     #[must_use]
     pub fn image(w: f32, h: f32) -> Self {
         let mut v = Self::boxed().size(w, h).fill([1.0; 4]);
@@ -96,7 +90,6 @@ impl View {
         v
     }
 
-    /// `boxed` の親の内側原点を基準に、`from` から `to` への太さ `width` の線分を描く。
     #[must_use]
     pub fn line(from: [f32; 2], to: [f32; 2], width: f32, color: [f32; 4]) -> Self {
         let size = [(to[0] - from[0]).abs(), (to[1] - from[1]).abs()];
@@ -184,13 +177,11 @@ impl View {
         self
     }
 
-    /// `boxed` の親の内側原点からの位置。
     #[must_use]
     pub const fn at(self, x: f32, y: f32) -> Self {
         self.margin(x, y, 0.0, 0.0)
     }
 
-    /// `clip` の子の原点を `-[x, y]` だけ移動する。`clip` 以外では無視される。
     #[must_use]
     pub const fn scroll(mut self, x: f32, y: f32) -> Self {
         self.layout.scroll = [x, y];
@@ -203,14 +194,12 @@ impl View {
         self
     }
 
-    /// ヒット判定の対象にする。`tag` はホストが決め、同一ツリー内で一意にする。
     #[must_use]
     pub const fn target(mut self, tag: u32) -> Self {
         self.target = Some(tag);
         self
     }
 
-    /// アクセシビリティ注釈を付ける。
     #[must_use]
     pub const fn aria(mut self, aria: Aria) -> Self {
         self.aria = Some(aria);
@@ -230,7 +219,6 @@ impl View {
         self
     }
 
-    /// 下辺だけの枠。幅は内側に含まれ、配置を変えない。
     #[must_use]
     pub const fn border_bottom(mut self, width: f32, color: [f32; 4]) -> Self {
         self.layout.border[3] = width;
@@ -245,7 +233,6 @@ impl View {
         self
     }
 
-    /// `angle` (rad): 0 は左から右、π/2 は上から下。
     #[must_use]
     pub const fn gradient(mut self, from: [f32; 4], to: [f32; 4], angle: f32) -> Self {
         self.paint.fill = from;
@@ -260,7 +247,6 @@ impl View {
         self
     }
 
-    /// [左上, 右上, 右下, 左下]。
     #[must_use]
     pub const fn radii(mut self, r: [f32; 4]) -> Self {
         self.paint.corner_radius = r;
@@ -324,13 +310,11 @@ impl View {
         self
     }
 
-    /// 自身と子孫のノード数。
     #[must_use]
     pub fn node_count(&self) -> usize {
         1 + self.children.iter().map(Self::node_count).sum::<usize>()
     }
 
-    /// 前順 (自身を 0) で `index` 番目のノード。`Built` のノードの並びと同じ順序。
     pub fn node_mut(&mut self, index: usize) -> Option<&mut Self> {
         let Some(mut rest) = index.checked_sub(1) else {
             return Some(self);
@@ -345,8 +329,7 @@ impl View {
         None
     }
 
-    /// 自身と子孫の全ての色の alpha へ `alpha` (0.0..=1.0 に丸める) を乗算する。
-    /// 面の入場・退場の不透明度に使う。`1.0` では何も変えない。
+    /// For surface enter / exit opacity.
     #[must_use]
     pub fn opacity(mut self, alpha: f32) -> Self {
         self.opacity_in_place(alpha.clamp(0.0, 1.0));
@@ -376,7 +359,6 @@ impl View {
         }
     }
 
-    /// 全ての長さ・角丸・影・文字サイズを `k` 倍する (表示倍率)。
     #[must_use]
     pub fn scaled(mut self, k: f32) -> Self {
         self.scale_in_place(k);
@@ -419,8 +401,6 @@ impl View {
         }
     }
 
-    /// ノードを `parent` の子として追加する。ノード数が添字の範囲を超えた場合は `TreeError::TooManyNodes` を返す。テキストを持つノードは `measure` の値で
-    /// 未指定 (`AUTO`) の寸法を決め、`placed` へ記録する。アイコンは `icons`、`target` は `targets`、`aria` は `aria` へ記録する。
     pub(crate) fn attach(
         &self,
         tree: &mut TreeBuilder,
@@ -463,11 +443,6 @@ impl View {
         Ok(id)
     }
 
-    /// 透明な根の下へ展開した単独ツリーを返す。根の寸法は `viewport`。
-    ///
-    /// # Errors
-    ///
-    /// 展開したノードが `Tree` の検証に失敗した場合 `TreeError` を返す。
     pub fn build(&self, measure: Measure<'_>) -> Result<Built, TreeError> {
         let mut tree = TreeBuilder::new(LayoutNode::default(), Paint::solid(CLEAR));
         let parent = tree.root();

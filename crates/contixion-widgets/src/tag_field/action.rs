@@ -7,21 +7,15 @@ use crate::tags::{TagItem, Tags, TagsAction};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TagFieldAction {
     Input(TextInputAction),
-    /// 入力をタグへ足す。
     Commit,
-    /// 入力が空なら末尾のタグを取り除き、そうでなければ入力の 1 文字を消す。
     DeleteBackward,
     Tags(TagsAction),
     SetPlaceholder(String),
-    /// 候補を閉じる要求 (`Escape` など)。開いているときだけ閉じる。
     Dismiss,
-    /// 次の候補へ移る。閉じていれば開く。
     NavigateNext,
-    /// 前の候補へ移る。閉じているときは何もしない (SDD に開く遷移がない)。
+    /// SDD has no opening transition for this, so it does nothing while closed.
     NavigatePrevious,
-    /// 並んでいる候補 (`matches`) の `index` 番目をタグへ足して閉じる。重複は足さない。
     SelectSuggestion(usize),
-    /// `ArrowDown` / `ArrowUp` は候補の移動、`Escape` は `Dismiss`、`Enter` は候補の選択か `Commit`。
     Key(Key),
     SetDisabled(bool),
     SetHovered(bool),
@@ -89,7 +83,6 @@ impl Reducer for TagField {
             }
             _ if state.options.is_disabled => {}
             TagFieldAction::Input(action) => {
-                // SDD: 入力で候補を開く (閉じていて有効なとき)。
                 state.open = true;
                 if matches!(
                     action,
@@ -98,7 +91,6 @@ impl Reducer for TagField {
                         | TextInputAction::DeleteForward
                         | TextInputAction::Ime(_)
                 ) {
-                    // 絞り込みが変わるので、指している候補は外す (`Combobox` と同じ)。
                     state.focused_suggestion = None;
                 }
                 return TextInput

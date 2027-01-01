@@ -1,11 +1,7 @@
-//! `data/components/*.json` から、部品ごとの型を生成する。
+//! Generates per-component types from `data/components/*.json` (D-S3 b, c).
 //!
-//! 生成物 (D-S3 b, c): `<Name>Options` と option 値の列挙体、`Default`、`validate` (error の制約。
-//! 制約のない部品にも常に生成し、将来の制約追加で呼び出し側が変わらないようにする)、
-//! `workflow-icon` 参照の option は文字列でなく `IconName` として生成する。
-//! `<Name>State`、`<Name>Slot`、`<Name>Part`、`<NAME>_ACCESSIBILITY`、全部品の `REPORTS`。
-//! 配列とオブジェクトの option は表現しない。`REPORTS` の `unsupported_options` に列挙する。
-//! 宣言の不整合はビルドを失敗させるが、参照先のない `contains`、`part`、`presentIn` は除外する。
+//! Array and object options are not represented; see `unsupported_options` in `REPORTS`.
+//! Dangling `contains`, `part` and `presentIn` references are ignored.
 
 use std::fmt::Write as _;
 use std::fs;

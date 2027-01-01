@@ -7,23 +7,19 @@ use crate::scroll_bar::{ScrollAxis, pick};
 
 use super::state::{ScrollDir, ScrollPart, ScrollViewState, ThumbGrab, finite, length};
 
-/// `Step` の移動量。`contixion-platform` の `WHEEL_LINE_PX` と同じ値。
 const LINE_STEP: f32 = 40.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ScrollViewAction {
-    /// ホイールの移動量。符号は `Input::Wheel` と同じで、正の値は内容を右・下へ動かす。
     Wheel {
         dx: f32,
         dy: f32,
     },
-    /// レイアウト後の窓と内容の寸法。
     Measured {
         viewport: [f32; 2],
         content: [f32; 2],
     },
     ScrollTo([f32; 2]),
-    /// 内容座標の矩形 [x0, y0, x1, y1] を窓へ入れる。
     ScrollIntoView {
         rect: [f32; 4],
     },
@@ -39,21 +35,17 @@ pub enum ScrollViewAction {
         axis: ScrollAxis,
         grab: f32,
     },
-    /// `pos` はトラック先頭からポインタまでの距離。
     ThumbDrag {
         axis: ScrollAxis,
         pos: f32,
     },
     ThumbRelease,
     SetHovered(bool),
-    /// スムーズスクロールを経過時間だけ進める。
     Tick(Duration),
 }
 
 impl ScrollViewAction {
-    /// 直前のレイアウトから `Measured` を作る。`Viewport` と `Content` のどちらかが `targets` にない場合は `None`。
-    ///
-    /// `layout` の矩形は物理 px であり、`scale_factor` で割って論理 px にする。
+    /// Returns `None` if `Viewport` or `Content` is missing. Layout rects are physical px.
     #[must_use]
     pub fn measured(
         tree: &Tree,

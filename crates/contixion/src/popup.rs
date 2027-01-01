@@ -1,4 +1,4 @@
-//! 開いているメニューの面と候補の面。`Widgets::popups` が開いている面の複製と基準の矩形を控え、画面が測定のたびに `View` へ起こす。
+//! Open menu and dropdown surfaces: copies and anchor rects, built into `View`s by the screen.
 
 use crate::item::menu_tag;
 use crate::tokens::{Scale, Theme};
@@ -8,19 +8,13 @@ use crate::widgets::{
     ActionMenuState, ContextMenuState, MenuBarState, MenuSite, MenuState, PopoverPlacement, View,
 };
 
-/// 候補の面を欄から離す距離 (論理 px)。
 const DROPDOWN_OFFSET: f32 = 4.0;
 
-/// 開いている面の複製。
 #[derive(Debug, Clone)]
 pub enum Popup {
-    /// ポインタの位置で開く面。基準の矩形は使わない。
     Context(ContextMenuState),
-    /// ボタンの矩形に付く面。
     Action(Box<ActionMenuState>),
-    /// 開いている見出しの矩形に付く面。
     Bar(MenuBarState),
-    /// 欄の下に開く候補の面。
     Options(MenuState),
 }
 
@@ -63,7 +57,6 @@ impl<S: SlotKey> Layer<S> {
     }
 }
 
-/// 1 フレームの、開いている全ての面。`(種類, 基準の矩形, 複製)` から集める。
 #[derive(Debug, Clone)]
 pub struct Popups<S> {
     layers: Vec<Layer<S>>,
@@ -85,7 +78,6 @@ impl<S> FromIterator<(S, Option<[f32; 4]>, Popup)> for Popups<S> {
 }
 
 impl<S: SlotKey> Popups<S> {
-    /// 全ての面の `View`。`viewport` は画面の [幅, 高さ] (論理 px)。重ねる順は `SlotKey::ALL` の順。
     #[must_use]
     pub fn views(
         &self,

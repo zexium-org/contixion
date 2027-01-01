@@ -1,7 +1,7 @@
-//! contixion: Rust 製 GUI クレート (再エクスポート)。
+//! contixion: a GUI crate in Rust (re-exports).
 #![allow(
     clippy::multiple_crate_versions,
-    reason = "上流依存 (winit・ngpu・fontique 等) の重複版数で、本 crate では解消できない"
+    reason = "duplicate versions come from upstream dependencies (winit, ngpu, fontique, ...) and cannot be fixed here"
 )]
 
 pub use contixion_core as core;
@@ -24,7 +24,6 @@ pub mod virtual_list;
 pub mod widget;
 pub use contixion_widgets::{num, tokens};
 
-/// SDD 定義の部品 (`contixion_widgets`) と SDD 定義外の部品 (`contixion_widgets_extras`) をまとめて公開する。
 pub mod widgets {
     pub use contixion_widgets::*;
     pub use contixion_widgets_extras::*;

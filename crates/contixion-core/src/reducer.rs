@@ -1,13 +1,11 @@
 use crate::{Effect, EffectNamespace};
 
-/// `State` の変更経路。`Action` の型は enum を想定する。
 pub trait Reducer {
     type State;
     type Action: Send + 'static;
 
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action>;
 
-    /// `self` と `other` を同じ `State`・`Action` に対して順に実行し、Effect を `merge` する。
     fn combine<B>(self, other: B) -> Combine<Self, B>
     where
         Self: Sized,
@@ -18,7 +16,6 @@ pub trait Reducer {
     }
 }
 
-/// 親 `State` から子 `State` への可変参照。
 pub struct Lens<P, C> {
     get: fn(&mut P) -> &mut C,
 }
@@ -41,7 +38,6 @@ impl<P, C> Clone for Lens<P, C> {
 
 impl<P, C> Copy for Lens<P, C> {}
 
-/// 親 `Action` と子 `Action` の相互変換。
 pub struct Prism<P, C> {
     extract: fn(P) -> Result<C, P>,
     embed: fn(C) -> P,
@@ -52,9 +48,6 @@ impl<P, C> Prism<P, C> {
         Self { extract, embed }
     }
 
-    /// # Errors
-    ///
-    /// `parent` が子の `Action` でない場合、`parent` を返す。
     pub fn extract(&self, parent: P) -> Result<C, P> {
         (self.extract)(parent)
     }
@@ -72,13 +65,9 @@ impl<P, C> Clone for Prism<P, C> {
 
 impl<P, C> Copy for Prism<P, C> {}
 
-/// 子 Reducer を親の `State`・`Action` へ持ち上げる。子の `Action` でない入力は無視し、`Effect::None` を返す。
-///
-/// 実体ごとに一意な名前空間を持ち、子の Effect の `EffectId` に付ける。同じ子
-/// Reducer を複数並べても `cancel` / `debounce` は実体ごとに独立する。逆に、
-/// 親が子の `EffectId` を直接 `cancel` しても子には届かない。取り消しは子自身の
-/// Action 経由で行う。`Scope` を作り直すと名前空間も変わるため、実行中の
-/// Effect を取り消したい間は同じ実体を使い続ける。
+/// Lifts a child reducer into the parent's `State` and `Action`.
+/// Each instance has its own effect namespace, so cancel children through their own actions,
+/// and keep the same instance while its effects may need cancelling.
 pub struct Scope<PS, PA, C: Reducer> {
     child: C,
     state: Lens<PS, C::State>,
@@ -96,7 +85,6 @@ impl<PS, PA, C: Reducer> Scope<PS, PA, C> {
         }
     }
 
-    /// この実体の名前空間。
     pub const fn namespace(&self) -> EffectNamespace {
         self.namespace
     }
@@ -124,9 +112,8 @@ where
     }
 }
 
-/// `combine` の結果。名前空間は持たないため、`Scope` を通さない Reducer 同士は
-/// `Store` の名前空間を共有し、同じ `EffectId` で干渉する。同じ Reducer を
-/// 並べる場合は `Scope` で分ける。
+/// Has no namespace of its own: combined reducers share the `Store`'s. Use `Scope` to separate
+/// them.
 pub struct Combine<A, B>(A, B);
 
 impl<A, B> Reducer for Combine<A, B>
@@ -359,7 +346,6 @@ mod tests {
         assert_ne!(left_id, right_id);
         assert_eq!(left_id.namespace(), left.namespace());
         assert_eq!(right_id.namespace(), right.namespace());
-        // 同じ実体の cancel は自分の cancellable とだけ一致する。
         let Effect::Cancel(cancel) =
             left.reduce(&mut state, ParentAction::LeftTimer(TimerAction::Stop))
         else {

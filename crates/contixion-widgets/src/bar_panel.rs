@@ -1,10 +1,4 @@
-//! `BarPanelState` ウィジェット (SDD `bar-panel` 準拠)。端に置く、つかみ付きの操作の並び (ツールバー)。
-//!
-//! `orientation`: `vertical` は縦に、`horizontal` は横に並べる。区切りは並びと直交する。
-//! 四辺の余白は `density` が決める: `extra-compact` は `spacing-85`、`compact` は `spacing-100`、
-//! `regular` は `spacing-200`、`spacious` は `spacing-300`、`extra-spacious` は `spacing-350`。要素の間隔は `spacing-100`。
-//! 背景は `style` が決める: `primary` は `background-layer-2-color`、`secondary` は `background-layer-1-color`。
-//! 角丸 `corner-radius-700` は `isFloating` のときだけ。つかみは長辺 `size-400`、短辺 `size-75` で `gray-200`。
+//! `BarPanelState` (SDD `bar-panel`): an edge toolbar with a gripper. `density` sets the padding.
 
 use std::ops::Deref;
 
@@ -89,7 +83,6 @@ impl BarPanelState {
         matches!(self.options.orientation, BarPanelOrientation::Vertical)
     }
 
-    /// 四辺の余白。
     fn inset(&self, scale: Scale) -> f32 {
         let (name, fallback) = match self.options.density {
             BarPanelDensity::ExtraCompact => ("spacing-85", 6.0),

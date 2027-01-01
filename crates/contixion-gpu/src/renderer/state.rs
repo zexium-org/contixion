@@ -68,11 +68,9 @@ pub(super) struct State {
     pub(super) stats: Buffer,
     pub(super) target: Texture,
     pub(super) ids: Ids,
-    /// 前回書き込んだ内容。差分書き込みの比較元。
     pub(super) slot_shadow: Vec<u32>,
     pub(super) glyph_shadow: Vec<GlyphRaw>,
     pub(super) clip_shadow: Vec<[f32; 4]>,
-    /// `emit_glyph` で命令を展開し直す必要がある。
     pub(super) glyphs_pending: AtomicBool,
 }
 
@@ -80,7 +78,6 @@ pub struct Renderer {
     pub(super) device: Device,
     pub(super) queue: Queue,
     pub(super) pipelines: Pipelines,
-    /// `FillSource::Image` のノードが描く画像。未設定の間は透明な 1 画素。
     pub(super) image: Texture,
     pub(super) state: Option<State>,
 }

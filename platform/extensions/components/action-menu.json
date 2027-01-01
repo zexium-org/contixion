@@ -2,7 +2,7 @@
   "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
   "name": "action-menu",
   "meta": {
-    "reason": "SDD に ActionMenu の宣言が存在しないため platform 拡張として宣言 (action-button + menu の合成)"
+    "reason": "Platform extension because SDD does not declare ActionMenu (composition of action-button and menu)"
   },
   "options": [],
   "accessibility": {

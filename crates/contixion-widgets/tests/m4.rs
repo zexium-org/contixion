@@ -1,4 +1,4 @@
-//! M4: 配置関数、オーバーレイの重なり、Menu の階層・タイプアヘッド・長いメニュー。
+//! M4: placement, overlay stacking, and Menu hierarchy, typeahead and long menus.
 
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;

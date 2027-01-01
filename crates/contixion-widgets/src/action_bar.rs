@@ -1,10 +1,7 @@
-//! `ActionBar` ウィジェット (SDD 準拠)。選択件数と、選択に対する操作を並べる帯。
+//! `ActionBar` (SDD): selection count and actions.
 //!
-//! 構成: `CloseButton`、件数文字、右寄せの操作群。
-//! `is_emphasized` は背景を `informative-background-color-default`、`CloseButton` と件数を白にし、影と枠を省く。
-//! 幅は呼び出し側が決める。`flexible = false` のとき親の主軸方向へ伸び、`flexible = true` のとき内容幅になる。
-//!
-//! 件数文字は `"{count} selected"`。ローカライズは対象外。
+//! `flexible = false` stretches along the parent's main axis; `true` uses content width.
+//! The count text is not localized.
 
 use std::ops::{Deref, DerefMut};
 
@@ -91,7 +88,7 @@ impl ActionBarState {
 
     #[must_use]
     pub fn counter_text(&self) -> String {
-        // SDD 4.28.1 の `text` option。既定値のままなら件数から作る。
+        // The SDD 4.28.1 `text` option; at its default the text is built from the count.
         if self.options.text != "2 selected" || self.count == 2 {
             self.options.text.clone()
         } else {
@@ -191,7 +188,6 @@ pub enum ActionBarAction {
     Open,
     Close,
     SetCount(usize),
-    /// `CloseButtonAction::Click` は `open` を `false` にする。
     CloseButton(CloseButtonAction),
 }
 
@@ -219,7 +215,6 @@ impl Reducer for ActionBar {
 }
 
 impl ActionBarState {
-    /// `actions` は右寄せで並べる操作群 (通常は `quiet` の `ActionGroup`)。`open = false` のとき空の `View`。\n
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, actions: View) -> View {
         if !self.open {

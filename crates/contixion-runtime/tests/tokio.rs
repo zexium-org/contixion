@@ -1,5 +1,4 @@
 #![cfg(feature = "tokio")]
-//! `Tokio` 実装の疎通。実時間を使うため、待機時間に十分な余裕を取る。
 
 use std::error::Error;
 use std::sync::{Arc, Mutex, PoisonError};

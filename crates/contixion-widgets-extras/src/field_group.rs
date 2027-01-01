@@ -1,6 +1,4 @@
-//! `FieldGroup` ウィジェット (SWC)。関連する入力欄を縦または横に並べ、末尾に補助文を置く。
-//!
-//! 欄どうしの間隔は tokens にない (D7)。SWC の CSS の値を `HORIZONTAL_GAP` と `VERTICAL_GAP` に持つ。
+//! `FieldGroup` (SWC). Gaps are not in the tokens (D7); values come from SWC CSS.
 
 use crate::tokens::{Scale, Theme};
 use accesskit::Role;
@@ -48,7 +46,6 @@ impl FieldGroupState {
         Role::Group
     }
 
-    /// `fields` を並べ、補助文があれば末尾に置く。
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, fields: Vec<View>) -> View {
         let group = match self.layout {

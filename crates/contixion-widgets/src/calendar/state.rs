@@ -44,19 +44,16 @@ impl CalendarState {
         }
     }
 
-    /// `single-calendar`: 1 か月。
     #[must_use]
     pub fn single() -> Self {
         Self::new().with_visible_months(CalendarVisibleMonths::N1)
     }
 
-    /// `double-calendar`: 2 か月。
     #[must_use]
     pub fn double() -> Self {
         Self::new().with_visible_months(CalendarVisibleMonths::N2)
     }
 
-    /// `triple-calendar`: 3 か月。
     #[must_use]
     pub fn triple() -> Self {
         Self::new().with_visible_months(CalendarVisibleMonths::N3)
@@ -68,7 +65,6 @@ impl CalendarState {
         self
     }
 
-    /// 選択方式を変える。選択値は空に戻す。
     #[must_use]
     pub const fn with_selection_mode(mut self, mode: CalendarSelectionMode) -> Self {
         self.options.selection_mode = mode;
@@ -76,7 +72,6 @@ impl CalendarState {
         self
     }
 
-    /// 先頭に表示する月。
     #[must_use]
     pub const fn with_month(mut self, month: YearMonth) -> Self {
         self.first = month;
@@ -89,7 +84,6 @@ impl CalendarState {
         self
     }
 
-    /// 前後は入れ替える。
     #[must_use]
     pub fn with_range(mut self, a: CalendarDate, b: CalendarDate) -> Self {
         let (start, end) = ordered(a, b);
@@ -128,7 +122,6 @@ impl CalendarState {
         self
     }
 
-    /// 補助文 (`description`)。先頭の月の下へ描く。`is_error` のときは否定色の文になる。
     #[must_use]
     pub fn with_description(mut self, description: impl Into<String>) -> Self {
         self.options.description = Some(description.into());
@@ -160,7 +153,6 @@ impl CalendarState {
         self.focused
     }
 
-    /// 先頭に表示する月。
     #[must_use]
     pub const fn first_month(&self) -> YearMonth {
         self.first
@@ -171,7 +163,6 @@ impl CalendarState {
         matches!(self.options.selection_mode, CalendarSelectionMode::Range)
     }
 
-    /// 確定した選択 (開始, 終了)。`single` は (日, 日)。区間は 2 回目の選択後だけ `Some`。
     #[must_use]
     pub const fn selection(&self) -> Option<(CalendarDate, CalendarDate)> {
         match self.value {
@@ -186,13 +177,11 @@ impl CalendarState {
         Role::Grid
     }
 
-    /// 表示する月の数。
     #[must_use]
     pub const fn visible_count(&self) -> u8 {
         month_count(self.options.visible_months)
     }
 
-    /// 表示する月。左から順。
     #[must_use]
     pub fn months(&self) -> Vec<YearMonth> {
         (0..i32::from(self.visible_count()))
@@ -231,7 +220,6 @@ impl CalendarState {
         !self.options.is_disabled && self.in_bounds(date) && !self.unavailable.contains(&date)
     }
 
-    /// 月のどこかの日が `min_value`・`max_value` の中にあるか。
     fn is_month_allowed(&self, month: YearMonth) -> bool {
         let (min, max) = self.bounds();
         max.zip(month.date(1))
@@ -241,7 +229,6 @@ impl CalendarState {
                 .is_none_or(|(min, last)| last >= min)
     }
 
-    /// 前の月へ動けるか。
     #[must_use]
     pub fn can_go_previous(&self) -> bool {
         !self.options.is_disabled
@@ -251,7 +238,6 @@ impl CalendarState {
                 .is_some_and(|month| self.is_month_allowed(month))
     }
 
-    /// 次の月へ動けるか。
     #[must_use]
     pub fn can_go_next(&self) -> bool {
         !self.options.is_disabled
@@ -272,7 +258,6 @@ impl CalendarState {
         }
     }
 
-    /// 日付が表示中の月に入るよう、先頭の月を動かす。
     pub(super) fn reveal(&mut self, date: CalendarDate) {
         if self.is_shown(date) {
             return;
@@ -303,7 +288,6 @@ impl CalendarState {
         self.focused = Some(date);
     }
 
-    /// 描く区間 (開始, 終了)。`Anchor` はホバー中の日までを仮の区間にする。
     pub(super) fn span(&self) -> Option<(CalendarDate, CalendarDate)> {
         match (self.value, self.hovered) {
             (CalendarValue::Empty, _) => None,
@@ -314,7 +298,6 @@ impl CalendarState {
         }
     }
 
-    /// 焦点を受けたときの日。選択、今日、先頭の月の 1 日の順に、表示中のものを選ぶ。
     pub(super) fn initial_focus(&self) -> Option<CalendarDate> {
         let selected = match self.value {
             CalendarValue::Day(date)
@@ -351,7 +334,7 @@ impl CalendarState {
         }
     }
 
-    /// 全体の最小の幅と高さ。旧名 3 部品 (`*-calendar-popover-minimum-*`) の値。
+    /// From the three legacy `*-calendar-popover-minimum-*` components.
     #[must_use]
     pub fn min_size(&self, scale: Scale) -> (f32, f32) {
         let (width, fallback) = match self.options.visible_months {

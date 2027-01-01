@@ -51,8 +51,8 @@ pub(super) fn place(
         let origin = [origin[0] - shift[0], origin[1] - shift[1]];
         for child in children(nodes, list, natural, node) {
             let margin = child.node.margin;
-            // `align: Stretch` のときだけ、寸法未指定の子を内側いっぱいに広げる。
-            // 重ねた面の下の子が自然寸法へ縮んでずれるのを防ぐ opt-in。
+            // Only `align: Stretch` expands unsized children, so that lower stacked layers do not
+            // shrink and shift.
             let extent = |axis: usize| {
                 if node.align == Align::Stretch as u32 && lane(child.node.size, axis) == AUTO {
                     (lane(inner, axis) - lane(margin, axis) - lane(margin, axis + 2))

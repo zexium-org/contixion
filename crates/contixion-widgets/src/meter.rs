@@ -1,7 +1,4 @@
-//! `Meter` ウィジェット (SDD 準拠)。進捗 `0..=100` を、変種ごとの色の棒で示す。
-//!
-//! 不変条件: 値は常に `min_value..=max_value` (既定 `0..=100`)。更新は全て `set_progress` を通り、`NaN` は下限になる。
-//! 寸法のトークンは `meter-*`。`LevelMeter` と共有する。
+//! `Meter` (SDD). Values stay within `min_value..=max_value`; `NaN` becomes the minimum.
 
 use std::ops::{Deref, DerefMut};
 
@@ -15,10 +12,8 @@ use crate::common::{Size, resolve_length_or};
 use crate::num::{f64_f32, range_ratio};
 use crate::view::{self, View};
 
-/// 横置きの見出し・棒・値の間隔 (論理 px)。
 const SIDE_GAP: f32 = 8.0;
 
-/// 棒の太さ。
 #[must_use]
 pub fn thickness(size: Size, scale: Scale) -> f32 {
     let (name, fallback) = match size {
@@ -30,7 +25,6 @@ pub fn thickness(size: Size, scale: Scale) -> f32 {
     resolve_length_or(token_by_name(name), Theme::Light, scale, fallback)
 }
 
-/// 棒の幅。既定幅を `最小幅..=最大幅` へ収める。
 #[must_use]
 pub fn width(scale: Scale) -> f32 {
     let length = |name: &str, fallback: f32| {
@@ -41,7 +35,6 @@ pub fn width(scale: Scale) -> f32 {
     length("meter-default-width", 192.0).clamp(min, max)
 }
 
-/// 溝の色。
 #[must_use]
 pub fn rail_color(theme: Theme, scale: Scale) -> [f32; 4] {
     view::gray(300, theme, scale)
@@ -59,7 +52,6 @@ const fn variant_token(variant: MeterVariant) -> &'static str {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct MeterState {
     pub options: MeterOptions,
-    /// 見出しを棒の左に置く。
     pub side_label: bool,
 }
 
@@ -88,7 +80,6 @@ impl MeterState {
         self
     }
 
-    /// 値 (`min_value..=max_value`) を設定する。範囲外は端へ収め、`NaN` は下限にする。
     fn set_progress(&mut self, progress: f32) {
         let options = &mut self.options;
         let value = f64::from(progress);
@@ -99,7 +90,6 @@ impl MeterState {
         });
     }
 
-    /// 進捗 (既定の値域では百分率) を設定する。範囲外は端へ収める。
     #[must_use]
     pub fn with_progress(mut self, progress: f32) -> Self {
         self.set_progress(progress);
@@ -124,13 +114,11 @@ impl MeterState {
         self
     }
 
-    /// 進捗 (既定の値域では百分率)。値がなければ 0。
     #[must_use]
     pub fn progress(&self) -> f32 {
         f64_f32(self.options.value.unwrap_or(0.0))
     }
 
-    /// 進捗の比率 (`0.0..=1.0`)。
     #[must_use]
     pub fn ratio(&self) -> f32 {
         range_ratio(

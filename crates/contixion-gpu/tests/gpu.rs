@@ -1,4 +1,4 @@
-//! GPU 出力の検証。アダプタがない環境では `CONTIXION_REQUIRE_GPU=1` のとき失敗、未設定のとき skip。
+//! GPU output tests. Without an adapter they skip, or fail if `CONTIXION_REQUIRE_GPU=1`.
 
 use std::sync::OnceLock;
 
@@ -12,7 +12,6 @@ use proptest::test_runner::FileFailurePersistence;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-/// 値は i16 の範囲内 (テスト入力は 0..=100 程度)。
 fn exact<T: TryInto<i16>>(value: T) -> f32 {
     value.try_into().map_or(f32::NAN, f32::from)
 }
@@ -37,7 +36,7 @@ fn gpu() -> Option<&'static Gpu> {
 }
 
 fn renderer() -> Option<Renderer> {
-    // アダプタが無い場合は skip するが、パイプライン作成の失敗はテスト失敗。
+    // Skip without an adapter, but pipeline creation failures fail the test.
     gpu().map(|g| Renderer::new(g.device.clone(), g.queue.clone()).expect("Renderer::new"))
 }
 
@@ -75,7 +74,6 @@ fn render(tree: &Tree, size: [u32; 2]) -> Result<Option<Scene>, RendererError> {
     r.draw_and_wait()?;
     assert_eq!(r.dropped_tile_entries()?, 0);
     let pixels = r.read_pixels()?;
-    // 診断: 全ゼロ読み戻し・部分欠落を CI ログで判別できるよう統計を出す。
     let nonzero = pixels.iter().filter(|&&b| b != 0).count();
     let scene = Scene {
         pixels,
@@ -90,9 +88,7 @@ fn render(tree: &Tree, size: [u32; 2]) -> Result<Option<Scene>, RendererError> {
     Ok(Some(scene))
 }
 
-/// 診断: 最小シーンを段ごとの prefix で実行し、各段後のバッファ値を出す。
-/// どの段で値が壊れるか (measure/place/clip/emit/bin/raster/readback) を
-/// CI ログ 1 本で特定するためのもの。通常の検証も兼ねる。
+/// Diagnostics: dumps buffers after each stage to locate from a CI log where values break.
 #[test]
 fn diag_stage_by_stage_first_frame() -> TestResult {
     let Some(mut r) = renderer() else {

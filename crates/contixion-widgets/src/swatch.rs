@@ -1,4 +1,4 @@
-//! Swatch ウィジェット (SDD 準拠)。
+//! Swatch (SDD).
 
 use contixion_design_data::components::SwatchShape;
 use std::ops::{Deref, DerefMut};

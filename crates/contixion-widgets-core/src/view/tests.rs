@@ -47,7 +47,6 @@ fn opacity_multiplies_alpha_recursively() {
     assert!((view.paint.shadow_color[3] - 0.2).abs() < 1e-6);
     let text = view.children[0].text.as_ref().expect("text");
     assert!((text.color[3] - 0.3).abs() < 1e-6);
-    // 1.0 は恒等、範囲外は丸める。
     let solid = View::boxed().fill([1.0, 0.0, 0.0, 0.8]).opacity(2.0);
     assert_eq!(solid.paint.fill[3], 0.8);
     let clear = View::boxed().fill([1.0, 0.0, 0.0, 0.8]).opacity(-1.0);

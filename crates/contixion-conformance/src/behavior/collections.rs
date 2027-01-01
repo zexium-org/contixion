@@ -1,5 +1,3 @@
-//! 一覧・色系部品の挙動テスト。
-
 use super::helpers::*;
 use crate::schema::{BehaviorFailure, BehaviorTest};
 use contixion_core::Reducer;
@@ -32,9 +30,10 @@ fn list_view_action(text: &str) -> Option<ListViewAction> {
     }
 }
 
-/// 初期値: `selects` (`single` / `multiple` / `none`)、`rows` (既定 5)。
-/// 操作: `Click(i)`, `ShiftClick(i)`, `CtrlClick(i)`, `Focus(Up|Down|Home|End)`, `Activate`, `SelectAll`, `Clear`, `SetRowCount(n)`。
-/// 期待値: `selected=i,j`, `focused=i`, `rows=n`。
+/// Init: `selects` (`single`/`multiple`/`none`), `rows` (default 5).
+/// Ops: `Click(i)`, `ShiftClick(i)`, `CtrlClick(i)`, `Focus(Up|Down|Home|End)`, `Activate`,
+/// `SelectAll`, `Clear`, `SetRowCount(n)`.
+/// Expect: `selected=i,j`, `focused=i`, `rows=n`.
 pub(super) fn behavior_list_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -53,7 +52,7 @@ pub(super) fn behavior_list_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFa
             Some(action) => {
                 let _ = ListView.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     let selected = joined(state.selection.selected().iter());
@@ -68,7 +67,7 @@ pub(super) fn behavior_list_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFa
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: selected={selected} focused={focused} rows={row_count}"
+                "expected: {exp}, actual: selected={selected} focused={focused} rows={row_count}"
             ));
         }
     }
@@ -82,7 +81,7 @@ fn selection_mode(b: &BehaviorTest) -> SelectionMode {
     }
 }
 
-/// 木 1(2(4, 5), 3)。(id, 親 (0 は根), 子を持つか)。
+/// Tree 1(2(4, 5), 3) as (id, parent (0 = root), has children).
 const TREE: [(u64, u64, bool); 5] = [
     (1, 0, true),
     (2, 1, true),
@@ -91,7 +90,6 @@ const TREE: [(u64, u64, bool); 5] = [
     (3, 1, false),
 ];
 
-/// `TREE` を `expanded` に従って平坦化する。ホストの責務を模す。
 fn flatten_tree(parent: u64, depth: usize, expanded: &BTreeSet<u64>) -> Vec<TreeRowMeta> {
     TREE.iter()
         .filter(|&&(_, owner, _)| owner == parent)
@@ -132,8 +130,9 @@ fn tree_view_action(text: &str) -> Option<TreeViewAction> {
     }
 }
 
-/// 木 `TREE` を使う。操作: `Toggle(id)`, `Expand(id)`, `Collapse(id)`, `Click(id)`, `Focus(..)`, `Left`, `Right`, `Activate`。
-/// 操作ごとに平坦化し直して `SetRows` を送る。期待値: `rows=id,..`, `focused=id`, `expanded=id,..`, `selected=id,..`。
+/// Ops: `Toggle(id)`, `Expand(id)`, `Collapse(id)`, `Click(id)`, `Focus(..)`, `Left`, `Right`,
+/// `Activate`.
+/// Expect: `rows=`, `focused=`, `expanded=`, `selected=`.
 pub(super) fn behavior_tree_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -153,7 +152,7 @@ pub(super) fn behavior_tree_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFa
                 let _ = TreeView.reduce(&mut state, action);
                 reflow(&mut state);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     let rows = joined(state.rows.iter().map(|row| row.id));
@@ -170,7 +169,7 @@ pub(super) fn behavior_tree_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFa
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: rows={rows} focused={focused} expanded={expanded} selected={selected}"
+                "expected: {exp}, actual: rows={rows} focused={focused} expanded={expanded} selected={selected}"
             ));
         }
     }
@@ -188,7 +187,10 @@ pub(super) fn behavior_tabs(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure
         if exp == "selected_index=1" && state.selected_index != 1 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: selected_index=1, 実際: {}", state.selected_index),
+                message: format!(
+                    "expected: selected_index=1, actual: {}",
+                    state.selected_index
+                ),
             });
         }
     }
@@ -206,7 +208,10 @@ pub(super) fn behavior_top_nav(b: &BehaviorTest, failures: &mut Vec<BehaviorFail
         if exp == "selected_index=1" && state.selected_index != Some(1) {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: selected_index=1, 実際: {:?}", state.selected_index),
+                message: format!(
+                    "expected: selected_index=1, actual: {:?}",
+                    state.selected_index
+                ),
             });
         }
     }
@@ -224,13 +229,13 @@ pub(super) fn behavior_color_area(b: &BehaviorTest, failures: &mut Vec<BehaviorF
         if exp == "x=0.5" && (state.x() - 0.5).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: x=0.5, 実際: {}", state.x()),
+                message: format!("expected: x=0.5, actual: {}", state.x()),
             });
         }
         if exp == "y=0.5" && (state.y() - 0.5).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: y=0.5, 実際: {}", state.y()),
+                message: format!("expected: y=0.5, actual: {}", state.y()),
             });
         }
     }
@@ -248,7 +253,7 @@ pub(super) fn behavior_color_slider(b: &BehaviorTest, failures: &mut Vec<Behavio
         if exp == "value=0.75" && (state.value() - 0.75).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=0.75, 実際: {}", state.value()),
+                message: format!("expected: value=0.75, actual: {}", state.value()),
             });
         }
     }
@@ -266,7 +271,7 @@ pub(super) fn behavior_color_wheel(b: &BehaviorTest, failures: &mut Vec<Behavior
         if exp == "hue=180.0" && (state.hue() - 180.0).abs() > 0.001 {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: hue=180.0, 実際: {}", state.hue()),
+                message: format!("expected: hue=180.0, actual: {}", state.hue()),
             });
         }
     }
@@ -287,7 +292,7 @@ pub(super) fn behavior_color_field(b: &BehaviorTest, failures: &mut Vec<Behavior
         if exp == "value=#ff0000" && state.value() != "#ff0000" {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: value=#ff0000, 実際: {}", state.value()),
+                message: format!("expected: value=#ff0000, actual: {}", state.value()),
             });
         }
     }
@@ -305,7 +310,7 @@ pub(super) fn behavior_swatch(b: &BehaviorTest, failures: &mut Vec<BehaviorFailu
         if exp == "selected=true" && !state.is_selected {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: "期待値: selected=true, 実際: false".to_string(),
+                message: "expected: selected=true, actual: false".to_string(),
             });
         }
     }
@@ -323,7 +328,7 @@ pub(super) fn behavior_swatch_group(b: &BehaviorTest, failures: &mut Vec<Behavio
         if exp == "selected=#00ff00" && state.selected.as_deref() != Some("#00ff00") {
             failures.push(BehaviorFailure {
                 name: b.name.clone(),
-                message: format!("期待値: selected=#00ff00, 実際: {:?}", state.selected),
+                message: format!("expected: selected=#00ff00, actual: {:?}", state.selected),
             });
         }
     }

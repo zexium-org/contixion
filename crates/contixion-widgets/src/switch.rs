@@ -1,4 +1,4 @@
-//! Switch ウィジェット (SDD 準拠)。
+//! Switch (SDD).
 
 use contixion_design_data::components::SwitchSize;
 use std::ops::{Deref, DerefMut};
@@ -202,7 +202,6 @@ impl SwitchState {
         }
     }
 
-    /// 選択状態のつまみの色。強調の塗りは白、中立の塗りは反転色。
     #[must_use]
     pub(crate) fn thumb_color(&self, theme: Theme, scale: Scale) -> [f32; 4] {
         if self.is_emphasized && !self.is_disabled {
@@ -281,8 +280,7 @@ impl Reducer for Switch {
     type State = SwitchState;
     type Action = SwitchAction;
 
-    /// `is_disabled` はすべての操作を止める。`is_read_only` は `Toggle` (activate) だけを止め、
-    /// focus・hover・press の表示は通す (SDD 4.6 toggle 契約)。
+    /// `is_disabled` blocks all; `is_read_only` blocks only `Toggle` (SDD 4.6).
     fn reduce(&mut self, state: &mut Self::State, action: Self::Action) -> Effect<Self::Action> {
         match action {
             SwitchAction::SetDisabled(disabled) => state.options.is_disabled = disabled,

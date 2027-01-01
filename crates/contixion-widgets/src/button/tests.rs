@@ -51,7 +51,6 @@ fn hover_color_transitions_and_settles() {
     let idle = state.background_color(Theme::Light, Scale::Desktop);
     Button.reduce(&mut state, ButtonAction::SetHovered(true));
     assert!(state.animating());
-    // 遷移開始直後は元の色のまま。
     assert_eq!(state.background_color(Theme::Light, Scale::Desktop), idle);
     Button.reduce(&mut state, ButtonAction::Tick(Duration::from_millis(100)));
     let mid = state.background_color(Theme::Light, Scale::Desktop);
@@ -60,7 +59,6 @@ fn hover_color_transitions_and_settles() {
     assert!(!state.animating());
     let hover = state.background_color(Theme::Light, Scale::Desktop);
     assert_ne!(hover, mid);
-    // 直接代入は静止状態では即時に反映する。
     let mut direct = ButtonState::new("Save").with_variant(ButtonVariant::Accent);
     direct.hovered = true;
     assert_eq!(direct.background_color(Theme::Light, Scale::Desktop), hover);

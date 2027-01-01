@@ -1,7 +1,4 @@
-//! Search ウィジェット (SDD `search-field` 準拠)。
-//!
-//! 本文は `input` (`TextInputState`) が持つ。編集状態 (カーソル・選択・変換中の文字) を伴うため、
-//! SDD の `value` は使わず `options.value` は常に `None` とする。
+//! Search (SDD `search-field`). Text lives in `input`; `options.value` is always `None`.
 
 use contixion_design_data::components::SearchFieldSize;
 use std::ops::{Deref, DerefMut};
@@ -47,8 +44,6 @@ impl SearchState {
         }
     }
 
-    /// 先頭のアイコン。未設定なら虫眼鏡 (`IconName::Search`) を出す。
-    /// アイコンは `options.icon` が唯一の保持先である。
     #[must_use]
     pub const fn with_icon(mut self, icon: IconName) -> Self {
         self.options.icon = Some(icon);
@@ -252,13 +247,11 @@ impl SearchState {
         v
     }
 
-    /// 欄の根から本文までの前順距離。先頭の虫眼鏡 (1 節点) の次。
     #[must_use]
     pub const fn text_node() -> usize {
         2
     }
 
-    /// 欄の根からキャレットまでの前順距離。
     #[must_use]
     pub fn caret_node(&self) -> Option<usize> {
         view::caret_offset(&self.input).map(|offset| Self::text_node() + offset)

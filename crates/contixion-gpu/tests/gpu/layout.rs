@@ -51,7 +51,6 @@ fn ten_thousand_rects_match_cpu_and_fit_tile_lists() -> TestResult {
 }
 
 fn assert_layout_eq(tree: &Tree, gpu: &contixion_layout::Layout, viewport: [f32; 2]) {
-    // 診断: 全ゼロ・ずれ・部分欠落を判別できるよう先頭の実値を出す。
     eprintln!(
         "layout nodes={} gpu_rects_nonzero={} gpu_rects[..2]={:?} gpu_clips[..2]={:?}",
         tree.nodes.len(),
@@ -342,8 +341,7 @@ fn clip_scroll_matches_cpu() -> TestResult {
     Ok(())
 }
 
-/// GPU 側 `LayoutNode` (gpu_struct!) の語数が CPU `LayoutNode` の大きさと一致する。
-/// 実レイアウトは renderer.rs の const assert と ngpu の layout check が保証する。GPU を使わない。
+/// The GPU `LayoutNode` word count must match the CPU size. Does not use the GPU.
 #[test]
 fn shader_node_struct_matches_layout_node_size() {
     let body = include_str!("../../src/renderer/types.rs")

@@ -1,9 +1,7 @@
-//! `ActionMenu` ウィジェット (SWC)。`ActionButton` を押すと `Menu` が開く。
+//! `ActionMenu` (SWC): an `ActionButton` that opens a `Menu`.
 //!
-//! 状態は `ActionButtonState`, `PopoverState`, `MenuState` の合成で、子の Reducer は `Scope` で持ち上げる。
-//! `PopoverState` は開閉と配置 (`placement`) だけを持つ。面は `Menu` 自身が描く。
-//! ボタンのキー: 閉じている間、`Enter`, `Space`, `ArrowDown` は先頭、`ArrowUp` は末尾の項目へフォーカスして開く。
-//! 開いている間、根の階層の `Escape` で閉じる。他のキーは `Menu` へ渡す。項目が実行されると閉じる。
+//! Closed: `Enter`, `Space`, `ArrowDown` open on the first item, `ArrowUp` on the last.
+//! Open: `Escape` at root closes, other keys go to `Menu`; activating an item closes.
 
 use std::time::Duration;
 
@@ -19,7 +17,6 @@ use contixion_widgets::{
     MenuState, Popover, PopoverAction, PopoverState,
 };
 
-/// 面とボタンの間隔。
 const GAP: f32 = 4.0;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -74,19 +71,16 @@ impl ActionMenuState {
         self
     }
 
-    /// 面を描くべきか。退場の完了までは真。
     #[must_use]
     pub fn is_present(&self) -> bool {
         self.popover.open || self.menu.is_exiting()
     }
 
-    /// 開閉の遷移中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.popover.animating() || self.menu.animating()
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
         let popover = self.popover.tick(dt);
         let menu = self.menu.tick(dt);
@@ -98,13 +92,11 @@ impl ActionMenuState {
         self.button.accesskit_role()
     }
 
-    /// トリガーのボタン。
     #[must_use]
     pub fn view(&self, theme: Theme, scale: Scale) -> View {
         self.button.view(theme, scale)
     }
 
-    /// 開いている全階層の面。閉じているときは空。`anchor` はボタンの矩形 [x, y, 幅, 高さ]。
     #[must_use]
     pub fn overlays(
         &self,
@@ -137,13 +129,10 @@ impl ActionMenuState {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ActionMenuAction {
-    /// `Click` は開閉を切り替える。
     Button(ActionButtonAction),
     Popover(PopoverAction),
     Menu(MenuAction),
-    /// ボタンにフォーカスがあるとき、または開いている間のキー。
     Key(Key),
-    /// 経過時間を進める。
     Tick(Duration),
 }
 
@@ -195,7 +184,6 @@ fn menu_scope() -> ChildScope<Menu> {
 pub struct ActionMenu;
 
 impl ActionMenu {
-    /// 開き、メニューを初期状態へ戻す。
     fn open(state: &mut ActionMenuState) -> Effect<ActionMenuAction> {
         let effect = popover_scope().reduce(state, ActionMenuAction::Popover(PopoverAction::Open));
         state.menu.reset();
@@ -256,7 +244,6 @@ impl Reducer for ActionMenu {
         if state.popover.open && state.menu.activated().is_some() {
             state.popover.set_open(false);
         }
-        // 面の存在遷移を論理開閉へ同期する (`aria-expanded` は即時)。
         if state.menu.is_open() != state.popover.open {
             state.menu.set_open(state.popover.open);
         }

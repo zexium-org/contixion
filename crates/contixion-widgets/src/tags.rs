@@ -1,9 +1,5 @@
-//! `Tags` ウィジェット (SDD `tag` 準拠)。削除できるラベルの並び。
-//!
-//! `options` (`TagOptions`) は並び全体の大きさと無効を保持する。`label`・`icon`・`is_removable` は
-//! 項目 (`TagItem`) が保持する (SDD の `tag` は 1 項目の宣言のため、`options` の同名フィールドは使わない)。
-//! 高さは `component-height-{75,100,200}` (`S`, `M`, `L`)。`Size::XL` は `L` へ寄せる。
-//! 焦点は左右キーで 1 つずつ動き、端で止まる (折り返さない)。無効のとき `SetDisabled` 以外は無視する。
+//! `Tags` (SDD `tag`). `options` holds group size and disabled; label, icon and removability are
+//! per `TagItem`. `Size::XL` maps to `L`.
 
 use std::ops::Deref;
 
@@ -114,7 +110,6 @@ impl TagsState {
         Role::List
     }
 
-    /// 添字 `index` の項目を、削除できるときだけ取り除く。焦点は残る項目へ寄せる。
     fn remove(&mut self, index: usize) {
         if !self.items.get(index).is_some_and(|item| item.deletable) {
             return;
@@ -174,19 +169,13 @@ impl TagsState {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TagsAction {
-    /// 削除できる項目だけ取り除く。範囲外は無視する。
     Remove(usize),
-    /// 削除できる項目を末尾へ足す。
     Add(String),
-    /// 範囲外は `None` にする。
     SetFocused(Option<usize>),
-    /// 範囲外は `None` にする。
     SetHovered(Option<usize>),
-    /// 範囲外は `None` にする。
     SetActive(Option<usize>),
     FocusNext,
     FocusPrevious,
-    /// 焦点のある項目を、削除できるときだけ取り除く。
     DeleteFocused,
     SetDisabled(bool),
 }

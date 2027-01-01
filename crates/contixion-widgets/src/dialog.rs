@@ -1,10 +1,5 @@
-//! Dialog ウィジェット (SDD `standard-dialog` 準拠)。
-//!
-//! `show_image` が真のとき `cover-image` を最上部に置き、上余白を 0 にする (visuals の
-//! `paddingBlockStart`)。画像は `view_with_cover_image` で渡す。渡さなければ高さ 140 の
-//! 代替面を描く。横方向は全幅 (`fullBleed`): 左右の負の余白で容器の余白を相殺し、
-//! 枠の内側いっぱいまで広げる。上隅の角丸は容器と同じ 16。
-//! `description`・`footer`・操作ラベルは描かない。
+//! Dialog (SDD `standard-dialog`). With `show_image`, `cover-image` spans full width at the top.
+//! `description`, `footer` and action labels are not drawn.
 
 use std::ops::{Deref, DerefMut};
 use std::time::Duration;
@@ -21,10 +16,8 @@ use crate::common::{resolve_color_or, resolve_length_or};
 #[derive(Debug, Clone, PartialEq)]
 pub struct DialogState {
     pub options: StandardDialogOptions,
-    /// 論理的な開閉。即時に切り替わり、`aria` 等はこちらを反映する。
     pub open: bool,
     pub dismissable: bool,
-    /// 表示の存在遷移。退場の完了まで面を残す。
     presence: Presence,
 }
 
@@ -64,14 +57,12 @@ impl DialogState {
         }
     }
 
-    /// `cover-image` を出すか。画像そのものは `view_with_cover_image` で渡す。
     #[must_use]
     pub const fn with_show_image(mut self, show_image: bool) -> Self {
         self.options.show_image = show_image;
         self
     }
 
-    /// モーション設定を与える。縮小設定では開閉が即時になる。
     #[must_use]
     pub fn with_motion_preference(mut self, preference: MotionPreference) -> Self {
         self.presence.set_preference(preference);
@@ -87,36 +78,30 @@ impl DialogState {
         self.presence.preference()
     }
 
-    /// 論理的に開いているか。
     #[must_use]
     pub const fn is_open(&self) -> bool {
         self.open
     }
 
-    /// 面を描くべきか。退場の完了までは真。
     #[must_use]
     pub fn is_present(&self) -> bool {
         self.presence.is_present_for(self.open)
     }
 
-    /// 表示の進行率 `0.0..=1.0`。
     #[must_use]
     pub fn presence_value(&self) -> f32 {
         self.presence.effective_value(self.open)
     }
 
-    /// 開閉の遷移中か。
     #[must_use]
     pub fn animating(&self) -> bool {
         self.presence.is_animating()
     }
 
-    /// 時間を進める。まだ遷移中なら真を返す。
     pub fn tick(&mut self, dt: Duration) -> bool {
         self.presence.advance(dt)
     }
 
-    /// 開閉を切り替える。論理開閉は即時、表示は遷移する。
     pub fn set_open(&mut self, open: bool) {
         self.open = open;
         self.presence.set_open(open);
@@ -162,7 +147,6 @@ impl DialogState {
 pub enum DialogAction {
     Dismiss,
     Open,
-    /// 経過時間を進める。ホストのフレーム周期で送る。
     Tick(Duration),
 }
 
@@ -194,14 +178,11 @@ impl Reducer for Dialog {
 use crate::view::{self, View};
 
 impl DialogState {
-    /// 中身だけを置く。`show_image` が真なら代替面の `cover-image` を描く。
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, content: Vec<View>) -> View {
         self.render(theme, scale, None, content)
     }
 
-    /// `cover` を `cover-image` として置く。表示は `show_image` が決めるため、
-    /// `with_show_image(true)` と併せて使う。真でなければ `cover` は描かない。
     #[must_use]
     pub fn view_with_cover_image(
         &self,
@@ -239,9 +220,8 @@ impl DialogState {
                     .target(StandardDialogPart::CloseButton as u32),
             );
         }
-        // `cover-image` の高さは visuals の 140。画像がなければ代替面。
-        // `fullBleed`: 負の余白はレイアウトが受け付けないため、容器の余白を
-        // 0 にして帯を枠いっぱいに広げ、中身側の列に 24 の余白を持たせる。
+        // The layout rejects negative margins, so drop container padding and pad the content column
+        // by 24.
         let cover_image = self.options.show_image.then(|| {
             let mut band = View::row()
                 .height(140.0)
@@ -315,7 +295,6 @@ mod tests {
         let mut found = Vec::new();
         targets(&shown, &mut found);
         assert!(found.contains(&(StandardDialogPart::CoverImage as u32)));
-        // 容器の余白は 0 (`fullBleed`)、中身の列が 24 の余白を持つ。
         assert!(shown.layout.padding.iter().all(|p| p.abs() < 0.01));
         let band = &shown.children[0];
         assert_eq!(band.layout.margin, [0.0, 0.0, 0.0, 0.0]);
@@ -332,7 +311,6 @@ mod tests {
         targets(&view, &mut found);
         assert!(found.contains(&(StandardDialogPart::CoverImage as u32)));
         assert!(view.layout.padding[1].abs() < 0.01);
-        // 既定では出さない。
         let plain = DialogState::new("title").view(Theme::Light, Scale::Desktop);
         let mut found = Vec::new();
         targets(&plain, &mut found);
@@ -345,7 +323,6 @@ mod tests {
         let mut state = DialogState::new("title");
         dialog.reduce(&mut state, DialogAction::Dismiss);
         assert!(!state.is_open() && state.is_present() && state.animating());
-        // 退場中も面は残り、半透明になる。
         dialog.reduce(
             &mut state,
             DialogAction::Tick(std::time::Duration::from_millis(75)),
@@ -360,7 +337,6 @@ mod tests {
         );
         assert!(!state.is_present());
         assert_eq!(state.view(Theme::Light, Scale::Desktop).node_count(), 1);
-        // 再び開くと入場し、完了で不透明に戻る。
         dialog.reduce(&mut state, DialogAction::Open);
         assert!(state.is_open() && state.is_present());
         dialog.reduce(

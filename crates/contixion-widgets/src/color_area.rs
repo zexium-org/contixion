@@ -1,4 +1,4 @@
-//! `ColorArea` ウィジェット (SDD 準拠)。
+//! `ColorArea` (SDD).
 
 use std::ops::{Deref, DerefMut};
 
@@ -35,13 +35,11 @@ impl DerefMut for ColorAreaState {
 }
 
 impl ColorAreaState {
-    /// `0.0..=1.0` に正規化した横座標。`options.x_value` を単一の保持先とする。
     #[must_use]
     pub fn x(&self) -> f32 {
         self.options.x_value.map_or(0.0, f64_f32).clamp(0.0, 1.0)
     }
 
-    /// `0.0..=1.0` に正規化した縦座標。`options.y_value` を単一の保持先とする。
     #[must_use]
     pub fn y(&self) -> f32 {
         self.options.y_value.map_or(0.0, f64_f32).clamp(0.0, 1.0)
@@ -121,7 +119,6 @@ impl ColorAreaState {
         Role::Group
     }
 
-    /// `hue` は度。面の色相。
     #[must_use]
     pub fn view_with_hue(&self, theme: Theme, scale: Scale, hue: f32) -> View {
         let (w, h) = (self.width(scale), self.height(scale));

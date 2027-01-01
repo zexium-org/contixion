@@ -2,7 +2,7 @@
   "": "https://opensource.adobe.com/spectrum-design-data/schemas/v0/component.schema.json",
   "name": "scroll-bar",
   "meta": {
-    "reason": "SDD に ScrollBar の独立宣言が存在しないため platform 拡張として宣言 (scroll-zoom-bar とは別責務)"
+    "reason": "Platform extension because SDD does not declare ScrollBar (separate from scroll-zoom-bar)"
   },
   "options": [],
   "accessibility": {

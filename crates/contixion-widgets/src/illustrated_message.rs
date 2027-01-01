@@ -1,10 +1,5 @@
-//! `IllustratedMessage` ウィジェット (SDD `illustrated-message` 準拠)。挿絵、見出し、説明を中央に積む空状態の表示。
-//!
-//! 見出しと説明の文字は `illustrated-message-{small,medium,large}-{title,body}-font-size`。
-//! `script` が `cjk` のときは見出しだけ一段小さい (`illustrated-message-{small,medium,large}-cjk-title-font-size`)。
-//! 説明には `cjk` の行がないため変わらない。`illustration`, `orientation`, 操作ラベルは未対応。
-//! 最大幅は `illustrated-message-maximum-width`。
-//! 挿絵は呼び出し側が `View` で渡す (画像の描画は Q4)。
+//! `IllustratedMessage` (SDD `illustrated-message`): empty state. Only the title is smaller for
+//! `cjk`. `illustration`, `orientation` and action labels are unsupported.
 
 use std::ops::{Deref, DerefMut};
 
@@ -64,7 +59,6 @@ impl IllustratedMessageState {
         matches!(self.options.script, IllustratedMessageScript::Cjk)
     }
 
-    /// 見出しと説明の文字の大きさ。
     #[must_use]
     pub fn font_sizes(&self, scale: Scale) -> [f32; 2] {
         let (title, body) = match (self.options.size, self.is_cjk()) {
@@ -104,7 +98,6 @@ impl IllustratedMessageState {
         Role::Group
     }
 
-    /// `illustration` の下に見出しと説明を置く。
     #[must_use]
     pub fn view_with(&self, theme: Theme, scale: Scale, illustration: View) -> View {
         let [title, body] = self.font_sizes(scale);
@@ -166,8 +159,7 @@ mod tests {
 
     #[test]
     fn cjk_title_sizes_follow_scale() {
-        // `illustrated-message-{small,medium,large}-cjk-title-font-size` の SDD 値。
-        // 未宣言時はフォールバックの desktop 値が mobile でも効いていた。
+        // Undeclared tokens used the desktop fallback on mobile too.
         let expected = [
             (IllustratedMessageSize::S, 14.0, 15.0),
             (IllustratedMessageSize::M, 18.0, 19.0),

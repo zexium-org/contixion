@@ -13,11 +13,8 @@ use crate::fonts::{FontError, FontId, FontSystem};
 use crate::num::{i32_f32, usize_u32};
 
 const CACHE_LINES: usize = 4096;
-/// 数字・記号の直接配置表を保持する (`FontSystem`, `size`, `weight`) の最大数。
 const SYMBOL_TABLES: usize = 64;
-/// 並列シェーピングで 1 スレッドが受け持つ行数の下限。これ未満の行数では呼び出しスレッドだけで処理する。
 const PARALLEL_MIN_LINES: usize = 32;
-/// 直接配置する文字。`Shaper::shape` はこれだけで構成された行をシェーピングせず並べる。
 const SYMBOLS: [char; 15] = [
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ':', '.', ',', '-', '+',
 ];
@@ -30,7 +27,6 @@ pub enum TextError {
     Shape(#[from] harfrust::ShapeError),
 }
 
-/// `size` は px、`weight` は `wght` 軸の値。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextStyle {
     pub size: f32,
@@ -46,7 +42,6 @@ impl Default for TextStyle {
     }
 }
 
-/// 位置は行の基準点 (ベースライン左端、y 下向き) からの px。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ShapedGlyph {
     pub font: FontId,
@@ -54,13 +49,11 @@ pub struct ShapedGlyph {
     pub x: f32,
     pub y: f32,
     pub advance: f32,
-    /// 元文字列内のバイト位置。
     pub cluster: u32,
-    /// 右から左のランに属する。
+    /// Belongs to a right-to-left run.
     pub rtl: bool,
 }
 
-/// 視覚順 (左から右) のグリフ列。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShapedLine {
     pub glyphs: Vec<ShapedGlyph>,
@@ -69,7 +62,6 @@ pub struct ShapedLine {
     pub descent: f32,
     pub leading: f32,
     pub style: TextStyle,
-    /// 元文字列内のバイト範囲。
     pub range: Range<usize>,
 }
 
@@ -110,8 +102,8 @@ impl Generation {
     }
 }
 
-/// 2 世代の行キャッシュ。`current` が `CACHE_LINES` 行に達したら `previous` を破棄して入れ替える。
-/// 保持する行数は最大 `2 * CACHE_LINES`。`FontSystem::id` が変わったら全破棄する。
+/// Two-generation cache holding at most `2 * CACHE_LINES` lines; cleared when `FontSystem::id`
+/// changes.
 #[derive(Default)]
 struct LineCache {
     fonts: u64,
@@ -150,7 +142,6 @@ struct Metrics {
     leading: f32,
 }
 
-/// 既定フォントの縦方向メトリクス。
 fn line_metrics(fonts: &FontSystem, style: TextStyle) -> Result<Metrics, FontError> {
     let default = fonts.default_font();
     let (data, index) = fonts.data(default)?;
@@ -165,7 +156,6 @@ fn line_metrics(fonts: &FontSystem, style: TextStyle) -> Result<Metrics, FontErr
     })
 }
 
-/// 同一フォント・同一方向の範囲。`font` は `FontSystem::instance` で準備済みのもの。
 struct Run<'f> {
     range: Range<usize>,
     id: FontId,
@@ -173,13 +163,11 @@ struct Run<'f> {
     rtl: bool,
 }
 
-/// 1 行分のシェーピング入力。
 struct Task<'a> {
     text: &'a str,
     runs: Vec<Run<'a>>,
 }
 
-/// `text` を範囲へ分割し、各範囲のフォントを `weight` で準備する。
 fn plan(fonts: &mut FontSystem, text: &str, weight: f32) -> Result<Vec<Item>, FontError> {
     let parts = items(fonts, text);
     for item in &parts {
@@ -188,7 +176,6 @@ fn plan(fonts: &mut FontSystem, text: &str, weight: f32) -> Result<Vec<Item>, Fo
     Ok(parts)
 }
 
-/// `plan` で準備したフォントを共有参照で結び付ける。
 fn runs_of(fonts: &FontSystem, parts: Vec<Item>, weight: f32) -> Result<Vec<Run<'_>>, FontError> {
     parts
         .into_iter()
@@ -206,7 +193,6 @@ fn runs_of(fonts: &FontSystem, parts: Vec<Item>, weight: f32) -> Result<Vec<Run<
         .collect()
 }
 
-/// `runs` を順にシェーピングして 1 行にまとめる。
 fn shape_runs(
     buffer: &mut Buffer,
     text: &str,
@@ -255,8 +241,7 @@ fn shape_runs(
     })
 }
 
-/// `tasks` をシェーピングする。行数が十分多ければ `std::thread::scope` で分割して並列に処理する。
-/// 結果は `tasks` と同じ順序。複数の行が失敗した場合は先頭側の失敗を返す。
+/// Shapes in parallel when there are enough lines. Order is preserved; the first failure wins.
 fn shape_tasks(
     buffer: &mut Buffer,
     tasks: &[Task<'_>],
@@ -307,18 +292,15 @@ fn symbol_index(ch: char) -> Option<usize> {
     SYMBOLS.iter().position(|&c| c == ch)
 }
 
-/// 空白区切りの単語キャッシュと直接配置の対象: 印字可能 ASCII (U+0020..=U+007E) だけの行。
-/// 双方向処理が不要で、フォントは 1 つに決まる。
+/// Printable ASCII needs no bidi processing and uses a single font.
 fn is_printable_ascii(text: &str) -> bool {
     text.bytes().all(|b| matches!(b, 0x20..=0x7e))
 }
 
-/// 単語単位に分割できる行: 印字可能 ASCII で、空白区切りの単位が 2 つ以上ある。
 fn is_token_line(text: &str) -> bool {
     is_printable_ascii(text) && text.split_inclusive(' ').nth(1).is_some()
 }
 
-/// 数字・記号 1 文字分の配置。`x` の位置オフセットは 0 であることを表作成時に確認済み。
 #[derive(Clone, Copy)]
 struct Template {
     glyph: u32,
@@ -326,15 +308,8 @@ struct Template {
     advance: f32,
 }
 
-/// 数字・記号の直接配置表。
-///
-/// 作成時に次を確認し、全て成立したときだけ使う。
-/// 1. 各文字を単独でシェーピングした結果が 1 グリフで、位置オフセット x が 0。
-/// 2. 全ての 2 文字の組で、グリフ ID・y・advance が単独の結果と一致し、2 文字目の x が
-///    1 文字目の advance に等しい (カーニング・合字・文脈置換がない)。
-///
-/// 3 文字以上にまたがる文脈置換は無いものとする。この前提のもとで直接配置の結果は、
-/// フル シェーピングの結果とビット単位で一致する (x は `0 * scale + pen = pen`)。
+/// Direct placement table for digits and symbols, used only if single and pairwise shaping show no
+/// kerning, ligatures or contextual substitution. Longer contexts are assumed to have none.
 struct SymbolTable {
     font: FontId,
     entries: Vec<Template>,
@@ -376,13 +351,8 @@ const fn same(a: f32, b: f32) -> bool {
     a.to_bits() == b.to_bits()
 }
 
-/// 1 行のシェーピング結果を (`FontSystem`, 文字列, `size`, `weight`) をキーに保持する。
-///
-/// 行キャッシュの手前に次の経路を持つ。
-/// - 数字・記号だけの行 (`SYMBOLS`): シェーピングせず、グリフを直接並べる。
-/// - 印字可能 ASCII で空白区切りの単位が 2 つ以上ある行: 単位ごとにシェーピングしてキャッシュする。
-///   単位は直後の空白を含み、単位の境界をまたぐカーニングは含めない。
-/// - `shape_many`: 多数の行を複数スレッドで同時にシェーピングする。
+/// Line cache keyed by (`FontSystem`, text, size, weight). Digit/symbol lines skip shaping, and
+/// printable ASCII lines are cached per word (without kerning across words).
 #[derive(Default)]
 pub struct Shaper {
     buffer: Buffer,
@@ -400,7 +370,7 @@ fn script_group(script: Script) -> Script {
     }
 }
 
-/// 同一スクリプト・同一フォントの範囲へ分割する。Common / Inherited は直前の範囲に含める。
+/// Common / Inherited characters join the preceding run.
 fn split(fonts: &mut FontSystem, text: &str, run: Range<usize>) -> Vec<(Range<usize>, FontId)> {
     let mut out = Vec::new();
     let mut start = run.start;

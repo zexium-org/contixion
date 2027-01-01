@@ -1,5 +1,3 @@
-//! スクロールビューの挙動テスト。
-
 use crate::schema::{BehaviorFailure, BehaviorTest};
 use contixion_core::Reducer;
 use contixion_widgets::{
@@ -7,7 +5,6 @@ use contixion_widgets::{
 };
 use std::time::Duration;
 
-/// `"a,b"` を 2 つの数にする。
 fn pair(text: &str) -> Option<[f32; 2]> {
     let (a, b) = text.split_once(',')?;
     Some([a.trim().parse().ok()?, b.trim().parse().ok()?])
@@ -29,7 +26,7 @@ fn scroll_dir(text: &str) -> Option<ScrollDir> {
     }
 }
 
-/// `Name(args)` または `Name` を `ScrollViewAction` にする。書式は `cases/scroll-view.toml` の例を参照。
+/// See `cases/scroll-view.toml` for the syntax.
 fn scroll_action(text: &str) -> Option<ScrollViewAction> {
     let (name, args) = match text.split_once('(') {
         Some((name, rest)) => (name, rest.strip_suffix(')')?),
@@ -75,10 +72,6 @@ fn scroll_action(text: &str) -> Option<ScrollViewAction> {
     }
 }
 
-/// 初期値: `axes` (vertical | horizontal | both)、`viewport` と `content` (`"w,h"`)。
-/// 操作列: `Wheel(dx,dy)`, `ScrollTo(x,y)`, `ScrollIntoView(x0,y0;x1,y1)`, `Step(axis,dir)`, `Page(axis,dir)`,
-/// `ThumbPress(axis,grab)`, `ThumbDrag(axis,pos)`, `ThumbRelease`, `Hover(bool)`, `Tick(ms)` (決定的な経過時間)。
-/// 期待値: `offset=x,y`, `target=x,y`, `animating=bool`, `dragging=bool`。
 pub(super) fn behavior_scroll_view(b: &BehaviorTest, failures: &mut Vec<BehaviorFailure>) {
     let mut fail = |message: String| {
         failures.push(BehaviorFailure {
@@ -111,7 +104,7 @@ pub(super) fn behavior_scroll_view(b: &BehaviorTest, failures: &mut Vec<Behavior
             Some(action) => {
                 let _ = view.reduce(&mut state, action);
             }
-            None => fail(format!("解釈できない操作: {text}")),
+            None => fail(format!("unrecognized operation: {text}")),
         }
     }
     for exp in &b.expected {
@@ -129,7 +122,7 @@ pub(super) fn behavior_scroll_view(b: &BehaviorTest, failures: &mut Vec<Behavior
         };
         if !ok {
             fail(format!(
-                "期待値: {exp}, 実際: offset={:?} target={:?} animating={} dragging={}",
+                "expected: {exp}, actual: offset={:?} target={:?} animating={} dragging={}",
                 state.offset,
                 state.target_offset,
                 state.animating(),

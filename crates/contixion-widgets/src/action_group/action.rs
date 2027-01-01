@@ -13,12 +13,10 @@ pub(super) enum Step {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ActionGroupAction {
-    /// 項目の hover / active / focus。選択に関わる `ToggleSelected` と `Click` は無視する。
     Item {
         index: usize,
         action: ActionButtonAction,
     },
-    /// 項目の押下。選択規則は `SelectionAction::Click`。
     Select {
         index: usize,
         modifiers: Modifiers,
@@ -26,9 +24,7 @@ pub enum ActionGroupAction {
     SelectAll,
     Clear,
     Key(Key),
-    /// overflow ボタンの押下。`collapse` で有効なときだけメニューを開閉する。
     ToggleOverflowMenu,
-    /// メニューを閉じる要求 (SDD `dismiss` / `menu.dismiss`)。開いているときだけ閉じる。
     DismissOverflowMenu,
 }
 
@@ -56,7 +52,6 @@ impl Reducer for ActionGroup {
             }
             ActionGroupAction::Key(key) => state.handle_key(key),
             ActionGroupAction::ToggleOverflowMenu => {
-                // 判定済みで全部収まるときはボタンが無いので開かない。
                 if state.shows_overflow_button() {
                     state.is_menu_open = !state.is_menu_open;
                 }

@@ -10,20 +10,16 @@ use crate::Runtime;
 struct TaskEntry {
     token: u64,
     handle: AbortHandle,
-    /// このタスクの木に現れる名前空間。名前空間の終了時に、配下の
-    /// `Scope` の名前空間で登録された取り消し対象も一緒に片付ける。
     namespaces: Vec<EffectNamespace>,
 }
 
 #[derive(Default)]
 struct Registry {
     next: u64,
-    /// `cancel` / `debounce` の対象。`EffectId` に名前空間が含まれるため、
-    /// 別の `Scope` / `Store` の実体とは衝突しない。
+    /// `EffectId`s include the namespace, so instances do not collide.
     entries: HashMap<EffectId, Vec<(u64, AbortHandle)>>,
-    /// 起動した全タスク。取り消し可能でない Effect も終了処理で止めるため保持する。
+    /// Includes non-cancellable tasks so shutdown can stop them.
     tasks: HashMap<EffectNamespace, Vec<TaskEntry>>,
-    /// 終了済みの名前空間。以後の実行は捨てる。
     dead: HashSet<EffectNamespace>,
     shutdown: bool,
 }
@@ -33,7 +29,6 @@ impl Registry {
         self.shutdown || self.dead.contains(&namespace)
     }
 
-    /// 全ての取り消し対象とタスクを取り除き、止めるべきハンドルを返す。
     fn drain_all(&mut self) -> Vec<AbortHandle> {
         let mut handles: Vec<AbortHandle> = self
             .entries
@@ -49,7 +44,6 @@ impl Registry {
     }
 }
 
-/// `Registry` の登録を、ストリームの破棄時に解除する。
 struct Registration {
     registry: Weak<Mutex<Registry>>,
     id: EffectId,
@@ -71,7 +65,6 @@ impl Drop for Registration {
     }
 }
 
-/// タスクの登録を、タスクの終了・破棄時に解除する。
 struct TaskRegistration {
     registry: Weak<Mutex<Registry>>,
     namespace: EffectNamespace,
@@ -97,14 +90,13 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// ロックの外で止める。起床したタスクが登録解除でロックを取り直すため。
+/// Abort outside the lock: woken tasks re-lock to deregister.
 fn abort_all(handles: Vec<AbortHandle>) {
     for handle in handles {
         handle.abort();
     }
 }
 
-/// Effect の木に現れる名前空間を集める。
 fn collect_namespaces<A>(effect: &Effect<A>, out: &mut Vec<EffectNamespace>) {
     match effect {
         Effect::None | Effect::Stream(_) => {}
@@ -153,7 +145,7 @@ impl<R: Runtime> Inner<R> {
         let token = {
             let mut registry = lock(&self.registry);
             if registry.is_closed(id.namespace()) {
-                // 終了後に遅延構築された (Concat の続き等) ものは実行しない。
+                // Do not run effects built lazily (e.g. later in a concat) after shutdown.
                 drop(registry);
                 drop(stream);
                 return stream::empty().boxed();
@@ -188,7 +180,6 @@ impl<R: Runtime> Inner<R> {
                 stream::select_all(effects.into_iter().map(|e| self.build(e))).boxed()
             }
             Effect::Concat(effects) => {
-                // 遅延構築の時点では Executor が消えていることがある。その場合は空。
                 let inner = Arc::downgrade(self);
                 stream::iter(effects)
                     .flat_map(move |e| match inner.upgrade() {
@@ -232,8 +223,6 @@ impl<R: Runtime> Inner<R> {
         if lock(&self.registry).is_closed(namespace) {
             return;
         }
-        // 名前空間の付いていない id はこの名前空間のものとして扱う。
-        // Scope / Store で付いたものはそのまま残る。
         let effect = effect.namespaced(namespace);
         let mut namespaces = vec![namespace];
         collect_namespaces(&effect, &mut namespaces);
@@ -241,7 +230,7 @@ impl<R: Runtime> Inner<R> {
         let token = {
             let mut registry = lock(&self.registry);
             if registry.is_closed(namespace) {
-                // 構築中に終了した。登録せず、ストリームごと捨てる。
+                // Shut down while building; drop without registering.
                 drop(registry);
                 drop(stream);
                 return;
@@ -275,8 +264,7 @@ impl<R: Runtime> Inner<R> {
 }
 
 impl<R> Drop for Inner<R> {
-    /// 最後の `Executor` が消えたら全タスクを止める。タスク側は `Weak` しか
-    /// 持たないため、実行中タスクがあってもここに到達する。
+    /// Tasks hold only `Weak`, so this is reached even while they run.
     fn drop(&mut self) {
         let handles = {
             let mut registry = lock(&self.registry);
@@ -287,15 +275,9 @@ impl<R> Drop for Inner<R> {
     }
 }
 
-/// `Effect` の木をストリームへ変換し、`Runtime` 上で実行する。`id` ごとの取り消しを管理する。
-///
-/// `EffectId` には名前空間が含まれるため、別の `Scope` / `Store` の実体が
-/// 同じ `id` を使っても干渉しない。`Store` を通さず直接 `run` した Effect は
-/// 全て root 名前空間に属し、同じ `id` 同士で干渉する。
-///
-/// clone は同じ実体を共有する。最後の clone が drop されると全タスクが止まる。
-/// 明示的に止める場合は `cancel_all` / `shutdown`、名前空間単位では
-/// `EffectRunner::shutdown_namespace` (通常は `Store` の終了が呼ぶ) を使う。
+/// Turns an `Effect` tree into streams on a `Runtime` and manages cancellation.
+/// Clones share state; dropping the last one stops all tasks.
+/// Effects run without a `Store` use the root namespace.
 pub struct Executor<R> {
     inner: Arc<Inner<R>>,
 }
@@ -318,7 +300,6 @@ impl<R: Runtime> Executor<R> {
         }
     }
 
-    /// 取り消し可能として登録中の Effect 数。
     pub fn in_flight(&self) -> usize {
         lock(&self.inner.registry)
             .entries
@@ -327,7 +308,6 @@ impl<R: Runtime> Executor<R> {
             .sum()
     }
 
-    /// 起動中のタスク数。取り消し可能でない Effect のタスクも含む。
     pub fn task_count(&self) -> usize {
         lock(&self.inner.registry)
             .tasks
@@ -341,14 +321,11 @@ impl<R: Runtime> Executor<R> {
         lock(&self.inner.registry).shutdown
     }
 
-    /// 実行中の全タスクと取り消し対象を止める。以後の `run` は受け付ける。
     pub fn cancel_all(&self) {
         let handles = lock(&self.inner.registry).drain_all();
         abort_all(handles);
     }
 
-    /// `namespace` に属する Effect として実行する。名前空間の付いていない
-    /// `EffectId` は `namespace` のものとして扱う。
     pub fn run_namespaced<A: Send + 'static>(
         &self,
         namespace: EffectNamespace,
@@ -358,15 +335,13 @@ impl<R: Runtime> Executor<R> {
         self.inner.run(namespace, effect, send);
     }
 
-    /// `namespace` のタスクと取り消し対象を全て止め、以後のその名前空間への
-    /// 実行を捨てる。冪等。他の名前空間には影響しない。
     pub fn shutdown_namespace(&self, namespace: EffectNamespace) {
         let handles = {
             let mut registry = lock(&self.inner.registry);
             registry.dead.insert(namespace);
             let tasks = registry.tasks.remove(&namespace).unwrap_or_default();
-            // 配下の Scope の名前空間で登録された取り消し対象も片付け、
-            // in_flight がタスクの再ポーリングを待たずに 0 へ戻るようにする。
+            // Also clear ids registered under nested `Scope`s so `in_flight` reaches 0 without a
+            // re-poll.
             let mut namespaces: Vec<EffectNamespace> = vec![namespace];
             for task in &tasks {
                 for ns in &task.namespaces {
@@ -389,7 +364,6 @@ impl<R: Runtime> Executor<R> {
         abort_all(handles);
     }
 
-    /// 全タスクを止め、以後の `run` を全て捨てる。冪等。clone 先にも効く。
     pub fn shutdown(&self) {
         let handles = {
             let mut registry = lock(&self.inner.registry);

@@ -38,7 +38,7 @@ where
         // `surface` が `target` より先に破棄され、構築後はフィールド宣言順
         // により同じ順序になる。`_target` は公開も変更もされず、移動しても
         // ネイティブウィンドウのハンドルは変わらない (所有型が保持する)。
-        let borrowed: &'static W = unsafe { &*(&raw const target) };
+        let borrowed: &'static W = unsafe { &*std::ptr::from_ref(&target) };
         let surface = Surface::new(device, queue, borrowed, config)?;
         surface.resize(size[0].max(1), size[1].max(1))?;
         let shader = device.create_shader(&ShaderDesc {

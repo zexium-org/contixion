@@ -198,8 +198,9 @@ fn variable_weight_changes_advance_and_pixels() -> TestResult {
     s700.push_line(&fonts, &b, [0.0, 40.0], WHITE, CLIP, 0)?;
     let ink = |s: &Scene| {
         s.atlas()
-            .pixels()
+            .pages()
             .iter()
+            .flat_map(|p| p.pixels().iter())
             .map(|p| u64::from(*p))
             .sum::<u64>()
     };
@@ -350,10 +351,10 @@ fn push_icon_larger_than_atlas_is_rejected_before_rasterizing() {
 fn full_atlas_resets_generation_on_clear() {
     let icon = contixion_icons::data(contixion_icons::IconName::Add);
     let mut scene = Scene::new(64);
-    // Distinct sizes are distinct cache entries; fill the atlas until one fails.
+    // Distinct sizes are distinct cache entries; fill the atlas within one frame
+    // (across frames the page would be evicted instead) until one fails.
     let mut filled = false;
     for size in 8u8..=64 {
-        scene.clear();
         if scene
             .push_icon(icon, f32::from(size), [0.0, 0.0], WHITE, CLIP, 0)
             .is_err()
@@ -377,22 +378,56 @@ fn full_atlas_resets_generation_on_clear() {
 fn atlas_dirty_rect_tracks_writes_until_marked() {
     let icon = contixion_icons::data(contixion_icons::IconName::Add);
     let mut scene = Scene::new(256);
-    assert_eq!(scene.atlas().dirty_rect(), None);
+    assert_eq!(scene.atlas().page(0).expect("page").dirty_rect(), None);
     scene
         .push_icon(icon, 16.0, [0.0, 0.0], WHITE, CLIP, 0)
         .expect("icon fits");
-    let dirty = scene.atlas().dirty_rect().expect("write is dirty");
+    let dirty = scene
+        .atlas()
+        .page(0)
+        .expect("page")
+        .dirty_rect()
+        .expect("write is dirty");
     assert!(dirty[2] <= 16 && dirty[3] <= 16, "{dirty:?}");
     assert_eq!(
-        scene.atlas().rect_bytes(dirty).len(),
+        scene.atlas().page(0).expect("page").rect_bytes(dirty).len(),
         (dirty[2] * dirty[3]) as usize
     );
-    scene.atlas().mark_uploaded(scene.atlas().revision());
-    assert_eq!(scene.atlas().dirty_rect(), None);
+    scene
+        .atlas()
+        .page(0)
+        .expect("page")
+        .mark_uploaded(scene.atlas().page(0).expect("page").revision());
+    assert_eq!(scene.atlas().page(0).expect("page").dirty_rect(), None);
     // A cached icon writes nothing, so the atlas stays clean.
     scene.clear();
     scene
         .push_icon(icon, 16.0, [0.0, 0.0], WHITE, CLIP, 0)
         .expect("cached icon");
-    assert_eq!(scene.atlas().dirty_rect(), None);
+    assert_eq!(scene.atlas().page(0).expect("page").dirty_rect(), None);
+}
+
+#[test]
+fn atlas_grows_pages_to_viewport_cap_and_evicts_lru() {
+    let icon = contixion_icons::data(contixion_icons::IconName::Add);
+    let mut scene = Scene::new(64);
+    // 64x64 viewport, 64px pages: live set 1 page + 1 retained = cap 2.
+    scene.set_viewport([64, 64]);
+    assert_eq!(scene.atlas().max_pages(), 2);
+    // Distinct sizes are distinct entries; over many frames the atlas must grow to
+    // the cap and then evict the page the current frame did not reference, instead
+    // of failing or resetting the whole generation.
+    for size in 8u8..=64 {
+        scene.clear();
+        scene
+            .push_icon(icon, f32::from(size), [0.0, 0.0], WHITE, CLIP, 0)
+            .expect("eviction keeps pushes working");
+        assert!(scene.atlas().page_count() <= 2);
+        assert!(scene.glyphs().iter().all(|g| g.page < 2));
+    }
+    assert_eq!(scene.atlas().page_count(), 2);
+    // Shrinking the viewport below one page still retains the live+retained pair;
+    // a larger side relative to the viewport caps at the same formula.
+    scene.set_viewport([1920, 1080]);
+    assert_eq!(scene.atlas().max_pages(), 508);
 }

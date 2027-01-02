@@ -17,5 +17,5 @@ mod shape;
 
 pub use fonts::{FontError, FontId, FontSystem};
 pub use lines::{LineMap, Vertical};
-pub use scene::{Atlas, GlyphInstance, Scene, SceneError};
+pub use scene::{Atlas, AtlasPage, GlyphInstance, Scene, SceneError, max_pages_for};
 pub use shape::{ShapedGlyph, ShapedLine, Shaper, TextError, TextStyle};

@@ -93,8 +93,8 @@ fn coverage(scene: &Scene, g: &GlyphInstance, dx: i32, dy: i32) -> u8 {
     let offset = (g.atlas[1] as usize + index(dy)) * side + g.atlas[0] as usize + index(dx);
     scene
         .atlas()
-        .pixels()
-        .get(offset)
+        .page(g.page)
+        .and_then(|page| page.pixels().get(offset))
         .copied()
         .unwrap_or_default()
 }

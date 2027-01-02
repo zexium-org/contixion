@@ -6,8 +6,8 @@ use swash::zeno::{Format, Vector};
 
 use super::atlas::{
     Atlas, AtlasEntry, AtlasKey, BAKE_MAX_ENTRIES, BAKE_MAX_GLYPHS, BakeKey, Baked, GlyphInstance,
-    Placement, SIZE_STEPS, SUBPIXEL_STEPS, SceneError, WEIGHT_STEPS, glyph_id, next_revision,
-    quantize, union_coverage,
+    Placement, SIZE_STEPS, SUBPIXEL_STEPS, SceneError, WEIGHT_STEPS, glyph_id, max_pages_for,
+    next_revision, quantize, union_coverage,
 };
 use crate::fonts::{FontError, FontSystem};
 use crate::num::{f32_i32, f32_u32, i32_f32, i32_u8, u32_f32};
@@ -26,6 +26,8 @@ pub struct Scene {
     /// `clear` (or push into an empty scene), when no live glyph references it; until then,
     /// cache misses fail at once instead of re-rasterizing every frame.
     reset_pending: bool,
+    /// Incremented by `clear`; pages referenced since the last clear are eviction-proof.
+    frame: u64,
 }
 
 impl Scene {
@@ -41,6 +43,7 @@ impl Scene {
             scale: ScaleContext::new(),
             glyph_revision: next_revision(),
             reset_pending: false,
+            frame: 0,
         }
     }
 
@@ -60,12 +63,73 @@ impl Scene {
         self.glyph_revision
     }
 
+    /// Sets the page budget from the viewport size in device px (see `max_pages_for`).
+    /// Call before pushing a frame; shrinking takes effect at the next `clear`, when no
+    /// live glyph references the removed pages.
+    pub fn set_viewport(&mut self, viewport: [u32; 2]) {
+        self.atlas
+            .set_max_pages(max_pages_for(viewport, self.atlas.side));
+    }
+
     pub fn clear(&mut self) {
         self.glyph_revision = next_revision();
         self.glyphs.clear();
+        self.frame += 1;
         if self.reset_pending {
             self.reset_atlas();
         }
+        while self.atlas.page_count() > self.atlas.max_pages() {
+            let Some(page) = self.atlas.evictable(self.frame) else {
+                break;
+            };
+            self.purge_page(page);
+            self.atlas.remove_page(page);
+            self.remap_pages(page);
+        }
+    }
+
+    /// Drops every cache entry pointing into `page` (eviction or removal).
+    fn purge_page(&mut self, page: u32) {
+        self.atlas_cache
+            .retain(|_, entry| entry.is_none_or(|entry| entry.page != page));
+        self.icon_cache
+            .retain(|_, entry| entry.is_none_or(|entry| entry.page != page));
+        for list in self.baked.values_mut() {
+            list.retain(|baked| baked.page != page);
+        }
+        self.baked.retain(|_, list| !list.is_empty());
+        self.baked_len = self.baked.values().map(Vec::len).sum();
+    }
+
+    /// Shifts cache page indices down after removing `removed`.
+    fn remap_pages(&mut self, removed: u32) {
+        let shift = |page: &mut u32| {
+            if *page > removed {
+                *page -= 1;
+            }
+        };
+        for entry in self.atlas_cache.values_mut().flatten() {
+            shift(&mut entry.page);
+        }
+        for entry in self.icon_cache.values_mut().flatten() {
+            shift(&mut entry.page);
+        }
+        for baked in self.baked.values_mut().flatten() {
+            shift(&mut baked.page);
+        }
+    }
+
+    /// Allocates atlas space, growing to the page cap and then evicting the least
+    /// recently used page the current frame has not referenced. `None` only when every
+    /// page is referenced by the current frame (or the rect exceeds one page).
+    fn alloc_atlas(&mut self, w: u32, h: u32) -> Option<(u32, u32, u32)> {
+        if let Some(at) = self.atlas.alloc(w, h, self.frame) {
+            return Some(at);
+        }
+        let page = self.atlas.evictable(self.frame)?;
+        self.purge_page(page);
+        self.atlas.reset_page(page);
+        self.atlas.alloc(w, h, self.frame)
     }
 
     /// Drops every cache entry pointing into the atlas and makes its space allocatable
@@ -124,12 +188,14 @@ impl Scene {
         };
         self.glyph_revision = next_revision();
         if let Some(e) = entry {
+            self.atlas.touch(e.page, self.frame);
             let [x0, y0] = [origin[0].round(), origin[1].round()];
             self.glyphs.push(GlyphInstance {
                 quad: [x0, y0, x0 + u32_f32(px), y0 + u32_f32(px)],
                 clip,
                 color,
                 atlas: [e.x, e.y],
+                page: e.page,
                 node,
             });
         }
@@ -145,11 +211,12 @@ impl Scene {
         if data.iter().all(|&c| c == 0) {
             return Ok(None);
         }
-        let Some((x, y)) = self.atlas.alloc(px, px) else {
+        let Some((page, x, y)) = self.alloc_atlas(px, px) else {
             return Err(self.atlas_full());
         };
-        self.atlas.write(x, y, px, px, &data);
+        self.atlas.write(page, x, y, px, px, &data);
         Ok(Some(AtlasEntry {
+            page,
             x,
             y,
             w: px,
@@ -178,11 +245,12 @@ impl Scene {
             let x = origin[0] + g.x;
             let y = origin[1] + g.y;
             match self.instance(fonts, line, g, x, y) {
-                Ok(Some((quad, atlas))) => self.glyphs.push(GlyphInstance {
+                Ok(Some((quad, atlas, page))) => self.glyphs.push(GlyphInstance {
                     quad,
                     clip,
                     color,
                     atlas,
+                    page,
                     node,
                 }),
                 Ok(None) => {}
@@ -225,8 +293,8 @@ impl Scene {
             .baked
             .get(&hash)
             .and_then(|list| list.iter().find(|b| b.key == key))
-            .map(|b| (b.x, b.y, b.w, b.h, b.left, b.top));
-        let (x, y, w, h, left, top) = match found {
+            .map(|b| (b.page, b.x, b.y, b.w, b.h, b.left, b.top));
+        let (page, x, y, w, h, left, top) = match found {
             Some(hit) => hit,
             // While a generation reset is pending, per-glyph cache hits still draw.
             None if self.baked_len >= BAKE_MAX_ENTRIES || self.reset_pending => {
@@ -234,12 +302,15 @@ impl Scene {
             }
             None => {
                 let baked = self.bake(fonts, line, key, ix, phase, iy)?;
-                let hit = (baked.x, baked.y, baked.w, baked.h, baked.left, baked.top);
+                let hit = (
+                    baked.page, baked.x, baked.y, baked.w, baked.h, baked.left, baked.top,
+                );
                 self.baked.entry(hash).or_default().push(baked);
                 self.baked_len += 1;
                 hit
             }
         };
+        self.atlas.touch(page, self.frame);
         self.glyph_revision = next_revision();
         if w > 0 && h > 0 {
             let x0 = i32_f32(ix + left);
@@ -249,6 +320,7 @@ impl Scene {
                 clip,
                 color,
                 atlas: [x, y],
+                page,
                 node,
             });
         }
@@ -272,19 +344,22 @@ impl Scene {
                 parts.push(placed);
             }
         }
-        let bounds = parts.iter().fold(None, |acc: Option<[f32; 4]>, (quad, _)| {
-            Some(acc.map_or(*quad, |b| {
-                [
-                    b[0].min(quad[0]),
-                    b[1].min(quad[1]),
-                    b[2].max(quad[2]),
-                    b[3].max(quad[3]),
-                ]
-            }))
-        });
+        let bounds = parts
+            .iter()
+            .fold(None, |acc: Option<[f32; 4]>, (quad, _, _)| {
+                Some(acc.map_or(*quad, |b| {
+                    [
+                        b[0].min(quad[0]),
+                        b[1].min(quad[1]),
+                        b[2].max(quad[2]),
+                        b[3].max(quad[3]),
+                    ]
+                }))
+            });
         let Some([x0, y0, x1, y1]) = bounds else {
             return Ok(Baked {
                 key,
+                page: 0,
                 x: 0,
                 y: 0,
                 w: 0,
@@ -296,7 +371,7 @@ impl Scene {
         let (w, h) = (f32_u32(x1 - x0), f32_u32(y1 - y0));
         let mut canvas = vec![0u8; w as usize * h as usize];
         let side = self.atlas.side as usize;
-        for (quad, atlas) in &parts {
+        for (quad, atlas, page) in &parts {
             let (gw, gh) = (
                 f32_u32(quad[2] - quad[0]) as usize,
                 f32_u32(quad[3] - quad[1]) as usize,
@@ -306,10 +381,10 @@ impl Scene {
             for row in 0..gh {
                 let src = (atlas[1] as usize + row) * side + atlas[0] as usize;
                 let dst = (dy + row) * w as usize + dx;
-                if let (Some(from), Some(to)) = (
-                    self.atlas.pixels.get(src..src + gw),
-                    canvas.get_mut(dst..dst + gw),
-                ) {
+                let pixels = self.atlas.page(*page).map_or(&[][..], |p| p.pixels());
+                if let (Some(from), Some(to)) =
+                    (pixels.get(src..src + gw), canvas.get_mut(dst..dst + gw))
+                {
                     for (d, &s) in to.iter_mut().zip(from) {
                         *d = union_coverage(*d, s);
                     }
@@ -320,12 +395,13 @@ impl Scene {
         if w > self.atlas.side || h > self.atlas.side {
             return Err(SceneError::AtlasFull(self.atlas.side));
         }
-        let Some((x, y)) = self.atlas.alloc(w, h) else {
+        let Some((page, x, y)) = self.alloc_atlas(w, h) else {
             return Err(self.atlas_full());
         };
-        self.atlas.write(x, y, w, h, &canvas);
+        self.atlas.write(page, x, y, w, h, &canvas);
         Ok(Baked {
             key,
+            page,
             x,
             y,
             w,
@@ -364,10 +440,17 @@ impl Scene {
             self.atlas_cache.insert(key, rasterized);
             rasterized
         };
+        if let Some(e) = entry {
+            self.atlas.touch(e.page, self.frame);
+        }
         Ok(entry.map(|e| {
             let x0 = i32_f32(ix + e.left);
             let y0 = i32_f32(iy - e.top);
-            ([x0, y0, x0 + u32_f32(e.w), y0 + u32_f32(e.h)], [e.x, e.y])
+            (
+                [x0, y0, x0 + u32_f32(e.w), y0 + u32_f32(e.h)],
+                [e.x, e.y],
+                e.page,
+            )
         }))
     }
 
@@ -403,11 +486,12 @@ impl Scene {
         if p.width > self.atlas.side || p.height > self.atlas.side {
             return Err(SceneError::AtlasFull(self.atlas.side));
         }
-        let Some((x, y)) = self.atlas.alloc(p.width, p.height) else {
+        let Some((page, x, y)) = self.alloc_atlas(p.width, p.height) else {
             return Err(self.atlas_full());
         };
-        self.atlas.write(x, y, p.width, p.height, &image.data);
+        self.atlas.write(page, x, y, p.width, p.height, &image.data);
         Ok(Some(AtlasEntry {
+            page,
             x,
             y,
             w: p.width,

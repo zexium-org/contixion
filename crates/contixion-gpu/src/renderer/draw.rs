@@ -1,7 +1,14 @@
 use super::*;
 
-impl Renderer {
-    pub fn draw(&self) -> Result<SubmissionIndex, RendererError> {
+// Declared-use mapping from the old `Access` vocabulary: READ -> COMPUTE_STORAGE_READ,
+// WRITE and READ|WRITE -> COMPUTE_STORAGE_WRITE (it includes READ; ngpu has no separate
+// read-write constant), texture READ|SAMPLED -> COMPUTE_SAMPLED_READ, texture Write ->
+// COMPUTE_STORAGE_WRITE.
+const READ: BufferUse = BufferUse::COMPUTE_STORAGE_READ;
+const WRITE: BufferUse = BufferUse::COMPUTE_STORAGE_WRITE;
+
+impl<'d> Renderer<'d> {
+    pub fn draw(&self) -> Result<SubmissionIndex<'d>, RendererError> {
         let s = self.loaded()?;
         trace!("draw: encoding");
         let commands = self.encode_frame(s, &STAGES)?;
@@ -15,28 +22,42 @@ impl Renderer {
     /// Pending glyph expansion is cleared only on success.
     pub(super) fn encode_frame(
         &self,
-        s: &State,
+        s: &State<'d>,
         stages: &[&str],
-    ) -> Result<CommandBuffer, RendererError> {
-        let mut encoder = self.device.create_command_encoder(Some("contixion-frame"));
-        encoder.clear_buffer(&s.tile_count, 0, None);
-        encoder.clear_buffer(&s.stats, 0, None);
+    ) -> Result<CommandBuffer<'d>, RendererError> {
+        let mut encoder = self.device.create_command_encoder(&CommandEncoderDesc {
+            label: Some("contixion-frame"),
+        });
+        for (buffer, label) in [(&s.tile_count, "tile_count"), (&s.stats, "stats")] {
+            let slice = BufferSlice::whole(buffer)
+                .try_aligned::<4>()
+                .ok_or(RendererError::ClearAlignment(label))?;
+            encoder.clear_buffer(&slice);
+        }
         {
-            let mut pass = encoder.begin_compute_pass(Some("contixion"));
+            let pass = encoder.begin_compute_pass(&ComputePassDesc {
+                label: Some("contixion"),
+            });
+            let mut pass = pass.set_pipeline(&self.pipelines.measure);
             if s.glyphs_pending.load(Ordering::Acquire) {
-                self.encode_glyph_expansion(&mut pass, s);
+                pass = self.encode_glyph_expansion(pass, s)?;
             }
             for stage in stages {
-                self.encode_stage(&mut pass, s, stage)?;
+                pass = self.encode_stage(pass, s, stage)?;
             }
+            drop(pass);
         }
         s.glyphs_pending.store(false, Ordering::Release);
         Ok(encoder.finish()?)
     }
 
-    fn encode_glyph_expansion(&self, pass: &mut ComputePass<'_>, s: &State) {
+    fn encode_glyph_expansion<'a>(
+        &self,
+        pass: ComputePass<'d, 'a, BoundSignature<AnySignature>>,
+        s: &State<'d>,
+    ) -> Result<ComputePass<'d, 'a, BoundSignature<AnySignature>>, RendererError> {
         if s.glyph_count == 0 {
-            return;
+            return Ok(pass);
         }
         let (x, y) = split_groups(groups_count(s.glyph_count, WORKGROUP));
         dispatch(
@@ -45,25 +66,25 @@ impl Renderer {
             &[s.ids.cmds, s.ids.glyphs, s.ids.glyph_clips],
             s.frame_ids[0],
             &[
-                ResourceUse::buffer(&s.glyphs, Access::READ),
-                ResourceUse::buffer(&s.glyph_clips, Access::READ),
-                ResourceUse::buffer(&s.cmds, Access::WRITE),
+                ResourceUse::buffer(&s.glyphs, READ),
+                ResourceUse::buffer(&s.glyph_clips, READ),
+                ResourceUse::buffer(&s.cmds, WRITE),
             ],
             x,
             y,
-        );
+        )
     }
 
-    pub(super) fn loaded(&self) -> Result<&State, RendererError> {
+    pub(super) fn loaded(&self) -> Result<&State<'d>, RendererError> {
         self.state.as_ref().ok_or(RendererError::NotLoaded)
     }
 
-    fn encode_stage(
+    fn encode_stage<'a>(
         &self,
-        pass: &mut ComputePass<'_>,
-        s: &State,
+        mut pass: ComputePass<'d, 'a, BoundSignature<AnySignature>>,
+        s: &State<'d>,
         pass_name: &str,
-    ) -> Result<(), RendererError> {
+    ) -> Result<ComputePass<'d, 'a, BoundSignature<AnySignature>>, RendererError> {
         trace!("encode stage {pass_name}");
         let p = &self.pipelines;
         let ids = &s.ids;
@@ -74,164 +95,178 @@ impl Renderer {
             "measure" => {
                 for (l, level) in s.levels.iter().enumerate().rev() {
                     let (x, y) = split_groups(level[1]);
-                    dispatch(
+                    pass = dispatch(
                         pass,
                         &p.measure,
                         &[ids.nodes, ids.order, ids.children, ids.natural],
                         s.frame_ids[l + 1],
                         &[
-                            ResourceUse::buffer(&s.nodes, Access::READ),
-                            ResourceUse::buffer(&s.order, Access::READ),
-                            ResourceUse::buffer(&s.children, Access::READ),
-                            ResourceUse::buffer(&s.natural, Access::READ | Access::WRITE),
+                            ResourceUse::buffer(&s.nodes, READ),
+                            ResourceUse::buffer(&s.order, READ),
+                            ResourceUse::buffer(&s.children, READ),
+                            ResourceUse::buffer(&s.natural, WRITE),
                         ],
                         x,
                         y,
-                    );
+                    )?;
                 }
             }
             "place" => {
                 for (l, level) in s.levels.iter().enumerate() {
                     let (x, y) = split_groups(level[1]);
-                    dispatch(
+                    pass = dispatch(
                         pass,
                         &p.place,
                         &[ids.nodes, ids.order, ids.children, ids.natural, ids.rects],
                         s.frame_ids[l + 1],
                         &[
-                            ResourceUse::buffer(&s.nodes, Access::READ),
-                            ResourceUse::buffer(&s.order, Access::READ),
-                            ResourceUse::buffer(&s.children, Access::READ),
-                            ResourceUse::buffer(&s.natural, Access::READ),
-                            ResourceUse::buffer(&s.rects, Access::READ | Access::WRITE),
+                            ResourceUse::buffer(&s.nodes, READ),
+                            ResourceUse::buffer(&s.order, READ),
+                            ResourceUse::buffer(&s.children, READ),
+                            ResourceUse::buffer(&s.natural, READ),
+                            ResourceUse::buffer(&s.rects, WRITE),
                         ],
                         x,
                         y,
-                    );
+                    )?;
                 }
             }
-            "clip" => dispatch(
-                pass,
-                &p.clip,
-                &[ids.nodes, ids.paints, ids.rects, ids.clips],
-                s.frame_ids[0],
-                &[
-                    ResourceUse::buffer(&s.nodes, Access::READ),
-                    ResourceUse::buffer(&s.paints, Access::READ),
-                    ResourceUse::buffer(&s.rects, Access::READ),
-                    ResourceUse::buffer(&s.clips, Access::WRITE),
-                ],
-                per_node,
-                1,
-            ),
-            "emit" => dispatch(
-                pass,
-                &p.emit,
-                &[
-                    ids.nodes, ids.paints, ids.rects, ids.clips, ids.cmds, ids.slots,
-                ],
-                s.frame_ids[0],
-                &[
-                    ResourceUse::buffer(&s.nodes, Access::READ),
-                    ResourceUse::buffer(&s.paints, Access::READ),
-                    ResourceUse::buffer(&s.rects, Access::READ),
-                    ResourceUse::buffer(&s.clips, Access::READ),
-                    ResourceUse::buffer(&s.slots, Access::READ),
-                    ResourceUse::buffer(&s.cmds, Access::WRITE),
-                ],
-                per_node,
-                1,
-            ),
-            "bin_count" => dispatch(
-                pass,
-                &p.bin_count,
-                &[ids.cmds, ids.tile_count],
-                s.frame_ids[0],
-                &[
-                    ResourceUse::buffer(&s.cmds, Access::READ),
-                    ResourceUse::buffer(&s.tile_count, Access::READ | Access::WRITE),
-                ],
-                cmd_groups.0,
-                cmd_groups.1,
-            ),
-            "scan" => dispatch(
-                pass,
-                &p.scan,
-                &[ids.tile_count, ids.tile_start],
-                s.frame_ids[0],
-                &[
-                    ResourceUse::buffer(&s.tile_count, Access::READ | Access::WRITE),
-                    ResourceUse::buffer(&s.tile_start, Access::WRITE),
-                ],
-                1,
-                1,
-            ),
-            "bin_fill" => dispatch(
-                pass,
-                &p.bin_fill,
-                &[
-                    ids.cmds,
-                    ids.tile_count,
-                    ids.tile_start,
-                    ids.tile_list,
-                    ids.stats,
-                ],
-                s.frame_ids[0],
-                &[
-                    ResourceUse::buffer(&s.cmds, Access::READ),
-                    ResourceUse::buffer(&s.tile_start, Access::READ),
-                    ResourceUse::buffer(&s.tile_count, Access::READ | Access::WRITE),
-                    ResourceUse::buffer(&s.tile_list, Access::WRITE),
-                    ResourceUse::buffer(&s.stats, Access::READ | Access::WRITE),
-                ],
-                cmd_groups.0,
-                cmd_groups.1,
-            ),
-            "bin_sort" => dispatch(
-                pass,
-                &p.bin_sort,
-                &[ids.tile_count, ids.tile_start, ids.tile_list],
-                s.frame_ids[0],
-                &[
-                    ResourceUse::buffer(&s.tile_count, Access::READ),
-                    ResourceUse::buffer(&s.tile_start, Access::READ),
-                    ResourceUse::buffer(&s.tile_list, Access::READ | Access::WRITE),
-                ],
-                groups_count(tile_total, WORKGROUP),
-                1,
-            ),
-            "raster" => dispatch(
-                pass,
-                &p.raster,
-                &[
-                    ids.cmds,
-                    ids.tile_count,
-                    ids.tile_start,
-                    ids.tile_list,
-                    ids.target,
-                    ids.atlas,
-                    texture_id(&self.image, ResourceAccess::Read, "image")?,
-                ],
-                s.frame_ids[0],
-                &[
-                    ResourceUse::buffer(&s.cmds, Access::READ),
-                    ResourceUse::buffer(&s.tile_count, Access::READ),
-                    ResourceUse::buffer(&s.tile_start, Access::READ),
-                    ResourceUse::buffer(&s.tile_list, Access::READ),
-                    ResourceUse::texture(&s.atlas, Access::READ | Access::SAMPLED),
-                    ResourceUse::texture(&self.image, Access::READ | Access::SAMPLED),
-                    ResourceUse::texture(&s.target, Access::Write),
-                ],
-                s.tiles[0],
-                s.tiles[1],
-            ),
+            "clip" => {
+                pass = dispatch(
+                    pass,
+                    &p.clip,
+                    &[ids.nodes, ids.paints, ids.rects, ids.clips],
+                    s.frame_ids[0],
+                    &[
+                        ResourceUse::buffer(&s.nodes, READ),
+                        ResourceUse::buffer(&s.paints, READ),
+                        ResourceUse::buffer(&s.rects, READ),
+                        ResourceUse::buffer(&s.clips, WRITE),
+                    ],
+                    per_node,
+                    1,
+                )?;
+            }
+            "emit" => {
+                pass = dispatch(
+                    pass,
+                    &p.emit,
+                    &[
+                        ids.nodes, ids.paints, ids.rects, ids.clips, ids.cmds, ids.slots,
+                    ],
+                    s.frame_ids[0],
+                    &[
+                        ResourceUse::buffer(&s.nodes, READ),
+                        ResourceUse::buffer(&s.paints, READ),
+                        ResourceUse::buffer(&s.rects, READ),
+                        ResourceUse::buffer(&s.clips, READ),
+                        ResourceUse::buffer(&s.slots, READ),
+                        ResourceUse::buffer(&s.cmds, WRITE),
+                    ],
+                    per_node,
+                    1,
+                )?;
+            }
+            "bin_count" => {
+                pass = dispatch(
+                    pass,
+                    &p.bin_count,
+                    &[ids.cmds, ids.tile_count],
+                    s.frame_ids[0],
+                    &[
+                        ResourceUse::buffer(&s.cmds, READ),
+                        ResourceUse::buffer(&s.tile_count, WRITE),
+                    ],
+                    cmd_groups.0,
+                    cmd_groups.1,
+                )?;
+            }
+            "scan" => {
+                pass = dispatch(
+                    pass,
+                    &p.scan,
+                    &[ids.tile_count, ids.tile_start],
+                    s.frame_ids[0],
+                    &[
+                        ResourceUse::buffer(&s.tile_count, WRITE),
+                        ResourceUse::buffer(&s.tile_start, WRITE),
+                    ],
+                    1,
+                    1,
+                )?;
+            }
+            "bin_fill" => {
+                pass = dispatch(
+                    pass,
+                    &p.bin_fill,
+                    &[
+                        ids.cmds,
+                        ids.tile_count,
+                        ids.tile_start,
+                        ids.tile_list,
+                        ids.stats,
+                    ],
+                    s.frame_ids[0],
+                    &[
+                        ResourceUse::buffer(&s.cmds, READ),
+                        ResourceUse::buffer(&s.tile_start, READ),
+                        ResourceUse::buffer(&s.tile_count, WRITE),
+                        ResourceUse::buffer(&s.tile_list, WRITE),
+                        ResourceUse::buffer(&s.stats, WRITE),
+                    ],
+                    cmd_groups.0,
+                    cmd_groups.1,
+                )?;
+            }
+            "bin_sort" => {
+                pass = dispatch(
+                    pass,
+                    &p.bin_sort,
+                    &[ids.tile_count, ids.tile_start, ids.tile_list],
+                    s.frame_ids[0],
+                    &[
+                        ResourceUse::buffer(&s.tile_count, READ),
+                        ResourceUse::buffer(&s.tile_start, READ),
+                        ResourceUse::buffer(&s.tile_list, WRITE),
+                    ],
+                    groups_count(tile_total, WORKGROUP),
+                    1,
+                )?;
+            }
+            "raster" => {
+                pass = dispatch(
+                    pass,
+                    &p.raster,
+                    &[
+                        ids.cmds,
+                        ids.tile_count,
+                        ids.tile_start,
+                        ids.tile_list,
+                        ids.target,
+                        ids.atlas,
+                        texture_id(&self.image, ResourceAccess::Read, "image")?,
+                    ],
+                    s.frame_ids[0],
+                    &[
+                        ResourceUse::buffer(&s.cmds, READ),
+                        ResourceUse::buffer(&s.tile_count, READ),
+                        ResourceUse::buffer(&s.tile_start, READ),
+                        ResourceUse::buffer(&s.tile_list, READ),
+                        ResourceUse::texture(&s.atlas, TextureUse::COMPUTE_SAMPLED_READ),
+                        ResourceUse::texture(&self.image, TextureUse::COMPUTE_SAMPLED_READ),
+                        ResourceUse::texture(&s.target, TextureUse::COMPUTE_STORAGE_WRITE),
+                    ],
+                    s.tiles[0],
+                    s.tiles[1],
+                )?;
+            }
             unknown => return Err(RendererError::UnknownStage(unknown.to_string())),
         }
-        Ok(())
+        Ok(pass)
     }
 
     #[must_use]
-    pub(crate) fn target(&self) -> Option<&Texture> {
+    pub(crate) fn target(&self) -> Option<&Texture<'d>> {
         self.state.as_ref().map(|s| &s.target)
     }
 }

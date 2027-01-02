@@ -1,64 +1,126 @@
 use super::*;
 
-pub(super) fn pipeline(
-    device: &Device,
+pub(super) fn pipeline<'d>(
+    device: &Device<'d>,
     label: &str,
     source: &str,
-) -> Result<ComputePipeline, RendererError> {
+) -> Result<ComputePipeline<'d>, RendererError> {
     trace!("pipeline: creating {label}");
-    let shader = device.create_shader(&ShaderDesc {
+    let shader = device.create_shader_as::<ComputeStage>(&ShaderDesc {
         label: Some(label),
         source,
         gpu_types: GPU_TYPES,
     })?;
-    let pipeline = device.create_compute_pipeline(&ComputePipelineDesc {
-        label: Some(label),
-        shader: &shader,
-    })?;
+    let pipeline = device.create_compute_pipeline(
+        (),
+        None,
+        &ComputePipelineDesc {
+            label: Some(label),
+            shader: &shader,
+        },
+    )?;
     trace!("pipeline: created {label}");
     Ok(pipeline)
 }
 
-pub(super) fn storage(
-    device: &Device,
+pub(super) fn storage<'d>(
+    device: &Device<'d>,
     label: &str,
     bytes: u64,
     stride: u32,
     copy_src: bool,
-) -> Result<Buffer, RendererError> {
-    let mut flags = BufferFlags::COPY_DST;
+) -> Result<Buffer<'d>, RendererError> {
+    let mut usage = BufferUsage::COPY_DST;
     if copy_src {
-        flags |= BufferFlags::COPY_SRC;
+        usage |= BufferUsage::COPY_SRC;
     }
-    Ok(device.create_buffer(&BufferDesc {
-        label: Some(label),
-        size: bytes.max(4),
-        kind: BufferKind::Scattered,
-        element_stride: Some(stride),
-        flags,
-    })?)
+    // Sizes are at least one element by construction at every call site; `max(4)` keeps a
+    // zero-node tree allocatable, as before.
+    let size = NonZeroU64::new(bytes.max(4)).unwrap_or(NonZeroU64::MIN);
+    Ok(device
+        .create_buffer(
+            SlotPolicy::Wait,
+            &BufferDesc {
+                label: Some(label),
+                size,
+                kind: ScatteredKind {
+                    element_stride: NonZeroU32::new(stride),
+                    placement: MemoryPlacement::DeviceLocal,
+                },
+                usage,
+            },
+        )?
+        .erase_kind())
 }
 
-pub(super) fn texture(
-    device: &Device,
+pub(super) fn texture<'d>(
+    device: &Device<'d>,
     label: &str,
     size: [u32; 2],
     format: TextureFormat,
     kind: TextureKind,
     flags: TextureFlags,
-) -> Result<Texture, RendererError> {
-    Ok(device.create_texture(&TextureDesc {
-        label: Some(label),
-        width: size[0].max(1),
-        height: size[1].max(1),
-        format,
-        kind,
-        flags,
-        mip_levels: 1,
-    })?)
+) -> Result<Texture<'d>, RendererError> {
+    let extent = Extent2D::new(
+        NonZeroU32::new(size[0].max(1)).unwrap_or(NonZeroU32::MIN),
+        NonZeroU32::new(size[1].max(1)).unwrap_or(NonZeroU32::MIN),
+    );
+    let mip_levels = MipLevels::Count(NonZeroU32::MIN);
+    // The typed kind proves the format subset at creation; storage keeps the erased form.
+    let texture = match kind {
+        TextureKind::Interpolated => device
+            .create_texture(
+                SlotPolicy::Wait,
+                &TextureDesc {
+                    label: Some(label),
+                    extent,
+                    kind: InterpolatedKind {
+                        format: SampledFormat::from_texture_format(format)
+                            .ok_or(RendererError::UnsupportedFormat(format))?,
+                    },
+                    flags,
+                    mip_levels,
+                },
+            )?
+            .erase_kind(),
+        TextureKind::Direct => device
+            .create_texture(
+                SlotPolicy::Wait,
+                &TextureDesc {
+                    label: Some(label),
+                    extent,
+                    kind: DirectKind {
+                        format: StorageFormat::from_texture_format(format)
+                            .ok_or(RendererError::UnsupportedFormat(format))?,
+                    },
+                    flags,
+                    mip_levels,
+                },
+            )?
+            .erase_kind(),
+        TextureKind::DirectInterpolated => device
+            .create_texture(
+                SlotPolicy::Wait,
+                &TextureDesc {
+                    label: Some(label),
+                    extent,
+                    kind: DirectInterpolatedKind {
+                        format: StorageFormat::from_texture_format(format)
+                            .ok_or(RendererError::UnsupportedFormat(format))?,
+                    },
+                    flags,
+                    mip_levels,
+                },
+            )?
+            .erase_kind(),
+    };
+    Ok(texture)
 }
 
-pub(super) fn blank_image(device: &Device, queue: &Queue) -> Result<Texture, RendererError> {
+pub(super) fn blank_image<'d>(
+    device: &Device<'d>,
+    queue: &Queue<'d>,
+) -> Result<Texture<'d>, RendererError> {
     let image = texture(
         device,
         "blank_image",
@@ -67,7 +129,7 @@ pub(super) fn blank_image(device: &Device, queue: &Queue) -> Result<Texture, Ren
         TextureKind::Interpolated,
         TextureFlags::COPY_DST,
     )?;
-    queue.write_texture(
+    queue.write_texture_sync(
         &image,
         &[0; 4],
         &TextureDataLayout {
@@ -81,21 +143,21 @@ pub(super) fn blank_image(device: &Device, queue: &Queue) -> Result<Texture, Ren
     Ok(image)
 }
 
-pub(super) fn buffer_id(
-    buffer: &Buffer,
+pub(super) fn buffer_id<'d>(
+    buffer: &Buffer<'d>,
     access: ResourceAccess,
     label: &'static str,
-) -> Result<BindlessId, RendererError> {
+) -> Result<BindlessId<'d>, RendererError> {
     buffer
         .bindless_id(access)
         .ok_or(RendererError::MissingBindlessId(label))
 }
 
-pub(super) fn texture_id(
-    texture: &Texture,
+pub(super) fn texture_id<'d>(
+    texture: &Texture<'d>,
     access: ResourceAccess,
     label: &'static str,
-) -> Result<BindlessId, RendererError> {
+) -> Result<BindlessId<'d>, RendererError> {
     texture
         .bindless_id(access, 0)
         .ok_or(RendererError::MissingBindlessId(label))
@@ -110,21 +172,31 @@ pub(super) fn split_groups(groups: u32) -> (u32, u32) {
     (groups.min(MAX_GROUPS), groups.div_ceil(MAX_GROUPS))
 }
 
+pub(super) fn workgroups(count: u32) -> Result<WorkgroupCount, RendererError> {
+    WorkgroupCount::from_u32(count).ok_or(RendererError::WorkgroupCount { count })
+}
+
 /// One dispatch: pipeline + bindless ids + Frame push words + declared uses.
-pub(super) fn dispatch(
-    pass: &mut ComputePass<'_>,
-    pipeline: &ComputePipeline,
-    bindings: &[BindlessId],
-    frame_id: BindlessId,
-    uses: &[ResourceUse<'_>],
+///
+/// `set_pipeline` consumes the pass, so the bound pass is returned for the next dispatch;
+/// rebinding replaces the pipeline. Counts past the per-dimension limit are an error, never
+/// a clamped (silently partial) dispatch.
+pub(super) fn dispatch<'d, 'a, S>(
+    pass: ComputePass<'d, 'a, S>,
+    pipeline: &ComputePipeline<'d>,
+    bindings: &[BindlessId<'d>],
+    frame_id: BindlessId<'d>,
+    uses: &[ResourceUse<'d, '_, AnyBufferKind, AnyTextureKind>],
     x: u32,
     y: u32,
-) {
-    pass.set_pipeline(pipeline);
+) -> Result<ComputePass<'d, 'a, BoundSignature<AnySignature>>, RendererError> {
+    let (x, y) = (workgroups(x)?, workgroups(y)?);
+    let mut pass = pass.set_pipeline(pipeline);
     // Frame is the last shader parameter in every entry point.
     let mut all = [frame_id; 8];
     all[..bindings.len()].copy_from_slice(bindings);
-    pass.set_bindings(&all[..=bindings.len()], &[]);
+    pass.set_bindings(&all[..=bindings.len()], PushWords::EMPTY);
     pass.declare_uses(uses);
-    pass.dispatch_workgroups(x, y, 1);
+    pass.dispatch_workgroups(x, y, WorkgroupCount::ONE);
+    Ok(pass)
 }

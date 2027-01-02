@@ -174,8 +174,9 @@ impl Waker {
     }
 }
 
-/// The first call for each window is `ready`.
-pub trait Handler: 'static {
+/// The first call for each window is `ready`. No `'static` bound: a handler may own values
+/// branded by a scoped lifetime (e.g. a GPU device brand), as long as it outlives `run`.
+pub trait Handler {
     fn ready(&mut self, window: &Window);
     fn input(&mut self, window: &Window, input: Input);
     fn wake(&mut self, window: &Window);

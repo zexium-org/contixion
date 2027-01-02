@@ -3,7 +3,9 @@
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
-use contixion_gpu::{Device, Gpu, GpuError, Presenter, Queue, Renderer, RendererError, Texture};
+use contixion_gpu::{
+    AnyTextureKind, Device, Gpu, GpuError, Presenter, Queue, Renderer, RendererError, Texture,
+};
 use contixion_layout::{Layout, Tree};
 use contixion_platform::Window;
 use contixion_platform::accesskit::{Node, NodeId, Role, TreeId, TreeInfo, TreeUpdate};
@@ -19,26 +21,30 @@ pub enum GfxError {
     Renderer(#[from] RendererError),
 }
 
-pub struct Gfx {
-    renderer: Renderer,
-    presenter: Presenter<Window>,
+/// Renderer and presenter for one window, on the device brand `'d` issued by `Gpu::with`.
+pub struct Gfx<'d> {
+    renderer: Renderer<'d>,
+    presenter: Presenter<'d, Window>,
 }
 
-impl Gfx {
-    pub fn open(window: &Window) -> Result<Self, GfxError> {
-        let (gpu, presenter) = Gpu::request_with_surface(window.clone(), window.size())?;
+impl<'d> Gfx<'d> {
+    pub fn open(gpu: &Gpu<'d>, window: &Window) -> Result<Self, GfxError> {
+        let presenter = gpu.presenter(window.clone(), window.size())?;
         Ok(Self {
-            renderer: Renderer::new(gpu.device, gpu.queue)?,
+            renderer: Renderer::new(gpu.device.clone(), gpu.queue.clone())?,
             presenter,
         })
     }
 
     #[must_use]
-    pub const fn gpu(&self) -> (&Device, &Queue) {
+    pub const fn gpu(&self) -> (&Device<'d>, &Queue<'d>) {
         self.renderer.gpu()
     }
 
-    pub fn set_image(&mut self, image: Option<&Texture>) -> Result<(), GfxError> {
+    pub fn set_image(
+        &mut self,
+        image: Option<&Texture<'d, AnyTextureKind>>,
+    ) -> Result<(), GfxError> {
         Ok(self.renderer.set_image(image)?)
     }
 
@@ -53,7 +59,7 @@ impl Gfx {
         scene: &Scene,
     ) -> Result<bool, GfxError> {
         self.renderer.load_with_text(tree, size, Some(scene))?;
-        self.renderer.draw()?;
+        let _ = self.renderer.draw()?;
         Ok(self.presenter.present(&self.renderer)?)
     }
 }

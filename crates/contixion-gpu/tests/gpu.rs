@@ -1,7 +1,5 @@
 //! GPU output tests. Without an adapter they skip, or fail if `CONTIXION_REQUIRE_GPU=1`.
 
-use std::sync::OnceLock;
-
 use contixion_gpu::{Gpu, Renderer, RendererError};
 use contixion_layout::{
     AUTO, Align, Axis, FillSource, Justify, LayoutKind, LayoutNode, NodeId, Paint, Tree,
@@ -16,13 +14,14 @@ fn exact<T: TryInto<i16>>(value: T) -> f32 {
     value.try_into().map_or(f32::NAN, f32::from)
 }
 
-fn gpu() -> Option<&'static Gpu> {
-    static GPU: OnceLock<Option<Gpu>> = OnceLock::new();
-    GPU.get_or_init(|| match Gpu::request() {
-        Ok(g) => {
-            eprintln!("adapter: {:?}", g.adapter_info);
-            Some(g)
-        }
+/// Runs `f` inside `Gpu::with`; `None` (skip) without an adapter, unless
+/// `CONTIXION_REQUIRE_GPU=1`. Pipeline creation failures panic, as before.
+fn with_gpu<R>(f: impl for<'d> FnOnce(Gpu<'d>) -> R) -> Option<R> {
+    match Gpu::with(|gpu| {
+        eprintln!("adapter: {:?}", gpu.adapter_info);
+        f(gpu)
+    }) {
+        Ok(result) => Some(result),
         Err(e) => {
             assert!(
                 std::env::var_os("CONTIXION_REQUIRE_GPU").is_none(),
@@ -31,13 +30,11 @@ fn gpu() -> Option<&'static Gpu> {
             eprintln!("skip: no GPU: {e}");
             None
         }
-    })
-    .as_ref()
+    }
 }
 
-fn renderer() -> Option<Renderer> {
-    // Skip without an adapter, but pipeline creation failures fail the test.
-    gpu().map(|g| Renderer::new(g.device.clone(), g.queue.clone()).expect("Renderer::new"))
+fn with_renderer<R>(f: impl for<'d> FnOnce(Renderer<'d>) -> R) -> Option<R> {
+    with_gpu(|gpu| f(Renderer::new(gpu.device, gpu.queue).expect("Renderer::new")))
 }
 
 const WHITE: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
@@ -67,53 +64,55 @@ impl Scene {
 }
 
 fn render(tree: &Tree, size: [u32; 2]) -> Result<Option<Scene>, RendererError> {
-    let Some(mut r) = renderer() else {
-        return Ok(None);
-    };
-    r.load(tree, size)?;
-    r.draw_and_wait()?;
-    assert_eq!(r.dropped_tile_entries()?, 0);
-    let pixels = r.read_pixels()?;
-    let nonzero = pixels.iter().filter(|&&b| b != 0).count();
-    let scene = Scene {
-        pixels,
-        width: size[0] as usize,
-    };
-    eprintln!(
-        "render {size:?}: nonzero_bytes={nonzero}/{} px(0,0)={:?} px(center)={:?}",
-        scene.pixels.len(),
-        scene.px(0, 0),
-        scene.px((size[0] / 2) as usize, (size[1] / 2) as usize),
-    );
-    Ok(Some(scene))
+    with_renderer(|mut r| -> Result<Scene, RendererError> {
+        r.load(tree, size)?;
+        r.draw_and_wait()?;
+        assert_eq!(r.dropped_tile_entries()?, 0);
+        let pixels = r.read_pixels()?;
+        let nonzero = pixels.iter().filter(|&&b| b != 0).count();
+        let scene = Scene {
+            pixels,
+            width: size[0] as usize,
+        };
+        eprintln!(
+            "render {size:?}: nonzero_bytes={nonzero}/{} px(0,0)={:?} px(center)={:?}",
+            scene.pixels.len(),
+            scene.px(0, 0),
+            scene.px((size[0] / 2) as usize, (size[1] / 2) as usize),
+        );
+        Ok(scene)
+    })
+    .transpose()
 }
 
 /// Diagnostics: dumps buffers after each stage to locate from a CI log where values break.
 #[test]
 fn diag_stage_by_stage_first_frame() -> TestResult {
-    let Some(mut r) = renderer() else {
+    let Some(result) = with_renderer(|mut r| -> TestResult {
+        let mut b = base();
+        b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), Paint::solid(RED))?;
+        let tree = b.build()?;
+        r.load(&tree, [64, 64])?;
+        for (n, stage) in contixion_gpu::STAGES.iter().enumerate() {
+            r.draw_prefix_and_wait(n + 1)?;
+            eprintln!("diag after {stage}: {}", r.diag_snapshot()?);
+        }
+        let pixels = r.read_pixels()?;
+        let scene = Scene { pixels, width: 64 };
+        let nonzero = scene.pixels.iter().filter(|&&b| b != 0).count();
+        eprintln!(
+            "diag pixels: nonzero_bytes={nonzero}/{} px(20,20)={:?} px(5,5)={:?}",
+            scene.pixels.len(),
+            scene.px(20, 20),
+            scene.px(5, 5),
+        );
+        assert_px(scene.px(20, 20), [255, 0, 0, 255], 1);
+        assert_px(scene.px(5, 5), [255, 255, 255, 255], 1);
+        Ok(())
+    }) else {
         return Ok(());
     };
-    let mut b = base();
-    b.add(b.root(), boxed(10.0, 10.0, 20.0, 20.0), Paint::solid(RED))?;
-    let tree = b.build()?;
-    r.load(&tree, [64, 64])?;
-    for (n, stage) in contixion_gpu::STAGES.iter().enumerate() {
-        r.draw_prefix_and_wait(n + 1)?;
-        eprintln!("diag after {stage}: {}", r.diag_snapshot()?);
-    }
-    let pixels = r.read_pixels()?;
-    let scene = Scene { pixels, width: 64 };
-    let nonzero = scene.pixels.iter().filter(|&&b| b != 0).count();
-    eprintln!(
-        "diag pixels: nonzero_bytes={nonzero}/{} px(20,20)={:?} px(5,5)={:?}",
-        scene.pixels.len(),
-        scene.px(20, 20),
-        scene.px(5, 5),
-    );
-    assert_px(scene.px(20, 20), [255, 0, 0, 255], 1);
-    assert_px(scene.px(5, 5), [255, 255, 255, 255], 1);
-    Ok(())
+    result
 }
 
 fn assert_px(actual: [u8; 4], expected: [u8; 4], tolerance: u8) {

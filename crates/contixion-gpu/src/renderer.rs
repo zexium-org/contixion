@@ -3,12 +3,32 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use contixion_layout::Tree;
 use contixion_text::Scene;
-use ngpu::api::{
-    Access, BindlessId, Buffer, BufferDesc, BufferFlags, BufferKind, CommandBuffer, ComputePass,
-    ComputePipeline, ComputePipelineDesc, Device, Queue, ResourceAccess, ResourceUse, ShaderDesc,
-    SubmissionIndex, Texture, TextureDataLayout, TextureDesc, TextureFlags, TextureFormat,
+use std::num::{NonZeroU32, NonZeroU64};
+
+use ngpu::api::device::{Device, Queue, SlotPolicy, SubmissionIndex};
+use ngpu::api::encoder::{
+    BoundSignature, BufferUse, CommandBuffer, CommandEncoderDesc, ComputePass, ComputePassDesc,
+    PushWords, ResourceUse, TextureUse, WorkgroupCount,
+};
+use ngpu::api::pipeline::{AnySignature, ComputePipelineDesc};
+use ngpu::api::resource::{
+    AnyAccess, AnyBufferKind, AnyCategory, AnyTextureKind, BroadcastKind, BroadcastPlacement,
+    BufferDesc, BufferInitDesc, BufferSlice, BufferUsage, DirectInterpolatedKind, DirectKind,
+    Extent2D, InterpolatedKind, MemoryPlacement, MipLevels, ResourceAccess, SampledFormat,
+    ScatteredKind, StorageFormat, TextureDataLayout, TextureDesc, TextureFlags, TextureFormat,
     TextureKind,
 };
+use ngpu::api::shader::{ComputeStage, ShaderDesc};
+
+/// Erased-kind buffer on device brand `'d`: the kind is proven at creation and erased for
+/// storage; the brand is never erased.
+type Buffer<'d> = ngpu::api::resource::Buffer<'d, AnyBufferKind>;
+/// Erased-kind texture on device brand `'d`.
+type Texture<'d> = ngpu::api::resource::Texture<'d, AnyTextureKind>;
+/// Erased bindless id on device brand `'d`.
+type BindlessId<'d> = ngpu::api::resource::BindlessId<'d, AnyCategory, AnyAccess>;
+/// Erased-signature compute pipeline on device brand `'d`.
+type ComputePipeline<'d> = ngpu::api::pipeline::ComputePipeline<'d, AnySignature>;
 
 use crate::num::{u32_f32, usize_u32};
 use crate::trace::trace;
@@ -69,7 +89,7 @@ mod stride_tests {
     /// encoding.
     #[test]
     fn storage_strides_match_buffer_allocation() {
-        let stride = |t: &ngpu::api::GpuType<'_>| t.storage_stride().expect("stride");
+        let stride = |t: &ngpu::api::reflection::GpuType<'_>| t.storage_stride().expect("stride");
         assert_eq!(stride(&gpu_types::LayoutNode::GPU_TYPE), 144);
         assert_eq!(stride(&gpu_types::Paint::GPU_TYPE), 112);
         assert_eq!(stride(&gpu_types::LayoutRect::GPU_TYPE), 16);

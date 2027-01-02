@@ -110,7 +110,7 @@ const _: () = {
     assert!(size_of::<Frame>() == 40);
 };
 
-pub(super) const GPU_TYPES: &[ngpu::api::GpuType<'static>] = &[
+pub(super) const GPU_TYPES: &[ngpu::api::reflection::GpuType<'static>] = &[
     gpu_types::LayoutNode::GPU_TYPE,
     gpu_types::Paint::GPU_TYPE,
     gpu_types::LayoutRect::GPU_TYPE,

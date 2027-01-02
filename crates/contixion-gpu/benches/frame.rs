@@ -73,7 +73,10 @@ fn bench(c: &mut Criterion) {
 }
 
 fn run(c: &mut Criterion) -> Result<(), Box<dyn Error>> {
-    let gpu = Gpu::request()?;
+    Gpu::with(|gpu| run_with(c, gpu))?
+}
+
+fn run_with(c: &mut Criterion, gpu: Gpu<'_>) -> Result<(), Box<dyn Error>> {
     eprintln!("adapter: {:?}", gpu.adapter_info);
     let mut r = Renderer::new(gpu.device.clone(), gpu.queue)?;
     let trees = [

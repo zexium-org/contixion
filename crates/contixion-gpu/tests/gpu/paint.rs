@@ -217,54 +217,72 @@ fn segment_covers_its_diagonal_and_axis_aligned_lines() -> TestResult {
 
 #[test]
 fn image_node_is_scaled_clipped_and_composited_in_order() -> TestResult {
-    use ngpu::api::{TextureDataLayout, TextureDesc, TextureFlags, TextureFormat, TextureKind};
+    use std::num::NonZeroU32;
 
-    let (Some(gpu), Some(mut r)) = (gpu(), renderer()) else {
+    use ngpu::api::device::SlotPolicy;
+    use ngpu::api::resource::{
+        Extent2D, InterpolatedKind, MipLevels, SampledFormat, TextureDataLayout, TextureDesc,
+        TextureFlags,
+    };
+
+    let Some(result) = with_gpu(|gpu| -> TestResult {
+        let mut r = Renderer::new(gpu.device.clone(), gpu.queue.clone()).expect("Renderer::new");
+        let image = gpu
+            .device
+            .create_texture(
+                SlotPolicy::Wait,
+                &TextureDesc {
+                    label: Some("image"),
+                    extent: Extent2D::new(
+                        NonZeroU32::new(2).unwrap_or(NonZeroU32::MIN),
+                        NonZeroU32::MIN,
+                    ),
+                    kind: InterpolatedKind {
+                        format: SampledFormat::Rgba8Unorm,
+                    },
+                    flags: TextureFlags::COPY_DST,
+                    mip_levels: MipLevels::Count(NonZeroU32::MIN),
+                },
+            )?
+            .erase_kind();
+        gpu.queue.write_texture_sync(
+            &image,
+            &[255, 0, 0, 255, 0, 0, 255, 255],
+            &TextureDataLayout {
+                mip_level: 0,
+                x: 0,
+                y: 0,
+                width: 2,
+                height: 1,
+            },
+        )?;
+        r.set_image(Some(&image))?;
+        let mut b = base();
+        let clip = LayoutNode {
+            kind: LayoutKind::Clip as u32,
+            ..boxed(0.0, 0.0, 64.0, 32.0)
+        };
+        let clip = b.add(b.root(), clip, Paint::default())?;
+        let paint = Paint {
+            source: FillSource::Image as u32,
+            ..Paint::solid(WHITE)
+        };
+        b.add(clip, boxed(0.0, 0.0, 64.0, 64.0), paint)?;
+        b.add(b.root(), boxed(0.0, 0.0, 8.0, 8.0), Paint::solid(GREEN))?;
+        r.load(&b.build()?, [64, 64])?;
+        r.draw_and_wait()?;
+        let s = Scene {
+            pixels: r.read_pixels()?,
+            width: 64,
+        };
+        assert_px(s.px(4, 4), [0, 255, 0, 255], 1);
+        assert_px(s.px(12, 20), [255, 0, 0, 255], 1);
+        assert_px(s.px(60, 20), [0, 0, 255, 255], 1);
+        assert_px(s.px(32, 20), [126, 0, 129, 255], 6);
+        assert_px(s.px(32, 40), [255, 255, 255, 255], 1);
+        Ok(())
+    }) else {
         return Ok(());
     };
-    let image = gpu.device.create_texture(&TextureDesc {
-        label: Some("image"),
-        width: 2,
-        height: 1,
-        format: TextureFormat::Rgba8Unorm,
-        kind: TextureKind::Interpolated,
-        flags: TextureFlags::COPY_DST,
-        mip_levels: 1,
-    })?;
-    gpu.queue.write_texture(
-        &image,
-        &[255, 0, 0, 255, 0, 0, 255, 255],
-        &TextureDataLayout {
-            mip_level: 0,
-            x: 0,
-            y: 0,
-            width: 2,
-            height: 1,
-        },
-    )?;
-    r.set_image(Some(&image))?;
-    let mut b = base();
-    let clip = LayoutNode {
-        kind: LayoutKind::Clip as u32,
-        ..boxed(0.0, 0.0, 64.0, 32.0)
-    };
-    let clip = b.add(b.root(), clip, Paint::default())?;
-    let paint = Paint {
-        source: FillSource::Image as u32,
-        ..Paint::solid(WHITE)
-    };
-    b.add(clip, boxed(0.0, 0.0, 64.0, 64.0), paint)?;
-    b.add(b.root(), boxed(0.0, 0.0, 8.0, 8.0), Paint::solid(GREEN))?;
-    r.load(&b.build()?, [64, 64])?;
-    r.draw_and_wait()?;
-    let s = Scene {
-        pixels: r.read_pixels()?,
-        width: 64,
-    };
-    assert_px(s.px(4, 4), [0, 255, 0, 255], 1);
-    assert_px(s.px(12, 20), [255, 0, 0, 255], 1);
-    assert_px(s.px(60, 20), [0, 0, 255, 255], 1);
-    assert_px(s.px(32, 20), [126, 0, 129, 255], 6);
-    assert_px(s.px(32, 40), [255, 255, 255, 255], 1);
-    Ok(())
+    result
 }

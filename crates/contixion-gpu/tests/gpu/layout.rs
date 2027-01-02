@@ -39,15 +39,17 @@ fn timeline(tracks: usize, clips: usize) -> Result<Tree, TreeError> {
 fn ten_thousand_rects_match_cpu_and_fit_tile_lists() -> TestResult {
     let tree = timeline(100, 100)?;
     assert_eq!(tree.nodes.len(), 10_101);
-    let Some(mut r) = renderer() else {
+    let Some(result) = with_renderer(|mut r| -> TestResult {
+        let size = [1920, 1080];
+        r.load(&tree, size)?;
+        r.draw_and_wait()?;
+        assert_eq!(r.dropped_tile_entries()?, 0);
+        assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 1080.0]);
+        Ok(())
+    }) else {
         return Ok(());
     };
-    let size = [1920, 1080];
-    r.load(&tree, size)?;
-    r.draw_and_wait()?;
-    assert_eq!(r.dropped_tile_entries()?, 0);
-    assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 1080.0]);
-    Ok(())
+    result
 }
 
 fn assert_layout_eq(tree: &Tree, gpu: &contixion_layout::Layout, viewport: [f32; 2]) {
@@ -239,106 +241,116 @@ proptest! {
         specs in prop::collection::vec(spec(), 1..40),
         view in (50u32..600, 50u32..600),
     ) {
-        let Some(mut r) = renderer() else { return Ok(()) };
-        let tree = build(&specs)?;
-        r.load(&tree, <[u32; 2]>::from(view))?;
-        r.draw_and_wait()?;
-        assert_layout_eq(&tree, &r.read_layout()?, [exact(view.0), exact(view.1)]);
+        if let Some(result) = with_renderer(|mut r| -> TestResult {
+            let tree = build(&specs)?;
+            r.load(&tree, <[u32; 2]>::from(view))?;
+            r.draw_and_wait()?;
+            assert_layout_eq(&tree, &r.read_layout()?, [exact(view.0), exact(view.1)]);
+            Ok(())
+        }) {
+            result.map_err(|e| TestCaseError::fail(e.to_string()))?;
+        }
     }
 }
 
 #[test]
 fn justify_variants_match_cpu() -> TestResult {
-    let Some(mut r) = renderer() else {
+    let Some(result) = with_renderer(|mut r| -> TestResult {
+        for justify in [
+            Justify::Start,
+            Justify::Center,
+            Justify::End,
+            Justify::SpaceBetween,
+        ] {
+            let root = LayoutNode {
+                kind: LayoutKind::Stack as u32,
+                justify: justify as u32,
+                gap: 3.0,
+                ..LayoutNode::default()
+            };
+            let mut b = TreeBuilder::new(root, Paint::default());
+            for w in [10.0, 20.0, 30.0] {
+                b.add(
+                    b.root(),
+                    LayoutNode {
+                        size: [w, 5.0],
+                        grow: 0.0,
+                        ..LayoutNode::default()
+                    },
+                    Paint::solid(RED),
+                )?;
+            }
+            let tree = b.build()?;
+            r.load(&tree, [200, 50])?;
+            r.draw_and_wait()?;
+            assert_layout_eq(&tree, &r.read_layout()?, [200.0, 50.0]);
+        }
+        Ok(())
+    }) else {
         return Ok(());
     };
-    for justify in [
-        Justify::Start,
-        Justify::Center,
-        Justify::End,
-        Justify::SpaceBetween,
-    ] {
-        let root = LayoutNode {
-            kind: LayoutKind::Stack as u32,
-            justify: justify as u32,
-            gap: 3.0,
-            ..LayoutNode::default()
-        };
-        let mut b = TreeBuilder::new(root, Paint::default());
-        for w in [10.0, 20.0, 30.0] {
-            b.add(
-                b.root(),
-                LayoutNode {
-                    size: [w, 5.0],
-                    grow: 0.0,
-                    ..LayoutNode::default()
-                },
-                Paint::solid(RED),
-            )?;
-        }
-        let tree = b.build()?;
-        r.load(&tree, [200, 50])?;
-        r.draw_and_wait()?;
-        assert_layout_eq(&tree, &r.read_layout()?, [200.0, 50.0]);
-    }
-    Ok(())
+    result
 }
 
 #[test]
 fn wide_stack_matches_cpu_for_shrink_and_grow() -> TestResult {
-    let Some(mut r) = renderer() else {
-        return Ok(());
-    };
-    for (count, justify, grow) in [
-        (5000, Justify::Center, 0.0),
-        (300, Justify::End, 0.0),
-        (300, Justify::SpaceBetween, 0.0),
-        (700, Justify::Start, 1.0),
-    ] {
-        let root = LayoutNode {
-            kind: LayoutKind::Stack as u32,
-            justify: justify as u32,
-            gap: 0.5,
-            ..LayoutNode::default()
-        };
-        let mut b = TreeBuilder::new(root, Paint::default());
-        for c in 0..count {
-            let node = LayoutNode {
-                size: [1.0 + exact(c % 7), 5.0],
-                margin: [0.25, 0.0, 0.25, 0.0],
-                grow: grow * exact(1 + c % 3),
+    let Some(result) = with_renderer(|mut r| -> TestResult {
+        for (count, justify, grow) in [
+            (5000, Justify::Center, 0.0),
+            (300, Justify::End, 0.0),
+            (300, Justify::SpaceBetween, 0.0),
+            (700, Justify::Start, 1.0),
+        ] {
+            let root = LayoutNode {
+                kind: LayoutKind::Stack as u32,
+                justify: justify as u32,
+                gap: 0.5,
                 ..LayoutNode::default()
             };
-            b.add(b.root(), node, Paint::solid(RED))?;
+            let mut b = TreeBuilder::new(root, Paint::default());
+            for c in 0..count {
+                let node = LayoutNode {
+                    size: [1.0 + exact(c % 7), 5.0],
+                    margin: [0.25, 0.0, 0.25, 0.0],
+                    grow: grow * exact(1 + c % 3),
+                    ..LayoutNode::default()
+                };
+                b.add(b.root(), node, Paint::solid(RED))?;
+            }
+            let tree = b.build()?;
+            r.load(&tree, [1920, 64])?;
+            r.draw_and_wait()?;
+            assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 64.0]);
         }
-        let tree = b.build()?;
-        r.load(&tree, [1920, 64])?;
-        r.draw_and_wait()?;
-        assert_layout_eq(&tree, &r.read_layout()?, [1920.0, 64.0]);
-    }
-    Ok(())
+        Ok(())
+    }) else {
+        return Ok(());
+    };
+    result
 }
 
 #[test]
 fn clip_scroll_matches_cpu() -> TestResult {
-    let Some(mut r) = renderer() else {
+    let Some(result) = with_renderer(|mut r| -> TestResult {
+        let clip = LayoutNode {
+            kind: LayoutKind::Clip as u32,
+            scroll: [13.0, 7.5],
+            ..boxed(2.0, 3.0, 30.0, 20.0)
+        };
+        let mut b = base();
+        let c = b.add(b.root(), clip, Paint::solid(WHITE))?;
+        let content = b.add(c, boxed(1.0, 1.0, 90.0, 80.0), Paint::solid(GREEN))?;
+        b.add(content, boxed(5.0, 6.0, 10.0, 10.0), Paint::solid(RED))?;
+        b.add(b.root(), boxed(0.0, 40.0, 10.0, 10.0), Paint::solid(BLUE))?;
+        let tree = b.build()?;
+        r.load(&tree, [64, 64])?;
+        r.draw_and_wait()?;
+        assert_layout_eq(&tree, &r.read_layout()?, [64.0, 64.0]);
+        Ok(())
+    }) else {
         return Ok(());
     };
-    let clip = LayoutNode {
-        kind: LayoutKind::Clip as u32,
-        scroll: [13.0, 7.5],
-        ..boxed(2.0, 3.0, 30.0, 20.0)
-    };
-    let mut b = base();
-    let c = b.add(b.root(), clip, Paint::solid(WHITE))?;
-    let content = b.add(c, boxed(1.0, 1.0, 90.0, 80.0), Paint::solid(GREEN))?;
-    b.add(content, boxed(5.0, 6.0, 10.0, 10.0), Paint::solid(RED))?;
-    b.add(b.root(), boxed(0.0, 40.0, 10.0, 10.0), Paint::solid(BLUE))?;
-    let tree = b.build()?;
-    r.load(&tree, [64, 64])?;
-    r.draw_and_wait()?;
-    assert_layout_eq(&tree, &r.read_layout()?, [64.0, 64.0]);
-    Ok(())
+    result
 }
 
 /// The GPU `LayoutNode` word count must match the CPU size. Does not use the GPU.

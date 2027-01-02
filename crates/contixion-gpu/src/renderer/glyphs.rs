@@ -147,9 +147,9 @@ fn dirty_ranges<T: Pod>(old: &[T], new: &[T], chunk: usize) -> Vec<Range<usize>>
 
 /// Uploads only the ranges of `fresh` that differ from `shadow`. `shadow` is left unchanged on
 /// failure.
-pub(super) fn upload_changed<T: Pod>(
-    queue: &ngpu::api::Queue,
-    buffer: &ngpu::api::Buffer,
+pub(super) fn upload_changed<'d, T: Pod>(
+    queue: &ngpu::api::device::Queue<'d>,
+    buffer: &super::Buffer<'d>,
     shadow: &mut Vec<T>,
     fresh: Vec<T>,
     chunk: usize,
@@ -157,7 +157,7 @@ pub(super) fn upload_changed<T: Pod>(
     let ranges = dirty_ranges(shadow, &fresh, chunk);
     for range in &ranges {
         if let Some(part) = fresh.get(range.clone()) {
-            queue.write_buffer(
+            queue.write_buffer_sync(
                 buffer,
                 (range.start * size_of::<T>()) as u64,
                 bytemuck::cast_slice(part),
@@ -169,19 +169,19 @@ pub(super) fn upload_changed<T: Pod>(
 }
 
 /// `upload_changed` for types whose storage stride must be encoded.
-pub(super) fn upload_changed_encoded<T: Pod>(
-    queue: &ngpu::api::Queue,
-    buffer: &ngpu::api::Buffer,
+pub(super) fn upload_changed_encoded<'d, T: Pod>(
+    queue: &ngpu::api::device::Queue<'d>,
+    buffer: &super::Buffer<'d>,
     shadow: &mut Vec<T>,
     fresh: Vec<T>,
     chunk: usize,
-    gpu_type: &ngpu::api::GpuType<'_>,
+    gpu_type: &ngpu::api::reflection::GpuType<'_>,
 ) -> Result<bool, RendererError> {
     let stride = gpu_type.storage_stride()?;
     let ranges = dirty_ranges(shadow, &fresh, chunk);
     for range in &ranges {
         if let Some(part) = fresh.get(range.clone()) {
-            queue.write_buffer(
+            queue.write_buffer_sync(
                 buffer,
                 (range.start * stride) as u64,
                 &gpu_type.encode_pod_slice(part)?,

@@ -1,11 +1,13 @@
 //! App shell driver: frames (blink, tick, compose, present) and input dispatch to `Handler`.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use contixion_gpu::{Device, Queue, Texture};
-use contixion_layout::{Tree, compute};
+use contixion_gpu::Gpu;
+use contixion_layout::compute;
 use contixion_platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion_platform::{
     ChildWindow, Cursor, Handler, Input, Modifiers, PlatformError, PointerButton, Waker, Window,
@@ -17,7 +19,7 @@ use contixion_widgets::tokens::{Scale, Theme};
 use contixion_widgets::view::{Built, View, token_color};
 use contixion_widgets_core::{Lerp, MotionPreference, Tween, advance_tweens};
 
-use crate::app::{Clock, Drawn, Gfx, Lap, Typesetter, window_tree};
+use crate::app::{Clock, Drawn, Gfx, GfxError, Lap, Typesetter, window_tree};
 use crate::canvas::{CanvasEvent, CanvasInput, Grab};
 use crate::editing::Editor;
 use crate::virtual_list::Followup;
@@ -29,9 +31,9 @@ const FRAME_PERIOD: Duration = Duration::from_millis(16);
 const DRAG_IMAGE_SIZE: [f32; 2] = [96.0, 28.0];
 const DRAG_IMAGE_OFFSET: f32 = 8.0;
 
+/// Per-window shell state that carries no device brand; the branded `Gfx` values are owned by
+/// the shell driver (`Hosted`), never by the app.
 pub struct Chrome {
-    gfx: Option<Gfx>,
-    gfx_failed: bool,
     compose_failed: bool,
     scene: Scene,
     pub(crate) typesetter: Typesetter,
@@ -43,8 +45,6 @@ impl Chrome {
     #[must_use]
     pub fn new(fonts: FontSystem) -> Self {
         Self {
-            gfx: None,
-            gfx_failed: false,
             compose_failed: false,
             scene: Scene::new(ATLAS_SIDE),
             typesetter: Typesetter::new(fonts),
@@ -58,53 +58,6 @@ impl Chrome {
             eprintln!("{stage} error: {error}");
         }
         self.compose_failed = true;
-    }
-
-    fn open(&mut self, window: &Window) {
-        // Policy: the app starts without drawing if the GPU is unavailable; report it once here.
-        match Gfx::open(window) {
-            Ok(gfx) => self.gfx = Some(gfx),
-            Err(error) => eprintln!("gpu init error: {error}"),
-        }
-    }
-
-    #[must_use]
-    pub fn gpu(&self) -> Option<(&Device, &Queue)> {
-        self.gfx.as_ref().map(Gfx::gpu)
-    }
-
-    pub fn set_image(&mut self, image: Option<&Texture>) {
-        if let Some(gfx) = &mut self.gfx {
-            let result = gfx.set_image(image).map(|()| true);
-            self.report_gfx(result);
-        }
-    }
-
-    fn resize(&mut self, size: [u32; 2]) {
-        if let Some(gfx) = &mut self.gfx {
-            let result = gfx.resize(size).map(|()| true);
-            self.report_gfx(result);
-        }
-    }
-
-    fn present(&mut self, tree: &Tree, size: [u32; 2]) {
-        if let Some(gfx) = &mut self.gfx {
-            let result = gfx.present(tree, size, &self.scene);
-            self.report_gfx(result);
-        }
-    }
-
-    /// Reports surface failures once until a success.
-    fn report_gfx(&mut self, result: Result<bool, crate::app::GfxError>) {
-        match result {
-            Ok(_) => self.gfx_failed = false,
-            Err(error) => {
-                if !self.gfx_failed {
-                    eprintln!("gpu present error: {error}");
-                }
-                self.gfx_failed = true;
-            }
-        }
     }
 }
 
@@ -141,6 +94,11 @@ pub trait Shell: Editor + 'static {
     const LABEL: &'static str;
 
     fn parts(&mut self, viewport: [f32; 2]) -> Parts;
+
+    /// Called right after a window's `Gfx` is created, for initial setup such as `set_image`.
+    /// The device brand `'d` is scoped to the shell driver, so branded values (device, queue,
+    /// textures) cannot be stored in `Self`.
+    fn configure_gfx<'d>(&mut self, _gfx: &mut Gfx<'d>) {}
 
     fn tick(&mut self, _lap: Lap) {}
 
@@ -305,7 +263,26 @@ fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
     }
 }
 
-fn frame<A: Shell>(app: &mut A, window: &Window) {
+/// Reports surface failures once until a success.
+fn report_gfx(failed: &mut bool, result: Result<bool, GfxError>) {
+    match result {
+        Ok(_) => *failed = false,
+        Err(error) => {
+            if !*failed {
+                eprintln!("gpu present error: {error}");
+            }
+            *failed = true;
+        }
+    }
+}
+
+/// Composes one frame and presents it through `gfx` when the window has one.
+fn frame<'d, A: Shell>(
+    app: &mut A,
+    gfx: Option<&mut Gfx<'d>>,
+    gfx_failed: &mut bool,
+    window: &Window,
+) {
     app.blink();
     let lap = app.chrome_mut().clock.lap();
     app.tick_surfaces(lap.elapsed);
@@ -325,7 +302,10 @@ fn frame<A: Shell>(app: &mut A, window: &Window) {
     let Some(tree) = app.ui_mut().tree.take() else {
         return;
     };
-    app.chrome_mut().present(&tree, size);
+    if let Some(gfx) = gfx {
+        let result = gfx.present(&tree, size, &app.chrome_mut().scene);
+        report_gfx(gfx_failed, result);
+    }
     app.ui_mut().tree = Some(tree);
 }
 
@@ -474,9 +454,20 @@ fn pointer_button<A: Shell>(
     }
 }
 
-fn dispatch<A: Shell>(app: &mut A, window: &Window, input: Input) {
+fn dispatch<'d, A: Shell>(
+    app: &mut A,
+    gfx: Option<&mut Gfx<'d>>,
+    gfx_failed: &mut bool,
+    window: &Window,
+    input: Input,
+) {
     match input {
-        Input::Resized { width, height } => app.chrome_mut().resize([width, height]),
+        Input::Resized { width, height } => {
+            if let Some(gfx) = gfx {
+                let result = gfx.resize([width, height]).map(|()| true);
+                report_gfx(gfx_failed, result);
+            }
+        }
         Input::FileHovered { .. } => app.file_hover(true),
         Input::FileHoverCancelled => app.file_hover(false),
         Input::FileDropped { paths } => {
@@ -512,7 +503,13 @@ fn dispatch<A: Shell>(app: &mut A, window: &Window, input: Input) {
     }
 }
 
-fn route<A: Shell>(app: &mut A, window: &Window, input: Input) {
+fn route<'d, A: Shell>(
+    app: &mut A,
+    gfx: Option<&mut Gfx<'d>>,
+    gfx_failed: &mut bool,
+    window: &Window,
+    input: Input,
+) {
     if !matches!(
         input,
         Input::PointerMoved { .. } | Input::Resized { .. } | Input::Focus(_) | Input::Modifiers(_)
@@ -524,7 +521,7 @@ fn route<A: Shell>(app: &mut A, window: &Window, input: Input) {
         && !app.composing()
         && app.intercept_key(window, &input);
     if !intercepted && !app.route_key(window, &input, A::reflow) {
-        dispatch(app, window, input);
+        dispatch(app, gfx, gfx_failed, window, input);
     }
     if let Some((slot, path)) = app.ui_mut().layers.picked.take() {
         app.menu_picked(window, slot, &path);
@@ -532,12 +529,17 @@ fn route<A: Shell>(app: &mut A, window: &Window, input: Input) {
     notify_focus(app);
 }
 
-struct Hosted<A> {
+/// Owns the device brand `'d` and every window's `Gfx`, keeping both out of the app type.
+/// `gpu` is `None` when no GPU is available: the app still runs, without drawing.
+struct Hosted<'d, A> {
     app: A,
+    gpu: Option<Gpu<'d>>,
+    gfx: HashMap<WindowKey, Gfx<'d>>,
+    gfx_failed: bool,
     cursors: HashMap<WindowKey, Cursor>,
 }
 
-impl<A: Shell> Hosted<A> {
+impl<A: Shell> Hosted<'_, A> {
     fn surface_deadline(&mut self) -> Option<Instant> {
         let blink = self
             .app
@@ -554,16 +556,35 @@ impl<A: Shell> Hosted<A> {
     }
 }
 
-impl<A: Shell> Handler for Hosted<A> {
+impl<A: Shell> Handler for Hosted<'_, A> {
     fn ready(&mut self, window: &Window) {
         self.app.activate(window.key());
         self.cursors.insert(window.key(), Cursor::Default);
-        self.app.chrome_mut().open(window);
+        if self.gfx.contains_key(&window.key()) {
+            return;
+        }
+        let Some(gpu) = &self.gpu else {
+            return;
+        };
+        // Policy: the app starts without drawing if the GPU is unavailable; report it once here.
+        match Gfx::open(gpu, window) {
+            Ok(mut gfx) => {
+                self.app.configure_gfx(&mut gfx);
+                self.gfx.insert(window.key(), gfx);
+            }
+            Err(error) => eprintln!("gpu init error: {error}"),
+        }
     }
 
     fn input(&mut self, window: &Window, input: Input) {
         self.app.activate(window.key());
-        route(&mut self.app, window, input);
+        route(
+            &mut self.app,
+            self.gfx.get_mut(&window.key()),
+            &mut self.gfx_failed,
+            window,
+            input,
+        );
         let cursor = self.app.cursor();
         if self.cursors.insert(window.key(), cursor) != Some(cursor) {
             window.set_cursor(cursor);
@@ -585,6 +606,7 @@ impl<A: Shell> Handler for Hosted<A> {
     }
 
     fn closed(&mut self, window: &Window) {
+        self.gfx.remove(&window.key());
         self.cursors.remove(&window.key());
         self.app.window_closed(window.key());
     }
@@ -605,7 +627,12 @@ impl<A: Shell> Handler for Hosted<A> {
 
     fn redraw(&mut self, window: &Window) {
         self.app.activate(window.key());
-        frame(&mut self.app, window);
+        frame(
+            &mut self.app,
+            self.gfx.get_mut(&window.key()),
+            &mut self.gfx_failed,
+            window,
+        );
     }
 
     fn accessibility_tree(&mut self) -> TreeUpdate {
@@ -625,12 +652,44 @@ impl<A: Shell> Handler for Hosted<A> {
     }
 }
 
+fn launch<'d, A: Shell>(
+    config: WindowConfig,
+    make: impl FnOnce(Waker) -> A,
+    gpu: Option<Gpu<'d>>,
+) -> Result<(), PlatformError> {
+    contixion_platform::run(config, |waker| Hosted {
+        app: make(waker),
+        gpu,
+        gfx: HashMap::new(),
+        gfx_failed: false,
+        cursors: HashMap::new(),
+    })
+}
+
 pub fn run<A: Shell>(
     config: WindowConfig,
     make: impl FnOnce(Waker) -> A,
 ) -> Result<(), PlatformError> {
-    contixion_platform::run(config, |waker| Hosted {
-        app: make(waker),
-        cursors: HashMap::new(),
-    })
+    // `config`/`make` can be used only once, so park them: if GPU creation fails before the
+    // `Gpu::with` closure runs, they are still there for the no-GPU fallback.
+    let pending = Rc::new(RefCell::new(Some((config, make))));
+    let attempt = Rc::clone(&pending);
+    match Gpu::with(move |gpu| {
+        let (config, make) = attempt
+            .borrow_mut()
+            .take()
+            .expect("launch inputs are used once");
+        launch(config, make, Some(gpu))
+    }) {
+        Ok(result) => result,
+        Err(error) => {
+            // Policy: the app starts without drawing if the GPU is unavailable.
+            eprintln!("gpu init error: {error}");
+            let (config, make) = pending
+                .borrow_mut()
+                .take()
+                .expect("gpu creation failed before launch");
+            launch(config, make, None)
+        }
+    }
 }

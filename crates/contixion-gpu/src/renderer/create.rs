@@ -1,7 +1,7 @@
 use super::*;
 
-impl Renderer {
-    pub fn new(device: Device, queue: Queue) -> Result<Self, RendererError> {
+impl<'d> Renderer<'d> {
+    pub fn new(device: Device<'d>, queue: Queue<'d>) -> Result<Self, RendererError> {
         trace!("renderer: creating pipelines");
         let pipelines = Pipelines {
             measure: pipeline(&device, "measure", shader_source!("shader/measure.slang"))?,
@@ -36,13 +36,13 @@ impl Renderer {
 
     /// Lets apps that produce images on the same GPU share the device.
     #[must_use]
-    pub const fn gpu(&self) -> (&Device, &Queue) {
+    pub const fn gpu(&self) -> (&Device<'d>, &Queue<'d>) {
         (&self.device, &self.queue)
     }
 
     /// Replaces the image for `FillSource::Image` nodes (`None` = transparent). Keeps the old one
     /// on failure.
-    pub fn set_image(&mut self, image: Option<&Texture>) -> Result<(), RendererError> {
+    pub fn set_image(&mut self, image: Option<&Texture<'d>>) -> Result<(), RendererError> {
         self.image = match image {
             Some(image) => {
                 texture_id(image, ResourceAccess::Read, "image")?;
@@ -99,8 +99,8 @@ impl Renderer {
         let Some(s) = self.state.as_mut() else {
             return Err(RendererError::NotLoaded);
         };
-        let write = |buffer: &Buffer, bytes: &[u8]| -> Result<(), RendererError> {
-            Ok(self.queue.write_buffer(buffer, 0, bytes)?)
+        let write = |buffer: &Buffer<'d>, bytes: &[u8]| -> Result<(), RendererError> {
+            Ok(self.queue.write_buffer_sync(buffer, 0, bytes)?)
         };
         // Node/Paint storage layout pads float4 fields to 16 B alignment
         // (stride 144/112 vs host 124/104); encode into storage bytes.
@@ -150,7 +150,7 @@ impl Renderer {
         }
         let revision = text.atlas().revision();
         if s.atlas_revision != Some(revision) {
-            self.queue.write_texture(
+            self.queue.write_texture_sync(
                 &s.atlas,
                 text.atlas().pixels(),
                 &TextureDataLayout {
@@ -171,7 +171,7 @@ impl Renderer {
         tree: &Tree,
         size: [u32; 2],
         text: [u32; 2],
-    ) -> Result<State, RendererError> {
+    ) -> Result<State<'d>, RendererError> {
         let d = &self.device;
         let n = tree.nodes.len() as u64;
         let node_count = usize_u32(tree.nodes.len());
@@ -256,7 +256,7 @@ impl Renderer {
             cmd_count,
             glyph_count,
         };
-        let frames: Vec<Buffer> = std::iter::once(None)
+        let frames: Vec<Buffer<'d>> = std::iter::once(None)
             .chain(tree.levels.iter().map(Some))
             .map(|level| {
                 let mut frame = base_frame;
@@ -264,17 +264,24 @@ impl Renderer {
                     frame.level_start = start;
                     frame.level_count = count;
                 }
-                d.create_buffer_init(&ngpu::api::BufferInitDesc {
-                    label: Some("frame"),
-                    contents: bytemuck::bytes_of(&frame),
-                    kind: BufferKind::Broadcast,
-                    element_stride: None,
-                    flags: BufferFlags::empty(),
-                })
+                d.create_buffer_init_sync(
+                    SlotPolicy::Wait,
+                    &BufferInitDesc {
+                        label: Some("frame"),
+                        contents: bytemuck::bytes_of(&frame),
+                        // Host-initialized only, never written afterwards: staged host
+                        // transfers (DeviceLocal), not GpuOnly.
+                        kind: BroadcastKind {
+                            placement: BroadcastPlacement::DeviceLocal,
+                        },
+                        usage: BufferUsage::empty(),
+                    },
+                )
+                .map(|buffer| buffer.erase_kind())
                 .map_err(RendererError::from)
             })
             .collect::<Result<_, _>>()?;
-        let frame_ids: Vec<BindlessId> = frames
+        let frame_ids: Vec<BindlessId<'d>> = frames
             .iter()
             .map(|f| buffer_id(f, ResourceAccess::Read, "frame"))
             .collect::<Result<_, _>>()?;

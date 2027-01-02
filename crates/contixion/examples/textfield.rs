@@ -2,6 +2,8 @@
 //!
 //! `cargo run -p contixion --example textfield --features gpu,platform`
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -12,8 +14,8 @@ use contixion::platform::accessibility::{TextField, actions_for_request, text_fi
 use contixion::platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion::platform::blink::{caret_visible, until_toggle};
 use contixion::platform::{
-    Handler, Input, PointerButton, SystemClipboard, TextInput, TextInputAction, TextInputState,
-    Waker, Window, WindowConfig, action_for, clipboard_command, run, run_command,
+    Handler, Input, PlatformError, PointerButton, SystemClipboard, TextInput, TextInputAction,
+    TextInputState, Waker, Window, WindowConfig, action_for, clipboard_command, run, run_command,
 };
 use contixion::text::{FontSystem, Scene, ShapedLine, Shaper, TextStyle};
 use unicode_segmentation::UnicodeSegmentation;
@@ -62,12 +64,13 @@ impl Geometry {
     }
 }
 
-struct App {
+struct App<'d> {
     store: Store<TextInput>,
     fonts: FontSystem,
     shaper: Shaper,
     scene: Scene,
-    gpu: Option<(Renderer, Presenter<Window>)>,
+    gpu: Option<Gpu<'d>>,
+    surface: Option<(Renderer<'d>, Presenter<'d, Window>)>,
     geometry: Option<Geometry>,
     pointer: [f32; 2],
     focused: bool,
@@ -152,9 +155,9 @@ impl FieldTree<'_> {
     }
 }
 
-impl App {
+impl App<'_> {
     fn frame(&mut self, window: &Window) {
-        let Some((renderer, presenter)) = &mut self.gpu else {
+        let Some((renderer, presenter)) = &mut self.surface else {
             return;
         };
         let scale = f64_f32(window.scale_factor());
@@ -254,12 +257,15 @@ impl App {
     }
 }
 
-impl Handler for App {
+impl Handler for App<'_> {
     fn ready(&mut self, window: &Window) {
         window.set_ime_allowed(true);
-        match Gpu::request_with_surface(window.clone(), window.size()) {
-            Ok((gpu, presenter)) => match Renderer::new(gpu.device, gpu.queue) {
-                Ok(renderer) => self.gpu = Some((renderer, presenter)),
+        let Some(gpu) = &self.gpu else {
+            return;
+        };
+        match gpu.presenter(window.clone(), window.size()) {
+            Ok(presenter) => match Renderer::new(gpu.device.clone(), gpu.queue.clone()) {
+                Ok(renderer) => self.surface = Some((renderer, presenter)),
                 Err(error) => eprintln!("gpu: {error}"),
             },
             Err(error) => eprintln!("gpu: {error}"),
@@ -269,7 +275,7 @@ impl Handler for App {
     fn input(&mut self, _: &Window, input: Input) {
         match &input {
             Input::Resized { width, height } => {
-                if let Some((_, presenter)) = &mut self.gpu
+                if let Some((_, presenter)) = &mut self.surface
                     && let Err(error) = presenter.resize([*width, *height])
                 {
                     eprintln!("gpu resize: {error}");
@@ -355,8 +361,7 @@ impl Handler for App {
     }
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let fonts = FontSystem::system()?;
+fn launch<'d>(fonts: FontSystem, gpu: Option<Gpu<'d>>) -> Result<(), PlatformError> {
     run(
         WindowConfig {
             title: "contixion textfield".into(),
@@ -373,7 +378,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             fonts,
             shaper: Shaper::new(),
             scene: Scene::new(2048),
-            gpu: None,
+            gpu,
+            surface: None,
             geometry: None,
             pointer: [0.0; 2],
             focused: true,
@@ -381,7 +387,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             clipboard: None,
             last_input: Instant::now(),
         },
-    )?;
+    )
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // `fonts` can be moved only once, so park it: if GPU creation fails before the
+    // `Gpu::with` closure runs, it is still there for the no-GPU fallback.
+    let pending = Rc::new(RefCell::new(Some(FontSystem::system()?)));
+    let attempt = Rc::clone(&pending);
+    match Gpu::with(move |gpu| {
+        let fonts = attempt
+            .borrow_mut()
+            .take()
+            .expect("launch inputs are used once");
+        launch(fonts, Some(gpu))
+    }) {
+        Ok(result) => result?,
+        Err(error) => {
+            eprintln!("gpu: {error}");
+            let fonts = pending
+                .borrow_mut()
+                .take()
+                .expect("gpu creation failed before launch");
+            launch(fonts, None)?;
+        }
+    }
     Ok(())
 }
 

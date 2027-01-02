@@ -2,15 +2,23 @@ use std::mem::size_of;
 use std::time::Duration;
 
 use contixion_layout::{ClipRect, Layout, LayoutRect};
-use ngpu::api::{
-    Access, BufferDesc, BufferFlags, BufferKind, ComputePipelineDesc, ResourceAccess, ResourceUse,
-    ShaderDesc,
-};
+use std::num::{NonZeroU32, NonZeroU64};
 
-use super::{Renderer, RendererError, STAGES};
+use ngpu::api::device::SlotPolicy;
+use ngpu::api::encoder::{
+    BufferUse, CommandEncoderDesc, ComputePassDesc, PushWords, ResourceUse, TextureUse,
+    WorkgroupCount,
+};
+use ngpu::api::pipeline::ComputePipelineDesc;
+use ngpu::api::resource::{
+    BufferDesc, BufferUsage, MemoryPlacement, ResourceAccess, ScatteredKind,
+};
+use ngpu::api::shader::{ComputeStage, ShaderDesc};
+
+use super::{Buffer, ComputePipeline, Renderer, RendererError, STAGES};
 use crate::trace::trace;
 
-impl Renderer {
+impl<'d> Renderer<'d> {
     /// Runs only the first `count` passes, for diagnosing per-pass cost.
     pub fn draw_prefix_and_wait(&self, count: usize) -> Result<(), RendererError> {
         let s = self.loaded()?;
@@ -66,22 +74,34 @@ impl Renderer {
         let s = self.loaded()?;
         let [w, h] = s.size;
         let bytes = u64::from(w) * u64::from(h) * 4;
-        let staging = self.device.create_buffer(&BufferDesc {
-            label: Some("pixels"),
-            size: bytes.max(4),
-            kind: BufferKind::Scattered,
-            element_stride: Some(4),
-            flags: BufferFlags::COPY_SRC,
-        })?;
-        let shader = self.device.create_shader(&ShaderDesc {
+        let staging = self
+            .device
+            .create_buffer(
+                SlotPolicy::Wait,
+                &BufferDesc {
+                    label: Some("pixels"),
+                    size: NonZeroU64::new(bytes.max(4)).unwrap_or(NonZeroU64::MIN),
+                    kind: ScatteredKind {
+                        element_stride: NonZeroU32::new(4),
+                        placement: MemoryPlacement::DeviceLocal,
+                    },
+                    usage: BufferUsage::COPY_SRC,
+                },
+            )?
+            .erase_kind();
+        let shader = self.device.create_shader_as::<ComputeStage>(&ShaderDesc {
             label: Some("readback"),
             source: include_str!("../shader/readback.slang"),
             gpu_types: &[],
         })?;
-        let pipeline = self.device.create_compute_pipeline(&ComputePipelineDesc {
-            label: Some("readback"),
-            shader: &shader,
-        })?;
+        let pipeline: ComputePipeline<'d> = self.device.create_compute_pipeline(
+            (),
+            None,
+            &ComputePipelineDesc {
+                label: Some("readback"),
+                shader: &shader,
+            },
+        )?;
         let source_id = s
             .target
             .bindless_id(ResourceAccess::Read, 0)
@@ -89,16 +109,24 @@ impl Renderer {
         let output_id = staging
             .bindless_id(ResourceAccess::Write)
             .ok_or(RendererError::MissingBindlessId("staging"))?;
-        let mut encoder = self.device.create_command_encoder(Some("read_pixels"));
+        let groups = |count: u32| {
+            WorkgroupCount::from_u32(count).ok_or(RendererError::WorkgroupCount { count })
+        };
+        let (x, y) = (groups(w.div_ceil(16))?, groups(h.div_ceil(16))?);
+        let mut encoder = self.device.create_command_encoder(&CommandEncoderDesc {
+            label: Some("read_pixels"),
+        });
         {
-            let mut pass = encoder.begin_compute_pass(Some("read_pixels"));
-            pass.set_pipeline(&pipeline);
-            pass.set_bindings(&[source_id, output_id], &[w, h]);
+            let pass = encoder.begin_compute_pass(&ComputePassDesc {
+                label: Some("read_pixels"),
+            });
+            let mut pass = pass.set_pipeline(&pipeline);
+            pass.set_bindings(&[source_id, output_id], PushWords::new([w, h]));
             pass.declare_uses(&[
-                ResourceUse::texture(&s.target, Access::READ | Access::SAMPLED),
-                ResourceUse::buffer(&staging, Access::WRITE),
+                ResourceUse::texture(&s.target, TextureUse::COMPUTE_SAMPLED_READ),
+                ResourceUse::buffer(&staging, BufferUse::COMPUTE_STORAGE_WRITE),
             ]);
-            pass.dispatch_workgroups(w.div_ceil(16), h.div_ceil(16), 1);
+            pass.dispatch_workgroups(x, y, WorkgroupCount::ONE);
         }
         let index = self.queue.submit([encoder.finish()?])?;
         self.queue.wait_timeout(index, Duration::from_secs(30))?;
@@ -111,7 +139,7 @@ impl Renderer {
     pub fn diag_snapshot(&self) -> Result<String, RendererError> {
         let s = self.loaded()?;
         let n = u64::from(s.node_count);
-        let read = |buffer: &ngpu::api::Buffer, bytes: u64| -> Result<Vec<u8>, RendererError> {
+        let read = |buffer: &Buffer<'d>, bytes: u64| -> Result<Vec<u8>, RendererError> {
             let mut out = vec![0u8; bytes as usize];
             self.queue.read_buffer(buffer, 0, &mut out)?;
             Ok(out)

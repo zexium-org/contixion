@@ -4,7 +4,9 @@ use ngpu::api::pipeline::{AnySignature, ComputePipeline, ComputePipelineDesc};
 use ngpu::api::resource::{ResourceAccess, TextureFormat};
 use ngpu::api::shader::{ComputeStage, ShaderDesc};
 use ngpu::api::surface::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-use ngpu::api::surface::{Surface, SurfaceDesc};
+use ngpu::api::surface::{
+    PresentMode, Surface, SurfaceAlphaMode, SurfaceDesc, SurfaceFormatPreference,
+};
 
 use crate::{GpuError, Renderer};
 
@@ -24,6 +26,27 @@ impl<'d, W> Presenter<'d, W>
 where
     W: HasWindowHandle + HasDisplayHandle + 'static,
 {
+    /// Creates a `Presenter` for `target`, which it owns and keeps alive longer than the surface.
+    /// `size` is in physical px.
+    pub fn open(
+        device: &Device<'d>,
+        queue: &Queue<'d>,
+        target: W,
+        size: [u32; 2],
+    ) -> Result<Self, GpuError> {
+        let config = SurfaceDesc {
+            label: None,
+            present_mode: PresentMode::Fifo,
+            depth_format: None,
+            // Prefer a non-sRGB format since we write without color space conversion.
+            format_preference: SurfaceFormatPreference::NonSrgb,
+            alpha_mode: SurfaceAlphaMode::Opaque,
+            initial_extent: None,
+            frames_in_flight: None,
+        };
+        Self::new(device, queue, target, &config, size)
+    }
+
     pub(crate) fn new(
         device: &Device<'d>,
         queue: &Queue<'d>,

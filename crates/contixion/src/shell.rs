@@ -2,11 +2,12 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::marker::PhantomData;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use contixion_gpu::Gpu;
+use contixion_gpu::{Device, Gpu, Queue};
 use contixion_layout::compute;
 use contixion_platform::accesskit::{ActionRequest, TreeUpdate};
 use contixion_platform::{
@@ -31,8 +32,8 @@ const FRAME_PERIOD: Duration = Duration::from_millis(16);
 const DRAG_IMAGE_SIZE: [f32; 2] = [96.0, 28.0];
 const DRAG_IMAGE_OFFSET: f32 = 8.0;
 
-/// Per-window shell state that carries no device brand; the branded `Gfx` values are owned by
-/// the shell driver (`Hosted`), never by the app.
+/// Per-window shell state that carries no device brand. The branded `Gfx` values are owned by
+/// the shell driver (`Hosted`); an app may additionally own its own `'d`-branded resources.
 pub struct Chrome {
     compose_failed: bool,
     scene: Scene,
@@ -90,17 +91,23 @@ fn drag_view(label: String, theme: Theme, scale: Scale, at: [f32; 2]) -> View {
         ))
 }
 
-pub trait Shell: Editor + 'static {
+/// An app on device brand `'d`, issued by [`run`]. The app may own `'d`-branded GPU resources
+/// (created from the `Gpu<'d>` handed to the `run` closure); they share the brand of every
+/// window's `Gfx<'d>`, so e.g. a preview texture rendered by the app can be passed to
+/// `Gfx::set_image` with no runtime device check.
+pub trait Shell<'d>: Editor {
     const LABEL: &'static str;
 
     fn parts(&mut self, viewport: [f32; 2]) -> Parts;
 
     /// Called right after a window's `Gfx` is created, for initial setup such as `set_image`.
-    /// The device brand `'d` is scoped to the shell driver, so branded values (device, queue,
-    /// textures) cannot be stored in `Self`.
-    fn configure_gfx<'d>(&mut self, _gfx: &mut Gfx<'d>) {}
+    /// Branded values created here carry the app's own brand `'d` and may be stored in `Self`.
+    fn configure_gfx(&mut self, _gfx: &mut Gfx<'d>) {}
 
-    fn tick(&mut self, _lap: Lap) {}
+    /// Called once per frame, before composition and presentation, with the redrawn window's
+    /// `Gfx` (`None` when no GPU is available or its surface failed to open). This is the place
+    /// to render app-owned GPU content and hand it to `Gfx::set_image` for this frame.
+    fn tick(&mut self, _lap: Lap, _gfx: Option<&mut Gfx<'d>>) {}
 
     fn animating(&self) -> bool {
         false
@@ -197,7 +204,7 @@ pub trait Shell: Editor + 'static {
 }
 
 /// If measurement changes state, rebuilds once.
-fn compose<A: Shell>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
+fn compose<'d, A: Shell<'d>>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()> {
     app.ui_mut().dpi = sf;
     let viewport @ [lw, lh] = size.map(|side| u32_f32(side) / sf);
     let extent = size.map(u32_f32);
@@ -277,9 +284,9 @@ fn report_gfx(failed: &mut bool, result: Result<bool, GfxError>) {
 }
 
 /// Composes one frame and presents it through `gfx` when the window has one.
-fn frame<'d, A: Shell>(
+fn frame<'d, A: Shell<'d>>(
     app: &mut A,
-    gfx: Option<&mut Gfx<'d>>,
+    mut gfx: Option<&mut Gfx<'d>>,
     gfx_failed: &mut bool,
     window: &Window,
 ) {
@@ -289,7 +296,7 @@ fn frame<'d, A: Shell>(
     app.tick_scrolls(lap.elapsed);
     let preference = app.ui().motion;
     app.editing_mut().scroll.tick(lap.elapsed, preference);
-    app.tick(lap);
+    app.tick(lap, gfx.as_deref_mut());
     let size = window.size();
     let sf = f64_f32(window.scale_factor());
     if compose(app, size, sf).is_none() {
@@ -309,7 +316,7 @@ fn frame<'d, A: Shell>(
     app.ui_mut().tree = Some(tree);
 }
 
-fn send_canvas<A: Shell>(
+fn send_canvas<'d, A: Shell<'d>>(
     app: &mut A,
     window: &Window,
     slot: A::Slot,
@@ -329,7 +336,12 @@ fn send_canvas<A: Shell>(
     );
 }
 
-fn press_canvas<A: Shell>(app: &mut A, window: &Window, hit: Hit<A::Slot>, button: PointerButton) {
+fn press_canvas<'d, A: Shell<'d>>(
+    app: &mut A,
+    window: &Window,
+    hit: Hit<A::Slot>,
+    button: PointerButton,
+) {
     app.dismiss_outside(Some(hit));
     app.dismiss_dropdowns(Some(hit.slot));
     app.focus_on_press(window, Some(hit));
@@ -346,7 +358,7 @@ fn press_canvas<A: Shell>(app: &mut A, window: &Window, hit: Hit<A::Slot>, butto
     }
 }
 
-fn notify_focus<A: Shell>(app: &mut A) {
+fn notify_focus<'d, A: Shell<'d>>(app: &mut A) {
     let ui = app.ui_mut();
     if ui.focus != ui.notified_focus {
         let from = std::mem::replace(&mut ui.notified_focus, ui.focus);
@@ -354,13 +366,13 @@ fn notify_focus<A: Shell>(app: &mut A) {
     }
 }
 
-fn canvas_hit<A: Shell>(app: &A) -> Option<Hit<A::Slot>> {
+fn canvas_hit<'d, A: Shell<'d>>(app: &A) -> Option<Hit<A::Slot>> {
     app.ui()
         .hit_at(app.ui().pointer)
         .filter(|hit| hit.slot.can(Capability::Canvas))
 }
 
-fn press<A: Shell>(app: &mut A, window: &Window, shift: bool) {
+fn press<'d, A: Shell<'d>>(app: &mut A, window: &Window, shift: bool) {
     let point = app.ui().pointer;
     if app.press_chrome(window, point) {
         return;
@@ -377,7 +389,7 @@ fn press<A: Shell>(app: &mut A, window: &Window, shift: bool) {
     }
 }
 
-fn press_rows<A: Shell>(app: &mut A, hit: Hit<A::Slot>) {
+fn press_rows<'d, A: Shell<'d>>(app: &mut A, hit: Hit<A::Slot>) {
     if app.click_row(hit) == Followup::Reflow {
         app.reflow();
     }
@@ -386,13 +398,13 @@ fn press_rows<A: Shell>(app: &mut A, hit: Hit<A::Slot>) {
     }
 }
 
-fn dragging<A: Shell>(app: &A) -> Option<Hit<A::Slot>> {
+fn dragging<'d, A: Shell<'d>>(app: &A) -> Option<Hit<A::Slot>> {
     app.ui()
         .captured()
         .filter(|hit| hit.slot.can(Capability::Drag))
 }
 
-fn release<A: Shell>(app: &mut A, window: &Window) {
+fn release<'d, A: Shell<'d>>(app: &mut A, window: &Window) {
     let held = dragging(app);
     let under = app.ui().hit_at(app.ui().pointer);
     let row = app.ui().captured().filter(|held| {
@@ -410,7 +422,7 @@ fn release<A: Shell>(app: &mut A, window: &Window) {
     }
 }
 
-fn moved<A: Shell>(app: &mut A, window: &Window) {
+fn moved<'d, A: Shell<'d>>(app: &mut A, window: &Window) {
     let point = app.ui().pointer;
     let inside = app.ui().in_band(point);
     app.hover_page(inside);
@@ -426,7 +438,7 @@ fn moved<A: Shell>(app: &mut A, window: &Window) {
     }
 }
 
-fn pointer_button<A: Shell>(
+fn pointer_button<'d, A: Shell<'d>>(
     app: &mut A,
     window: &Window,
     button: PointerButton,
@@ -454,7 +466,7 @@ fn pointer_button<A: Shell>(
     }
 }
 
-fn dispatch<'d, A: Shell>(
+fn dispatch<'d, A: Shell<'d>>(
     app: &mut A,
     gfx: Option<&mut Gfx<'d>>,
     gfx_failed: &mut bool,
@@ -503,7 +515,7 @@ fn dispatch<'d, A: Shell>(
     }
 }
 
-fn route<'d, A: Shell>(
+fn route<'d, A: Shell<'d>>(
     app: &mut A,
     gfx: Option<&mut Gfx<'d>>,
     gfx_failed: &mut bool,
@@ -529,17 +541,17 @@ fn route<'d, A: Shell>(
     notify_focus(app);
 }
 
-/// Owns the device brand `'d` and every window's `Gfx`, keeping both out of the app type.
+/// Owns every window's `Gfx` on the app's device brand `'d`.
 /// `gpu` is `None` when no GPU is available: the app still runs, without drawing.
 struct Hosted<'d, A> {
     app: A,
-    gpu: Option<Gpu<'d>>,
+    gpu: Option<(Device<'d>, Queue<'d>)>,
     gfx: HashMap<WindowKey, Gfx<'d>>,
     gfx_failed: bool,
     cursors: HashMap<WindowKey, Cursor>,
 }
 
-impl<A: Shell> Hosted<'_, A> {
+impl<'d, A: Shell<'d>> Hosted<'d, A> {
     fn surface_deadline(&mut self) -> Option<Instant> {
         let blink = self
             .app
@@ -556,18 +568,18 @@ impl<A: Shell> Hosted<'_, A> {
     }
 }
 
-impl<A: Shell> Handler for Hosted<'_, A> {
+impl<'d, A: Shell<'d>> Handler for Hosted<'d, A> {
     fn ready(&mut self, window: &Window) {
         self.app.activate(window.key());
         self.cursors.insert(window.key(), Cursor::Default);
         if self.gfx.contains_key(&window.key()) {
             return;
         }
-        let Some(gpu) = &self.gpu else {
+        let Some((device, queue)) = &self.gpu else {
             return;
         };
         // Policy: the app starts without drawing if the GPU is unavailable; report it once here.
-        match Gfx::open(gpu, window) {
+        match Gfx::open(device, queue, window) {
             Ok(mut gfx) => {
                 self.app.configure_gfx(&mut gfx);
                 self.gfx.insert(window.key(), gfx);
@@ -652,23 +664,50 @@ impl<A: Shell> Handler for Hosted<'_, A> {
     }
 }
 
-fn launch<'d, A: Shell>(
+/// Launch token for device brand `'d`, handed to the [`run`] closure alongside the `Gpu<'d>`
+/// (when available). Consume it with [`Launch::run`] to start the event loop with an app on
+/// the same brand; branded values created from that `Gpu` may be stored in the app.
+#[must_use = "consume the launch token with Launch::run to start the app"]
+pub struct Launch<'d> {
     config: WindowConfig,
-    make: impl FnOnce(Waker) -> A,
-    gpu: Option<Gpu<'d>>,
-) -> Result<(), PlatformError> {
-    contixion_platform::run(config, |waker| Hosted {
-        app: make(waker),
-        gpu,
-        gfx: HashMap::new(),
-        gfx_failed: false,
-        cursors: HashMap::new(),
-    })
+    gpu: Option<(Device<'d>, Queue<'d>)>,
+    // Invariant in `'d`, so the brand cannot be shrunk or forged outside `run`.
+    _brand: PhantomData<fn(&'d ()) -> &'d ()>,
 }
 
-pub fn run<A: Shell>(
+impl<'d> Launch<'d> {
+    /// Starts the event loop. `make` receives the `Waker` and constructs the app on brand `'d`.
+    pub fn run<A: Shell<'d>>(self, make: impl FnOnce(Waker) -> A) -> Result<(), PlatformError> {
+        let Self { config, gpu, .. } = self;
+        contixion_platform::run(config, |waker| Hosted {
+            app: make(waker),
+            gpu,
+            gfx: HashMap::new(),
+            gfx_failed: false,
+            cursors: HashMap::new(),
+        })
+    }
+}
+
+/// Runs `f` with a fresh, unforgeable brand. Used for the no-GPU fallback, where the app is
+/// still constructed on a brand (with `gpu: None`) so one app type serves both paths.
+fn with_brand<R>(f: impl for<'d> FnOnce(PhantomData<fn(&'d ()) -> &'d ()>) -> R) -> R {
+    f(PhantomData)
+}
+
+/// Runs the app. The closure is called once with a fresh device brand `'d`: `gpu` is the
+/// device/queue to create branded resources from (clone `gpu.device` / `gpu.queue` into the
+/// app), or `None` when no GPU is available, in which case the app still runs without drawing.
+/// Consume `launch` with [`Launch::run`] to start the event loop.
+///
+/// ```ignore
+/// run(config, |gpu, launch| {
+///     launch.run(|waker| App::new(waker, gpu))
+/// })?;
+/// ```
+pub fn run(
     config: WindowConfig,
-    make: impl FnOnce(Waker) -> A,
+    make: impl for<'d> FnOnce(Option<&Gpu<'d>>, Launch<'d>) -> Result<(), PlatformError>,
 ) -> Result<(), PlatformError> {
     // `config`/`make` can be used only once, so park them: if GPU creation fails before the
     // `Gpu::with` closure runs, they are still there for the no-GPU fallback.
@@ -679,17 +718,31 @@ pub fn run<A: Shell>(
             .borrow_mut()
             .take()
             .expect("launch inputs are used once");
-        launch(config, make, Some(gpu))
+        let launch = Launch {
+            config,
+            gpu: Some((gpu.device.clone(), gpu.queue.clone())),
+            _brand: PhantomData,
+        };
+        make(Some(&gpu), launch)
     }) {
         Ok(result) => result,
         Err(error) => {
             // Policy: the app starts without drawing if the GPU is unavailable.
             eprintln!("gpu init error: {error}");
-            let (config, make) = pending
-                .borrow_mut()
-                .take()
-                .expect("gpu creation failed before launch");
-            launch(config, make, None)
+            with_brand(|brand| {
+                let (config, make) = pending
+                    .borrow_mut()
+                    .take()
+                    .expect("gpu creation failed before launch");
+                make(
+                    None,
+                    Launch {
+                        config,
+                        gpu: None,
+                        _brand: brand,
+                    },
+                )
+            })
         }
     }
 }

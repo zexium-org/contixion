@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
 use contixion_gpu::{
-    AnyTextureKind, Device, Gpu, GpuError, Presenter, Queue, Renderer, RendererError, Texture,
+    AnyTextureKind, Device, GpuError, Presenter, Queue, Renderer, RendererError, Texture,
 };
 use contixion_layout::{Layout, Tree};
 use contixion_platform::Window;
@@ -28,10 +28,10 @@ pub struct Gfx<'d> {
 }
 
 impl<'d> Gfx<'d> {
-    pub fn open(gpu: &Gpu<'d>, window: &Window) -> Result<Self, GfxError> {
-        let presenter = gpu.presenter(window.clone(), window.size())?;
+    pub fn open(device: &Device<'d>, queue: &Queue<'d>, window: &Window) -> Result<Self, GfxError> {
+        let presenter = Presenter::open(device, queue, window.clone(), window.size())?;
         Ok(Self {
-            renderer: Renderer::new(gpu.device.clone(), gpu.queue.clone())?,
+            renderer: Renderer::new(device.clone(), queue.clone())?,
             presenter,
         })
     }

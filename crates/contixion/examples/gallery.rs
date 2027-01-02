@@ -2,7 +2,7 @@
 //!
 //! `cargo run -p contixion --example gallery --features gpu,platform`
 
-use contixion::app::Lap;
+use contixion::app::{Gfx, Lap};
 use contixion::editing::{Editing, Editor};
 use contixion::host::{MenuLayers, Ui};
 use contixion::num::{f32_usize, f64_f32, usize_f32};
@@ -99,6 +99,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         position: None,
     };
     let fonts = FontSystem::system()?;
-    run(config, move |_| GalleryApp::new(fonts))?;
+    run(config, move |_gpu, launch| {
+        launch.run(move |_| GalleryApp::new(fonts))
+    })?;
     Ok(())
 }

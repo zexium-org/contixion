@@ -1,7 +1,6 @@
 use ngpu::api::device::{AdapterInfo, AdapterRequestDesc, Device, Instance, Queue, RuntimeDesc};
 use ngpu::api::error::NgpuError;
 use ngpu::api::surface::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
-use ngpu::api::surface::{PresentMode, SurfaceAlphaMode, SurfaceDesc, SurfaceFormatPreference};
 
 use crate::Presenter;
 use crate::trace::trace;
@@ -76,16 +75,6 @@ impl<'d> Gpu<'d> {
     where
         W: HasWindowHandle + HasDisplayHandle + 'static,
     {
-        let config = SurfaceDesc {
-            label: None,
-            present_mode: PresentMode::Fifo,
-            depth_format: None,
-            // Prefer a non-sRGB format since we write without color space conversion.
-            format_preference: SurfaceFormatPreference::NonSrgb,
-            alpha_mode: SurfaceAlphaMode::Opaque,
-            initial_extent: None,
-            frames_in_flight: None,
-        };
-        Presenter::new(&self.device, &self.queue, target, &config, size)
+        Presenter::open(&self.device, &self.queue, target, size)
     }
 }

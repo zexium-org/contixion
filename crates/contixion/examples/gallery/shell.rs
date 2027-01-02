@@ -4,7 +4,7 @@ pub(super) fn swing(center: f32, amplitude: f32, hz: f32, phase: f32, t: f32) ->
     amplitude.mul_add((TAU * hz).mul_add(t, phase).sin(), center)
 }
 
-impl Shell for GalleryApp {
+impl<'d> Shell<'d> for GalleryApp {
     const LABEL: &'static str = "contixion Gallery";
 
     fn parts(&mut self, [lw, lh]: [f32; 2]) -> Parts {
@@ -37,7 +37,7 @@ impl Shell for GalleryApp {
         (slot == Slot::ListView).then_some(ROW_KIND)
     }
 
-    fn tick(&mut self, lap: Lap) {
+    fn tick(&mut self, lap: Lap, _gfx: Option<&mut Gfx<'d>>) {
         self.tick_row_drag(lap.elapsed.as_secs_f32(), EDGE_SPEED_MAX);
         self.basics
             .progress_circle

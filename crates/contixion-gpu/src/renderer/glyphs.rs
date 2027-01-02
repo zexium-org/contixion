@@ -151,10 +151,10 @@ fn dirty_ranges<T: Pod>(old: &[T], new: &[T], chunk: usize) -> Vec<Range<usize>>
     ranges
 }
 
-/// Uploads only the ranges of `fresh` that differ from `shadow`. `shadow` is left unchanged on
-/// failure.
+/// Queues only the ranges of `fresh` that differ from `shadow` as pending uploads for
+/// the next draw encoder. `shadow` is left unchanged on failure.
 pub(super) fn upload_changed<'d, T: Pod>(
-    queue: &ngpu::api::device::Queue<'d>,
+    pending: &mut Vec<super::PendingUpload<'d>>,
     buffer: &super::Buffer<'d>,
     shadow: &mut Vec<T>,
     fresh: Vec<T>,
@@ -163,11 +163,11 @@ pub(super) fn upload_changed<'d, T: Pod>(
     let ranges = dirty_ranges(shadow, &fresh, chunk);
     for range in &ranges {
         if let Some(part) = fresh.get(range.clone()) {
-            queue.write_buffer_sync(
-                buffer,
-                (range.start * size_of::<T>()) as u64,
-                bytemuck::cast_slice(part),
-            )?;
+            pending.push(super::PendingUpload::Buffer {
+                buffer: buffer.clone(),
+                offset: (range.start * size_of::<T>()) as u64,
+                data: bytemuck::cast_slice(part).to_vec(),
+            });
         }
     }
     *shadow = fresh;
@@ -176,7 +176,7 @@ pub(super) fn upload_changed<'d, T: Pod>(
 
 /// `upload_changed` for types whose storage stride must be encoded.
 pub(super) fn upload_changed_encoded<'d, T: Pod>(
-    queue: &ngpu::api::device::Queue<'d>,
+    pending: &mut Vec<super::PendingUpload<'d>>,
     buffer: &super::Buffer<'d>,
     shadow: &mut Vec<T>,
     fresh: Vec<T>,
@@ -184,15 +184,23 @@ pub(super) fn upload_changed_encoded<'d, T: Pod>(
     gpu_type: &ngpu::api::reflection::GpuType<'_>,
 ) -> Result<bool, RendererError> {
     let stride = gpu_type.storage_stride()?;
+    // Encode every range before queueing any, so a failure queues nothing.
     let ranges = dirty_ranges(shadow, &fresh, chunk);
+    let mut encoded = Vec::with_capacity(ranges.len());
     for range in &ranges {
         if let Some(part) = fresh.get(range.clone()) {
-            queue.write_buffer_sync(
-                buffer,
+            encoded.push((
                 (range.start * stride) as u64,
-                &gpu_type.encode_pod_slice(part)?,
-            )?;
+                gpu_type.encode_pod_slice(part)?,
+            ));
         }
+    }
+    for (offset, data) in encoded {
+        pending.push(super::PendingUpload::Buffer {
+            buffer: buffer.clone(),
+            offset,
+            data,
+        });
     }
     *shadow = fresh;
     Ok(!ranges.is_empty())

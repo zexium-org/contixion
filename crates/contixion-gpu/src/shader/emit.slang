@@ -12,7 +12,16 @@ void cs_main(BufRO<LayoutNode> nodes, BufRO<Paint> paints, Scattered<LayoutRect>
     ClipRect cl = clips[i];
     float4 b = paint_bounds(rects, paints, i);
     float4 bounds = float4(0.0, 0.0, 0.0, 0.0);
-    if (cl.visible != 0u) {
+    // A paint that cannot contribute any pixel (transparent fill/gradient/image,
+    // no visible border, no shadow) keeps empty bounds, so binning gives it no
+    // tile entries and raster never shades it. Layout-only containers are the
+    // common case. NaN alphas compare false and stay visible.
+    Paint p = paints[i];
+    float4 bw = nodes[i].border;
+    bool paints_anything = p.fill.w > 0.0 || p.fill_end.w > 0.0
+        || (bw.x + bw.y + bw.z + bw.w > 0.0 && p.border_color.w > 0.0)
+        || p.shadow_color.w > 0.0;
+    if (cl.visible != 0u && paints_anything) {
         bounds = float4(max(b.x, cl.x0), max(b.y, cl.y0), min(b.z, cl.x1), min(b.w, cl.y1));
     }
     float half_min = 0.5 * min(r.width, r.height);

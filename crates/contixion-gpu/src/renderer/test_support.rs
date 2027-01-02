@@ -26,8 +26,14 @@ impl<'d> Renderer<'d> {
             .get(..count)
             .ok_or(RendererError::StageCount { count })?;
         trace!("draw_prefix_and_wait: count={count}");
-        let commands = self.encode_frame(s, stages)?;
-        let index = self.queue.submit([commands])?;
+        let (commands, pending) = self.encode_frame(s, stages)?;
+        let index = match self.queue.submit([commands]) {
+            Ok(index) => index,
+            Err(error) => {
+                self.pending_uploads.borrow_mut().extend(pending);
+                return Err(error.into());
+            }
+        };
         trace!("draw_prefix_and_wait: submitted, waiting");
         self.queue.wait_timeout(index, Duration::from_secs(30))?;
         trace!("draw_prefix_and_wait: wait done");

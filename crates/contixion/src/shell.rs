@@ -252,6 +252,7 @@ fn compose<'d, A: Shell<'d>>(app: &mut A, size: [u32; 2], sf: f32) -> Option<()>
             continue;
         }
         let chrome = app.chrome_mut();
+        chrome.scene.set_viewport(size);
         chrome.scene.clear();
         let drawn = Drawn {
             tree: &built.tree,

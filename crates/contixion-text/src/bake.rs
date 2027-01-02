@@ -41,7 +41,7 @@ fn composite(scene: &Scene, glyphs: &[GlyphInstance]) -> (usize, usize, [i32; 2]
                 let src = (g.atlas[1] as usize + row) * side + g.atlas[0] as usize + col;
                 let dst = (g.quad[1] as i32 - y0) as usize + row;
                 let dst = dst * w + (g.quad[0] as i32 - x0) as usize + col;
-                if let (Some(&s), Some(d)) = (scene.atlas().pixels().get(src), out.get_mut(dst)) {
+                if let (Some(&s), Some(d)) = (scene.atlas().page(g.page).and_then(|p| p.pixels().get(src)), out.get_mut(dst)) {
                     *d = union(*d, s);
                 }
             }

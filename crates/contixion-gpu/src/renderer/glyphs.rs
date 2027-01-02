@@ -76,8 +76,10 @@ impl ClipTable {
 }
 
 /// Node `i`'s command is at `slots[i]`, followed by its glyphs in `glyphs` order.
+/// Atlas pages stack vertically in one texture: page `p` starts at y `p * atlas_side`.
 pub fn pack_glyphs(
     node_count: usize,
+    atlas_side: u32,
     glyphs: &[GlyphInstance],
 ) -> Result<GlyphPack, RendererError> {
     let mut counts = vec![0u32; node_count];
@@ -111,7 +113,7 @@ pub fn pack_glyphs(
                     f32_u32(g.quad[2] - g.quad[0]),
                     f32_u32(g.quad[3] - g.quad[1]),
                 ),
-                atlas: pack_pair(g.atlas[0], g.atlas[1]),
+                atlas: pack_pair(g.atlas[0], g.page * atlas_side + g.atlas[1]),
                 color: u32::from_le_bytes(g.color.map(unit_u8)),
                 clip: table.intern(g.clip),
                 dest,
@@ -212,6 +214,7 @@ mod tests {
             clip,
             color: [1.0, 0.0, 0.0, 1.0],
             atlas: [3, 4],
+            page: 1,
             node,
         }
     }
@@ -223,11 +226,11 @@ mod tests {
 
     #[test]
     fn fields_are_packed() {
-        let pack = pack_glyphs(1, &[glyph(0, WIDE)]).expect("valid node");
+        let pack = pack_glyphs(1, 2048, &[glyph(0, WIDE)]).expect("valid node");
         let expected = GlyphRaw {
             origin: [10.0, 20.0],
             size: 5 | (7 << 16),
-            atlas: 3 | (4 << 16),
+            atlas: 3 | ((2048 + 4) << 16),
             color: u32::from_le_bytes([255, 0, 0, 255]),
             clip: 0,
             dest: 1,
@@ -240,8 +243,8 @@ mod tests {
 
     #[test]
     fn glyphs_follow_their_node_in_push_order() {
-        let pack =
-            pack_glyphs(2, &[glyph(1, WIDE), glyph(0, WIDE), glyph(1, WIDE)]).expect("valid nodes");
+        let pack = pack_glyphs(2, 2048, &[glyph(1, WIDE), glyph(0, WIDE), glyph(1, WIDE)])
+            .expect("valid nodes");
         let dest: Vec<u32> = pack.glyphs.iter().map(|g| g.dest).collect();
         assert_eq!(pack.slots, [0, 2]);
         assert_eq!(dest, [3, 1, 4]);
@@ -252,6 +255,7 @@ mod tests {
         let other = [1.0, 2.0, 3.0, 4.0];
         let pack = pack_glyphs(
             1,
+            2048,
             &[
                 glyph(0, WIDE),
                 glyph(0, other),
@@ -268,14 +272,14 @@ mod tests {
     #[test]
     fn node_out_of_range_is_an_error() {
         assert!(matches!(
-            pack_glyphs(1, &[glyph(1, WIDE)]),
+            pack_glyphs(1, 2048, &[glyph(1, WIDE)]),
             Err(RendererError::GlyphNode {
                 node: 1,
                 node_count: 1
             })
         ));
         assert!(matches!(
-            pack_glyphs(0, &[glyph(0, WIDE)]),
+            pack_glyphs(0, 2048, &[glyph(0, WIDE)]),
             Err(RendererError::GlyphNode {
                 node: 0,
                 node_count: 0

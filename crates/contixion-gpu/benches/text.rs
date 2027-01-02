@@ -127,7 +127,7 @@ fn run_with(c: &mut Criterion, gpu: Gpu<'_>) -> Result<(), Box<dyn Error>> {
         });
     });
     c.bench_function("frame/pack_glyphs", |b| {
-        b.iter(|| pack_glyphs(1, black_box(scene.glyphs())));
+        b.iter(|| pack_glyphs(1, scene.atlas().side(), black_box(scene.glyphs())));
     });
     assert_eq!(r.dropped_tile_entries()?, 0);
     Ok(())

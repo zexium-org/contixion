@@ -11,6 +11,8 @@ pub(super) struct Capacity {
     pub(super) nodes: u32,
     pub(super) glyphs: u32,
     pub(super) atlas_side: u32,
+    /// Atlas pages allocated; the texture is `atlas_side` by `atlas_side * atlas_pages`.
+    pub(super) atlas_pages: u32,
     /// Tile-list entries allocated; reported to shaders as `Frame::list_capacity`.
     pub(super) list: u32,
 }
@@ -26,28 +28,50 @@ const fn list_needed(cmd_count: u32) -> u32 {
 }
 
 impl Capacity {
-    pub(super) const fn exact(size: [u32; 2], nodes: u32, glyphs: u32, atlas_side: u32) -> Self {
+    pub(super) const fn exact(
+        size: [u32; 2],
+        nodes: u32,
+        glyphs: u32,
+        atlas_side: u32,
+        atlas_pages: u32,
+    ) -> Self {
         Self {
             size,
             nodes,
             glyphs,
             atlas_side,
+            atlas_pages,
             list: list_needed(nodes.saturating_add(glyphs)),
         }
     }
 
-    pub(super) fn fits(&self, size: [u32; 2], nodes: u32, glyphs: u32, atlas_side: u32) -> bool {
+    pub(super) fn fits(
+        &self,
+        size: [u32; 2],
+        nodes: u32,
+        glyphs: u32,
+        atlas_side: u32,
+        atlas_pages: u32,
+    ) -> bool {
         size[0] <= self.size[0]
             && size[1] <= self.size[1]
             && nodes <= self.nodes
             && glyphs <= self.glyphs
             && atlas_side <= self.atlas_side
+            && atlas_pages <= self.atlas_pages
             && list_needed(nodes.saturating_add(glyphs)) <= self.list
     }
 
     /// Smallest capacity that fits the need and is at least this one, growing each
     /// exceeded dimension to the next power of two.
-    pub(super) fn grown(&self, size: [u32; 2], nodes: u32, glyphs: u32, atlas_side: u32) -> Self {
+    pub(super) fn grown(
+        &self,
+        size: [u32; 2],
+        nodes: u32,
+        glyphs: u32,
+        atlas_side: u32,
+        atlas_pages: u32,
+    ) -> Self {
         fn grow(capacity: u32, needed: u32) -> u32 {
             if needed <= capacity {
                 capacity
@@ -60,6 +84,7 @@ impl Capacity {
             nodes: grow(self.nodes, nodes),
             glyphs: grow(self.glyphs, glyphs),
             atlas_side: grow(self.atlas_side, atlas_side),
+            atlas_pages: grow(self.atlas_pages, atlas_pages),
             list: grow(self.list, list_needed(nodes.saturating_add(glyphs))),
         }
     }
@@ -106,7 +131,7 @@ pub(super) struct State<'d> {
     pub(super) node_count: u32,
     pub(super) glyph_count: u32,
     pub(super) capacity: Capacity,
-    pub(super) atlas_revision: Option<u64>,
+    pub(super) atlas_revisions: Vec<Option<u64>>,
     pub(super) glyph_revision: Option<u64>,
     pub(super) tiles: [u32; 2],
     /// Broadcast Frame buffer for the whole frame. Per-level ranges ride push words in
@@ -159,37 +184,38 @@ mod tests {
 
     #[test]
     fn exact_capacity_fits_itself_and_anything_smaller() {
-        let cap = Capacity::exact([1920, 1080], 10_000, 9_000, 2048);
-        assert!(cap.fits([1920, 1080], 10_000, 9_000, 2048));
+        let cap = Capacity::exact([1920, 1080], 10_000, 9_000, 2048, 2);
+        assert!(cap.fits([1920, 1080], 10_000, 9_000, 2048, 2));
         // Scrolling to fewer visible glyphs, or a smaller window, reuses the state.
-        assert!(cap.fits([800, 600], 10_000, 3_000, 2048));
-        assert!(!cap.fits([1920, 1080], 10_001, 9_000, 2048));
-        assert!(!cap.fits([1921, 1080], 10_000, 9_000, 2048));
-        assert!(!cap.fits([1920, 1080], 10_000, 9_000, 4096));
+        assert!(cap.fits([800, 600], 10_000, 3_000, 2048, 1));
+        assert!(!cap.fits([1920, 1080], 10_001, 9_000, 2048, 2));
+        assert!(!cap.fits([1921, 1080], 10_000, 9_000, 2048, 2));
+        assert!(!cap.fits([1920, 1080], 10_000, 9_000, 4096, 2));
     }
 
     #[test]
     fn growth_is_power_of_two_and_never_shrinks() {
-        let cap = Capacity::exact([1920, 1080], 10_000, 9_000, 2048);
-        let grown = cap.grown([1920, 1080], 10_000, 9_001, 2048);
+        let cap = Capacity::exact([1920, 1080], 10_000, 9_000, 2048, 2);
+        let grown = cap.grown([1920, 1080], 10_000, 9_001, 2048, 3);
         assert_eq!(grown.glyphs, 16_384);
         // The tile list grows as its own dimension, past the exact need.
         assert!(grown.list >= 19_001 * 128);
         assert!(grown.list.is_power_of_two());
+        assert_eq!(grown.atlas_pages, 4);
         assert_eq!(grown.nodes, 10_000);
         assert_eq!(grown.size, [1920, 1080]);
         // Oscillation under the grown capacity fits without reallocating.
-        assert!(grown.fits([1920, 1080], 10_000, 9_000, 2048));
-        assert!(grown.fits([1920, 1080], 10_000, 16_384, 2048));
-        assert_eq!(grown.grown([100, 100], 1, 1, 1), grown);
+        assert!(grown.fits([1920, 1080], 10_000, 9_000, 2048, 2));
+        assert!(grown.fits([1920, 1080], 10_000, 16_384, 2048, 4));
+        assert_eq!(grown.grown([100, 100], 1, 1, 1, 1), grown);
         // Each size axis grows independently.
-        assert_eq!(cap.grown([1921, 1080], 0, 0, 0).size, [2048, 1080]);
+        assert_eq!(cap.grown([1921, 1080], 0, 0, 0, 0).size, [2048, 1080]);
     }
 
     #[test]
     fn growth_past_largest_power_of_two_is_exact() {
-        let cap = Capacity::exact([1, 1], 1, 1, 1);
+        let cap = Capacity::exact([1, 1], 1, 1, 1, 1);
         let needed = (1 << 31) + 1;
-        assert_eq!(cap.grown([1, 1], needed, 0, 0).nodes, needed);
+        assert_eq!(cap.grown([1, 1], needed, 0, 0, 0).nodes, needed);
     }
 }

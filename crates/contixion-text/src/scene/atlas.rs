@@ -6,7 +6,8 @@ use crate::fonts::{FontError, FontId};
 use crate::num::f32_u32;
 use crate::shape::ShapedLine;
 
-pub(super) type Placement = ([f32; 4], [u32; 2]);
+/// Quad, page-local atlas origin, and page index.
+pub(super) type Placement = ([f32; 4], [u32; 2], u32);
 
 pub(super) const SUBPIXEL_STEPS: u8 = 4;
 pub(super) const SIZE_STEPS: f32 = 64.0;
@@ -37,7 +38,9 @@ pub struct GlyphInstance {
     pub quad: [f32; 4],
     pub clip: [f32; 4],
     pub color: [f32; 4],
+    /// Page-local origin inside page `page` of the atlas.
     pub atlas: [u32; 2],
+    pub page: u32,
     pub node: u32,
 }
 
@@ -47,20 +50,24 @@ struct Shelf {
     pub(super) x: u32,
 }
 
-pub struct Atlas {
-    pub(super) side: u32,
+/// One square page of the atlas. Pages stack vertically in the GPU texture, so a glyph
+/// at page-local `(x, y)` on page `p` samples texture texel `(x, p * side + y)`.
+pub struct AtlasPage {
+    side: u32,
     pub(super) pixels: Vec<u8>,
     shelves: Vec<Shelf>,
     next_y: u32,
     revision: u64,
     /// Union of rects written since the last `mark_uploaded`, as [x, y, w, h].
-    /// `Cell` because the uploader only holds `&Atlas` (via `&Scene`).
+    /// `Cell` because the uploader only holds `&AtlasPage` (via `&Scene`).
     dirty: Cell<Option<[u32; 4]>>,
+    /// Frame sequence that last referenced this page; eviction picks the oldest page
+    /// not referenced by the current frame.
+    pub(super) used: u64,
 }
 
-impl Atlas {
-    #[must_use]
-    pub fn new(side: u32) -> Self {
+impl AtlasPage {
+    fn new(side: u32) -> Self {
         Self {
             side,
             pixels: vec![0; (side as usize) * (side as usize)],
@@ -68,12 +75,8 @@ impl Atlas {
             next_y: 0,
             revision: next_revision(),
             dirty: Cell::new(None),
+            used: 0,
         }
-    }
-
-    #[must_use]
-    pub const fn side(&self) -> u32 {
-        self.side
     }
 
     #[must_use]
@@ -103,7 +106,7 @@ impl Atlas {
         }
     }
 
-    /// Tightly packed rows of `rect` ([x, y, w, h], must lie inside the atlas), for a
+    /// Tightly packed rows of `rect` ([x, y, w, h], must lie inside the page), for a
     /// partial texture upload of `dirty_rect`.
     #[must_use]
     pub fn rect_bytes(&self, rect: [u32; 4]) -> Vec<u8> {
@@ -119,16 +122,15 @@ impl Atlas {
         out
     }
 
-    /// Starts a new generation: all shelf space becomes allocatable again. Pixels and the
-    /// dirty rect are kept; stale pixels are unreferenced once the caller drops every cache
-    /// entry pointing into the atlas, and each reused rect is rewritten (and marked dirty)
-    /// before anything can reference it.
-    pub(super) fn reset(&mut self) {
+    /// Makes all shelf space allocatable again. Pixels and the dirty rect are kept; stale
+    /// pixels are unreferenced once the caller drops every cache entry pointing into the
+    /// page, and each reused rect is rewritten (and marked dirty) before reference.
+    fn reset(&mut self) {
         self.shelves.clear();
         self.next_y = 0;
     }
 
-    pub(super) fn alloc(&mut self, w: u32, h: u32) -> Option<(u32, u32)> {
+    fn alloc(&mut self, w: u32, h: u32) -> Option<(u32, u32)> {
         let side = self.side;
         let best = self
             .shelves
@@ -150,7 +152,7 @@ impl Atlas {
         Some((0, y))
     }
 
-    pub(super) fn write(&mut self, x: u32, y: u32, w: u32, h: u32, data: &[u8]) {
+    fn write(&mut self, x: u32, y: u32, w: u32, h: u32, data: &[u8]) {
         self.revision = next_revision();
         let dirty = match self.dirty.get() {
             Some([dx, dy, dw, dh]) => {
@@ -175,6 +177,145 @@ impl Atlas {
     }
 }
 
+/// Page budget for a viewport: the glyph coverage visible in one frame is bounded by
+/// the viewport area, so `ceil(viewport / page)` pages hold a frame's working set in
+/// the absence of heavy overlap; one further page retains the previous working set
+/// across scrolls and absorbs shelf fragmentation. Overlap beyond the budget degrades
+/// to LRU page eviction, not incorrectness. Also bounded so the stacked texture height
+/// `pages * side` stays within the 16-bit atlas y packing.
+#[must_use]
+pub fn max_pages_for(viewport: [u32; 2], side: u32) -> u32 {
+    if side == 0 {
+        return 1;
+    }
+    let area = u64::from(viewport[0]) * u64::from(viewport[1]);
+    let page = u64::from(side) * u64::from(side);
+    let pages = area.div_ceil(page) + 1;
+    let packing = u64::from(u16::MAX) / u64::from(side);
+    u32::try_from(pages.min(packing.max(1))).unwrap_or(1).max(1)
+}
+
+/// Multi-page glyph atlas. Starts with one page and grows to `max_pages` (see
+/// `max_pages_for`); at the cap the least recently used page not referenced by the
+/// current frame is evicted and reused.
+pub struct Atlas {
+    pub(super) side: u32,
+    pages: Vec<AtlasPage>,
+    max_pages: u32,
+    revision: u64,
+}
+
+impl Atlas {
+    #[must_use]
+    pub fn new(side: u32) -> Self {
+        Self {
+            side,
+            pages: vec![AtlasPage::new(side)],
+            max_pages: 1,
+            revision: next_revision(),
+        }
+    }
+
+    #[must_use]
+    pub const fn side(&self) -> u32 {
+        self.side
+    }
+
+    #[must_use]
+    pub fn pages(&self) -> &[AtlasPage] {
+        &self.pages
+    }
+
+    #[must_use]
+    pub fn page(&self, index: u32) -> Option<&AtlasPage> {
+        self.pages.get(index as usize)
+    }
+
+    #[must_use]
+    pub fn page_count(&self) -> u32 {
+        u32::try_from(self.pages.len()).unwrap_or(u32::MAX)
+    }
+
+    #[must_use]
+    pub const fn max_pages(&self) -> u32 {
+        self.max_pages
+    }
+
+    /// New process-wide unique value on every pixel write on any page.
+    #[must_use]
+    pub const fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    pub(super) fn set_max_pages(&mut self, max_pages: u32) {
+        self.max_pages = max_pages.max(1);
+    }
+
+    pub(super) fn touch(&mut self, page: u32, frame: u64) {
+        if let Some(page) = self.pages.get_mut(page as usize) {
+            page.used = frame;
+        }
+    }
+
+    /// Allocates on an existing page, or a fresh page while under the cap. Returns
+    /// `(page, x, y)`. `None` means every page is full at the cap; the caller may evict
+    /// `evictable(frame)` and retry on that page.
+    pub(super) fn alloc(&mut self, w: u32, h: u32, frame: u64) -> Option<(u32, u32, u32)> {
+        for (index, page) in self.pages.iter_mut().enumerate() {
+            if let Some((x, y)) = page.alloc(w, h) {
+                page.used = frame;
+                return Some((u32::try_from(index).ok()?, x, y));
+            }
+        }
+        if self.page_count() < self.max_pages {
+            let mut page = AtlasPage::new(self.side);
+            let (x, y) = page.alloc(w, h)?;
+            page.used = frame;
+            self.pages.push(page);
+            return Some((self.page_count() - 1, x, y));
+        }
+        None
+    }
+
+    /// Least recently used page not referenced by `frame`, if any.
+    pub(super) fn evictable(&self, frame: u64) -> Option<u32> {
+        self.pages
+            .iter()
+            .enumerate()
+            .filter(|(_, page)| page.used < frame)
+            .min_by_key(|(_, page)| page.used)
+            .and_then(|(index, _)| u32::try_from(index).ok())
+    }
+
+    /// Resets one page for reuse after eviction; the caller drops its cache entries.
+    pub(super) fn reset_page(&mut self, index: u32) {
+        if let Some(page) = self.pages.get_mut(index as usize) {
+            page.reset();
+        }
+    }
+
+    /// Removes a page entirely (cap shrank). Cache entries above it shift down one;
+    /// the caller purges and remaps them.
+    pub(super) fn remove_page(&mut self, index: u32) {
+        if (index as usize) < self.pages.len() && self.pages.len() > 1 {
+            self.pages.remove(index as usize);
+        }
+    }
+
+    pub(super) fn reset(&mut self) {
+        for page in &mut self.pages {
+            page.reset();
+        }
+    }
+
+    pub(super) fn write(&mut self, page: u32, x: u32, y: u32, w: u32, h: u32, data: &[u8]) {
+        self.revision = next_revision();
+        if let Some(page) = self.pages.get_mut(page as usize) {
+            page.write(x, y, w, h, data);
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) struct AtlasKey {
     pub(super) font: FontId,
@@ -186,6 +327,7 @@ pub(super) struct AtlasKey {
 
 #[derive(Clone, Copy)]
 pub(super) struct AtlasEntry {
+    pub(super) page: u32,
     pub(super) x: u32,
     pub(super) y: u32,
     pub(super) w: u32,
@@ -238,6 +380,7 @@ impl BakeKey {
 
 pub(super) struct Baked {
     pub(super) key: BakeKey,
+    pub(super) page: u32,
     pub(super) x: u32,
     pub(super) y: u32,
     pub(super) w: u32,
@@ -266,6 +409,7 @@ mod tests {
     #[test]
     fn dirty_rect_unions_writes_until_marked() {
         let mut atlas = Atlas::new(64);
+        let atlas = &mut atlas.pages[0];
         assert_eq!(atlas.dirty_rect(), None);
         atlas.write(4, 8, 2, 2, &[1; 4]);
         assert_eq!(atlas.dirty_rect(), Some([4, 8, 2, 2]));
@@ -281,6 +425,7 @@ mod tests {
     #[test]
     fn rect_bytes_packs_rows_tightly() {
         let mut atlas = Atlas::new(4);
+        let atlas = &mut atlas.pages[0];
         atlas.write(1, 1, 2, 2, &[1, 2, 3, 4]);
         assert_eq!(atlas.rect_bytes([1, 1, 2, 2]), [1, 2, 3, 4]);
         assert_eq!(atlas.rect_bytes([0, 0, 4, 1]), [0, 0, 0, 0]);
@@ -289,9 +434,33 @@ mod tests {
     #[test]
     fn reset_makes_shelf_space_allocatable_again() {
         let mut atlas = Atlas::new(16);
-        assert_eq!(atlas.alloc(16, 16), Some((0, 0)));
-        assert_eq!(atlas.alloc(1, 1), None);
+        assert_eq!(atlas.alloc(16, 16, 0), Some((0, 0, 0)));
+        assert_eq!(atlas.alloc(1, 1, 0), None);
         atlas.reset();
-        assert_eq!(atlas.alloc(16, 16), Some((0, 0)));
+        assert_eq!(atlas.alloc(16, 16, 0), Some((0, 0, 0)));
+    }
+    #[test]
+    fn page_budget_derives_from_viewport_area() {
+        // Live set <= viewport area, plus one retained page.
+        assert_eq!(max_pages_for([1920, 1080], 2048), 2);
+        assert_eq!(max_pages_for([3840, 2160], 2048), 3);
+        assert_eq!(max_pages_for([7680, 4320], 2048), 9);
+        assert_eq!(max_pages_for([800, 600], 2048), 2);
+        // Stacked height stays within the 16-bit y packing.
+        assert!(max_pages_for([u32::MAX, u32::MAX], 2048) * 2048 <= u32::from(u16::MAX));
+    }
+
+    #[test]
+    fn alloc_grows_pages_to_cap_then_reports_full() {
+        let mut atlas = Atlas::new(16);
+        atlas.set_max_pages(2);
+        assert_eq!(atlas.alloc(16, 16, 0), Some((0, 0, 0)));
+        assert_eq!(atlas.alloc(16, 16, 0), Some((1, 0, 0)));
+        assert_eq!(atlas.alloc(1, 1, 0), None);
+        assert_eq!(atlas.page_count(), 2);
+        // Both pages were referenced by frame 0; frame 1 may evict the older one.
+        assert_eq!(atlas.evictable(0), None);
+        atlas.touch(1, 1);
+        assert_eq!(atlas.evictable(1), Some(0));
     }
 }

@@ -86,14 +86,18 @@ impl<'d> Renderer<'d> {
         let node_count = usize_u32(tree.nodes.len());
         let glyph_count = usize_u32(glyphs.len());
         let atlas_side = text.map_or(1, |t| t.atlas().side());
-        let fits = self
-            .state
-            .as_ref()
-            .is_some_and(|s| s.capacity.fits(size, node_count, glyph_count, atlas_side));
+        let atlas_pages = text.map_or(1, |t| t.atlas().page_count());
+        let fits = self.state.as_ref().is_some_and(|s| {
+            s.capacity
+                .fits(size, node_count, glyph_count, atlas_side, atlas_pages)
+        });
         if !fits {
             let capacity = self.state.as_ref().map_or_else(
-                || Capacity::exact(size, node_count, glyph_count, atlas_side),
-                |s| s.capacity.grown(size, node_count, glyph_count, atlas_side),
+                || Capacity::exact(size, node_count, glyph_count, atlas_side, atlas_pages),
+                |s| {
+                    s.capacity
+                        .grown(size, node_count, glyph_count, atlas_side, atlas_pages)
+                },
             );
             trace!("load: creating state (buffers/textures) capacity={capacity:?}");
             self.state = Some(self.create_state(tree, size, glyph_count, capacity)?);
@@ -160,7 +164,7 @@ impl<'d> Renderer<'d> {
                 // The pack also depends on the node count, which the scene revision
                 // does not cover.
                 if s.glyph_revision != Some(glyph_revision) || s.node_count != node_count {
-                    let pack = pack_glyphs(tree.nodes.len(), glyphs)?;
+                    let pack = pack_glyphs(tree.nodes.len(), atlas_side, glyphs)?;
                     // Do not advance glyph_revision on failure, so a retry rewrites
                     // what is missing.
                     let slots = upload_changed(
@@ -190,22 +194,27 @@ impl<'d> Renderer<'d> {
                     }
                     s.glyph_revision = Some(glyph_revision);
                 }
-                let atlas = text.atlas();
-                let revision = atlas.revision();
-                if s.atlas_revision != Some(revision) {
-                    // A fresh texture (no revision yet) needs the whole atlas; after
-                    // that only the dirty rect since the last upload. A missing dirty
-                    // rect with a changed revision means another uploader acked it, so
-                    // fall back to the whole atlas rather than trusting this texture.
-                    match (s.atlas_revision, atlas.dirty_rect()) {
+                // Pages stack vertically in the one atlas texture; upload each page's
+                // dirty rect at its y offset. A fresh texture or page (no revision yet)
+                // needs the whole page; a missing dirty rect with a changed revision
+                // means another uploader acked it, so fall back to the whole page
+                // rather than trusting this texture.
+                for (index, page) in text.atlas().pages().iter().enumerate() {
+                    let revision = page.revision();
+                    let uploaded = s.atlas_revisions.get(index).copied().flatten();
+                    if uploaded == Some(revision) {
+                        continue;
+                    }
+                    let y_offset = u32::try_from(index).unwrap_or(0) * atlas_side;
+                    match (uploaded, page.dirty_rect()) {
                         (Some(_), Some([x, y, width, height])) => {
                             queue.write_texture_sync(
                                 &s.atlas,
-                                &atlas.rect_bytes([x, y, width, height]),
+                                &page.rect_bytes([x, y, width, height]),
                                 &TextureDataLayout {
                                     mip_level: 0,
                                     x,
-                                    y,
+                                    y: y_offset + y,
                                     width,
                                     height,
                                 },
@@ -214,19 +223,24 @@ impl<'d> Renderer<'d> {
                         _ => {
                             queue.write_texture_sync(
                                 &s.atlas,
-                                atlas.pixels(),
+                                page.pixels(),
                                 &TextureDataLayout {
                                     mip_level: 0,
                                     x: 0,
-                                    y: 0,
+                                    y: y_offset,
                                     width: atlas_side,
                                     height: atlas_side,
                                 },
                             )?;
                         }
                     }
-                    atlas.mark_uploaded(revision);
-                    s.atlas_revision = Some(revision);
+                    page.mark_uploaded(revision);
+                    if s.atlas_revisions.len() <= index {
+                        s.atlas_revisions.resize(index + 1, None);
+                    }
+                    if let Some(slot) = s.atlas_revisions.get_mut(index) {
+                        *slot = Some(revision);
+                    }
                 }
             }
         }
@@ -299,7 +313,10 @@ impl<'d> Renderer<'d> {
         let atlas = texture(
             d,
             "atlas",
-            [capacity.atlas_side, capacity.atlas_side],
+            [
+                capacity.atlas_side,
+                capacity.atlas_side * capacity.atlas_pages,
+            ],
             TextureFormat::R8Unorm,
             TextureKind::Interpolated,
             TextureFlags::COPY_DST,
@@ -370,7 +387,7 @@ impl<'d> Renderer<'d> {
             node_count,
             glyph_count,
             capacity,
-            atlas_revision: None,
+            atlas_revisions: Vec::new(),
             glyph_revision: None,
             tiles,
             frame,

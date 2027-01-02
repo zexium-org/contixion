@@ -1,16 +1,17 @@
 
 // place: one workgroup per node, shallowest level first (host dispatch order).
+// The level range is push words, so one Frame buffer serves every level.
 [ngpu_compute]
 [numthreads(64, 1, 1)]
 void cs_main(BufRO<LayoutNode> nodes, BufRO<uint> order, BufRO<uint> children,
              Scattered<float2> natural, Scattered<LayoutRect> rects, Frame frame,
-             GroupId wg, GroupThreadId gt) {
+             uint level_start, uint level_count, GroupId wg, GroupThreadId gt) {
     uint t = gt.x;
     uint idx = wg.y * MAX_GROUPS + wg.x;
-    if (idx >= frame.level_count) {
+    if (idx >= level_count) {
         return;
     }
-    uint i = order[frame.level_start + idx];
+    uint i = order[level_start + idx];
     LayoutRect r;
     if (nodes[i].parent_index == NONE) {
         float2 view = float2(frame.view_w, frame.view_h);

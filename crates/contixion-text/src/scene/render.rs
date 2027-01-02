@@ -22,6 +22,10 @@ pub struct Scene {
     icon_cache: HashMap<(usize, u32), Option<AtlasEntry>>,
     scale: ScaleContext,
     glyph_revision: u64,
+    /// An allocation failed for lack of atlas space. The atlas generation resets at the next
+    /// `clear` (or push into an empty scene), when no live glyph references it; until then,
+    /// cache misses fail at once instead of re-rasterizing every frame.
+    reset_pending: bool,
 }
 
 impl Scene {
@@ -36,6 +40,7 @@ impl Scene {
             icon_cache: HashMap::new(),
             scale: ScaleContext::new(),
             glyph_revision: next_revision(),
+            reset_pending: false,
         }
     }
 
@@ -58,6 +63,32 @@ impl Scene {
     pub fn clear(&mut self) {
         self.glyph_revision = next_revision();
         self.glyphs.clear();
+        if self.reset_pending {
+            self.reset_atlas();
+        }
+    }
+
+    /// Drops every cache entry pointing into the atlas and makes its space allocatable
+    /// again. Only called with no live glyphs, so no instance can reference a reused rect.
+    fn reset_atlas(&mut self) {
+        self.atlas.reset();
+        self.atlas_cache.clear();
+        self.baked.clear();
+        self.baked_len = 0;
+        self.icon_cache.clear();
+        self.reset_pending = false;
+    }
+
+    /// Runs a pending generation reset before a push, if no glyph references the atlas yet.
+    fn begin_push(&mut self) {
+        if self.reset_pending && self.glyphs.is_empty() {
+            self.reset_atlas();
+        }
+    }
+
+    fn atlas_full(&mut self) -> SceneError {
+        self.reset_pending = true;
+        SceneError::AtlasFull(self.atlas.side)
     }
 
     /// `origin` is the top-left and `size` the side, in device px. `node` must be in range; it is
@@ -79,10 +110,13 @@ impl Scene {
         if px > self.atlas.side {
             return Err(SceneError::AtlasFull(self.atlas.side));
         }
+        self.begin_push();
         // `'static` data: the address identifies the content.
         let key = (std::ptr::from_ref(icon).addr(), px);
         let entry = if let Some(&cached) = self.icon_cache.get(&key) {
             cached
+        } else if self.reset_pending {
+            return Err(SceneError::AtlasFull(self.atlas.side));
         } else {
             let rasterized = self.rasterize_icon(icon, px)?;
             self.icon_cache.insert(key, rasterized);
@@ -111,10 +145,9 @@ impl Scene {
         if data.iter().all(|&c| c == 0) {
             return Ok(None);
         }
-        let (x, y) = self
-            .atlas
-            .alloc(px, px)
-            .ok_or(SceneError::AtlasFull(self.atlas.side))?;
+        let Some((x, y)) = self.atlas.alloc(px, px) else {
+            return Err(self.atlas_full());
+        };
         self.atlas.write(x, y, px, px, &data);
         Ok(Some(AtlasEntry {
             x,
@@ -127,7 +160,9 @@ impl Scene {
     }
 
     /// `origin` is the left end of the baseline in device px. `node` must be in range.
-    /// On error the pushed glyphs are rolled back.
+    /// On error the pushed glyphs are rolled back. On `AtlasFull` the atlas generation
+    /// resets at the next `clear`; pushing the same line after that re-rasterizes only the
+    /// glyphs it needs.
     pub fn push_line(
         &mut self,
         fonts: &FontSystem,
@@ -137,6 +172,7 @@ impl Scene {
         clip: [f32; 4],
         node: u32,
     ) -> Result<(), SceneError> {
+        self.begin_push();
         let before = self.glyphs.len();
         for g in &line.glyphs {
             let x = origin[0] + g.x;
@@ -177,6 +213,7 @@ impl Scene {
         if line.glyphs.is_empty() || line.glyphs.len() > BAKE_MAX_GLYPHS {
             return self.push_line(fonts, line, origin, color, clip, node);
         }
+        self.begin_push();
         let quarters = f32_i32((origin[0] * f32::from(SUBPIXEL_STEPS)).round());
         let steps = i32::from(SUBPIXEL_STEPS);
         let ix = quarters.div_euclid(steps);
@@ -191,7 +228,8 @@ impl Scene {
             .map(|b| (b.x, b.y, b.w, b.h, b.left, b.top));
         let (x, y, w, h, left, top) = match found {
             Some(hit) => hit,
-            None if self.baked_len >= BAKE_MAX_ENTRIES => {
+            // While a generation reset is pending, per-glyph cache hits still draw.
+            None if self.baked_len >= BAKE_MAX_ENTRIES || self.reset_pending => {
                 return self.push_line(fonts, line, origin, color, clip, node);
             }
             None => {
@@ -278,10 +316,13 @@ impl Scene {
                 }
             }
         }
-        let (x, y) = self
-            .atlas
-            .alloc(w, h)
-            .ok_or(SceneError::AtlasFull(self.atlas.side))?;
+        // A canvas larger than the atlas never fits, reset or not; do not pend one.
+        if w > self.atlas.side || h > self.atlas.side {
+            return Err(SceneError::AtlasFull(self.atlas.side));
+        }
+        let Some((x, y)) = self.atlas.alloc(w, h) else {
+            return Err(self.atlas_full());
+        };
         self.atlas.write(x, y, w, h, &canvas);
         Ok(Baked {
             key,
@@ -316,6 +357,8 @@ impl Scene {
         };
         let entry = if let Some(&cached) = self.atlas_cache.get(&key) {
             cached
+        } else if self.reset_pending {
+            return Err(SceneError::AtlasFull(self.atlas.side));
         } else {
             let rasterized = self.rasterize(fonts, line, g, sub)?;
             self.atlas_cache.insert(key, rasterized);
@@ -356,10 +399,13 @@ impl Scene {
         if p.width == 0 || p.height == 0 {
             return Ok(None);
         }
-        let (x, y) = self
-            .atlas
-            .alloc(p.width, p.height)
-            .ok_or(SceneError::AtlasFull(self.atlas.side))?;
+        // A glyph larger than the atlas never fits, reset or not; do not pend one.
+        if p.width > self.atlas.side || p.height > self.atlas.side {
+            return Err(SceneError::AtlasFull(self.atlas.side));
+        }
+        let Some((x, y)) = self.atlas.alloc(p.width, p.height) else {
+            return Err(self.atlas_full());
+        };
         self.atlas.write(x, y, p.width, p.height, &image.data);
         Ok(Some(AtlasEntry {
             x,

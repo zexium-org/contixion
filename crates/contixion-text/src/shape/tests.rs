@@ -63,6 +63,32 @@ fn edited_word_reuses_other_words() -> TestResult {
 }
 
 #[test]
+fn full_two_generation_cache_hits_without_evicting() {
+    let line = ShapedLine {
+        glyphs: Vec::new(),
+        width: 0.0,
+        ascent: 0.0,
+        descent: 0.0,
+        leading: 0.0,
+        style: TextStyle::default(),
+        range: 0..0,
+    };
+    let mut cache = LineCache::default();
+    let texts: Vec<String> = (0..2 * CACHE_LINES).map(|i| i.to_string()).collect();
+    for text in &texts {
+        cache.insert([0, 0], text, line.clone());
+    }
+    // Repeated full scans (one per frame) must all hit: promotion on hit used to rotate
+    // the generations and drop the not-yet-promoted half, reshaping it every frame.
+    for _ in 0..2 {
+        for text in &texts {
+            assert!(cache.get(0, [0, 0], text).is_some(), "{text}");
+        }
+    }
+    assert_eq!(cache.current.len + cache.previous.len, 2 * CACHE_LINES);
+}
+
+#[test]
 fn shape_many_matches_sequential_shape() -> TestResult {
     let mut fonts = FontSystem::system()?;
     let st = style();

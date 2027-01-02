@@ -58,7 +58,8 @@ impl<'d> Renderer<'d> {
     }
 
     /// Like `load`, plus glyphs and atlas. Glyphs draw right after their node, before the next one.
-    /// Only changed atlas contents and 32-glyph ranges are uploaded.
+    /// Buffers are capacity-sized and reused while the frame fits (see `Capacity`); only
+    /// changed ranges of tree/glyph buffers and the atlas dirty rect are uploaded.
     /// Node indices are validated before any allocation or write.
     pub fn load_with_text(
         &mut self,
@@ -82,87 +83,174 @@ impl<'d> Renderer<'d> {
                 });
             }
         }
+        let node_count = usize_u32(tree.nodes.len());
         let glyph_count = usize_u32(glyphs.len());
         let atlas_side = text.map_or(1, |t| t.atlas().side());
-        let reusable = self.state.as_ref().is_some_and(|s| {
-            s.size == size
-                && s.levels == tree.levels
-                && s.node_count as usize == tree.nodes.len()
-                && s.glyph_count == glyph_count
-                && s.atlas_side == atlas_side
-        });
-        if !reusable {
-            trace!("load: creating state (buffers/textures)");
-            self.state = Some(self.create_state(tree, size, [glyph_count, atlas_side])?);
+        let fits = self
+            .state
+            .as_ref()
+            .is_some_and(|s| s.capacity.fits(size, node_count, glyph_count, atlas_side));
+        if !fits {
+            let capacity = self.state.as_ref().map_or_else(
+                || Capacity::exact(size, node_count, glyph_count, atlas_side),
+                |s| s.capacity.grown(size, node_count, glyph_count, atlas_side),
+            );
+            trace!("load: creating state (buffers/textures) capacity={capacity:?}");
+            self.state = Some(self.create_state(tree, size, glyph_count, capacity)?);
             trace!("load: state created");
         }
         let Some(s) = self.state.as_mut() else {
             return Err(RendererError::NotLoaded);
         };
-        let write = |buffer: &Buffer<'d>, bytes: &[u8]| -> Result<(), RendererError> {
-            Ok(self.queue.write_buffer_sync(buffer, 0, bytes)?)
-        };
+        let queue = &self.queue;
         // Node/Paint storage layout pads float4 fields to 16 B alignment
-        // (stride 144/112 vs host 124/104); encode into storage bytes.
-        write(
+        // (stride 144/112 vs host 124/104); encode into storage bytes. Only ranges that
+        // differ from the shadow are written, so an unchanged tree uploads nothing.
+        upload_changed_encoded(
+            queue,
             &s.nodes,
-            &gpu_types::LayoutNode::GPU_TYPE.encode_pod_slice(&tree.nodes)?,
+            &mut s.node_shadow,
+            tree.nodes.clone(),
+            NODE_CHUNK,
+            &gpu_types::LayoutNode::GPU_TYPE,
         )?;
-        write(
+        upload_changed_encoded(
+            queue,
             &s.paints,
-            &gpu_types::Paint::GPU_TYPE.encode_pod_slice(&tree.paints)?,
+            &mut s.paint_shadow,
+            tree.paints.clone(),
+            PAINT_CHUNK,
+            &gpu_types::Paint::GPU_TYPE,
         )?;
-        write(&s.order, bytemuck::cast_slice(&tree.order))?;
-        write(&s.children, bytemuck::cast_slice(&tree.children))?;
-        let Some(text) = text else {
-            if !reusable {
-                let identity: Vec<u32> = (0..s.node_count).collect();
-                write(&s.slots, bytemuck::cast_slice(&identity))?;
+        upload_changed(
+            queue,
+            &s.order,
+            &mut s.order_shadow,
+            tree.order.clone(),
+            INDEX_CHUNK,
+        )?;
+        upload_changed(
+            queue,
+            &s.children,
+            &mut s.children_shadow,
+            tree.children.clone(),
+            INDEX_CHUNK,
+        )?;
+        match text {
+            None => {
+                // Slots must be the identity for the current nodes. Rewrite unless the
+                // shadow already is exactly that (previous text load, or a longer
+                // identity from a larger tree, both leave a wrong prefix).
+                let identity = s.slot_shadow.len() >= tree.nodes.len()
+                    && s.slot_shadow
+                        .iter()
+                        .take(tree.nodes.len())
+                        .enumerate()
+                        .all(|(i, &slot)| slot == usize_u32(i));
+                if !identity {
+                    let slots: Vec<u32> = (0..node_count).collect();
+                    queue.write_buffer_sync(&s.slots, 0, bytemuck::cast_slice(&slots))?;
+                    s.slot_shadow = slots;
+                }
+                // Force the next text load to repack: slots no longer hold glyph offsets.
+                s.glyph_revision = None;
             }
-            return Ok(());
-        };
-        let glyph_revision = text.glyph_revision();
-        if s.glyph_revision != Some(glyph_revision) {
-            let pack = pack_glyphs(tree.nodes.len(), glyphs)?;
-            let queue = &self.queue;
-            // Do not advance glyph_revision on failure, so a retry rewrites what is missing.
-            let slots =
-                upload_changed(queue, &s.slots, &mut s.slot_shadow, pack.slots, SLOT_CHUNK)?;
-            let clips = upload_changed(
-                queue,
-                &s.glyph_clips,
-                &mut s.clip_shadow,
-                pack.clips,
-                CLIP_CHUNK,
-            )?;
-            let raw = upload_changed_encoded(
-                queue,
-                &s.glyphs,
-                &mut s.glyph_shadow,
-                pack.glyphs,
-                GLYPH_CHUNK,
-                &gpu_types::GlyphRaw::GPU_TYPE,
-            )?;
-            if slots || clips || raw {
-                s.glyphs_pending.store(true, Ordering::Release);
+            Some(text) => {
+                let glyph_revision = text.glyph_revision();
+                // The pack also depends on the node count, which the scene revision
+                // does not cover.
+                if s.glyph_revision != Some(glyph_revision) || s.node_count != node_count {
+                    let pack = pack_glyphs(tree.nodes.len(), glyphs)?;
+                    // Do not advance glyph_revision on failure, so a retry rewrites
+                    // what is missing.
+                    let slots = upload_changed(
+                        queue,
+                        &s.slots,
+                        &mut s.slot_shadow,
+                        pack.slots,
+                        SLOT_CHUNK,
+                    )?;
+                    let clips = upload_changed(
+                        queue,
+                        &s.glyph_clips,
+                        &mut s.clip_shadow,
+                        pack.clips,
+                        CLIP_CHUNK,
+                    )?;
+                    let raw = upload_changed_encoded(
+                        queue,
+                        &s.glyphs,
+                        &mut s.glyph_shadow,
+                        pack.glyphs,
+                        GLYPH_CHUNK,
+                        &gpu_types::GlyphRaw::GPU_TYPE,
+                    )?;
+                    if slots || clips || raw {
+                        s.glyphs_pending.store(true, Ordering::Release);
+                    }
+                    s.glyph_revision = Some(glyph_revision);
+                }
+                let atlas = text.atlas();
+                let revision = atlas.revision();
+                if s.atlas_revision != Some(revision) {
+                    // A fresh texture (no revision yet) needs the whole atlas; after
+                    // that only the dirty rect since the last upload. A missing dirty
+                    // rect with a changed revision means another uploader acked it, so
+                    // fall back to the whole atlas rather than trusting this texture.
+                    match (s.atlas_revision, atlas.dirty_rect()) {
+                        (Some(_), Some([x, y, width, height])) => {
+                            queue.write_texture_sync(
+                                &s.atlas,
+                                &atlas.rect_bytes([x, y, width, height]),
+                                &TextureDataLayout {
+                                    mip_level: 0,
+                                    x,
+                                    y,
+                                    width,
+                                    height,
+                                },
+                            )?;
+                        }
+                        _ => {
+                            queue.write_texture_sync(
+                                &s.atlas,
+                                atlas.pixels(),
+                                &TextureDataLayout {
+                                    mip_level: 0,
+                                    x: 0,
+                                    y: 0,
+                                    width: atlas_side,
+                                    height: atlas_side,
+                                },
+                            )?;
+                        }
+                    }
+                    atlas.mark_uploaded(revision);
+                    s.atlas_revision = Some(revision);
+                }
             }
-            s.glyph_revision = Some(glyph_revision);
         }
-        let revision = text.atlas().revision();
-        if s.atlas_revision != Some(revision) {
-            self.queue.write_texture_sync(
-                &s.atlas,
-                text.atlas().pixels(),
-                &TextureDataLayout {
-                    mip_level: 0,
-                    x: 0,
-                    y: 0,
-                    width: atlas_side,
-                    height: atlas_side,
-                },
-            )?;
-            s.atlas_revision = Some(revision);
+        // Exact counts for the shaders; rewritten only when they change. Last upload, so
+        // a failure above leaves the previous frame's counts committed for a retry.
+        let tiles = [size[0].div_ceil(TILE), size[1].div_ceil(TILE)];
+        if s.size != size || s.node_count != node_count || s.glyph_count != glyph_count {
+            let frame = Frame {
+                view_w: u32_f32(size[0]),
+                view_h: u32_f32(size[1]),
+                node_count,
+                tiles_x: tiles[0],
+                tiles_y: tiles[1],
+                list_capacity: s.capacity.list,
+                cmd_count: node_count + glyph_count,
+                glyph_count,
+            };
+            queue.write_buffer_sync(&s.frame, 0, bytemuck::bytes_of(&frame))?;
         }
+        s.size = size;
+        s.levels.clone_from(&tree.levels);
+        s.node_count = node_count;
+        s.glyph_count = glyph_count;
+        s.tiles = tiles;
         Ok(())
     }
 
@@ -170,16 +258,21 @@ impl<'d> Renderer<'d> {
         &self,
         tree: &Tree,
         size: [u32; 2],
-        text: [u32; 2],
+        glyph_count: u32,
+        capacity: Capacity,
     ) -> Result<State<'d>, RendererError> {
         let d = &self.device;
-        let n = tree.nodes.len() as u64;
         let node_count = usize_u32(tree.nodes.len());
-        let [glyph_count, atlas_side] = text;
         let cmd_count = node_count + glyph_count;
         let tiles = [size[0].div_ceil(TILE), size[1].div_ceil(TILE)];
-        let tile_total = u64::from(tiles[0]) * u64::from(tiles[1]);
-        let list_capacity = MIN_LIST_CAPACITY.max(cmd_count.saturating_mul(LIST_ENTRIES_PER_NODE));
+        let cap_tiles = [
+            capacity.size[0].div_ceil(TILE),
+            capacity.size[1].div_ceil(TILE),
+        ];
+        let tile_total = u64::from(cap_tiles[0]) * u64::from(cap_tiles[1]);
+        let cap_cmds = u64::from(capacity.nodes) + u64::from(capacity.glyphs);
+        let list_capacity = capacity.list;
+        let n = u64::from(capacity.nodes);
 
         let node_stride = gpu_types::LayoutNode::GPU_TYPE.storage_stride()? as u64;
         let paint_stride = gpu_types::Paint::GPU_TYPE.storage_stride()? as u64;
@@ -190,9 +283,9 @@ impl<'d> Renderer<'d> {
         let natural = storage(d, "natural", n * 8, 8, false)?;
         let rects = storage(d, "rects", n * 16, 16, true)?;
         let clips = storage(d, "clips", n * 20, 20, true)?;
-        let cmds = storage(d, "cmds", u64::from(cmd_count) * 176, 176, false)?;
+        let cmds = storage(d, "cmds", cap_cmds * 176, 176, false)?;
         let slots = storage(d, "slots", n * 4, 4, false)?;
-        let glyph_slots = u64::from(glyph_count.max(1));
+        let glyph_slots = u64::from(capacity.glyphs.max(1));
         // GlyphRaw storage stride follows the GPU type (32, = host; SPIR-V std430 rounds float2 struct stride to 32).
         let glyph_stride = gpu_types::GlyphRaw::GPU_TYPE.storage_stride()? as u64;
         let glyphs = storage(
@@ -206,7 +299,7 @@ impl<'d> Renderer<'d> {
         let atlas = texture(
             d,
             "atlas",
-            [atlas_side, atlas_side],
+            [capacity.atlas_side, capacity.atlas_side],
             TextureFormat::R8Unorm,
             TextureKind::Interpolated,
             TextureFlags::COPY_DST,
@@ -218,7 +311,7 @@ impl<'d> Renderer<'d> {
         let target = texture(
             d,
             "target",
-            size,
+            capacity.size,
             TextureFormat::Rgba8Unorm,
             TextureKind::DirectInterpolated,
             TextureFlags::COPY_SRC,
@@ -244,59 +337,44 @@ impl<'d> Renderer<'d> {
             target: texture_id(&target, ResourceAccess::Write, "target")?,
         };
 
-        let base_frame = Frame {
+        let frame_value = Frame {
             view_w: u32_f32(size[0]),
             view_h: u32_f32(size[1]),
             node_count,
             tiles_x: tiles[0],
             tiles_y: tiles[1],
             list_capacity,
-            level_start: 0,
-            level_count: 0,
             cmd_count,
             glyph_count,
         };
-        let frames: Vec<Buffer<'d>> = std::iter::once(None)
-            .chain(tree.levels.iter().map(Some))
-            .map(|level| {
-                let mut frame = base_frame;
-                if let Some(&[start, count]) = level {
-                    frame.level_start = start;
-                    frame.level_count = count;
-                }
-                d.create_buffer_init_sync(
-                    SlotPolicy::Wait,
-                    &BufferInitDesc {
-                        label: Some("frame"),
-                        contents: bytemuck::bytes_of(&frame),
-                        // Host-initialized only, never written afterwards: staged host
-                        // transfers (DeviceLocal), not GpuOnly.
-                        kind: BroadcastKind {
-                            placement: BroadcastPlacement::DeviceLocal,
-                        },
-                        usage: BufferUsage::empty(),
+        let frame = d
+            .create_buffer_init_sync(
+                SlotPolicy::Wait,
+                &BufferInitDesc {
+                    label: Some("frame"),
+                    contents: bytemuck::bytes_of(&frame_value),
+                    // Host-written on count changes, staged (DeviceLocal), not GpuOnly.
+                    kind: BroadcastKind {
+                        placement: BroadcastPlacement::DeviceLocal,
                     },
-                )
-                .map(|buffer| buffer.erase_kind())
-                .map_err(RendererError::from)
-            })
-            .collect::<Result<_, _>>()?;
-        let frame_ids: Vec<BindlessId<'d>> = frames
-            .iter()
-            .map(|f| buffer_id(f, ResourceAccess::Read, "frame"))
-            .collect::<Result<_, _>>()?;
+                    usage: BufferUsage::COPY_DST,
+                },
+            )
+            .map(|buffer| buffer.erase_kind())
+            .map_err(RendererError::from)?;
+        let frame_id = buffer_id(&frame, ResourceAccess::Read, "frame")?;
 
         Ok(State {
             size,
             levels: tree.levels.clone(),
             node_count,
             glyph_count,
-            atlas_side,
+            capacity,
             atlas_revision: None,
             glyph_revision: None,
             tiles,
-            frames,
-            frame_ids,
+            frame,
+            frame_id,
             nodes,
             paints,
             order,
@@ -315,6 +393,10 @@ impl<'d> Renderer<'d> {
             stats,
             target,
             ids,
+            node_shadow: Vec::new(),
+            paint_shadow: Vec::new(),
+            order_shadow: Vec::new(),
+            children_shadow: Vec::new(),
             slot_shadow: Vec::new(),
             glyph_shadow: Vec::new(),
             clip_shadow: Vec::new(),

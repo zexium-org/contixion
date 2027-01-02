@@ -64,14 +64,14 @@ impl<'d> Renderer<'d> {
             pass,
             &self.pipelines.emit_glyph,
             &[s.ids.cmds, s.ids.glyphs, s.ids.glyph_clips],
-            s.frame_ids[0],
+            s.frame_id,
+            PushWords::EMPTY,
             &[
                 ResourceUse::buffer(&s.glyphs, READ),
                 ResourceUse::buffer(&s.glyph_clips, READ),
                 ResourceUse::buffer(&s.cmds, WRITE),
             ],
-            x,
-            y,
+            [x, y],
         )
     }
 
@@ -93,32 +93,33 @@ impl<'d> Renderer<'d> {
         let cmd_groups = split_groups(s.node_count + s.glyph_count);
         match pass_name {
             "measure" => {
-                for (l, level) in s.levels.iter().enumerate().rev() {
+                for level in s.levels.iter().rev() {
                     let (x, y) = split_groups(level[1]);
                     pass = dispatch(
                         pass,
                         &p.measure,
                         &[ids.nodes, ids.order, ids.children, ids.natural],
-                        s.frame_ids[l + 1],
+                        s.frame_id,
+                        PushWords::new(*level),
                         &[
                             ResourceUse::buffer(&s.nodes, READ),
                             ResourceUse::buffer(&s.order, READ),
                             ResourceUse::buffer(&s.children, READ),
                             ResourceUse::buffer(&s.natural, WRITE),
                         ],
-                        x,
-                        y,
+                        [x, y],
                     )?;
                 }
             }
             "place" => {
-                for (l, level) in s.levels.iter().enumerate() {
+                for level in &s.levels {
                     let (x, y) = split_groups(level[1]);
                     pass = dispatch(
                         pass,
                         &p.place,
                         &[ids.nodes, ids.order, ids.children, ids.natural, ids.rects],
-                        s.frame_ids[l + 1],
+                        s.frame_id,
+                        PushWords::new(*level),
                         &[
                             ResourceUse::buffer(&s.nodes, READ),
                             ResourceUse::buffer(&s.order, READ),
@@ -126,8 +127,7 @@ impl<'d> Renderer<'d> {
                             ResourceUse::buffer(&s.natural, READ),
                             ResourceUse::buffer(&s.rects, WRITE),
                         ],
-                        x,
-                        y,
+                        [x, y],
                     )?;
                 }
             }
@@ -136,15 +136,15 @@ impl<'d> Renderer<'d> {
                     pass,
                     &p.clip,
                     &[ids.nodes, ids.paints, ids.rects, ids.clips],
-                    s.frame_ids[0],
+                    s.frame_id,
+                    PushWords::EMPTY,
                     &[
                         ResourceUse::buffer(&s.nodes, READ),
                         ResourceUse::buffer(&s.paints, READ),
                         ResourceUse::buffer(&s.rects, READ),
                         ResourceUse::buffer(&s.clips, WRITE),
                     ],
-                    per_node,
-                    1,
+                    [per_node, 1],
                 )?;
             }
             "emit" => {
@@ -154,7 +154,8 @@ impl<'d> Renderer<'d> {
                     &[
                         ids.nodes, ids.paints, ids.rects, ids.clips, ids.cmds, ids.slots,
                     ],
-                    s.frame_ids[0],
+                    s.frame_id,
+                    PushWords::EMPTY,
                     &[
                         ResourceUse::buffer(&s.nodes, READ),
                         ResourceUse::buffer(&s.paints, READ),
@@ -163,8 +164,7 @@ impl<'d> Renderer<'d> {
                         ResourceUse::buffer(&s.slots, READ),
                         ResourceUse::buffer(&s.cmds, WRITE),
                     ],
-                    per_node,
-                    1,
+                    [per_node, 1],
                 )?;
             }
             "bin_count" => {
@@ -172,13 +172,13 @@ impl<'d> Renderer<'d> {
                     pass,
                     &p.bin_count,
                     &[ids.cmds, ids.tile_count],
-                    s.frame_ids[0],
+                    s.frame_id,
+                    PushWords::EMPTY,
                     &[
                         ResourceUse::buffer(&s.cmds, READ),
                         ResourceUse::buffer(&s.tile_count, WRITE),
                     ],
-                    cmd_groups.0,
-                    cmd_groups.1,
+                    [cmd_groups.0, cmd_groups.1],
                 )?;
             }
             "scan" => {
@@ -186,13 +186,13 @@ impl<'d> Renderer<'d> {
                     pass,
                     &p.scan,
                     &[ids.tile_count, ids.tile_start],
-                    s.frame_ids[0],
+                    s.frame_id,
+                    PushWords::EMPTY,
                     &[
                         ResourceUse::buffer(&s.tile_count, WRITE),
                         ResourceUse::buffer(&s.tile_start, WRITE),
                     ],
-                    1,
-                    1,
+                    [1, 1],
                 )?;
             }
             "bin_fill" => {
@@ -206,7 +206,8 @@ impl<'d> Renderer<'d> {
                         ids.tile_list,
                         ids.stats,
                     ],
-                    s.frame_ids[0],
+                    s.frame_id,
+                    PushWords::EMPTY,
                     &[
                         ResourceUse::buffer(&s.cmds, READ),
                         ResourceUse::buffer(&s.tile_start, READ),
@@ -214,8 +215,7 @@ impl<'d> Renderer<'d> {
                         ResourceUse::buffer(&s.tile_list, WRITE),
                         ResourceUse::buffer(&s.stats, WRITE),
                     ],
-                    cmd_groups.0,
-                    cmd_groups.1,
+                    [cmd_groups.0, cmd_groups.1],
                 )?;
             }
             "bin_sort" => {
@@ -223,14 +223,14 @@ impl<'d> Renderer<'d> {
                     pass,
                     &p.bin_sort,
                     &[ids.tile_count, ids.tile_start, ids.tile_list],
-                    s.frame_ids[0],
+                    s.frame_id,
+                    PushWords::EMPTY,
                     &[
                         ResourceUse::buffer(&s.tile_count, READ),
                         ResourceUse::buffer(&s.tile_start, READ),
                         ResourceUse::buffer(&s.tile_list, WRITE),
                     ],
-                    groups_count(tile_total, WORKGROUP),
-                    1,
+                    [groups_count(tile_total, WORKGROUP), 1],
                 )?;
             }
             "raster" => {
@@ -246,7 +246,8 @@ impl<'d> Renderer<'d> {
                         ids.atlas,
                         texture_id(&self.image, ResourceAccess::Read, "image")?,
                     ],
-                    s.frame_ids[0],
+                    s.frame_id,
+                    PushWords::EMPTY,
                     &[
                         ResourceUse::buffer(&s.cmds, READ),
                         ResourceUse::buffer(&s.tile_count, READ),
@@ -256,8 +257,7 @@ impl<'d> Renderer<'d> {
                         ResourceUse::texture(&self.image, TextureUse::COMPUTE_SAMPLED_READ),
                         ResourceUse::texture(&s.target, TextureUse::COMPUTE_STORAGE_WRITE),
                     ],
-                    s.tiles[0],
-                    s.tiles[1],
+                    s.tiles,
                 )?;
             }
             unknown => return Err(RendererError::UnknownStage(unknown.to_string())),

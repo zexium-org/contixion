@@ -15,6 +15,10 @@ use crate::num::{f32_u32, u32_u16, unit_u8, usize_u32};
 pub(super) const GLYPH_CHUNK: usize = 32;
 pub(super) const CLIP_CHUNK: usize = 64;
 pub(super) const SLOT_CHUNK: usize = 256;
+/// Same ~1 KiB granularity for tree buffers (LayoutNode 124 B, Paint 104 B, index 4 B).
+pub(super) const NODE_CHUNK: usize = 8;
+pub(super) const PAINT_CHUNK: usize = 8;
+pub(super) const INDEX_CHUNK: usize = 256;
 /// Changed chunks at most this far apart are merged into one write.
 const MERGE_GAP_CHUNKS: usize = 2;
 

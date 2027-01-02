@@ -176,26 +176,26 @@ pub(super) fn workgroups(count: u32) -> Result<WorkgroupCount, RendererError> {
     WorkgroupCount::from_u32(count).ok_or(RendererError::WorkgroupCount { count })
 }
 
-/// One dispatch: pipeline + bindless ids + Frame push words + declared uses.
+/// One dispatch: pipeline + bindless ids + push words + declared uses.
 ///
 /// `set_pipeline` consumes the pass, so the bound pass is returned for the next dispatch;
 /// rebinding replaces the pipeline. Counts past the per-dimension limit are an error, never
 /// a clamped (silently partial) dispatch.
-pub(super) fn dispatch<'d, 'a, S>(
+pub(super) fn dispatch<'d, 'a, S, const N: usize>(
     pass: ComputePass<'d, 'a, S>,
     pipeline: &ComputePipeline<'d>,
     bindings: &[BindlessId<'d>],
     frame_id: BindlessId<'d>,
+    push: PushWords<N>,
     uses: &[ResourceUse<'d, '_, AnyBufferKind, AnyTextureKind>],
-    x: u32,
-    y: u32,
+    groups: [u32; 2],
 ) -> Result<ComputePass<'d, 'a, BoundSignature<AnySignature>>, RendererError> {
-    let (x, y) = (workgroups(x)?, workgroups(y)?);
+    let (x, y) = (workgroups(groups[0])?, workgroups(groups[1])?);
     let mut pass = pass.set_pipeline(pipeline);
-    // Frame is the last shader parameter in every entry point.
+    // Frame is the last binding in every entry point; scalar push words follow it.
     let mut all = [frame_id; 8];
     all[..bindings.len()].copy_from_slice(bindings);
-    pass.set_bindings(&all[..=bindings.len()], PushWords::EMPTY);
+    pass.set_bindings(&all[..=bindings.len()], push);
     pass.declare_uses(uses);
     pass.dispatch_workgroups(x, y, WorkgroupCount::ONE);
     Ok(pass)

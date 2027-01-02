@@ -24,13 +24,15 @@ impl<'d> Renderer<'d> {
             raster: pipeline(&device, "raster", shader_source!("shader/raster.slang"))?,
         };
         trace!("renderer: pipelines ready");
-        let image = blank_image(&device, &queue)?;
+        let mut pending_uploads = Vec::new();
+        let image = blank_image(&device, &mut pending_uploads)?;
         Ok(Self {
             device,
             queue,
             pipelines,
             image,
             state: None,
+            pending_uploads: RefCell::new(pending_uploads),
         })
     }
 
@@ -48,7 +50,7 @@ impl<'d> Renderer<'d> {
                 texture_id(image, ResourceAccess::Read, "image")?;
                 image.clone()
             }
-            None => blank_image(&self.device, &self.queue)?,
+            None => blank_image(&self.device, &mut self.pending_uploads.borrow_mut())?,
         };
         Ok(())
     }
@@ -59,7 +61,8 @@ impl<'d> Renderer<'d> {
 
     /// Like `load`, plus glyphs and atlas. Glyphs draw right after their node, before the next one.
     /// Buffers are capacity-sized and reused while the frame fits (see `Capacity`); only
-    /// changed ranges of tree/glyph buffers and the atlas dirty rect are uploaded.
+    /// changed ranges of tree/glyph buffers and the atlas dirty rect are uploaded, queued
+    /// and recorded into the next `draw` submission (no per-upload submit+wait).
     /// Node indices are validated before any allocation or write.
     pub fn load_with_text(
         &mut self,
@@ -106,12 +109,12 @@ impl<'d> Renderer<'d> {
         let Some(s) = self.state.as_mut() else {
             return Err(RendererError::NotLoaded);
         };
-        let queue = &self.queue;
+        let mut pending = self.pending_uploads.borrow_mut();
         // Node/Paint storage layout pads float4 fields to 16 B alignment
         // (stride 144/112 vs host 124/104); encode into storage bytes. Only ranges that
         // differ from the shadow are written, so an unchanged tree uploads nothing.
         upload_changed_encoded(
-            queue,
+            &mut pending,
             &s.nodes,
             &mut s.node_shadow,
             tree.nodes.clone(),
@@ -119,7 +122,7 @@ impl<'d> Renderer<'d> {
             &gpu_types::LayoutNode::GPU_TYPE,
         )?;
         upload_changed_encoded(
-            queue,
+            &mut pending,
             &s.paints,
             &mut s.paint_shadow,
             tree.paints.clone(),
@@ -127,14 +130,14 @@ impl<'d> Renderer<'d> {
             &gpu_types::Paint::GPU_TYPE,
         )?;
         upload_changed(
-            queue,
+            &mut pending,
             &s.order,
             &mut s.order_shadow,
             tree.order.clone(),
             INDEX_CHUNK,
         )?;
         upload_changed(
-            queue,
+            &mut pending,
             &s.children,
             &mut s.children_shadow,
             tree.children.clone(),
@@ -153,7 +156,11 @@ impl<'d> Renderer<'d> {
                         .all(|(i, &slot)| slot == usize_u32(i));
                 if !identity {
                     let slots: Vec<u32> = (0..node_count).collect();
-                    queue.write_buffer_sync(&s.slots, 0, bytemuck::cast_slice(&slots))?;
+                    pending.push(PendingUpload::Buffer {
+                        buffer: s.slots.clone(),
+                        offset: 0,
+                        data: bytemuck::cast_slice(&slots).to_vec(),
+                    });
                     s.slot_shadow = slots;
                 }
                 // Force the next text load to repack: slots no longer hold glyph offsets.
@@ -168,21 +175,21 @@ impl<'d> Renderer<'d> {
                     // Do not advance glyph_revision on failure, so a retry rewrites
                     // what is missing.
                     let slots = upload_changed(
-                        queue,
+                        &mut pending,
                         &s.slots,
                         &mut s.slot_shadow,
                         pack.slots,
                         SLOT_CHUNK,
                     )?;
                     let clips = upload_changed(
-                        queue,
+                        &mut pending,
                         &s.glyph_clips,
                         &mut s.clip_shadow,
                         pack.clips,
                         CLIP_CHUNK,
                     )?;
                     let raw = upload_changed_encoded(
-                        queue,
+                        &mut pending,
                         &s.glyphs,
                         &mut s.glyph_shadow,
                         pack.glyphs,
@@ -208,30 +215,30 @@ impl<'d> Renderer<'d> {
                     let y_offset = u32::try_from(index).unwrap_or(0) * atlas_side;
                     match (uploaded, page.dirty_rect()) {
                         (Some(_), Some([x, y, width, height])) => {
-                            queue.write_texture_sync(
-                                &s.atlas,
-                                &page.rect_bytes([x, y, width, height]),
-                                &TextureDataLayout {
+                            pending.push(PendingUpload::Texture {
+                                texture: s.atlas.clone(),
+                                layout: TextureDataLayout {
                                     mip_level: 0,
                                     x,
                                     y: y_offset + y,
                                     width,
                                     height,
                                 },
-                            )?;
+                                data: page.rect_bytes([x, y, width, height]),
+                            });
                         }
                         _ => {
-                            queue.write_texture_sync(
-                                &s.atlas,
-                                page.pixels(),
-                                &TextureDataLayout {
+                            pending.push(PendingUpload::Texture {
+                                texture: s.atlas.clone(),
+                                layout: TextureDataLayout {
                                     mip_level: 0,
                                     x: 0,
                                     y: y_offset,
                                     width: atlas_side,
                                     height: atlas_side,
                                 },
-                            )?;
+                                data: page.pixels().to_vec(),
+                            });
                         }
                     }
                     page.mark_uploaded(revision);
@@ -258,7 +265,11 @@ impl<'d> Renderer<'d> {
                 cmd_count: node_count + glyph_count,
                 glyph_count,
             };
-            queue.write_buffer_sync(&s.frame, 0, bytemuck::bytes_of(&frame))?;
+            pending.push(PendingUpload::Buffer {
+                buffer: s.frame.clone(),
+                offset: 0,
+                data: bytemuck::bytes_of(&frame).to_vec(),
+            });
         }
         s.size = size;
         s.levels.clone_from(&tree.levels);
@@ -365,11 +376,11 @@ impl<'d> Renderer<'d> {
             glyph_count,
         };
         let frame = d
-            .create_buffer_init_sync(
+            .create_buffer(
                 SlotPolicy::Wait,
-                &BufferInitDesc {
+                &BufferDesc {
                     label: Some("frame"),
-                    contents: bytemuck::bytes_of(&frame_value),
+                    size: NonZeroU64::new(size_of::<Frame>() as u64).unwrap_or(NonZeroU64::MIN),
                     // Host-written on count changes, staged (DeviceLocal), not GpuOnly.
                     kind: BroadcastKind {
                         placement: BroadcastPlacement::DeviceLocal,
@@ -380,6 +391,14 @@ impl<'d> Renderer<'d> {
             .map(|buffer| buffer.erase_kind())
             .map_err(RendererError::from)?;
         let frame_id = buffer_id(&frame, ResourceAccess::Read, "frame")?;
+        // Initial contents ride the next draw submission like every other upload.
+        self.pending_uploads
+            .borrow_mut()
+            .push(PendingUpload::Buffer {
+                buffer: frame.clone(),
+                offset: 0,
+                data: bytemuck::bytes_of(&frame_value).to_vec(),
+            });
 
         Ok(State {
             size,

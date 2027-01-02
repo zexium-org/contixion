@@ -170,12 +170,57 @@ pub(super) struct State<'d> {
     pub(super) glyphs_pending: AtomicBool,
 }
 
+/// A host upload queued by `load`/`set_image`, recorded into the next draw's encoder so
+/// all uploads ride that one submission instead of a submit+wait each. Data is owned
+/// because the source (tree, scene, atlas) may change before the draw records it.
+pub(super) enum PendingUpload<'d> {
+    Buffer {
+        buffer: Buffer<'d>,
+        offset: u64,
+        data: Vec<u8>,
+    },
+    Texture {
+        texture: Texture<'d>,
+        layout: TextureDataLayout,
+        data: Vec<u8>,
+    },
+}
+
+impl<'d> PendingUpload<'d> {
+    pub(super) fn record(&self, encoder: &mut CommandEncoder<'d>) -> Result<(), RendererError> {
+        match self {
+            Self::Buffer {
+                buffer,
+                offset,
+                data,
+            } => {
+                let len = u64::try_from(data.len()).unwrap_or(u64::MAX);
+                let slice = BufferSlice::new(buffer, *offset, len)?;
+                encoder.write_buffer(&slice, data.as_slice());
+            }
+            Self::Texture {
+                texture,
+                layout,
+                data,
+            } => {
+                let region = TextureRegion::new(texture, *layout)?;
+                encoder.write_texture(&region, data.as_slice());
+            }
+        }
+        Ok(())
+    }
+}
+
 pub struct Renderer<'d> {
     pub(super) device: Device<'d>,
     pub(super) queue: Queue<'d>,
     pub(super) pipelines: Pipelines<'d>,
     pub(super) image: Texture<'d>,
     pub(super) state: Option<State<'d>>,
+    /// Uploads waiting for the next draw encoder. `RefCell` because `draw` takes
+    /// `&self`; restored if encoding or submission fails, so shadows (advanced at
+    /// `load`) never claim an upload the GPU did not receive.
+    pub(super) pending_uploads: RefCell<Vec<PendingUpload<'d>>>,
 }
 
 #[cfg(test)]

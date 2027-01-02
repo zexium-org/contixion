@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::mem::size_of;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -7,16 +8,16 @@ use std::num::{NonZeroU32, NonZeroU64};
 
 use ngpu::api::device::{Device, Queue, SlotPolicy, SubmissionIndex};
 use ngpu::api::encoder::{
-    BoundSignature, BufferUse, CommandBuffer, CommandEncoderDesc, ComputePass, ComputePassDesc,
-    PushWords, ResourceUse, TextureUse, WorkgroupCount,
+    BoundSignature, BufferUse, CommandBuffer, CommandEncoder, CommandEncoderDesc, ComputePass,
+    ComputePassDesc, PushWords, ResourceUse, TextureUse, WorkgroupCount,
 };
 use ngpu::api::pipeline::{AnySignature, ComputePipelineDesc};
 use ngpu::api::resource::{
     AnyAccess, AnyBufferKind, AnyCategory, AnyTextureKind, BroadcastKind, BroadcastPlacement,
-    BufferDesc, BufferInitDesc, BufferSlice, BufferUsage, DirectInterpolatedKind, DirectKind,
-    Extent2D, InterpolatedKind, MemoryPlacement, MipLevels, ResourceAccess, SampledFormat,
-    ScatteredKind, StorageFormat, TextureDataLayout, TextureDesc, TextureFlags, TextureFormat,
-    TextureKind,
+    BufferDesc, BufferSlice, BufferUsage, DirectInterpolatedKind, DirectKind, Extent2D,
+    InterpolatedKind, MemoryPlacement, MipLevels, ResourceAccess, SampledFormat, ScatteredKind,
+    StorageFormat, TextureDataLayout, TextureDesc, TextureFlags, TextureFormat, TextureKind,
+    TextureRegion,
 };
 use ngpu::api::shader::{ComputeStage, ShaderDesc};
 
@@ -63,7 +64,7 @@ use helpers::{
     texture_id,
 };
 pub use state::Renderer;
-use state::{Capacity, Ids, Pipelines, State};
+use state::{Capacity, Ids, PendingUpload, Pipelines, State};
 use types::gpu_types::Frame;
 use types::{GPU_TYPES, gpu_types};
 

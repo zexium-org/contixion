@@ -11,23 +11,55 @@ impl<'d> Renderer<'d> {
     pub fn draw(&self) -> Result<SubmissionIndex<'d>, RendererError> {
         let s = self.loaded()?;
         trace!("draw: encoding");
-        let commands = self.encode_frame(s, &STAGES)?;
+        let (commands, pending) = self.encode_frame(s, &STAGES)?;
         trace!("draw: submitting");
-        let index = self.queue.submit([commands])?;
+        // On submission failure the uploads were not received; queue them again so
+        // the next draw re-records them (shadows already advanced at `load`).
+        let index = match self.queue.submit([commands]) {
+            Ok(index) => index,
+            Err(error) => {
+                self.pending_uploads.borrow_mut().extend(pending);
+                return Err(error.into());
+            }
+        };
         trace!("draw: submitted");
         Ok(index)
     }
 
     /// All dispatches share one pass; barriers are derived at submit from `declare_uses` (plan §7).
-    /// Pending glyph expansion is cleared only on success.
+    /// Queued uploads are recorded first, into this same submission. Returns them so
+    /// the caller can re-queue on submission failure; on encoding failure they are
+    /// re-queued here. Pending glyph expansion is cleared only on success.
     pub(super) fn encode_frame(
         &self,
         s: &State<'d>,
         stages: &[&str],
+    ) -> Result<(CommandBuffer<'d>, Vec<PendingUpload<'d>>), RendererError> {
+        let pending = self.pending_uploads.take();
+        match self.encode_frame_inner(s, stages, &pending) {
+            Ok(commands) => {
+                s.glyphs_pending.store(false, Ordering::Release);
+                Ok((commands, pending))
+            }
+            Err(error) => {
+                self.pending_uploads.borrow_mut().extend(pending);
+                Err(error)
+            }
+        }
+    }
+
+    fn encode_frame_inner(
+        &self,
+        s: &State<'d>,
+        stages: &[&str],
+        pending: &[PendingUpload<'d>],
     ) -> Result<CommandBuffer<'d>, RendererError> {
         let mut encoder = self.device.create_command_encoder(&CommandEncoderDesc {
             label: Some("contixion-frame"),
         });
+        for upload in pending {
+            upload.record(&mut encoder)?;
+        }
         for (buffer, label) in [(&s.tile_count, "tile_count"), (&s.stats, "stats")] {
             let slice = BufferSlice::whole(buffer)
                 .try_aligned::<4>()
@@ -47,7 +79,6 @@ impl<'d> Renderer<'d> {
             }
             drop(pass);
         }
-        s.glyphs_pending.store(false, Ordering::Release);
         Ok(encoder.finish()?)
     }
 

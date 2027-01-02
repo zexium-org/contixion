@@ -117,9 +117,10 @@ pub(super) fn texture<'d>(
     Ok(texture)
 }
 
+/// 1x1 transparent image; its zero upload is queued for the next draw encoder.
 pub(super) fn blank_image<'d>(
     device: &Device<'d>,
-    queue: &Queue<'d>,
+    pending: &mut Vec<PendingUpload<'d>>,
 ) -> Result<Texture<'d>, RendererError> {
     let image = texture(
         device,
@@ -129,17 +130,17 @@ pub(super) fn blank_image<'d>(
         TextureKind::Interpolated,
         TextureFlags::COPY_DST,
     )?;
-    queue.write_texture_sync(
-        &image,
-        &[0; 4],
-        &TextureDataLayout {
+    pending.push(PendingUpload::Texture {
+        texture: image.clone(),
+        layout: TextureDataLayout {
             mip_level: 0,
             x: 0,
             y: 0,
             width: 1,
             height: 1,
         },
-    )?;
+        data: vec![0; 4],
+    });
     Ok(image)
 }
 

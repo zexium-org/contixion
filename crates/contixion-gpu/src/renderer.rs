@@ -53,14 +53,17 @@ mod test_support;
 mod types;
 
 pub use error::RendererError;
-use glyphs::{CLIP_CHUNK, GLYPH_CHUNK, SLOT_CHUNK, upload_changed, upload_changed_encoded};
+use glyphs::{
+    CLIP_CHUNK, GLYPH_CHUNK, INDEX_CHUNK, NODE_CHUNK, PAINT_CHUNK, SLOT_CHUNK, upload_changed,
+    upload_changed_encoded,
+};
 pub use glyphs::{GlyphRaw, pack_glyphs};
 use helpers::{
     blank_image, buffer_id, dispatch, groups_count, pipeline, split_groups, storage, texture,
     texture_id,
 };
 pub use state::Renderer;
-use state::{Ids, Pipelines, State};
+use state::{Capacity, Ids, Pipelines, State};
 use types::gpu_types::Frame;
 use types::{GPU_TYPES, gpu_types};
 
@@ -96,6 +99,6 @@ mod stride_tests {
         assert_eq!(stride(&gpu_types::ClipRect::GPU_TYPE), 20);
         assert_eq!(stride(&gpu_types::Cmd::GPU_TYPE), 176);
         assert_eq!(stride(&gpu_types::GlyphRaw::GPU_TYPE), 32);
-        assert_eq!(stride(&gpu_types::Frame::GPU_TYPE), 40);
+        assert_eq!(stride(&gpu_types::Frame::GPU_TYPE), 32);
     }
 }

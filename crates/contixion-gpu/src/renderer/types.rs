@@ -81,7 +81,9 @@ pub(super) mod gpu_types {
             pub pad: u32,
         }
     }
-    // Per-frame Broadcast parameters (40 B = 10 words, over the push limit).
+    // Per-frame Broadcast parameters (32 B). Exact counts, never capacities: every shader
+    // loop is bounded by these, which is what makes over-capacity buffers inert.
+    // Per-level ranges are push words in measure/place, not fields here.
     ngpu::gpu_struct! {
         pub struct Frame {
             pub view_w: f32,
@@ -90,8 +92,6 @@ pub(super) mod gpu_types {
             pub tiles_x: u32,
             pub tiles_y: u32,
             pub list_capacity: u32,
-            pub level_start: u32,
-            pub level_count: u32,
             pub cmd_count: u32,
             pub glyph_count: u32,
         }
@@ -107,7 +107,7 @@ const _: () = {
     assert!(size_of::<gpu_types::ClipRect>() == size_of::<contixion_layout::ClipRect>());
     assert!(size_of::<gpu_types::GlyphRaw>() == size_of::<GlyphRaw>());
     assert!(size_of::<gpu_types::Cmd>() == 176);
-    assert!(size_of::<Frame>() == 40);
+    assert!(size_of::<Frame>() == 32);
 };
 
 pub(super) const GPU_TYPES: &[ngpu::api::reflection::GpuType<'static>] = &[

@@ -84,12 +84,6 @@ impl Generation {
         self.lines.get(&key)?.get(text)
     }
 
-    fn take(&mut self, key: StyleKey, text: &str) -> Option<ShapedLine> {
-        let line = self.lines.get_mut(&key)?.remove(text)?;
-        self.len -= 1;
-        Some(line)
-    }
-
     fn insert(&mut self, key: StyleKey, text: &str, line: ShapedLine) {
         let replaced = self
             .lines
@@ -103,7 +97,9 @@ impl Generation {
 }
 
 /// Two-generation cache holding at most `2 * CACHE_LINES` lines; cleared when `FontSystem::id`
-/// changes.
+/// changes. Hits never promote or rotate: only inserting a new line can rotate, so a stable
+/// working set of up to `2 * CACHE_LINES` lines hits forever instead of promotion itself
+/// evicting the not-yet-promoted half every frame.
 #[derive(Default)]
 struct LineCache {
     fonts: u64,
@@ -119,12 +115,10 @@ impl LineCache {
                 ..Self::default()
             };
         }
-        if let Some(line) = self.current.get(key, text) {
-            return Some(line.clone());
-        }
-        let line = self.previous.take(key, text)?;
-        self.insert(key, text, line.clone());
-        Some(line)
+        self.current
+            .get(key, text)
+            .or_else(|| self.previous.get(key, text))
+            .cloned()
     }
 
     fn insert(&mut self, key: StyleKey, text: &str, line: ShapedLine) {

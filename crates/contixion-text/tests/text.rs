@@ -345,3 +345,54 @@ fn push_icon_larger_than_atlas_is_rejected_before_rasterizing() {
     ));
     assert!(scene.glyphs().is_empty());
 }
+
+#[test]
+fn full_atlas_resets_generation_on_clear() {
+    let icon = contixion_icons::data(contixion_icons::IconName::Add);
+    let mut scene = Scene::new(64);
+    // Distinct sizes are distinct cache entries; fill the atlas until one fails.
+    let mut filled = false;
+    for size in 8u8..=64 {
+        scene.clear();
+        if scene
+            .push_icon(icon, f32::from(size), [0.0, 0.0], WHITE, CLIP, 0)
+            .is_err()
+        {
+            filled = true;
+            break;
+        }
+    }
+    assert!(filled, "atlas never filled");
+    // The next frame starts a new generation instead of failing forever.
+    scene.clear();
+    scene
+        .push_icon(icon, 32.0, [0.0, 0.0], WHITE, CLIP, 0)
+        .expect("push after generation reset");
+    assert_eq!(scene.glyphs().len(), 1);
+    let glyph = scene.glyphs()[0];
+    assert!(glyph.atlas[0] + 32 <= 64 && glyph.atlas[1] + 32 <= 64);
+}
+
+#[test]
+fn atlas_dirty_rect_tracks_writes_until_marked() {
+    let icon = contixion_icons::data(contixion_icons::IconName::Add);
+    let mut scene = Scene::new(256);
+    assert_eq!(scene.atlas().dirty_rect(), None);
+    scene
+        .push_icon(icon, 16.0, [0.0, 0.0], WHITE, CLIP, 0)
+        .expect("icon fits");
+    let dirty = scene.atlas().dirty_rect().expect("write is dirty");
+    assert!(dirty[2] <= 16 && dirty[3] <= 16, "{dirty:?}");
+    assert_eq!(
+        scene.atlas().rect_bytes(dirty).len(),
+        (dirty[2] * dirty[3]) as usize
+    );
+    scene.atlas().mark_uploaded(scene.atlas().revision());
+    assert_eq!(scene.atlas().dirty_rect(), None);
+    // A cached icon writes nothing, so the atlas stays clean.
+    scene.clear();
+    scene
+        .push_icon(icon, 16.0, [0.0, 0.0], WHITE, CLIP, 0)
+        .expect("cached icon");
+    assert_eq!(scene.atlas().dirty_rect(), None);
+}

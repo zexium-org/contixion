@@ -108,14 +108,15 @@ impl Typesetter {
             (clip.visible != 0).then_some((rect, [clip.x0, clip.y0, clip.x1, clip.y1], id))
         };
         for p in *placed {
+            // Visibility first: off-screen rows (most of a long list) are never shaped.
+            let Some((r, clip, id)) = visible(p.node) else {
+                continue;
+            };
             let style = TextStyle {
                 size: p.run.size,
                 weight: p.run.weight,
             };
             let Ok(line) = self.shaper.shape(&mut self.fonts, &p.run.text, &style) else {
-                continue;
-            };
-            let Some((r, clip, id)) = visible(p.node) else {
                 continue;
             };
             let baseline = r.y + (r.height - (line.ascent + line.descent)) / 2.0 + line.ascent;

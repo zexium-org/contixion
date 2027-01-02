@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -12,7 +13,7 @@ pub(super) const SIZE_STEPS: f32 = 64.0;
 pub(super) const WEIGHT_STEPS: f32 = 16.0;
 const SHELF_ALIGN: u32 = 8;
 pub(super) const BAKE_MAX_GLYPHS: usize = 64;
-/// No eviction; once full, `push_baked` behaves like `push_line`.
+/// Once full, `push_baked` behaves like `push_line` until the next atlas generation reset.
 pub(super) const BAKE_MAX_ENTRIES: usize = 512;
 
 static NEXT_REVISION: AtomicU64 = AtomicU64::new(0);
@@ -52,6 +53,9 @@ pub struct Atlas {
     shelves: Vec<Shelf>,
     next_y: u32,
     revision: u64,
+    /// Union of rects written since the last `mark_uploaded`, as [x, y, w, h].
+    /// `Cell` because the uploader only holds `&Atlas` (via `&Scene`).
+    dirty: Cell<Option<[u32; 4]>>,
 }
 
 impl Atlas {
@@ -63,6 +67,7 @@ impl Atlas {
             shelves: Vec::new(),
             next_y: 0,
             revision: next_revision(),
+            dirty: Cell::new(None),
         }
     }
 
@@ -80,6 +85,47 @@ impl Atlas {
     #[must_use]
     pub const fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// Rect [x, y, w, h] covering every write since the last `mark_uploaded`, or `None` if
+    /// nothing was written since. Uploading only this rect (see `rect_bytes`) is enough to
+    /// bring a texture that holds the marked revision up to `revision()`.
+    #[must_use]
+    pub fn dirty_rect(&self) -> Option<[u32; 4]> {
+        self.dirty.get()
+    }
+
+    /// Acknowledges that `revision` was uploaded; clears the dirty rect if no write happened
+    /// since. A stale revision (a write raced the upload) leaves the dirty rect in place.
+    pub fn mark_uploaded(&self, revision: u64) {
+        if revision == self.revision {
+            self.dirty.set(None);
+        }
+    }
+
+    /// Tightly packed rows of `rect` ([x, y, w, h], must lie inside the atlas), for a
+    /// partial texture upload of `dirty_rect`.
+    #[must_use]
+    pub fn rect_bytes(&self, rect: [u32; 4]) -> Vec<u8> {
+        let [x, y, w, h] = rect.map(|v| v as usize);
+        let side = self.side as usize;
+        let mut out = Vec::with_capacity(w * h);
+        for row in 0..h {
+            let start = (y + row) * side + x;
+            if let Some(part) = self.pixels.get(start..start + w) {
+                out.extend_from_slice(part);
+            }
+        }
+        out
+    }
+
+    /// Starts a new generation: all shelf space becomes allocatable again. Pixels and the
+    /// dirty rect are kept; stale pixels are unreferenced once the caller drops every cache
+    /// entry pointing into the atlas, and each reused rect is rewritten (and marked dirty)
+    /// before anything can reference it.
+    pub(super) fn reset(&mut self) {
+        self.shelves.clear();
+        self.next_y = 0;
     }
 
     pub(super) fn alloc(&mut self, w: u32, h: u32) -> Option<(u32, u32)> {
@@ -106,6 +152,15 @@ impl Atlas {
 
     pub(super) fn write(&mut self, x: u32, y: u32, w: u32, h: u32, data: &[u8]) {
         self.revision = next_revision();
+        let dirty = match self.dirty.get() {
+            Some([dx, dy, dw, dh]) => {
+                let x0 = dx.min(x);
+                let y0 = dy.min(y);
+                [x0, y0, (dx + dw).max(x + w) - x0, (dy + dh).max(y + h) - y0]
+            }
+            None => [x, y, w, h],
+        };
+        self.dirty.set(Some(dirty));
         for row in 0..h as usize {
             let dst = (y as usize + row) * self.side as usize + x as usize;
             let src = row * w as usize;
@@ -202,4 +257,41 @@ pub(super) fn union_coverage(a: u8, b: u8) -> u8 {
 
 pub(super) fn glyph_id(glyph: u32) -> Result<u16, FontError> {
     u16::try_from(glyph).map_err(|_| FontError::GlyphIdRange(glyph))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dirty_rect_unions_writes_until_marked() {
+        let mut atlas = Atlas::new(64);
+        assert_eq!(atlas.dirty_rect(), None);
+        atlas.write(4, 8, 2, 2, &[1; 4]);
+        assert_eq!(atlas.dirty_rect(), Some([4, 8, 2, 2]));
+        atlas.write(10, 2, 3, 1, &[2; 3]);
+        assert_eq!(atlas.dirty_rect(), Some([4, 2, 9, 8]));
+        // A stale revision does not clear writes it did not upload.
+        atlas.mark_uploaded(atlas.revision() - 1);
+        assert_eq!(atlas.dirty_rect(), Some([4, 2, 9, 8]));
+        atlas.mark_uploaded(atlas.revision());
+        assert_eq!(atlas.dirty_rect(), None);
+    }
+
+    #[test]
+    fn rect_bytes_packs_rows_tightly() {
+        let mut atlas = Atlas::new(4);
+        atlas.write(1, 1, 2, 2, &[1, 2, 3, 4]);
+        assert_eq!(atlas.rect_bytes([1, 1, 2, 2]), [1, 2, 3, 4]);
+        assert_eq!(atlas.rect_bytes([0, 0, 4, 1]), [0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn reset_makes_shelf_space_allocatable_again() {
+        let mut atlas = Atlas::new(16);
+        assert_eq!(atlas.alloc(16, 16), Some((0, 0)));
+        assert_eq!(atlas.alloc(1, 1), None);
+        atlas.reset();
+        assert_eq!(atlas.alloc(16, 16), Some((0, 0)));
+    }
 }
